@@ -247,3 +247,19 @@ Simulado con el código que se sube y la mediana de lo que tardó cada guard en 
 **Rehacer los pesos:** `docs/master/evidencias/SCRUM-2069/pesos-de-los-guards.mjs`. Unos pesos viejos solo reparten peor.
 
 **Sin tocar:** `tests/scrum2069e-carriles-de-los-lentos.test.mjs` sigue mirando las partes 1 a 5 y su cabecera dice 13. Pasa, pero no ve los carriles de la 6 y la 7.
+
+### 3 · El vigía ya no da por entera una pasada que no lo miró todo
+
+Mutaciones: catálogo → `tests/scrum2069g-pasada-entera-de-verdad.test.mjs`
+
+**Qué pasaba.** El vigía miraba solo si cada lento acabó en verde o en rojo, y una parte cortada o ciega también acaba en rojo.
+
+**Qué hace ahora.** De cada lento en rojo lee el log. Un guard MUDO, o un trinquete que habla, cuenta: lo miró todo. Con algo sin juzgar, una ciega, un fichero muerto o ningún veredicto, la pasada no es entera, y dice qué parte y por qué. Si no puede leer el log, no lo sabe: sale en rojo y no avisa.
+
+**Con los datos reales de `main`, solo leyendo:** el de antes decía «última pasada entera hace 0,7 h»; el nuevo dice 6,7 h y 7 pasadas que no contaron. Así que **su primera pasada en `main` puede avisar en su issue**, y será cierto.
+
+**`scrum2069f` pasa sin tocarlo, con un matiz:** su caso «con un lento en rojo, sí es entera» no lleva log. Hoy calla porque no lo puede leer, no porque la dé por entera. El caso entero, con log, está en la prueba nueva.
+
+### 4 · Por qué #4034 consta mezclado 52 s antes de su obligatorio
+
+No entró por su cuenta. La rama de #4036 llevaba dentro la punta de #4034 (`df438a3bb`), y #4036 se mezcló a las 18:50:01Z con sus dos obligatorios en verde. Al estar ya su punta en `main`, GitHub dio #4034 por mezclado tres segundos después: los dos tienen el mismo commit de mezcla (`41bc66328`), y #4034 no tiene autor de la mezcla. El ruleset estaba activo, sin excepciones y con los dos obligatorios. De 263 PR mezclados del 23 y el 24-dic, solo hay otro igual: #3813, que entró dentro de #3814.
