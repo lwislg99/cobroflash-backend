@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http from 'node:http';
+import { withMerchant } from './_merchant-fixture.mjs';
 
 const DB = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';
 
@@ -36,9 +37,9 @@ test('SCRUM-2191h · en la base: caduca la página, el cobro sigue pendiente y s
   });
   const sello = crypto.randomBytes(8).toString('hex');
   const avisos = [];
-  const merchant = await prisma.merchant.create({ data: { name: 'QA 2191h', country: 'ES', email: `qa-2191h-${sello}@test.local`, bizumPhone: '+34000111222', iban: 'ES9121000418450200051332' } });
-  const cliente = await prisma.customer.create({ data: { merchantId: merchant.id, name: 'QA 2191h' } });
-  try {
+  const datos = { name: 'QA 2191h', email: `qa-2191h-${sello}@test.local`, bizumPhone: '+34000111222', iban: 'ES9121000418450200051332' };
+  try { await withMerchant(prisma, datos, async (merchant) => {
+    const cliente = await prisma.customer.create({ data: { merchantId: merchant.id, name: 'QA 2191h' } });
     const cobro = await prisma.charge.create({ data: { merchantId: merchant.id, concept: 'QA 2191h', amount: '10.00', currency: 'EUR', method: 'card', status: 'pending', receiptToken: sello } });
     const caduca = async (pagina, aviso) => {
       if (!avisos.includes(aviso)) avisos.push(aviso);
@@ -73,13 +74,8 @@ test('SCRUM-2191h · en la base: caduca la página, el cobro sigue pendiente y s
     await caduca(`cs_3_${sello}`, `evt_3_${sello}`);
     assert.equal(await estado(), 'paid');
     assert.equal((await pedir(`/pay/invoice/${sello}`)).destino, `/recibo/${sello}`);
-  } finally {
-    await prisma.gatewayEvent.deleteMany({ where: { eventId: { in: avisos } } });
-    await prisma.event.deleteMany({ where: { charge: { merchantId: merchant.id } } });
-    await prisma.invoice.deleteMany({ where: { merchantId: merchant.id } });
-    await prisma.charge.deleteMany({ where: { merchantId: merchant.id } });
-    await prisma.customer.deleteMany({ where: { merchantId: merchant.id } });
-    await prisma.merchant.delete({ where: { id: merchant.id } });
+  }); } finally {
+    await prisma.gatewayEvent.deleteMany({ where: { eventId: { in: avisos } } }); // sin merchantId: no lo barre el fixture
     await new Promise((ok) => servidor.close(ok));
     await prisma.$disconnect();
   }
