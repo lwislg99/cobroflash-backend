@@ -263,3 +263,40 @@ Mutaciones: catálogo → `tests/scrum2069g-pasada-entera-de-verdad.test.mjs`
 ### 4 · Por qué #4034 consta mezclado 52 s antes de su obligatorio
 
 No entró por su cuenta. La rama de #4036 llevaba dentro la punta de #4034 (`df438a3bb`), y #4036 se mezcló a las 18:50:01Z con sus dos obligatorios en verde. Al estar ya su punta en `main`, GitHub dio #4034 por mezclado tres segundos después: los dos tienen el mismo commit de mezcla (`41bc66328`), y #4034 no tiene autor de la mezcla. El ruleset estaba activo, sin excepciones y con los dos obligatorios. De 263 PR mezclados del 23 y el 24-dic, solo hay otro igual: #3813, que entró dentro de #3814.
+
+## SCRUM-2069h · el corredor corre sólo el caso que debe caer (S5, 25-dic-2026)
+
+**Medido contra:** `origin/main` = `a28f26f1111ddf5e321271b735a6e818e0b8ddfa` · 2026-12-25T05:04:01Z (cabecera `Date:` de GitHub)
+Skill UI: no aplica
+A9: sin fallo que generalice — cambio de coste, con su comparación y su prueba
+Mutaciones: catálogo → `tests/scrum2069h-el-corredor-corre-solo-su-caso.test.mjs`
+
+**Por qué.** Los 68 guards de 20 s o más se llevan 3.584 s de CI. Por cada mutación se corría el fichero de prueba entero, y el veredicto sólo mira un caso.
+
+**Qué cambia**, sólo en `scripts/meta-guard-mutaciones.mjs`:
+* La limpia entera se corre como siempre. Después, una limpia de cada caso filtrable: vale si sale verde y ha corrido exactamente ese caso. Si no vale, ese caso va con el fichero entero.
+* Cada mutación corre sólo su caso. Si no cae, se repite con el fichero entero, y juzga ésa. Un MUDO sale siempre de una pasada entera.
+* Se filtra sólo si el guard entero pasa de 20 s y la cuenta sale, según lo que tardó la limpia. Los guards de navegador van como antes.
+* Donde sólo corrió el caso nombrado, «cayeron además» dice que no se midió, y en cuántas.
+* `META_ENTERO=1` vuelve al modo de siempre. Está en `--help`.
+
+No cambian las mutaciones, los topes, los pesos, las partes ni la espera de 200 ms.
+
+**La comparación.** Las dos formas, mutación por mutación, en los 66 guards de 20 s o más que no son de navegador (`evidencias/SCRUM-2069/comparar-entera-y-filtrada.mjs`; tabla en `salida-3-entera-contra-filtrada.txt`):
+
+| guards | mutaciones | comparadas | veredicto distinto | entero | corredor nuevo |
+|---|---|---|---|---|---|
+| 66 | 581 | 576 | 0 | 6.086 s | 3.697 s |
+
+Se comparó todo caso con limpia válida, saliera a cuenta o no. En esa máquina el filtro se usaría en 457 mutaciones de 53 guards.
+
+* **5 sin comparar**, porque van enteras: 3 no nombran un caso único (`scrum307t5` dos, `scrum1603` una) y 2 de `scrum951a` no pasan solas.
+* **1 MUDA en las dos formas:** `scrum858b`, «una tanda MUDA más que el tope…». Sale igual sin filtro, así que no la trae este cambio. Falta mirar si es sólo de Windows.
+* **Pierden algo:** `scrum753` (112 → 153 s) y `scrum307t1` (54 → 64 s). Los tiempos son de una sola pasada, con la máquina compartida.
+
+**El corredor de verdad**, con `META_PARTE=1/60`: 54 mutaciones de 14 guards, los mismos 54 veredictos con filtro y con `META_ENTERO=1`; 221 s y 351 s.
+
+**Lo que NO se sabe:**
+* Cuánto ahorra en el CI. Todo esto es Windows con Node 26; el CI es Linux con Node 24. Lo dirá la primera pasada de `main`.
+* Los guards de menos de 20 s en el CI no se compararon, y en un runner lento alguno puede pasar del corte y filtrarse.
+* Un caso que sólo caiga por correr solo y con la mutación puesta daría una VIVA falsa. No salió ninguna en las 576, pero un guard nuevo no está comparado.
