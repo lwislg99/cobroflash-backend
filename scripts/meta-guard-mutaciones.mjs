@@ -53,6 +53,7 @@ import { run } from 'node:test'; // SCRUM-745 (adopción): eventos, no reporter
 import { spawn } from 'node:child_process'; // SCRUM-1798c: un guard de navegador no es de node:test
 import ts from 'typescript';
 import { ejecutadoDirectamente } from './_puerta-de-entrada.mjs'; // SCRUM-765
+import { SEGUNDOS_DEL_GUARD, SEGUNDOS_POR_PASADA } from './_pesos-del-meta-guard.mjs'; // SCRUM-2069g
 // 🔴 SCRUM-808 · LA RED VIVE EN UNA PIEZA APARTE, y no por estética: `censo-mudez` tiene el mismo
 // defecto sobre un fichero VERSIONADO, y darle una red PARECIDA sería la regla 2 — dentro de seis
 // meses una de las dos estaría rota sin que nadie lo supiera. Se le da ÉSTA. Aquí se re-exporta lo
@@ -338,8 +339,8 @@ export function mensajeDeCorte({ juzgadas, pendientes, transcurridoS, presupuest
  * más con la misma población: abaratar el guard más caro no da margen. Repartir, sí. Ni se sube el
  * techo ni sale una mutación del censo.
  *
- * `META_PARTE=i/K` (lo pone la matriz de `ci.yml`) juzga los guards del censo cuyo índice cumple
- * `n % K === i - 1`: por turno, que es el reparto que mejor equilibra los costes medidos. Sin
+ * `META_PARTE=i/K` (lo pone la matriz de `ci.yml`) juzga los guards que `partePorPeso` da a la
+ * parte i: el mismo número de guards en todas, y los caros repartidos por lo que tardan. Sin
  * `META_PARTE`, el censo entero: así corre en local, y así corría el CI antes de la matriz.
  * Los SUELOS del censo se aplican ANTES de repartir y sobre el censo ENTERO: una parte, que sólo ve
  * un trozo, no puede decir «ha encogido» del censo, ni callarse si encoge.
@@ -361,10 +362,28 @@ export function parteDelEntorno(env = {}) {
   return { parte: { i, k } };
 }
 
+/**
+ * SCRUM-2069g · A qué parte (0..k-1) va cada guard del censo. Por turno, los caros coincidían: el 24-dic una
+ * parte acababa en 1.150 s y otra se cortaba a los 1.695. De k en k, del más caro al más barato, el más caro de
+ * cada tanda va a la parte que menos lleva: todas acaban con los mismos guards, uno arriba o abajo.
+ */
+export function partePorPeso(censo, k, segundos = SEGUNDOS_DEL_GUARD) {
+  const peso = censo.map((c) => segundos[c.guard] ?? SEGUNDOS_POR_PASADA * ((c.mutaciones || []).length + 1));
+  const orden = censo.map((_, n) => n).sort((a, b) => peso[b] - peso[a] || a - b);
+  const lleva = Array(k).fill(0);
+  const parteDe = Array(censo.length);
+  for (let i = 0; i < orden.length; i += k) {
+    const libres = lleva.map((_, p) => p).sort((a, b) => lleva[a] - lleva[b] || a - b);
+    orden.slice(i, i + k).forEach((n, j) => { parteDe[n] = libres[j]; lleva[libres[j]] += peso[n]; });
+  }
+  return parteDe;
+}
+
 /** Los guards del censo que juzga la parte `{ i, k }`, en su orden. Sin parte, el censo entero. */
 export function parteDelCenso(censo, parte) {
   if (!parte) return censo;
-  return censo.filter((_, n) => n % parte.k === parte.i - 1);
+  const parteDe = partePorPeso(censo, parte.k);
+  return censo.filter((_, n) => parteDe[n] === parte.i - 1);
 }
 
 /** Qué parte es ésta y qué deja a las otras. Se dice SIEMPRE, también con el censo entero. */

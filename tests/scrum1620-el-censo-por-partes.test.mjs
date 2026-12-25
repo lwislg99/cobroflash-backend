@@ -40,8 +40,8 @@ const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // ⚠️ MUTACIONES DECLARADAS (SCRUM-745): las ejecuta `npm run meta:mutaciones` en CI.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'scripts/meta-guard-mutaciones.mjs',
-    de: '  return censo.filter((_, n) => n % parte.k === parte.i - 1);',
-    a: '  return censo.filter((_, n) => n % parte.k === parte.i);',
+    de: '  return censo.filter((_, n) => parteDe[n] === parte.i - 1);',
+    a: '  return censo.filter((_, n) => parteDe[n] === parte.i);',
     cae: 'SCRUM-1620 · ① las partes, juntas, son el censo ENTERO, sin repetir ni perder un guard' },
   { fichero: 'scripts/meta-guard-mutaciones.mjs',
     de: '  if (!m || !(k >= 1) || !(i >= 1) || i > k) {',

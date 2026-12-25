@@ -204,3 +204,62 @@ Mutaciones: catálogo → `tests/scrum2069f-soltar-lentos-de-pr-cerrado.test.mjs
 **Medido.** Prueba 8 de 8, contra el guion que va dentro de cada workflow; las 4 mutaciones caen. Con datos reales y el envío bloqueado: cancelaría el run de #3903 (6 lentos sin empezar) y no toca el de #3885, con obligatorios a medias. El vigía vio la última pasada entera de `main` hacía 2,4 h. El avisador de rojos solo reacciona a `failure`: un cancelado no lo despierta.
 
 **No medido:** que el cierre hecho por yaqu-bot dispare el evento, y que al cancelar pase el siguiente del carril. Solo se ve con el fichero en `main`.
+
+## SCRUM-2069g · `main` en verde otra vez (S5, 25-dic-2026)
+
+**Medido contra:** `origin/main` = `a85c2cbc33fd5a39f7f48ed013adf463395f2bf3` · 2026-12-25T01:17:15Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — el defecto lo trajo otro PR; aquí se arregla
+Mutaciones: catálogo → `tests/scrum1981-fotos-del-presupuesto.test.mjs`
+
+### 1 · `scrum1981`, MUDO en `main` desde el 24-dic a las 14:17Z
+
+**Qué lo trajo:** #4003 (SCRUM-1999), que añadió una cuarta lectura de las fotos en la ruta de la marca. El guard exige al menos tres filtros de fotos con su tipo. Con cuatro, quitarle el tipo al borrado dejaba tres y el guard seguía en verde.
+
+**Arreglo:** esa cuarta lectura repetía el filtro de `fotosDelPresupuesto()`, que ya dice si las fotos valen para el PDF. Ahora se usa ésa. Ni la prueba ni su mutación cambian.
+
+**Medido en local:** antes, 2 mutaciones VIVAS y 1 MUDA; después, las 3 VIVAS, y las 9 de `scrum1999` también.
+
+**Queda:** el guard cuenta los filtros que llevan tipo, no mira el que no lo lleva. Si alguien añade otra lectura, vuelve a quedar MUDO. Endurecerlo es cambiar su aserción, y no se ha hecho aquí.
+
+### 2 · Las partes cortadas: siete partes, repartidas por lo que tardan
+
+Mutaciones: catálogo → `tests/scrum2069g-reparto-por-peso.test.mjs`
+
+**Causa.** Es tiempo. El 24-dic el censo pasó de 3.189 a 3.722 mutaciones y de unos 5.800 a 7.600 s, y cinco partes dan 8.475 s si salen iguales. No salían: el reparto por turno juntaba guards caros, y una parte acababa en 1.150 s mientras otra se cortaba a los 1.695. Los siete runs de `main` creados entre las 18:36Z y las 23:54Z salieron cortados. En los seis runs medidos, todo CIEGO es de una pasada en vuelo al cortar o de lo que quedó sin juzgar; ninguno es un fallo del guard.
+
+**Los CIEGOS de esa madrugada** (`scrum2151b` y `scrum2185`, 00:31Z a 05:17Z) eran otra cosa y ya no salen desde el run de las 06:48Z.
+
+**Qué cambia.** De cinco a siete partes, y cada guard va a su parte por los segundos medidos en el CI (`scripts/_pesos-del-meta-guard.mjs`, generado de 25 logs). Todas las partes llevan los mismos guards, uno arriba o abajo. No sale ninguna mutación, ni cambian el techo ni el presupuesto.
+
+| la parte más lenta (corte: 1.695 s) | por turno | por peso |
+|---|---|---|
+| 5 partes | 1.754 s | 1.554 s |
+| 6 partes | 1.432 s | 1.283 s |
+| 7 partes | 1.595 s | 1.115 s |
+| 8 partes | 1.091 s | 988 s |
+
+Simulado con el código que se sube y la mediana de lo que tardó cada guard en seis runs de `main`. Por turno, el resultado cambia cada vez que entra un guard; por peso, no.
+
+**El precio.** Dos trabajos más por run, de unos 40-60 s de preparación cada uno: con los runs del 24-dic, 5 h de máquina al día como mucho, sobre 236. A la vez, un run de `main` pasa de 6 a 8 lentos, y los de PR, de 13 a 17 como máximo (2 carriles por parte y 3 del trinquete). Con los 20 llenos, los obligatorios esperarán más; el 24-dic los lentos de PR pasaron de 9 a la vez un 3 % del tiempo.
+
+**Cuánto dura.** Si el censo vuelve a crecer como el 24-dic (un tercio en un día), siete partes se quedan justas en un día o dos. Los 68 guards de 20 s o más se llevan casi la mitad del tiempo: lo siguiente es abaratarlos, no añadir partes.
+
+**Rehacer los pesos:** `docs/master/evidencias/SCRUM-2069/pesos-de-los-guards.mjs`. Unos pesos viejos solo reparten peor.
+
+**Sin tocar:** `tests/scrum2069e-carriles-de-los-lentos.test.mjs` sigue mirando las partes 1 a 5 y su cabecera dice 13. Pasa, pero no ve los carriles de la 6 y la 7.
+
+### 3 · El vigía ya no da por entera una pasada que no lo miró todo
+
+Mutaciones: catálogo → `tests/scrum2069g-pasada-entera-de-verdad.test.mjs`
+
+**Qué pasaba.** El vigía miraba solo si cada lento acabó en verde o en rojo, y una parte cortada o ciega también acaba en rojo.
+
+**Qué hace ahora.** De cada lento en rojo lee el log. Un guard MUDO, o un trinquete que habla, cuenta: lo miró todo. Con algo sin juzgar, una ciega, un fichero muerto o ningún veredicto, la pasada no es entera, y dice qué parte y por qué. Si no puede leer el log, no lo sabe: sale en rojo y no avisa.
+
+**Con los datos reales de `main`, solo leyendo:** el de antes decía «última pasada entera hace 0,7 h»; el nuevo dice 6,7 h y 7 pasadas que no contaron. Así que **su primera pasada en `main` puede avisar en su issue**, y será cierto.
+
+**`scrum2069f` pasa sin tocarlo, con un matiz:** su caso «con un lento en rojo, sí es entera» no lleva log. Hoy calla porque no lo puede leer, no porque la dé por entera. El caso entero, con log, está en la prueba nueva.
+
+### 4 · Por qué #4034 consta mezclado 52 s antes de su obligatorio
+
+No entró por su cuenta. La rama de #4036 llevaba dentro la punta de #4034 (`df438a3bb`), y #4036 se mezcló a las 18:50:01Z con sus dos obligatorios en verde. Al estar ya su punta en `main`, GitHub dio #4034 por mezclado tres segundos después: los dos tienen el mismo commit de mezcla (`41bc66328`), y #4034 no tiene autor de la mezcla. El ruleset estaba activo, sin excepciones y con los dos obligatorios. De 263 PR mezclados del 23 y el 24-dic, solo hay otro igual: #3813, que entró dentro de #3814.
