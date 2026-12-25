@@ -623,7 +623,7 @@ Mutaciones: catálogo → tests/scrum1762y3-teclado-y-foco.test.mjs
 
 ## 25-dic-2026 · SCRUM-1762ab · Sin red, en español; y los avisos de Proveedores, donde se ven
 
-**Medido contra:** `origin/main` = `c7163282db0ce300a41813a47b41f3851b835fe1` · 2026-12-25T00:33:33Z (SCRUM-1762aa, ya dentro de `main`)
+**Medido contra:** `origin/main` = `a85c2cbc33fd5a39f7f48ed013adf463395f2bf3` · 2026-12-25T00:53:38Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762ab-sin-red-en-espanol.test.mjs`
 
@@ -648,9 +648,13 @@ Crear un proveedor sin nombre decía `name_required`: ahora «El nombre es oblig
 - **Doble clic:** a 390 y 1280, «Desactivar» dos veces desactivaba y volvía a activar; a 768 la página encogía 954 px. Ahora, un cambio y la
   fila en su sitio. También en Editar, Guardar y Crear, con `tragarClicRepetido`.
 - **Hecho, y la lista no vuelve:** decía que había fallado lo que sí se hizo. Ahora, las dos cosas, como en Productos.
+- **Avisos flotantes largos:** la pila iba en `left:50%` y el navegador solo les daba media pantalla. Ahora va de lado a lado, con 16 px, y el
+  aviso no pasa de 480. Con 106 letras: a 390, de 195 × 237 a 358 × 107 px; a 768, de 384 × 85 a 480 × 63; a 1280, igual. Los cortos no se
+  mueven. En 7 ventanas y 4 tamaños nunca tapa «Guardar», «Cancelar» ni «Enviar por WhatsApp». A 390 × 667 uno de 4 renglones sí tapa la «✕»
+  de Presupuesto rápido y del visor de fotos, como ya pasaba a 1280 en el primero; el aviso tiene su propia «✕».
 - **Albarán:** al volver a pulsar «Guardar» o «Entregar y enviar a firmar», el fallo de antes se quita.
 
 Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. «Entregar y enviar a firmar», solo con su prueba.
 
 Mutaciones: catálogo → tests/scrum1762ab-sin-red-en-espanol.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
-Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs
+Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs y tests/scrum1762ab-avisos-largos-a-lo-ancho.test.mjs

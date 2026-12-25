@@ -5,12 +5,11 @@ import path from 'node:path';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const V = 'public/dashboard/js/jobDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: V, de: "    if (onError) onError(''); // SCRUM-1762ab · el fallo", a: '    // SCRUM-1762ab · el fallo', cae: 'SCRUM-1762ab ⑫' },
-  { fichero: V, de: "  caja.style.display = msg ? 'block' : 'none';", a: "  caja.style.display = 'block';", cae: 'SCRUM-1762ab ⑫' },
-  { fichero: V, de: "      if (onError) onError(''); // SCRUM-1762ab\n", a: '', cae: 'SCRUM-1762ab ⑬' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: "    if (onError) onError(''); // SCRUM-1762ab · el fallo", a: '    // SCRUM-1762ab · el fallo', cae: 'SCRUM-1762ab ⑫' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: "  caja.style.display = msg ? 'block' : 'none';", a: "  caja.style.display = 'block';", cae: 'SCRUM-1762ab ⑫' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: "      if (onError) onError(''); // SCRUM-1762ab\n", a: '', cae: 'SCRUM-1762ab ⑬' },
 ];
 
 const espera = () => new Promise((r) => setTimeout(r, 15));

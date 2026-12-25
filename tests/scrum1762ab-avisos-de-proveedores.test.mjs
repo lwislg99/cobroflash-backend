@@ -10,28 +10,26 @@ import { leerFuente } from './_guard-texto.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const CSS = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.catalogo-productos' });
-const V = 'public/dashboard/js/providersView.js';
-const ESTILOS = 'public/dashboard/css/styles.css';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: V, de: "avisarSinMover('success', 'Proveedor actualizado.');", a: "setAlert('success', 'Proveedor actualizado.');", cae: 'SCRUM-1762ab ⑦' },
-  { fichero: V, de: 'avisarSinMover("success", "Estado del', a: 'setAlert("success", "Estado del', cae: 'SCRUM-1762ab ⑦' },
-  { fichero: V, de: 'avisarSinMover("success", "Proveedor borrado', a: 'setAlert("success", "Proveedor borrado', cae: 'SCRUM-1762ab ⑦' },
-  { fichero: V, de: 'avisarSinMover("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error borrando', a: 'setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error borrando', cae: 'SCRUM-1762ab ⑦' },
-  { fichero: V, de: '      if (!hayLista) uiSkeletonRows', a: '      uiSkeletonRows', cae: 'SCRUM-1762ab ⑦' },
-  { fichero: ESTILOS, de: '[data-lista="proveedores"] > .prod-aviso-fijo,\n', a: '', cae: 'SCRUM-1762ab ⑦' },
-  { fichero: ESTILOS, de: '#view-container > [data-lista="proveedores"] { animation-name: yaqu-fade-in-opacidad; }\n', a: '', cae: 'SCRUM-1762ab ⑦' },
-  { fichero: V, de: '          const acabar = tragarClicRepetido(clic);\n          try {', a: '          const acabar = () => {};\n          try {', cae: 'SCRUM-1762ab ⑧' },
-  { fichero: V, de: 'const soltar = ocuparBoton(toggleBtn);', a: 'const soltar = () => {};', cae: 'SCRUM-1762ab ⑨' },
-  { fichero: V, de: '        toggleBtn.dataset.repite = `proveedor-${it.id}`;\n', a: '', cae: 'SCRUM-1762ab ⑨' },
-  { fichero: V, de: 'const acabar = tragarClicRepetido(clic); // el segundo clic caía fuera', a: 'const acabar = () => {}; // el segundo clic caía fuera', cae: 'SCRUM-1762ab ⑩' },
-  { fichero: V, de: 'const acabar = tragarClicRepetido(clic); // el segundo clic caía en la', a: 'const acabar = () => {}; // el segundo clic caía en la', cae: 'SCRUM-1762ab ⑩' },
-  { fichero: V, de: 'const acabar = tragarClicRepetido(clic); // el segundo clic tapaba', a: 'const acabar = () => {}; // el segundo clic tapaba', cae: 'SCRUM-1762ab ⑩' },
-  { fichero: V, de: 'if (alert.hidden || !alert.classList.contains("success")) return', a: 'return', cae: 'SCRUM-1762ab ⑪' },
-  { fichero: V, de: '        tableWrap.hidden = true;\n', a: '', cae: 'SCRUM-1762ab ⑪' },
-  { fichero: V, de: '      if (cajaDeCarga) cajaDeCarga.remove();\n', a: '', cae: 'SCRUM-1762ab ⑪' },
-  { fichero: V, de: 'alert.scrollIntoView({ block: "center" });', a: 'void 0;', cae: 'SCRUM-1762ab ⑪' },
-  { fichero: V, de: 'alert.scrollIntoView({ block: "nearest" });', a: 'void 0;', cae: 'SCRUM-1762ab ⑩' },
+  { fichero: 'public/dashboard/js/providersView.js', de: "avisarSinMover('success', 'Proveedor actualizado.');", a: "setAlert('success', 'Proveedor actualizado.');", cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'avisarSinMover("success", "Estado del', a: 'setAlert("success", "Estado del', cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'avisarSinMover("success", "Proveedor borrado', a: 'setAlert("success", "Proveedor borrado', cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'avisarSinMover("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error borrando', a: 'setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error borrando', cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/js/providersView.js', de: '      if (!hayLista) uiSkeletonRows', a: '      uiSkeletonRows', cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/css/styles.css', de: '[data-lista="proveedores"] > .prod-aviso-fijo,\n', a: '', cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/css/styles.css', de: '#view-container > [data-lista="proveedores"] { animation-name: yaqu-fade-in-opacidad; }\n', a: '', cae: 'SCRUM-1762ab ⑦' },
+  { fichero: 'public/dashboard/js/providersView.js', de: '          const acabar = tragarClicRepetido(clic);\n          try {', a: '          const acabar = () => {};\n          try {', cae: 'SCRUM-1762ab ⑧' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'const soltar = ocuparBoton(toggleBtn);', a: 'const soltar = () => {};', cae: 'SCRUM-1762ab ⑨' },
+  { fichero: 'public/dashboard/js/providersView.js', de: '        toggleBtn.dataset.repite = `proveedor-${it.id}`;\n', a: '', cae: 'SCRUM-1762ab ⑨' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'const acabar = tragarClicRepetido(clic); // el segundo clic caía fuera', a: 'const acabar = () => {}; // el segundo clic caía fuera', cae: 'SCRUM-1762ab ⑩' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'const acabar = tragarClicRepetido(clic); // el segundo clic caía en la', a: 'const acabar = () => {}; // el segundo clic caía en la', cae: 'SCRUM-1762ab ⑩' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'const acabar = tragarClicRepetido(clic); // el segundo clic tapaba', a: 'const acabar = () => {}; // el segundo clic tapaba', cae: 'SCRUM-1762ab ⑩' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'if (alert.hidden || !alert.classList.contains("success")) return', a: 'return', cae: 'SCRUM-1762ab ⑪' },
+  { fichero: 'public/dashboard/js/providersView.js', de: '        tableWrap.hidden = true;\n', a: '', cae: 'SCRUM-1762ab ⑪' },
+  { fichero: 'public/dashboard/js/providersView.js', de: '      if (cajaDeCarga) cajaDeCarga.remove();\n', a: '', cae: 'SCRUM-1762ab ⑪' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'alert.scrollIntoView({ block: "center" });', a: 'void 0;', cae: 'SCRUM-1762ab ⑪' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'alert.scrollIntoView({ block: "nearest" });', a: 'void 0;', cae: 'SCRUM-1762ab ⑩' },
 ];
 
 const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));

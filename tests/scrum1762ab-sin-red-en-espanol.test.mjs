@@ -6,16 +6,15 @@ import { cargarDashboard, todos } from './_banco-vistas.mjs';
 import { censo, censoOculto } from './_censo-mensaje-crudo.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const JS = 'public/dashboard/js/';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: `${JS}homeView.js`, de: "'No se pudo guardar: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'No se pudo guardar: ' + (err && err.message ? err.message : 'inténtalo de nuevo')", cae: 'SCRUM-1762ab ①' },
-  { fichero: `${JS}expensesView.js`, de: "'No se pudo eliminar: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'No se pudo eliminar: ' + err.message", cae: 'SCRUM-1762ab ①' },
-  { fichero: `${JS}exportView.js`, de: "'No se pudo preparar el archivo: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'No se pudo preparar el archivo: ' + err.message", cae: 'SCRUM-1762ab ②' },
-  { fichero: `${JS}productsView.js`, de: 'mensajeDeFalloCatalogo(e, "Error exportando.")', a: 'mensajeDeErrorCatalogo(e && e.message, "Error exportando.")', cae: 'SCRUM-1762ab ③' },
-  { fichero: `${JS}providersView.js`, de: "return e && e.name === 'Error' ? e.message : '';", a: "return e ? e.message : '';", cae: 'SCRUM-1762ab ④' },
-  { fichero: `${JS}providersView.js`, de: "return e && e.name === 'Error' ? e.message : '';", a: "return '';", cae: 'SCRUM-1762ab ⑤' },
-  { fichero: `${JS}providersView.js`, de: 'return setAlert("error", "El nombre es obligatorio.");', a: 'return setAlert("error", "name_required");', cae: 'SCRUM-1762ab ⑤' },
+  { fichero: 'public/dashboard/js/homeView.js', de: "'No se pudo guardar: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'No se pudo guardar: ' + (err && err.message ? err.message : 'inténtalo de nuevo')", cae: 'SCRUM-1762ab ①' },
+  { fichero: 'public/dashboard/js/expensesView.js', de: "'No se pudo eliminar: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'No se pudo eliminar: ' + err.message", cae: 'SCRUM-1762ab ①' },
+  { fichero: 'public/dashboard/js/exportView.js', de: "'No se pudo preparar el archivo: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'No se pudo preparar el archivo: ' + err.message", cae: 'SCRUM-1762ab ②' },
+  { fichero: 'public/dashboard/js/productsView.js', de: 'mensajeDeFalloCatalogo(e, "Error exportando.")', a: 'mensajeDeErrorCatalogo(e && e.message, "Error exportando.")', cae: 'SCRUM-1762ab ③' },
+  { fichero: 'public/dashboard/js/providersView.js', de: "return e && e.name === 'Error' ? e.message : '';", a: "return e ? e.message : '';", cae: 'SCRUM-1762ab ④' },
+  { fichero: 'public/dashboard/js/providersView.js', de: "return e && e.name === 'Error' ? e.message : '';", a: "return '';", cae: 'SCRUM-1762ab ⑤' },
+  { fichero: 'public/dashboard/js/providersView.js', de: 'return setAlert("error", "El nombre es obligatorio.");', a: 'return setAlert("error", "name_required");', cae: 'SCRUM-1762ab ⑤' },
 ];
 
 const espera = (ms = 20) => new Promise((r) => setTimeout(r, ms));
