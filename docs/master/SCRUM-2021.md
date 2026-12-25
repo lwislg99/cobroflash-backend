@@ -24,3 +24,46 @@ llama «segundo factor» es otra cosa: el permiso de la cuenta de plataforma.
 ## Pendiente
 
 Las cuatro decisiones del fundador (§6 del diseño) y la firma de los textos.
+
+# APÉNDICE SCRUM-2021b · Refuerzo del acceso: se guarda la huella del token
+
+**Medido contra:** `origin/main` = `6c08f768d291d95ad787a54367525998071cbf2f` · 2026-12-25T01:50:55Z
+A9: comprobación → `tests/scrum2021b-huella-del-token.test.mjs`
+Mutaciones: catálogo → `tests/scrum2021b-huella-del-token.test.mjs`
+
+**Puesto:** S0 con S1 · **Rama:** `scrum-2021b-refuerzo-del-acceso` · 25-dic-2026
+
+## Qué cambia
+
+`auth_sessions.token` guarda la huella SHA-256 del token (`h2:…`), en la misma columna. Sin cambio de esquema y sin tocar ninguna
+fila que ya exista. Lo hace `src/modules/auth/domain/tokenDeAcceso.ts` y pasan por él las cuatro puertas que escriben la fila:
+enlace de acceso, invitación, sesión y acceso de pruebas de staging.
+
+- **Nadie tiene que volver a entrar.** Los tokens nuevos llevan el prefijo `y2_` y se buscan por su huella; los de antes se
+  buscan como hasta ahora, hasta que caduquen. El token dice de cuál es, así que siempre es una sola consulta.
+- **Un valor con forma de huella no es un token:** no se busca.
+- El código de 6 cifras del correo sale ahora del valor guardado, que es lo que el servidor tiene al canjearlo. Los correos
+  enviados antes del despliegue siguen valiendo, por enlace y por código.
+
+## Vuelta atrás
+
+Revertir el commit. Las sesiones y los enlaces creados con él dejan de encontrarse: esas personas vuelven a entrar pidiendo
+otro correo, y las invitaciones pendientes se reenvían. Lo anterior al cambio no se ve afectado. No hay datos que deshacer.
+
+## Quién lee o escribe `auth_sessions`
+
+| quién | qué hace con el token |
+|---|---|
+| `auth.service.ts` (enlace, código, invitación, sesión, cierre) y `auth.routes.ts` (acceso de pruebas) | escribe y busca: cambiado |
+| `entornoApp.service.ts`, `soporteAdmin.routes.ts` | van por `id`: no lo usan |
+| `supresionMerchant.service.ts`, `team.service.ts`, `borradoMerchant.ts` | caducan o borran por empresa o miembro: no lo usan |
+| `portabilidadCompleta.ts` | excluye la tabla de la exportación |
+| `scripts/backup-dump.mjs` | copia la tabla con su valor guardado |
+| `scripts/pasada-real-etiquetas-del-documento.mjs`, `scripts/capture-demo.mjs` | siembran un enlace con el formato de antes: sigue valiendo |
+
+## Pendiente
+
+- Tres pruebas existentes toman de la base el token con el que entran, y ese valor ya no es el token: `scrum1555b` (2 casos),
+  `scrum2042` (1) y `scrum92` (1). No se han tocado; hace falta el visto bueno para que lo tomen de la cookie o del correo.
+- Retirar la búsqueda del formato de antes, a partir de 30 días después del despliegue.
+- El origen de la dirección IP va aparte: falta medirlo.
