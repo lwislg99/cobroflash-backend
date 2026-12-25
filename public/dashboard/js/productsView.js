@@ -299,8 +299,8 @@ function renderProductsView(container) {
     // «Producto creado.» o un «El nombre es obligatorio.» no los borra una búsqueda.
     let avisoDeCarga = false;
 
-    // SCRUM-1762y2 · el aviso de una fila (Activar/Desactivar) flota arriba: se ve con la página bajada y no mueve las filas. Si
-    // había otro aviso en su sitio, su hueco se queda. Al rato vuelve a ese hueco, y si no lo había se va.
+    // SCRUM-1762y2 · el aviso de una fila (Activar/Desactivar, o guardarla en «Editar») flota arriba: se ve con la página bajada y no
+    // mueve las filas. Si había otro aviso en su sitio, su hueco se queda. Al rato vuelve a ese hueco, y si no lo había se va.
     let hueco = null;
     let relojDelAviso = 0;
     function avisarSinMover(type, msg) {
@@ -430,7 +430,7 @@ function renderProductsView(container) {
             try {
               await updateProduct(_editing.merchantId, _editing.id, payload);
               closeEditModal();
-              setAlert('success', 'Producto actualizado.');
+              avisarSinMover('success', 'Producto actualizado.');
               await refresh();
             } catch (e) {
               setAlert('error', mensajeDeFalloCatalogo(e, 'Error actualizando.'));
@@ -921,6 +921,7 @@ function renderProductsView(container) {
 
   
         botonDeEstado.set(it.id, toggleBtn);
+        toggleBtn.dataset.repite = `estado-${it.id}`;
         toggleBtn.addEventListener("click", async (clic) => {
           const conFoco = document.activeElement === toggleBtn;
           const soltar = ocuparBoton(toggleBtn);
@@ -1206,26 +1207,41 @@ function renderProductsView(container) {
 
 // SCRUM-1762y2 · EL SEGUNDO CLIC DE UN DOBLE CLIC NO HACE NADA. Desactivar el botón no basta: con el servidor rápido la lista ya se ha
 // repintado, o la ventana se ha cerrado, y ese clic cae en lo que haya ahora debajo: el botón contrario, o el de otro producto.
-// Se tragan los clics en el MISMO SITIO de la pantalla mientras se envía y hasta un momento después de `acabar()`. Un clic en otro
-// sitio pasa siempre. Con teclado el sitio también es el mismo (Enter mantenido), y por eso cada clic tragado alarga la espera.
+// Mientras se envía, y hasta un momento después de `acabar()`, se traga lo repetido:
+//   · con ratón o dedo, el clic en el MISMO SITIO de la pantalla, sea lo que sea lo que haya debajo;
+//   · con teclado (`detail` 0) no hay sitio, todos llegan con (0, 0): el del MISMO BOTÓN, o el repintado con su mismo `data-repite`.
+// Lo demás pasa siempre: otro producto, «Solo activos», «Cancelar». Cada clic tragado alarga la espera, por el Enter mantenido.
 const PV_REPETIDO_MS = 600; // un doble clic lento son 500; un cambio hecho a propósito llega más tarde
 const PV_MISMO_SITIO_PX = 40; // lo que se mueve el dedo entre dos toques; la fila de al lado está más lejos
 function tragarClicRepetido(primero) {
   let reloj = 0;
   let acabado = false;
+  const boton = primero.currentTarget || primero.target; // se lee ya: tras el primer `await`, `currentTarget` es null
+  const mismoBoton = (n) => n === boton || (!!n.dataset && !!n.dataset.repite && n.dataset.repite === boton.dataset.repite);
   const cerca = (a, b) => Math.abs(a - b) <= PV_MISMO_SITIO_PX;
-  const tragar = (e) => {
+  const esRepetido = (e) => {
+    if (e.detail === 0 || primero.detail === 0) return mismoBoton(e.target);
     if (e === primero || !cerca(e.clientX, primero.clientX) || !cerca(e.clientY, primero.clientY)) return;
+    return true;
+  };
+  const tragar = (e) => {
+    if (!esRepetido(e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (acabado) acabar();
   };
+  // El foco lo da el `mousedown`, antes del clic: sin esto se iba al botón de otro producto, el que ha quedado debajo.
+  const sinFoco = (e) => { if (esRepetido(e)) e.preventDefault(); };
   function acabar() {
     acabado = true;
     clearTimeout(reloj);
-    reloj = setTimeout(() => document.removeEventListener('click', tragar, true), PV_REPETIDO_MS);
+    reloj = setTimeout(() => {
+      document.removeEventListener('click', tragar, true);
+      document.removeEventListener('mousedown', sinFoco, true);
+    }, PV_REPETIDO_MS);
   }
   document.addEventListener('click', tragar, true);
+  document.addEventListener('mousedown', sinFoco, true);
   return acabar;
 }
 
