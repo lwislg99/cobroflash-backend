@@ -96,3 +96,6 @@ lo que exige `scrum1292` ⑤; hoy solo lo manda el simulador de desarrollo.
 | Pagado sigue pagado; aviso repetido, un apunte; anulada no se paga | el mismo |
 | Lo mismo contra Postgres y la app entera | `tests/scrum2191h-pagina-caducada-en-base.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → pide abrir y dejar caducar una página de pago de verdad |
+
+**La prueba de base en la lista de `scrum419`.** Sin banco se salta, y esa lista pide declarar cada una: entra con 1. No
+se afloja nada: es una línea nueva, y las que había no cambian.
