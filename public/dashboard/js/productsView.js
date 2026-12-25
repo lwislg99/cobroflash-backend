@@ -299,31 +299,8 @@ function renderProductsView(container) {
     // «Producto creado.» o un «El nombre es obligatorio.» no los borra una búsqueda.
     let avisoDeCarga = false;
 
-    // SCRUM-1762y2 · el aviso de una fila (Activar/Desactivar, o guardarla en «Editar») flota arriba: se ve con la página bajada y no
-    // mueve las filas. Si había otro aviso en su sitio, su hueco se queda. Al rato vuelve a ese hueco, y si no lo había se va.
-    let hueco = null;
-    let relojDelAviso = 0;
-    function avisarSinMover(type, msg) {
-      let sitio = hueco;
-      if (!alert.hidden && !alert.classList.contains("prod-aviso-fijo")) {
-        sitio = document.createElement("div");
-        sitio.className = "prod-aviso-hueco";
-        sitio.setAttribute("aria-hidden", "true");
-        sitio.textContent = alert.textContent;
-        alert.insertAdjacentElement("afterend", sitio);
-      }
-      hueco = null; // para que `setAlert` no lo quite
-      setAlert(type, msg);
-      hueco = sitio;
-      alert.classList.add("prod-aviso-fijo");
-      relojDelAviso = setTimeout(() => (hueco ? devolverAviso() : setAlert(null, "")), duracionToast(msg, type) || 15000);
-    }
-    function devolverAviso() {
-      clearTimeout(relojDelAviso);
-      alert.classList.remove("prod-aviso-fijo");
-      if (hueco) hueco.remove();
-      hueco = null;
-    }
+    // SCRUM-1762y2 · el aviso de una fila (Activar/Desactivar, o guardarla en «Editar»). La pieza, compartida con Proveedores, abajo.
+    const { avisarSinMover, devolverAviso } = avisoSinMover(alert, setAlert);
 
     function setAlert(type, msg) {
       devolverAviso();
@@ -1097,7 +1074,7 @@ function renderProductsView(container) {
         const url = `/admin/products/export?merchantId=${encodeURIComponent(merchantId)}`;
         window.open(url, "_blank");
       } catch (e) {
-        setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error exportando."));
+        setAlert("error", mensajeDeFalloCatalogo(e, "Error exportando."));
       }
     });
 
@@ -1243,6 +1220,38 @@ function tragarClicRepetido(primero) {
   document.addEventListener('click', tragar, true);
   document.addEventListener('mousedown', sinFoco, true);
   return acabar;
+}
+
+// SCRUM-1762y2 · EL AVISO DE UNA FILA flota arriba: se ve con la página bajada y no mueve las filas. Si había otro aviso en su sitio, su
+// hueco se queda. Al rato vuelve a ese hueco, y si no lo había se va. La usan Productos y Proveedores (SCRUM-1762ab), cada una con su
+// caja y su `setAlert`, que tiene que empezar por `devolverAviso()`. Las clases cuelgan del `data-lista` de cada pantalla.
+function avisoSinMover(alert, setAlert) {
+  let hueco = null;
+  let relojDelAviso = 0;
+  function devolverAviso() {
+    clearTimeout(relojDelAviso);
+    alert.classList.remove("prod-aviso-fijo");
+    if (hueco) hueco.remove();
+    hueco = null;
+  }
+  return {
+    devolverAviso,
+    avisarSinMover(type, msg) {
+      let sitio = hueco;
+      if (!alert.hidden && !alert.classList.contains("prod-aviso-fijo")) {
+        sitio = document.createElement("div");
+        sitio.className = "prod-aviso-hueco";
+        sitio.setAttribute("aria-hidden", "true");
+        sitio.textContent = alert.textContent;
+        alert.insertAdjacentElement("afterend", sitio);
+      }
+      hueco = null; // para que `setAlert` no lo quite
+      setAlert(type, msg);
+      hueco = sitio;
+      alert.classList.add("prod-aviso-fijo");
+      relojDelAviso = setTimeout(() => (hueco ? devolverAviso() : setAlert(null, "")), duracionToast(msg, type) || 15000);
+    },
+  };
 }
 
 // SCRUM-1762y · mientras se envía, el botón no puede mandar otra vez, ni con el ratón ni con Enter. Devuelve cómo soltarlo.
