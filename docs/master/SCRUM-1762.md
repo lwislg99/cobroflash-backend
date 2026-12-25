@@ -523,7 +523,7 @@ SCRUM-1762y apaga el botón mientras se envía. Con el servidor rápido la lista
 un botón nuevo: deshacía el cambio, o desactivaba otro producto si el aviso había bajado las filas o si «Solo activos» quitaba la pulsada.
 
 - **El segundo clic no hace nada.** Se tragan los clics en el mismo sitio de la pantalla (40 px) mientras se envía y hasta 600 ms después de
-  repintar. Un clic en otro sitio pasa siempre. Con Enter dos veces, igual.
+  repintar. Un clic de ratón o dedo en otro sitio pasa siempre. Con teclado se compara el botón, no el sitio (SCRUM-1762y3, al final).
 - **Las filas no se mueven.** El aviso de Activar/Desactivar va fijo bajo la barra y dura lo que un aviso flotante. Si había otro en su sitio,
   se guarda el hueco. Al releer no se quitan las filas: el esqueleto encogía la página.
 - **Misma grieta en los otros tres:** «Crear» tapaba «Producto creado.» con «El nombre es obligatorio.»; en «Editar» el segundo clic cerraba la
@@ -604,3 +604,19 @@ líneas con IA» y Alcance de la oferta Founding. Es una pieza de `showToast` (`
 - La firma (capa 1200) y Consolidar en factura (1000) siguen por delante. Leído en el código: ninguno de los dos lanza avisos flotantes abiertos.
 
 Mutaciones: catálogo → tests/scrum1762aa-avisos-arriba-con-ventana.test.mjs
+
+## 25-dic-2026 · SCRUM-1762y3 · Con teclado, otro control no espera; y el foco no se va a otro producto
+
+**Medido contra:** `origin/main` = `1b7eb469f982bde8de5e356a00b1730732d8db87` · 2026-12-24T23:13:19Z, encima de SCRUM-1762aa
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y3-teclado-y-foco.test.mjs`
+
+Corrige SCRUM-1762y2. Lo cazó la QA en yaqu.app con teclado.
+
+- **Teclado:** todos los clics de Enter y Espacio llegan con sitio (0, 0), así que tras «Desactivar» se tragaba el Enter en otro producto, el
+  Espacio en «Solo activos» y el Enter en «Cancelar». Ahora, sin sitio, se compara el botón: solo se traga el del mismo, o el repintado del
+  mismo producto. Enter dos veces o mantenido sigue siendo un envío.
+- **Foco con «Solo activos»:** la fila se iba y el segundo clic daba el foco al botón del producto siguiente. Ya no va a ninguno.
+- **«Producto actualizado.»** usa el mismo aviso fijo que Activar/Desactivar: se ve con la página bajada. El de fallo al guardar no cambia.
+
+Mutaciones: catálogo → tests/scrum1762y3-teclado-y-foco.test.mjs
