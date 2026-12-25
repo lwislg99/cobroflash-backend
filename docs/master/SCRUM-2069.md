@@ -204,3 +204,19 @@ Mutaciones: catálogo → `tests/scrum2069f-soltar-lentos-de-pr-cerrado.test.mjs
 **Medido.** Prueba 8 de 8, contra el guion que va dentro de cada workflow; las 4 mutaciones caen. Con datos reales y el envío bloqueado: cancelaría el run de #3903 (6 lentos sin empezar) y no toca el de #3885, con obligatorios a medias. El vigía vio la última pasada entera de `main` hacía 2,4 h. El avisador de rojos solo reacciona a `failure`: un cancelado no lo despierta.
 
 **No medido:** que el cierre hecho por yaqu-bot dispare el evento, y que al cancelar pase el siguiente del carril. Solo se ve con el fichero en `main`.
+
+## SCRUM-2069g · `main` en verde otra vez (S5, 25-dic-2026)
+
+**Medido contra:** `origin/main` = `a85c2cbc33fd5a39f7f48ed013adf463395f2bf3` · 2026-12-25T01:17:15Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — el defecto lo trajo otro PR; aquí se arregla
+Mutaciones: catálogo → `tests/scrum1981-fotos-del-presupuesto.test.mjs`
+
+### 1 · `scrum1981`, MUDO en `main` desde el 24-dic a las 14:17Z
+
+**Qué lo trajo:** #4003 (SCRUM-1999), que añadió una cuarta lectura de las fotos en la ruta de la marca. El guard exige al menos tres filtros de fotos con su tipo. Con cuatro, quitarle el tipo al borrado dejaba tres y el guard seguía en verde.
+
+**Arreglo:** esa cuarta lectura repetía el filtro de `fotosDelPresupuesto()`, que ya dice si las fotos valen para el PDF. Ahora se usa ésa. Ni la prueba ni su mutación cambian.
+
+**Medido en local:** antes, 2 mutaciones VIVAS y 1 MUDA; después, las 3 VIVAS, y las 9 de `scrum1999` también.
+
+**Queda:** el guard cuenta los filtros que llevan tipo, no mira el que no lo lleva. Si alguien añade otra lectura, vuelve a quedar MUDO. Endurecerlo es cambiar su aserción, y no se ha hecho aquí.
