@@ -63,3 +63,36 @@ rectificar no se cierran las páginas abiertas, solo al anular.
 | Caduca a los 31 minutos | `tests/scrum2191c-al-anular-se-cierra-stripe.test.mjs` |
 | Al anular se cierran, después de anular; si Stripe falla, queda anulada y se apunta | el mismo |
 | Comprobado en yaqu.app | NO HECHO → no se anula ni se cobra de verdad para probar |
+
+## SCRUM-2191h — Que caduque la página de Stripe no mata el cobro
+
+**Puesto:** S3 · **Rama:** `scrum-2191h-pagina-caducada-no-mata-el-cobro` · 25-dic-2026
+**Medido contra:** `origin/main` = `58ec8d230185a90b3bcd631135265adeaeb27c53` · 2026-12-25T06:28:49Z
+**Skill UI:** no aplica
+A9: sin fallo que generalice — 2191c acortó la vida de la página sin mirar qué hacía su caducidad con el cobro.
+Mutaciones: catálogo → `tests/scrum2191h-pagina-caducada-no-mata-el-cobro.test.mjs`
+
+**Corrige a 2191c.** Arriba dice «Caducada, el enlace del cliente abre otra». **No era cierto** donde Stripe avisa de la
+caducidad por `/webhooks/stripe`: ese aviso pasaba el cobro entero a `expired`, y el enlace mandaba al recibo («Enlace
+caducado»), sin tarjeta, Bizum ni transferencia. Ahora sí lo es.
+
+**A quién le pasaba (leído en el código).** Solo a las páginas abiertas en la cuenta de plataforma, que desde SCRUM-130 son
+las del comercio demo. Las de un comercio con cuenta conectada avisan por `/webhooks/stripe-connect`, que no atiende
+`checkout.session.expired`: ahí el cobro ya seguía pendiente. Ningún documento del repo dice si ese evento está suscrito
+en Stripe; en Stripe no se ha mirado.
+
+**Qué cambia.** En `psp.routes.ts`, un `payment.expired` con método `card:stripe` se apunta como evento
+`card_session_expired`, una vez por página, y el cobro se queda como está. Pagado o cancelado siguen sin tocarse; uno
+fallido se queda fallido (antes pasaba a `expired`). Un `payment.expired` de otro origen sigue caducando el cobro, que es
+lo que exige `scrum1292` ⑤; hoy solo lo manda el simulador de desarrollo.
+
+**La Parte L** deja `expired` como valor «sin transiciones fijadas»: no establece `pending → expired`.
+
+**Lo que queda abierto:** los cobros que ya están en `expired` no se recuperan solos.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Página caducada → el mismo enlace ofrece tarjeta, transferencia y Bizum | `tests/scrum2191h-pagina-caducada-no-mata-el-cobro.test.mjs` |
+| Pagado sigue pagado; aviso repetido, un apunte; anulada no se paga | el mismo |
+| Lo mismo contra Postgres y la app entera | `tests/scrum2191h-pagina-caducada-en-base.test.mjs` |
+| Comprobado en yaqu.app | NO HECHO → pide abrir y dejar caducar una página de pago de verdad |
