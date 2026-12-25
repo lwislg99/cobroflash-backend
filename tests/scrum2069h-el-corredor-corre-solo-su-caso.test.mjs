@@ -156,7 +156,7 @@ test('SCRUM-2069h · los que caen además, con el filtro, no se dan por cero', (
   assert.match(sinMedir, /En 3 de las 5 vivas/);
 });
 
-test('SCRUM-2069h · el coste por guard dice las pasadas que hizo de verdad', () => {
+test('SCRUM-2069h · la línea del coste dice las pasadas que hizo de verdad', () => {
   const linea = (d) => guardsCaros([{ guard: 'g', mutaciones: 5, inicioS: 0, ...d }], 100)[1];
   assert.match(linea({ pasadas: 8 }), /5 mutaciones en 8 pasadas, ~12\.5 s/);
   assert.match(linea({}), /5 mutaciones \+ la limpia, ~16\.7 s/);
