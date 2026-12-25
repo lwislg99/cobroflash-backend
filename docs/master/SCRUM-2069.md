@@ -220,3 +220,30 @@ Mutaciones: catálogo → `tests/scrum1981-fotos-del-presupuesto.test.mjs`
 **Medido en local:** antes, 2 mutaciones VIVAS y 1 MUDA; después, las 3 VIVAS, y las 9 de `scrum1999` también.
 
 **Queda:** el guard cuenta los filtros que llevan tipo, no mira el que no lo lleva. Si alguien añade otra lectura, vuelve a quedar MUDO. Endurecerlo es cambiar su aserción, y no se ha hecho aquí.
+
+### 2 · Las partes cortadas: siete partes, repartidas por lo que tardan
+
+Mutaciones: catálogo → `tests/scrum2069g-reparto-por-peso.test.mjs`
+
+**Causa.** Es tiempo. El 24-dic el censo pasó de 3.189 a 3.722 mutaciones y de unos 5.800 a 7.600 s, y cinco partes dan 8.475 s si salen iguales. No salían: el reparto por turno juntaba guards caros, y una parte acababa en 1.150 s mientras otra se cortaba a los 1.695. Los siete runs de `main` creados entre las 18:36Z y las 23:54Z salieron cortados. En los seis runs medidos, todo CIEGO es de una pasada en vuelo al cortar o de lo que quedó sin juzgar; ninguno es un fallo del guard.
+
+**Los CIEGOS de esa madrugada** (`scrum2151b` y `scrum2185`, 00:31Z a 05:17Z) eran otra cosa y ya no salen desde el run de las 06:48Z.
+
+**Qué cambia.** De cinco a siete partes, y cada guard va a su parte por los segundos medidos en el CI (`scripts/_pesos-del-meta-guard.mjs`, generado de 25 logs). Todas las partes llevan los mismos guards, uno arriba o abajo. No sale ninguna mutación, ni cambian el techo ni el presupuesto.
+
+| la parte más lenta (corte: 1.695 s) | por turno | por peso |
+|---|---|---|
+| 5 partes | 1.754 s | 1.554 s |
+| 6 partes | 1.432 s | 1.283 s |
+| 7 partes | 1.595 s | 1.115 s |
+| 8 partes | 1.091 s | 988 s |
+
+Simulado con el código que se sube y la mediana de lo que tardó cada guard en seis runs de `main`. Por turno, el resultado cambia cada vez que entra un guard; por peso, no.
+
+**El precio.** Dos trabajos más por run, de unos 40-60 s de preparación cada uno: con los runs del 24-dic, 5 h de máquina al día como mucho, sobre 236. A la vez, un run de `main` pasa de 6 a 8 lentos, y los de PR, de 13 a 17 como máximo (2 carriles por parte y 3 del trinquete). Con los 20 llenos, los obligatorios esperarán más; el 24-dic los lentos de PR pasaron de 9 a la vez un 3 % del tiempo.
+
+**Cuánto dura.** Si el censo vuelve a crecer como el 24-dic (un tercio en un día), siete partes se quedan justas en un día o dos. Los 68 guards de 20 s o más se llevan casi la mitad del tiempo: lo siguiente es abaratarlos, no añadir partes.
+
+**Rehacer los pesos:** `docs/master/evidencias/SCRUM-2069/pesos-de-los-guards.mjs`. Unos pesos viejos solo reparten peor.
+
+**Sin tocar:** `tests/scrum2069e-carriles-de-los-lentos.test.mjs` sigue mirando las partes 1 a 5 y su cabecera dice 13. Pasa, pero no ve los carriles de la 6 y la 7.
