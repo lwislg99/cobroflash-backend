@@ -6,10 +6,14 @@ beneficios de Inicio y de la ficha del cliente». La frase la transcribe el orqu
 
 ## Texto aprobado
 
-| dónde | se pinta |
-|---|---|
-| Inicio, tarjeta «Beneficio neto» (`public/dashboard/js/homeView.js`) | ingresos − gastos, con IVA |
-| Ficha del cliente, tarjeta «Beneficio» (`public/dashboard/js/customerDetailView.js`) | con IVA |
+Inicio, tarjeta «Beneficio neto» (`public/dashboard/js/homeView.js`); `{estado}` es la etiqueta «En positivo» o
+«En pérdida», que ya estaba:
+
+> {estado}ingresos − gastos, con IVA
+
+Ficha del cliente, tarjeta «Beneficio» (`public/dashboard/js/customerDetailView.js`):
+
+> con IVA
 
 Antes: «ingresos − gastos» en Inicio, y nada en la ficha.
 
