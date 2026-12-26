@@ -96,10 +96,10 @@ function parteOficinaOfreceFacturar() {
   return typeof window !== 'undefined' && window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura';
 }
 
-/** «3 partes · 1.234,56 € sin IVA». Se suma en céntimos. */
+/** «3 partes · 1.234,56 € sin IVA». Se redondea como el total del parte, más abajo: una sola forma por fichero (SCRUM-624). */
 function parteOficinaSuma(partes) {
-  const centimos = partes.reduce(function (t, p) { return t + Math.round(Number(p.total) * 100); }, 0);
-  return (partes.length === 1 ? '1 parte' : partes.length + ' partes') + ' · ' + parteOficinaEuros(centimos / 100) + ' sin IVA';
+  const suma = partes.reduce(function (t, p) { return t + Number(p.total); }, 0);
+  return (partes.length === 1 ? '1 parte' : partes.length + ' partes') + ' · ' + parteOficinaEuros(Math.round(suma * 100) / 100) + ' sin IVA';
 }
 
 /** Los que no están en la lista porque su trabajo tiene presupuesto: se dicen, no se callan. */
