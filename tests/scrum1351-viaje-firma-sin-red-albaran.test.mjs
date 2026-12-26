@@ -565,19 +565,20 @@ test('SCRUM-1374 · detalle abierto + firma en la cola + vuelve la red: pasa a �
   assert.equal(cajaDeFirmaGuardada(v.contenedor), undefined, 'ni dice que la firma sigue sólo en este móvil');
 });
 
-test('SCRUM-1374 · con el pad de firma ABIERTO no se repinta', async () => {
+// SCRUM-307 (T7, fundador 26-dic-2026): el pad ya no se queda puesto cuando su firma sube desde la cola. Que debajo de un
+// pad que sigue abierto no se repinta lo sujeta ahora `tests/scrum307t7-el-recuadro-se-cierra-solo.test.mjs`.
+test('SCRUM-1374 · con el pad de firma ABIERTO: al subir la firma se cierra solo y la ficha se pide UNA vez', async () => {
   const { b, red } = montar();
   await b.ctx.guardarAlbaranPrecargado(PRECARGADO);
   red.conRed = false;
   const v = await abrirDetalle(b, { sinRed: true });
   const r = await firmarEnPantalla(b, v.contenedor);
   assert.equal(r.padAbierto, true, 'suelo: sin red el pad se queda abierto, con el trazo a la vista');
-  const antes = textoDe(v.contenedor);
   const lecturas = getsDelAlbaran(red);
   assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
-  assert.equal(enDocumento(b, r.pad.overlay), true, 'el pad sigue en pantalla');
-  assert.equal(getsDelAlbaran(red), lecturas, 'la ficha no se ha vuelto a pedir');
-  assert.equal(textoDe(v.contenedor), antes, 'y lo de debajo del pad está como estaba');
+  assert.equal(enDocumento(b, r.pad.overlay), false, 'el pad se ha cerrado solo');
+  assert.equal(getsDelAlbaran(red), lecturas + 1, 'la ficha se ha pedido UNA vez');
+  assert.match(textoDe(v.contenedor), /firmado/, 'y lo que queda en pantalla está firmado');
 });
 
 test('SCRUM-1374 · el aviso de OTRO documento no repinta: ni otro albarán, ni un parte con el mismo número', async () => {
@@ -622,18 +623,12 @@ async function conElPadAbiertoSinRed() {
   return { b, red, v, pad: r.pad };
 }
 
-test('SCRUM-1420 · pad abierto + la firma sube + se cierra el pad: la ficha pasa a «firmado» sin recargar a mano', async () => {
+test('SCRUM-1420 · pad abierto + la firma sube: el pad se cierra solo y la ficha pasa a «firmado» sin recargar a mano', async () => {
   const { b, red, v, pad } = await conElPadAbiertoSinRed();
   const lecturas = getsDelAlbaran(red);
   assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
-  // El control: mientras el pad siga abierto NO se repinta (aceptación 2 de SCRUM-1374).
-  assert.equal(enDocumento(b, pad.overlay), true, 'el pad sigue en pantalla');
-  assert.equal(getsDelAlbaran(red), lecturas, 'con el pad abierto la ficha no se ha vuelto a pedir');
-  assert.equal(ofreceFirmar(v.contenedor), true, 'y debajo sigue lo que había');
-
-  cerrarPad(pad);
-  await esperar(150);
-  assert.equal(enDocumento(b, pad.overlay), false, 'suelo: el pad se ha cerrado');
+  // SCRUM-307 (T7): nadie lo cierra a mano.
+  assert.equal(enDocumento(b, pad.overlay), false, 'el pad se ha cerrado solo');
   assert.equal(getsDelAlbaran(red), lecturas + 1, 'al cerrarse el pad la ficha se pide UNA vez');
   assert.match(textoDe(v.contenedor), /firmado/, 'la pantalla pasa a «firmado»');
   assert.equal(ofreceFirmar(v.contenedor), false, 'y ya no ofrece «Firmar aquí mismo»');
@@ -786,12 +781,10 @@ test('SCRUM-1460 · LÍMITE FIRMADO: la firma que sube desde la cola SIN pad abi
 
 // c.18374 amplía la firma: firmar sin red, vuelve la señal con el pad abierto, y al cerrarlo la
 // ficha pasa a firmada. La cola no manda la copia y quien cierra el pad está mirando la ficha.
-test('SCRUM-1460 · firmar sin red, sube con el pad ABIERTO y se cierra el pad: la ficha firmada recuerda la copia', async () => {
+test('SCRUM-1460 · firmar sin red, sube con el pad ABIERTO y el pad se cierra solo: la ficha firmada recuerda la copia', async () => {
   const { b, red, v, pad } = await conElPadAbiertoSinRed();
   assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
-  assert.deepEqual(recordatorios(v.contenedor), [], 'suelo: con el pad abierto la ficha de debajo no se ha tocado');
-  cerrarPad(pad);
-  await esperar(150);
+  assert.equal(enDocumento(b, pad.overlay), false, 'el pad se ha cerrado solo'); // SCRUM-307 (T7)
   assert.equal(firmadaYASalvo(v.contenedor), true, 'suelo: al cerrar el pad la ficha pasa a firmada');
   const [aviso, ...mas] = recordatorios(v.contenedor);
   assert.ok(aviso, 'tiene que salir: la copia no ha salido por ningún camino y hay alguien mirando');
