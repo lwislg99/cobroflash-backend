@@ -19,6 +19,8 @@ margen blanco salía pequeño en el papel sin que nada lo dijera.
   de pestañas de la casa (botones, no radios: no es un ajuste). La cabecera y la caja del logo siguen siendo las de SCRUM-1896; el resto es un SVG en puntos.
 - **La factura de ejemplo es un dibujo.** No llama al servidor, no pide número y no guarda nada. Lleva «Ejemplo» cruzado
   y «Nº EJEMPLO».
+- **Quien no puede facturar no ve la hoja de factura.** Con `appDocumentoSuelto` distinto de `factura` sale sólo el
+  presupuesto, sin pestañas: la misma señal que usa el resto del panel.
 - **Recorte del margen vacío** al subir la imagen: transparente si el borde lo es y, si no, blanco. Un fondo de color se
   queda, porque es del logo. Los logos ya guardados no se tocan: se recortan si se vuelven a subir.
 

@@ -18,7 +18,7 @@ import { clausulasParaDocumento } from '../../../quotes/domain/clausulas';
 import { numeroConRevision } from '../../../quotes/domain/revision';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1470 · 1470c
 import { exigirImagenLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
-import { pintarLogoConTamano, HUECO_DEL_LOGO, type TamanoDelLogo } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { pintarLogoElegido, type TamanoDelLogo } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { pintarHojaDeFotos, type FotoDelPdf } from './hojaDeFotos'; // SCRUM-1999: solo el presupuesto
 import { selloTemporal } from '../../domain/selloTemporal'; // SCRUM-1726 · pieza 1
 // SCRUM-602 (DOC-12) · el resolvedor de los tres modos y el rótulo, del dominio: la maqueta no decide.
@@ -518,14 +518,12 @@ export async function generateInvoicePdf(params: {
   // ── 1. CABECERA SUPERIOR ─────────────────────────────────────────────────
   const headerY = doc.y;
 
-  // Logo a la izquierda (si existe). SCRUM-1921: en «normal», la línea de siempre.
-  const tamano = params.merchant.logoTamano ?? 'normal';
-  let deLogo = { hueco: logoBuf ? HUECO_DEL_LOGO : 0, xTexto: M };
-  if (logoBuf) {
+  // Logo a la izquierda (si existe). SCRUM-1921: si se eligió otro tamaño, lo pinta la línea de abajo.
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, M, headerY);
+  if (logoBuf && deLogo.enNormal) {
     try {
       exigirImagenLegible(logoBuf);
-      if (tamano === 'normal') doc.image(logoBuf, M, headerY, { height: 44, fit: [120, 44] });
-      else deLogo = pintarLogoConTamano(doc, logoBuf, tamano, M, headerY);
+      doc.image(logoBuf, M, headerY, { height: 44, fit: [120, 44] });
     } catch { /* logo inválido, ignorar */ }
   }
 
@@ -1015,15 +1013,11 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   const W = doc.page.width - M * 2;
   const hY = doc.y;
 
-  // SCRUM-1921 · en «normal», la línea de siempre.
-  const tamano = params.merchant.logoTamano ?? 'normal';
-  let deLogo = { hueco: logoBuf ? HUECO_DEL_LOGO : 0, xTexto: M };
-  if (logoBuf) {
-    try {
-      exigirImagenLegible(logoBuf);
-      if (tamano === 'normal') doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] });
-      else deLogo = pintarLogoConTamano(doc, logoBuf, tamano, M, hY);
-    } catch { /* logo inválido */ }
+  // SCRUM-1921 · pequeño o grande lo pinta esta línea; en «normal», la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, M, hY);
+  if (logoBuf && deLogo.enNormal) {
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
+    catch { /* logo inválido */ }
   }
 
   doc.fontSize(18).font('Helvetica-Bold').fillColor('#0f172a')

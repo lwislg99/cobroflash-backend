@@ -10,7 +10,7 @@ import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCR
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
-import { pintarLogoConTamano, HUECO_DEL_LOGO, type TamanoDelLogo } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { pintarLogoElegido, type TamanoDelLogo } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { exigirImagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { albaranesDir } from '../../../core/storage/dirs';
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
@@ -177,15 +177,10 @@ export async function generateAlbaranPdf(params: {
 
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
-  // SCRUM-1921 · en «normal», la línea de siempre.
-  const tamano = params.merchant.logoTamano ?? 'normal';
-  let deLogo = { hueco: logoBuf ? HUECO_DEL_LOGO : 0, xTexto: M };
-  if (logoBuf) {
-    try {
-      exigirImagenLegible(logoBuf);
-      if (tamano === 'normal') doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] });
-      else deLogo = pintarLogoConTamano(doc, logoBuf, tamano, M, hY);
-    } catch { /* logo inválido */ }
+  // SCRUM-1921 · pequeño o grande lo pinta esta línea; en «normal», la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, M, hY);
+  if (logoBuf && deLogo.enNormal) {
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
   }
   const wTexto = M + W - deLogo.xTexto;
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)

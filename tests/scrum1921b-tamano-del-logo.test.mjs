@@ -34,6 +34,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'Math.max(HUECO_DEL_LOGO, img.height * k + AIRE)', a: 'HUECO_DEL_LOGO', cae: 'SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + img.width * k + SEPARACION', a: 'xTexto: x', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: "desde && desde.getTime() <= cerradoEl.getTime() ? elegido : 'normal'", a: 'elegido', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '    exigirImagenLegible(logo); // SCRUM-2196\n', a: '', cae: 'SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí' },
   { fichero: 'src/lib/invoicing.ts', de: ', logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt)', a: '', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca' },
   { fichero: 'src/modules/system/merchantAdmin.ts', de: 'if (leerTamanoDelLogo(actual?.logoTamano) === data.logoTamano) delete data.logoTamano;', a: 'if (!actual) delete data.logoTamano;', cae: 'SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño cambia' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 70] };', a: 'const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 60] };', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
@@ -132,6 +133,14 @@ test('SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meter
   for (const t of r.textos) assert.ok(!(t.x < i.x + i.ancho && t.arriba < i.y + i.alto && t.abajo > i.y), `🔴 «${t.texto}» se mete debajo del logo`);
 });
 
+test('SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí', async () => {
+  const { imagenes } = await import('./_imagenes-de-prueba.mjs');
+  for (const mala of Object.values(imagenes.ilegibles)) for (const tipo of Object.keys(DOCUMENTOS)) {
+    const r = await pintar(tipo, { logoUrl: `data:image/png;base64,${mala.toString('base64')}`, logoTamano: 'grande' });
+    assert.equal(r.imagenes.length, 0, `🔴 ${tipo}: se intenta pintar un logo ilegible`);
+  }
+});
+
 test('SCRUM-1921b · sin logo, el tamaño no cambia el papel', async () => {
   for (const tipo of Object.keys(DOCUMENTOS)) {
     const base = (r) => r.textos.map((t) => t.base);
@@ -214,6 +223,7 @@ async function montar(negocio) {
       return /\/admin\/(merchant|me)\b/.test(String(url)) ? { country: 'ES', name: 'Taller Ruiz', ...negocio } : [];
     },
   });
+  banco.ctx.window.appDocumentoSuelto = 'factura';
   const r = await pintarVista(banco, 'renderSettingsView');
   assert.equal(r.error, null, `🔴 SUELO: Ajustes no monta (${r.error && r.error.message})`);
   for (let i = 0; i < 5; i++) await espera();
@@ -258,7 +268,7 @@ test('SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone 
 
 test('SCRUM-1921b · 🔴 el tamaño elegido se ve al momento, avisa de que falta guardar y viaja al guardar', async () => {
   const v = await montar({
-    legalName: 'Ruiz SL', taxId: 'B00000000', address: 'Calle de Ejemplo, 1', whatsappPhone: '+34600000000', logoUrl: pngLiso(300, 100), logoTamano: 'grande',
+    legalName: 'Ruiz SL', taxId: 'B00000000', address: 'Calle de Ejemplo, 1', whatsappPhone: '34000000001', logoUrl: pngLiso(300, 100), logoTamano: 'grande',
   });
   assert.equal(v.elegido('data-tamano'), 'grande', '🔴 no marca el tamaño guardado');
   assert.equal(v.clase('logo-doc__pendiente').hidden, true);

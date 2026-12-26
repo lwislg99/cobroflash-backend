@@ -19,7 +19,7 @@
 // No se guarda en disco: se genera en cada petición (un parte firmado no cambia, y así no hay copia vieja
 // que servir si el disco efímero de Railway se vacía).
 import PDFDocument from 'pdfkit';
-import { pintarLogoConTamano, HUECO_DEL_LOGO, type TamanoDelLogo } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { pintarLogoElegido, type TamanoDelLogo } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { exigirImagenLegible, firmaLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import { formatNumeroEs } from '../../../core/utils/utils';
@@ -214,15 +214,10 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
 
   // ── Cabecera: logo a la izquierda, título a la derecha (patrón del albarán) ──────────────────
   const hY = doc.y;
-  // SCRUM-1921 · en «normal», la línea de siempre.
-  const tamano = p.emisor.logoTamano ?? 'normal';
-  let deLogo = { hueco: logoBuf ? HUECO_DEL_LOGO : 0, xTexto: M };
-  if (logoBuf) {
-    try {
-      exigirImagenLegible(logoBuf);
-      if (tamano === 'normal') doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] });
-      else deLogo = pintarLogoConTamano(doc, logoBuf, tamano, M, hY);
-    } catch { /* logo inválido: sale sin él */ }
+  // SCRUM-1921 · pequeño o grande lo pinta esta línea; en «normal», la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, p.emisor.logoTamano, M, hY);
+  if (logoBuf && deLogo.enNormal) {
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
   }
   const wTexto = M + W - deLogo.xTexto;
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK).text(R.titulo, deLogo.xTexto, hY, { width: wTexto, align: 'right' });

@@ -8,6 +8,8 @@
 // emitido o firmado ANTES de esa fecha se pinta en «normal». La factura, además, tiene su PDF fijo desde que
 // se emite (SCRUM-665e y SCRUM-2117): esto cubre las que se emitieron antes de que el PDF quedara fijo.
 
+import { exigirImagenLegible } from '../imagenes/imagenLegible';
+
 export const TAMANOS_DEL_LOGO = ['pequeno', 'normal', 'grande'] as const;
 export type TamanoDelLogo = (typeof TAMANOS_DEL_LOGO)[number];
 
@@ -17,7 +19,7 @@ export const CAJA_DEL_LOGO: Readonly<Record<Exclude<TamanoDelLogo, 'normal'>, re
   grande: [180, 70],
 };
 /** Lo que se avanza bajo el logo en los cuatro documentos: nunca menos, y con un logo alto, su alto más el aire. */
-export const HUECO_DEL_LOGO = 46;
+const HUECO_DEL_LOGO = 46;
 const AIRE = 6;
 const SEPARACION = 12;
 
@@ -41,20 +43,26 @@ export function tamanoDelLogoEnDocumento(
 }
 
 /**
- * Pinta el logo en «pequeño» o «grande», sin deformarlo, y dice lo que ocupa: cuánto bajar y desde qué x puede
- * escribir la columna de la derecha. Con eso el texto se parte antes que montarse encima del logo.
+ * Pinta el logo si el tamaño elegido NO es «normal», sin deformarlo, y dice lo que ocupa: cuánto bajar y desde
+ * qué x puede escribir la columna de la derecha. Con eso el texto se parte antes que montarse encima del logo.
+ * Si es «normal» (`enNormal`), no pinta: lo hace el documento, con su línea de siempre.
  */
-export function pintarLogoConTamano(
+export function pintarLogoElegido(
   doc: PDFKit.PDFDocument,
-  logo: Buffer,
-  tamano: Exclude<TamanoDelLogo, 'normal'>,
+  logo: Buffer | null | undefined,
+  tamano: TamanoDelLogo | undefined,
   x: number,
   y: number,
-): { hueco: number; xTexto: number } {
-  const [w, h] = CAJA_DEL_LOGO[tamano];
-  // `openImage` existe en pdfkit y no está en sus tipos.
-  const img = (doc as unknown as { openImage(b: Buffer): { width: number; height: number } }).openImage(logo);
-  const k = Math.min(w / img.width, h / img.height);
-  doc.image(logo, x, y, { fit: [w, h] });
-  return { hueco: Math.max(HUECO_DEL_LOGO, img.height * k + AIRE), xTexto: x + img.width * k + SEPARACION };
+): { enNormal: boolean; hueco: number; xTexto: number } {
+  const deSiempre = { hueco: logo ? HUECO_DEL_LOGO : 0, xTexto: x };
+  if (!logo || !tamano || tamano === 'normal') return { enNormal: true, ...deSiempre };
+  try {
+    exigirImagenLegible(logo); // SCRUM-2196
+    const [w, h] = CAJA_DEL_LOGO[tamano];
+    // `openImage` existe en pdfkit y no está en sus tipos.
+    const img = (doc as unknown as { openImage(b: Buffer): { width: number; height: number } }).openImage(logo);
+    const k = Math.min(w / img.width, h / img.height);
+    doc.image(logo, x, y, { fit: [w, h] });
+    return { enNormal: false, hueco: Math.max(HUECO_DEL_LOGO, img.height * k + AIRE), xTexto: x + img.width * k + SEPARACION };
+  } catch { return { enNormal: false, ...deSiempre }; } // el que no se puede leer no sale, como en «normal»
 }

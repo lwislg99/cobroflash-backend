@@ -25,6 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/settingsView.js', de: 'const vacio = bordeTransparente\n', a: 'const vacio = true\n', cae: 'SCRUM-1921 · 🔴 el margen vacío se quita: transparente o blanco' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'if (x1 < 0 || (', a: 'if ((', cae: 'SCRUM-1921 · un fondo de color, un logo sin margen y una imagen vacía se quedan como están' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'drawImage(img, util.x, util.y, util.ancho, util.alto, 0, 0,', a: 'drawImage(img, 0, 0, img.width, img.height, 0, 0,', cae: 'SCRUM-1921 · 🔴 lo que se guarda es el logo recortado, con la proporción del dibujo' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'if (window.appDocumentoSuelto === "factura") logoDoc', a: 'if (window.appDocumentoSuelto !== "no") logoDoc', cae: 'SCRUM-1921 · 🔴 la hoja de factura sólo se ofrece a quien puede facturar; los demás ven el presupuesto, sin pestañas' },
 ];
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,11 +53,12 @@ async function pdfDe(tipo, logoUrl) {
   return r;
 }
 
-async function montar() {
+async function montar(documento = 'factura') {
   const pedidas = [];
   const banco = cargarDashboard(RAIZ, {
     datos: (url) => { pedidas.push(String(url)); return /\/admin\/(merchant|me)\b/.test(String(url)) ? { country: 'ES', name: 'Taller Ruiz' } : []; },
   });
+  banco.ctx.window.appDocumentoSuelto = documento;
   const r = await pintarVista(banco, 'renderSettingsView');
   assert.equal(r.error, null, `🔴 SUELO: Ajustes no monta (${r.error && r.error.message})`);
   for (let i = 0; i < 5; i++) await espera();
@@ -142,6 +144,18 @@ test('SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni gu
   assert.equal(v.clase('logo-doc__documento').textContent, 'Presupuesto', '🔴 no se puede volver al presupuesto');
   assert.equal(v.clase('logo-doc__marca').textContent, 'Ejemplo');
   assert.equal(v.nodos().filter((n) => n.getAttribute && n.getAttribute('class') === 'logo-doc__papel').length, 1, '🔴 se amontonan las hojas');
+});
+
+test('SCRUM-1921 · 🔴 la hoja de factura sólo se ofrece a quien puede facturar; los demás ven el presupuesto, sin pestañas', async () => {
+  const pestanas = (v) => v.nodos().filter((n) => n.getAttribute && n.getAttribute('data-hoja')).map((n) => n.textContent);
+  assert.deepEqual(pestanas(await montar('factura')), ['Presupuesto', 'Factura'], '🔴 quien factura no puede ver la hoja de factura');
+  for (const documento of ['no', 'justificante', null]) {
+    const v = await montar(documento);
+    assert.deepEqual(pestanas(v), [], `🔴 con «${documento}» se ofrece la hoja de factura`);
+    assert.ok(!v.nodos().some((n) => n.textContent === 'Hoja de ejemplo' && !n.children?.length), '🔴 queda el rótulo de unas pestañas que no están');
+    assert.equal(v.clase('logo-doc__documento').textContent, 'Presupuesto');
+    assert.ok(textosDeLaHoja(v).some((t) => t.texto === 'Emisor: Tu empresa'), '🔴 el presupuesto de ejemplo no sale');
+  }
 });
 
 /** Píxeles de `ancho × alto` de color `fondo`, con un rectángulo `dibujo` = [x, y, w, h] de color `tinta`. */
