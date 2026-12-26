@@ -659,29 +659,22 @@ Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. 
 Mutaciones: catálogo → tests/scrum1762ab-sin-red-en-espanol.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
 Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs y tests/scrum1762ab-avisos-largos-a-lo-ancho.test.mjs
 
-## 26-dic-2026 · SCRUM-1762ac · Informes, la foto elegida, y el buscador y «Editar» de Productos
+## 26-dic-2026 · SCRUM-1762ac · Informes, la foto elegida y el buscador de Productos
 
 **Medido contra:** `origin/main` = `75c7fb35c26326e65d0f9e2bba8e5bfcf667988c` · 2026-12-26T18:36:01Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762ac-foto-elegida.test.mjs`
 
-Luis, el 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques pequeños y cambia esas pruebas» (comentarios 25002 y 25003).
+Luis, el 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques pequeños y cambia esas pruebas» (comentarios 25002 y 25003). Aquí, tres.
 Los dos textos, en `docs/microcopy/2026-12-26-SCRUM-1762-foto-elegida-y-error-de-informes.md`.
 
 - **Informes:** si falla el embudo, «Error al cargar analytics.» → «Error al cargar los datos.», como la gráfica de la misma pantalla.
 - **Gasto, foto recién elegida:** «Foto guardada» → «Foto elegida». La que ya está en el gasto sigue diciendo «Foto guardada»; al elegir
   otra en su lugar, «Foto elegida».
 - **Buscador de Productos:** espera 300 ms. Escribir 8 letras seguidas pedía la lista 8 veces; ahora, una. «Solo activos» no espera.
-- **«Editar» producto:** lo que falla (sin nombre, precio a 0, guardado rechazado, sin red) se dice dentro de la ventana, con el mismo
-  texto. Salía en la página, detrás: a 390, 768 y 1280 no se veía. Si la cierran mientras guarda, o abren otro producto, va en la página.
 
 Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Pruebas de `main` cambiadas, las nombradas en el permiso:
-`scrum1762s` ⑤, `scrum1762u` ③, `scrum1155-alta-rediseno`, `scrum2184-lista-por-codigo`, `scrum1762x-busqueda-de-productos` y
-`scrum1762x-accion-hecha-lista-caida` ⑧.
-
-`scrum1762y2` ⑥ también: busca el error de «Editar» dentro de la ventana. Luis, 2026-12-26 a las 22:44:13Z
-(2b742986-cfb3-46aa-b049-2c265bae1b3f): «sí, cambia la prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de
-acceso, y sube las dos cosas».
+`scrum1762s` ⑤, `scrum1762u` ③, `scrum1155-alta-rediseno`, `scrum2184-lista-por-codigo` y `scrum1762x-busqueda-de-productos`.
 
 Mutaciones: catálogo → tests/scrum1762ac-foto-elegida.test.mjs y tests/scrum1762s-informes-del-anio-elegido.test.mjs
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs
@@ -714,4 +707,18 @@ A9: comprobación → `tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs`
 Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs
-Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs y tests/scrum1762ac-aviso-dentro-de-editar.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ac · El cuarto retoque: lo que falla en «Editar» se dice dentro de la ventana
+
+**Medido contra:** `origin/main` = `3dcb7857586023063eeecde196ed6170b6973eb6` · 2026-12-26T22:52:03Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ac-aviso-dentro-de-editar.test.mjs`
+
+Lo que falla al editar un producto (sin nombre, precio a 0, guardado rechazado, sin red) salía en la página, detrás de la ventana: a 390,
+768 y 1280 no se veía. Ahora se dice dentro, con el mismo texto. Si la cierran mientras guarda, o abren otro producto, va en la página.
+
+Pruebas de `main` cambiadas: `scrum1762x-accion-hecha-lista-caida` ⑧ (Luis, 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques
+pequeños y cambia esas pruebas») y `scrum1762y2` ⑥ (Luis, 2026-12-26 a las 22:44:13Z, 2b742986-cfb3-46aa-b049-2c265bae1b3f: «sí, cambia
+la prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de acceso, y sube las dos cosas»).
+
+Mutaciones: catálogo → tests/scrum1762ac-aviso-dentro-de-editar.test.mjs
