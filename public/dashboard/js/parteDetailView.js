@@ -2800,8 +2800,8 @@
     // c.14494 le quitó a propósito) y mandaba su nombre en el campo del CLIENTE → 400 siempre.
     var esTecnico = quien === 'tecnico';
     var descartada = false;
-    // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola. `guardada`: lo que dice el aviso.
-    var documento = { tipo: cual.tipo, id: parte.id, guardada: false };
+    // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola.
+    var documento = { tipo: cual.tipo, id: parte.id };
     abrirPad({
       documento: documento,
       title: esTecnico ? TEXTOS.firmarTecnico : TEXTOS.tituloFirma,
@@ -2855,7 +2855,6 @@
         } catch (e) {
           throw new Error(mensajeDelAlbaran(e));
         }
-        documento.guardada = !!(r && r.encolada && r.error && r.error.sinRed);
         // 🔴 SCRUM-890 · UN RECHAZO SUBE. `firmar` lo devuelve DENTRO del resultado y el pad sólo
         // avisa si esto lanza: sin el `throw` se cerraba como si el cliente hubiera firmado. La
         // pantalla traía líneas y el servidor ya no (las quitó la oficina): el 409 llega aquí, y

@@ -523,3 +523,30 @@ Lo que NO cambia: con el aviso «Sin conexión. La firma está guardada en este 
 Límite: un «Reintentar» que no recibe respuesta nunca deja el recuadro en «Guardando…», como hasta ahora, aunque la cola ya la haya subido. «Cancelar» lo cierra y la ficha sale firmada.
 
 Pruebas: 12 casos, 9 en rojo con el código de main, y 14 mutaciones. No cambia ninguna otra prueba. Permiso: el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), el mismo de T5.
+
+## 18 · T7 · El recuadro se cierra solo siempre que sube, y se dice si se descarta una segunda firma (26-dic-2026)
+
+**Medido contra:** `origin/main` = `4b1ce74f6a69bb4c48f676c04f9dbc3e71e8aa1d` · 2026-12-26T18:53:58Z
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado ni estilos nuevos: el aviso es el `showToast` de siempre, en ámbar.
+A9: comprobación → `tests/scrum307t7-el-recuadro-se-cierra-solo.test.mjs`
+Mutaciones: catálogo → `tests/scrum307t7-el-recuadro-se-cierra-solo.test.mjs`
+
+Permiso, escrito por Luis en la ventana del orquestador (2026-12-26T18:00:20Z, uuid 6e5c1593-9ec4-48fb-8f88-fccea47fb7de) y transmitido por el orquestador: «sí, que el recuadro de la firma se cierre solo cuando suba, y cambia esas cuatro pruebas». Alcance: SCRUM-307 c.24994. Texto: `docs/microcopy/2026-12-26-SCRUM-307-segunda-firma-descartada.md`.
+
+Medido en Chromium a 390, en parte y albarán, con el servidor simulado:
+
+| Con «Sin conexión. La firma está guardada en este móvil…» puesto | Antes | Ahora |
+|---|---|---|
+| Vuelve la red y la cola la sube | sigue abierto, con «Reintentar» | se cierra solo y la ficha sale firmada |
+| Sube la primera con una segunda trazada y sin mandar | sigue abierto | se cierra y sale «Ya había subido la firma anterior. Es la que vale.» |
+| Las dos de camino y vale la primera | se cierra, sin decir nada | se cierra y sale ese aviso, una vez |
+| Se firma dos veces sin red | sube la segunda | igual, sin aviso: vale la segunda |
+
+- **Quién sabe cuál vale:** `colaDeFirmas.js` apunta en memoria qué trazos se han mandado y qué contestó el servidor. Lo dice la cola, así que sale también con el recuadro ya cerrado. El pad solo añade el trazo que no se llegó a mandar.
+- **Si no se sabe, no se dice.** Pasa cuando las dos se mandaron y se cortaron, cuando el documento se firmó desde otro sitio, o cuando la primera se mandó antes de recargar YaQu.
+- **Un recuadro abierto en el que aún no se ha firmado no se cierra** aunque suba una firma de antes, y debajo no se repinta: al cerrarlo, la ficha se pone al día.
+- **No cuenta como segunda firma** el mismo trazo con el nombre corregido.
+
+Pruebas de main que cambian: tres en `tests/scrum1351-viaje-firma-sin-red-albaran.test.mjs` (SCRUM-1374, 1420 y 1460), solo donde pedían que el recuadro siguiera abierto o lo cerraban a mano. La de SCRUM-1422 no choca y no se toca: su recuadro es un doble.
+
+Límite de T6 que sigue: un «Reintentar» que no recibe respuesta nunca se queda en «Guardando…» hasta que se pulse «Cancelar».

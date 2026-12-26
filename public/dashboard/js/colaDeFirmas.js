@@ -326,6 +326,55 @@ async function sacarDeLaCola(clave, encolado, encoladaEn, habiaCola) {
   cuandoConteste(quitada, retirarLaMarcaSiNoQuedaNada);
 }
 
+/**
+ * SCRUM-307 (T7) · CUÁL DE DOS FIRMAS DEL MISMO DOCUMENTO SE HA QUEDADO EL SERVIDOR.
+ *
+ * Guarda una sola. Si se firma dos veces y vale la primera, la segunda se descarta, y hay que decirlo. Se apunta aquí,
+ * en memoria, qué trazos se han mandado y qué contestó. Uno es `false` si seguro que no es el que tiene (contestó «ya la
+ * tengo» la primera vez que se le mandó) y `true` si puede serlo. Si no se sabe con cuál se quedó, no se dice nada.
+ */
+const firmasMandadas = new Map();
+function lasDe(clave) {
+  if (!firmasMandadas.has(clave)) firmasMandadas.set(clave, { trazos: new Map(), vale: null, ultima: null });
+  return firmasMandadas.get(clave);
+}
+
+/** Manda una firma y apunta qué dijo el servidor. Devuelve, o lanza, lo mismo que `mandar`. */
+async function mandarYApuntar(clave, trazo, mandar) {
+  const las = lasDe(clave);
+  const primeraVez = !las.trazos.has(trazo);
+  // Si se corta, puede haber llegado. Con el móvil sin red no ha salido de aquí, y no cuenta como mandado.
+  if (primeraVez && !(window.navigator && window.navigator.onLine === false)) las.trazos.set(trazo, true);
+  try {
+    const respuesta = await mandar();
+    if (window.confirmaElServidor(respuesta)) las.vale = trazo;
+    return respuesta;
+  } catch (e) {
+    if (primeraVez && (elServidorYaLaTiene(e) || elServidorLaRechaza(e))) las.trazos.set(trazo, false);
+    throw e;
+  }
+}
+
+/** Con el documento ya firmado: ¿la última que se dio en este móvil NO es la que tiene el servidor, y vale una anterior? */
+function seDescartoLaUltima(las) {
+  if (!las.ultima) return false;
+  if (las.vale) return las.vale !== las.ultima;
+  return !las.trazos.get(las.ultima) && [...las.trazos.values()].some(Boolean);
+}
+
+/** El texto firmado: `docs/microcopy/2026-12-26-SCRUM-307-segunda-firma-descartada.md`. */
+function decirQueValeLaAnterior() {
+  if (typeof window.showToast === 'function') window.showToast('Ya había subido la firma anterior. Es la que vale.', 'warn');
+}
+
+/** Se llama cuando el servidor TIENE la firma del documento. Lo dice una vez por firma dada. */
+function decirSiSeDescarto(clave) {
+  const las = lasDe(clave);
+  if (!seDescartoLaUltima(las)) return;
+  las.ultima = null;
+  decirQueValeLaAnterior();
+}
+
 async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   const clave = claveDeFirma(documentoId, tipo);
   if (!clave) {
@@ -336,6 +385,7 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
     throw e;
   }
 
+  lasDe(clave).ultima = cuerpo.signatureData; // SCRUM-307 (T7)
   // SCRUM-1191 · EL TOPE, ANTES DE ENCOLAR. `sinEspacio` sólo se marca con firmas YA pendientes:
   // el aviso aprobado dice «Conéctate para subir las que tienes pendientes», y con la cola vacía
   // (el disco lo llenó otra cosa) sería falso — entonces se encola como siempre.
@@ -350,7 +400,7 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   let respuesta;
   try {
     await elParoVaPrimero(documentoId, tipo);
-    respuesta = await subir();
+    respuesta = await mandarYApuntar(clave, cuerpo.signatureData, subir);
   } catch (error) {
     // 🔴 SCRUM-1302 · EL 409 `albaran_locked` / `parte_locked` TAMBIÉN AQUÍ ES «YA LA TIENE». El
     // drenado lo sabía (`elServidorYaLaTiene`) y la firma directa no: con el detalle abierto y viejo
@@ -364,6 +414,7 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
       await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
       await olvidarElRechazo(clave);
       if (!puedeEntrar) await retirarLaMarcaSiNoQuedaNada();
+      decirSiSeDescarto(clave);
       return { estado: window.FIRMA_A_SALVO, encolada, yaLaTenia: true };
     }
     // SCRUM-890 · el servidor ha LEÍDO la firma y la rechaza por el documento: reintentarla da el
@@ -568,6 +619,7 @@ function avisarDeFirmasConfirmadas(confirmadas) {
   for (const fn of [...oyentesDeFirmasConfirmadas]) {
     try { fn(confirmadas.map((c) => ({ tipo: c.tipo, documentoId: c.documentoId }))); } catch (_e) { /* el de al lado sigue */ }
   }
+  for (const c of confirmadas) decirSiSeDescarto(claveDeFirma(c.documentoId, c.tipo)); // SCRUM-307 (T7)
 }
 
 /**
@@ -615,7 +667,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
     }
     // 🔴 UNA QUE FALLA NO BLOQUEA A LAS DEMÁS — pero tampoco se salta EN SILENCIO: cae en
     // `fallidas` con su motivo, para que quien mire pueda decir cuál y por qué.
-    const r = await window.esperarLoQueLaRed(Promise.resolve().then(() => subirFirma(firma)), plazo);
+    const r = await window.esperarLoQueLaRed(mandarYApuntar(firma.claveIdempotencia, firma.signatureData, async () => subirFirma(firma)), plazo);
 
     if (r.vencio) {
       fallidas.push({ clave: firma.claveIdempotencia, motivo: 'no respondió a tiempo' });
@@ -838,3 +890,4 @@ window.elServidorYaLaTiene = elServidorYaLaTiene;
 window.elServidorLaRechaza = elServidorLaRechaza;
 window.drenarFirmasPendientes = drenarFirmasPendientes;
 window.alConfirmarseFirmas = alConfirmarseFirmas;   // SCRUM-1373
+window.decirQueValeLaAnterior = decirQueValeLaAnterior;   // SCRUM-307 (T7)
