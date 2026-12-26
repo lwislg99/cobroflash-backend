@@ -29,6 +29,132 @@ const TEXTOS_LOGO = {
 const LOGO_PESO_MAX = 10 * 1024 * 1024; // L4: «máx. 10 MB» (del ORIGINAL; lo que viaja se reescala a ≤512 px)
 const LOGO_ANCHO_MIN = 200; // L5: por debajo, la caja de 110 pt del PDF lo estira
 
+// SCRUM-1921 · LA HOJA DE EJEMPLO. Textos nuevos propuestos en docs/microcopy (ficha de SCRUM-1921).
+const TEXTOS_HOJA = {
+  tituloFactura: 'Así se verá en tus facturas',
+  leyenda: 'Hoja de ejemplo',
+  presupuesto: 'Presupuesto',
+  factura: 'Factura',
+  marca: 'Ejemplo',
+};
+// Lo que el PDF escribe DEBAJO de la cabecera, con datos inventados. Cada fila es
+// [x, línea base, cuerpo, ancla ('i' izquierda, 'd' derecha, 'c' centro), negrita, texto], en puntos de un A4
+// y desde arriba. No están puestas a ojo: tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs genera los dos
+// PDF con estos mismos datos y exige que cada texto caiga aquí.
+const HOJA_COLUMNAS = [['i', 50], ['d', 340], ['d', 420], ['d', 470], ['d', 560]];
+function filaDeHoja(base, negrita, celdas) {
+  return celdas.map((t, i) => [HOJA_COLUMNAS[i][1], base, 10, HOJA_COLUMNAS[i][0], negrita && i === 0, t]);
+}
+const HOJAS_DE_EJEMPLO = {
+  presupuesto: {
+    documento: TEXTOS_LOGO.documento, numero: TEXTOS_LOGO.numero, titulo: TEXTOS_LOGO.titulo, raya: 220.9,
+    textos: [
+      [50, 112.2, 12, 'i', false, 'Emisor: Tu empresa'],
+      [50, 126.1, 12, 'i', false, 'NIF: B00000000'],
+      [50, 140, 12, 'i', false, 'Calle de Ejemplo, 1'],
+      [50, 167.7, 12, 'i', false, 'Cliente: Cliente de ejemplo'],
+      [50, 195.5, 12, 'i', false, 'Detalle del presupuesto:'],
+      ...filaDeHoja(214, false, ['Concepto', 'Cant.', 'Precio', 'IVA%', 'IMPORTE']),
+      ...filaDeHoja(231.6, true, ['Trabajo de ejemplo', '1', '100,00', '21%', '100,00']),
+      ...filaDeHoja(249.6, true, ['Material de ejemplo', '2', '25,00', '21%', '50,00']),
+      [560, 279.1, 10, 'd', false, 'Base imponible: 150,00 EUR'],
+      [560, 290.7, 10, 'd', false, 'IVA 21%: 31,50 EUR'],
+      [560, 303.7, 12, 'd', false, 'Total presupuesto: 181,50 EUR'],
+      [304.6, 357, 9, 'c', false, 'Presupuesto generado automáticamente por YaQu — válido salvo indicación en contrario.'],
+    ],
+  },
+  factura: {
+    documento: 'FACTURA', numero: 'Nº EJEMPLO', titulo: TEXTOS_HOJA.tituloFactura, raya: 221.8,
+    textos: [
+      [545.3, 92, 11, 'd', false, 'Fecha: 01/01/2026'],
+      [50, 113.1, 12, 'i', false, 'Emisor: Tu empresa'],
+      [50, 127, 12, 'i', false, 'NIF: B00000000'],
+      [50, 140.8, 12, 'i', false, 'Calle de Ejemplo, 1'],
+      [50, 168.6, 12, 'i', false, 'Cliente: Cliente de ejemplo'],
+      [50, 196.3, 12, 'i', false, 'Detalle de la factura:'],
+      ...filaDeHoja(214.8, false, ['Concepto', 'Cant.', 'Precio', 'IVA%', 'IMPORTE']),
+      ...filaDeHoja(232.4, true, ['Trabajo de ejemplo', '1', '100,00', '21%', '100,00']),
+      ...filaDeHoja(250.4, true, ['Material de ejemplo', '2', '25,00', '21%', '50,00']),
+      [297.6, 280, 10, 'i', false, 'Base imponible:'], [545.3, 280, 10, 'd', false, '150,00 EUR'],
+      [297.6, 296.2, 10, 'i', false, 'IVA 21%:'], [545.3, 296.2, 10, 'd', false, '31,50 EUR'],
+      [297.6, 313.8, 12, 'i', false, 'Total factura:'], [545.3, 313.8, 12, 'd', false, '181,50 EUR'],
+      [297.2, 360.2, 9, 'c', false, 'Factura generada automáticamente por YaQu · yaqu.app'],
+    ],
+  },
+};
+
+/** El texto de una hoja, como SVG a escala del A4. Es un DIBUJO: no emite, no guarda y no pide nada. */
+function dibujarHojaDeEjemplo(tipo) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const hoja = HOJAS_DE_EJEMPLO[tipo];
+  const nodo = (etiqueta, atributos, texto) => {
+    const n = document.createElementNS(NS, etiqueta);
+    Object.keys(atributos).forEach((k) => n.setAttribute(k, atributos[k]));
+    if (texto) n.textContent = texto;
+    return n;
+  };
+  const svg = nodo('svg', { viewBox: '0 0 595.28 841.89', class: 'logo-doc__papel', 'aria-hidden': 'true', focusable: 'false' });
+  svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', transform: 'rotate(-35 297.6 445)', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
+  svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya, y2: hoja.raya, class: 'logo-doc__raya' }));
+  hoja.textos.forEach(([x, y, cuerpo, ancla, negrita, texto]) => {
+    svg.appendChild(nodo('text', {
+      x, y, 'font-size': cuerpo, 'text-anchor': { i: 'start', d: 'end', c: 'middle' }[ancla], 'font-weight': negrita ? 700 : 400,
+      ...(cuerpo === 9 || cuerpo === 11 ? { class: 'logo-doc__gris' } : {}), // la fecha y el pie van en gris, como en el PDF
+    }, texto));
+  });
+  return svg;
+}
+
+/**
+ * SCRUM-1921 · EL LOGO SIN SU MARGEN VACÍO. `px` son los RGBA de `ancho × alto`. Devuelve el recuadro con
+ * dibujo, o `null` si no hay nada que quitar. Vacío es TRANSPARENTE si el borde de la imagen tiene algo
+ * transparente y, si no, BLANCO (con holgura: el JPG no guarda un blanco exacto). Un fondo de color no es
+ * margen: es parte del logo y se queda. Tampoco se toca una imagen vacía entera.
+ */
+function recuadroConDibujo(px, ancho, alto) {
+  const transparente = (i) => px[i * 4 + 3] <= 8;
+  let bordeTransparente = false;
+  for (let x = 0; x < ancho && !bordeTransparente; x++) bordeTransparente = transparente(x) || transparente((alto - 1) * ancho + x);
+  for (let y = 0; y < alto && !bordeTransparente; y++) bordeTransparente = transparente(y * ancho) || transparente(y * ancho + ancho - 1);
+  const vacio = bordeTransparente
+    ? transparente
+    : (i) => px[i * 4] >= 245 && px[i * 4 + 1] >= 245 && px[i * 4 + 2] >= 245;
+  let x0 = ancho, y0 = alto, x1 = -1, y1 = -1;
+  for (let y = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++) {
+      if (vacio(y * ancho + x)) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0 || (x0 === 0 && y0 === 0 && x1 === ancho - 1 && y1 === alto - 1)) return null;
+  return { x: x0, y: y0, ancho: x1 - x0 + 1, alto: y1 - y0 + 1 };
+}
+
+/** El trozo de `img` que se guarda, en sus píxeles. Se busca sobre una copia de 512 px como mucho. */
+function trozoUtilDelLogo(img) {
+  const entera = { x: 0, y: 0, ancho: img.width, alto: img.height };
+  const k = Math.min(1, 512 / Math.max(img.width, img.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.max(1, Math.round(img.width * k));
+  lienzo.height = Math.max(1, Math.round(img.height * k));
+  const ctx = lienzo.getContext("2d");
+  if (!ctx || typeof ctx.getImageData !== "function") return entera;
+  ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  const r = recuadroConDibujo(ctx.getImageData(0, 0, lienzo.width, lienzo.height).data, lienzo.width, lienzo.height);
+  if (!r) return entera;
+  // Un píxel de la copia de holgura por lado: reducir difumina el borde y el recorte no puede comérselo.
+  const kx = img.width / lienzo.width, ky = img.height / lienzo.height;
+  const x = Math.max(0, Math.floor((r.x - 1) * kx)), y = Math.max(0, Math.floor((r.y - 1) * ky));
+  return {
+    x, y,
+    ancho: Math.min(img.width, Math.ceil((r.x + r.ancho + 1) * kx)) - x,
+    alto: Math.min(img.height, Math.ceil((r.y + r.alto + 1) * ky)) - y,
+  };
+}
+
 /**
  * Título y detalle de cada modo. Los dos textos van juntos: el título solo no distingue «factura»
  * de «justificante» para quien no sepa la diferencia, que es justo el profesional al que esta fila
@@ -564,7 +690,7 @@ function renderSettingsView(container) {
     fLogoUrl.wrapper.appendChild(logoRow);
 
     // ── SCRUM-1896 · CÓMO QUEDA EN EL DOCUMENTO, ANTES DE GUARDAR ──
-    // Miniatura FIEL de la cabecera del PDF del presupuesto (`generateQuotePdf`): hoja A4, logo arriba a
+    // Hoja FIEL al PDF (`generateQuotePdf` y, desde SCRUM-1921, `generateInvoicePdf`): A4 entera, logo arriba a
     // la izquierda en su caja de 110×40 pt, «Presupuesto» y su número a la derecha. Las medidas viven en
     // el CSS (`.logo-doc*`, 1 pt = 100cqw/595) y las ata al PDF tests/scrum1896-logo-con-vista-previa.test.mjs.
     // Se pinta con el valor del campo, así que enseña el logo elegido ANTES de pulsar «Guardar cambios».
@@ -594,15 +720,7 @@ function renderSettingsView(container) {
     logoDocNumero.className = "logo-doc__numero";
     logoDocNumero.textContent = TEXTOS_LOGO.numero;
     logoDocTitulos.append(logoDocDocumento, logoDocNumero);
-    const logoDocLineas = document.createElement("div");
-    logoDocLineas.className = "logo-doc__lineas";
-    logoDocLineas.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < 3; i++) {
-      const linea = document.createElement("span");
-      linea.className = "logo-doc__linea";
-      logoDocLineas.appendChild(linea);
-    }
-    logoDocHoja.append(logoDocCaja, logoDocTitulos, logoDocLineas);
+    logoDocHoja.append(logoDocCaja, logoDocTitulos);
     logoDocMarco.appendChild(logoDocHoja);
     const logoDocAviso = document.createElement("p");
     logoDocAviso.className = "logo-doc__aviso";
@@ -615,7 +733,43 @@ function renderSettingsView(container) {
     logoDocPendiente.setAttribute("role", "status");
     logoDocPendiente.textContent = TEXTOS_LOGO.pendiente;
     logoDocPendiente.hidden = true;
-    logoDoc.append(logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
+    // SCRUM-1921 · Presupuesto o Factura: el control segmentado de la casa, radios de verdad (SCRUM-574).
+    const logoDocCual = document.createElement("fieldset");
+    logoDocCual.className = "segmented-field logo-doc__cual";
+    const logoDocLeyenda = document.createElement("legend");
+    logoDocLeyenda.className = "segmented-legend";
+    logoDocLeyenda.textContent = TEXTOS_HOJA.leyenda;
+    const logoDocOpciones = document.createElement("div");
+    logoDocOpciones.className = "segmented";
+    let logoDocPapel = null;
+    function ponerHoja(tipo) {
+      const hoja = HOJAS_DE_EJEMPLO[tipo];
+      logoDocTitulo.textContent = hoja.titulo;
+      logoDocDocumento.textContent = hoja.documento;
+      logoDocNumero.textContent = hoja.numero;
+      logoDocHoja.classList.toggle("logo-doc__hoja--factura", tipo === "factura");
+      if (logoDocPapel) logoDocPapel.remove();
+      logoDocPapel = dibujarHojaDeEjemplo(tipo);
+      logoDocHoja.appendChild(logoDocPapel);
+    }
+    ["presupuesto", "factura"].forEach((tipo) => {
+      const opcion = document.createElement("label");
+      opcion.className = "segmented-option";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "logo-hoja";
+      radio.value = tipo;
+      radio.className = "segmented-input";
+      radio.checked = tipo === "presupuesto";
+      radio.addEventListener("change", () => { if (radio.checked) ponerHoja(tipo); });
+      const rotulo = document.createElement("span");
+      rotulo.textContent = TEXTOS_HOJA[tipo];
+      opcion.append(radio, rotulo);
+      logoDocOpciones.appendChild(opcion);
+    });
+    logoDocCual.append(logoDocLeyenda, logoDocOpciones);
+    ponerHoja("presupuesto");
+    logoDoc.append(logoDocCual, logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
     fLogoUrl.wrapper.appendChild(logoDoc);
 
     // Lo que hay GUARDADO (lo que llegó del servidor o lo último que se guardó bien): con él se sabe si
@@ -659,18 +813,19 @@ function renderSettingsView(container) {
         const img = new Image();
         img.onload = () => {
           const MAX = 512;
-          const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+          const util = trozoUtilDelLogo(img); // SCRUM-1921: sin el margen vacío
+          const scale = Math.min(1, MAX / Math.max(util.ancho, util.alto));
           const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.width = Math.max(1, Math.round(util.ancho * scale));
+          canvas.height = Math.max(1, Math.round(util.alto * scale));
+          canvas.getContext("2d").drawImage(img, util.x, util.y, util.ancho, util.alto, 0, 0, canvas.width, canvas.height);
           // PNG conserva transparencia; JPEG/WebP → JPEG comprimido
           const dataUrl = file.type === "image/png"
             ? canvas.toDataURL("image/png")
             : canvas.toDataURL("image/jpeg", 0.85);
           fLogoUrl.input.value = dataUrl;
           refreshLogoUI();
-          marcarTamanoLogo(img.width);
+          marcarTamanoLogo(util.ancho);
           setAlert(null, "");
         };
         img.onerror = () => setAlert("error", "No se pudo leer la imagen.");
