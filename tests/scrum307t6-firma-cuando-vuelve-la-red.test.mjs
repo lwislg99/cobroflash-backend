@@ -15,20 +15,16 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 const dom = createRequire(import.meta.url)('../dist/modules/jobs/domain/albaranFirmante.js');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (pideRepetir) { confirmada = true; close(); }', a: '', cae: 'el albarán: la cola la sube' },
-  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (pideRepetir) { confirmada = true; close(); }', a: 'if (pideRepetir) close();', cae: 'el parte: la cola la sube' },
-  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (pideRepetir) { confirmada = true; close(); }', a: 'confirmada = true; close();', cae: 'guardada en este móvil' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '        if (!hayAviso) return;\n        confirmada = true;\n        close();\n', a: '', cae: 'el albarán: la cola la sube' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '        if (!hayAviso) return;\n        confirmada = true;\n        close();\n', a: '        if (!hayAviso) return;\n        close();\n', cae: 'el parte: la cola la sube' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (yaSubio) { confirmada = true; close(); return; }', a: '', cae: 'se corta' },
-  { fichero: 'public/dashboard/js/signaturePad.js', de: '      pideRepetir = false;\n', a: '', cae: 'se le deja acabar' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '      hayAviso = false;\n', a: '', cae: 'se le deja acabar' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: 'f.tipo === documento.tipo && ', a: '', cae: 'OTRO documento' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: ' && String(f.documentoId) === String(documento.id)', a: '', cae: 'OTRO documento' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: '      dejarDeEscuchar();\n', a: '', cae: 'deja de escuchar' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '        documento,\n', a: '', cae: 'el albarán: la cola la sube' },
-  { fichero: 'public/dashboard/js/albaranDetailView.js', de: '!!(resultado.encolada && resultado.error && resultado.error.sinRed)', a: 'resultado.encolada', cae: 'el servidor falla' },
-  { fichero: 'public/dashboard/js/albaranDetailView.js', de: '!!(resultado.encolada && resultado.error && resultado.error.sinRed)', a: 'false', cae: 'guardada en este móvil' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      documento: documento,\n', a: '', cae: 'el parte: la cola la sube' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ tipo: cual.tipo, id: parte.id, guardada: false }', a: "{ tipo: 'parte', id: parte.id, guardada: false }", cae: 'firma del técnico' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!(r && r.encolada && r.error && r.error.sinRed)', a: 'false', cae: 'guardada en este móvil' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ tipo: cual.tipo, id: parte.id }', a: "{ tipo: 'parte', id: parte.id }", cae: 'firma del técnico' },
 ];
 
 const pausa = (ms = 25) => new Promise((r) => setTimeout(r, ms));
@@ -212,12 +208,12 @@ test('SCRUM-307 T6 · 🔴 sube la firma de OTRO documento: el pad sigue pidiend
   assert.deepEqual([oido.sort(), m.pad()], [['albaran:7', 'parte:8'], PIDE_REPETIR]);
 });
 
-test('SCRUM-307 T6 · con el aviso de «guardada en este móvil» no se pide repetir nada, y el pad se queda como hasta ahora', { timeout: 20000 }, async () => {
+test('SCRUM-307 T6 · con el aviso de «guardada en este móvil» tampoco se queda abierto (T7)', { timeout: 20000 }, async () => {
   for (const tipo of ['albaran', 'parte']) {
     const m = await movil(tipo); m.red = false; await m.abrirPad(); m.trazar('A'); m.pulsar();
     await hasta(() => m.pad()); assert.match(m.pad(), GUARDADA, 'SUELO');
-    await m.vuelve(); await pausa(100);
-    assert.deepEqual([m.guardo[tipo], GUARDADA.test(m.pad())], ['A', true], tipo);
+    await m.vuelve(); await hasta(() => m.pad() === 'CERRADO');
+    assert.deepEqual([m.guardo[tipo], m.pad()], ['A', 'CERRADO'], tipo);
   }
 });
 

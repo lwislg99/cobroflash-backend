@@ -886,8 +886,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // Emitir es idempotente en el servidor, pero si ya salió en ESTE pad no se repite: un
       // reintento de la firma (fallo de red en el segundo paso) sólo reintenta la firma.
       let emitidoEnEstePad = false;
-      // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola. `guardada`: lo que dice el aviso.
-      const documento = { tipo: 'albaran', id: alb.id, guardada: false };
+      // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola.
+      const documento = { tipo: 'albaran', id: alb.id };
       window.openSignaturePad({
         title: 'Firma del cliente',
         documento,
@@ -979,7 +979,6 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           } catch (e) {
             throw new Error(mensajeDeFalloAlFirmar(e));
           }
-          documento.guardada = !!(resultado.encolada && resultado.error && resultado.error.sinRed);
           if (resultado.estado !== window.FIRMA_A_SALVO) {
             throw new Error(mensajeDeFalloAlFirmar(resultado.error, { encolada: resultado.encolada }));
           }

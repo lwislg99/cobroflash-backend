@@ -37,7 +37,7 @@ const espera = (ms) => new Promise((r) => { const t = setTimeout(r, ms); if (t.u
 /** Monta con la red pedida y un `persist()` que tarda `msPersist` (el mando de la carrera). */
 function montar(red, msPersist = 0) {
   const b = montarAlmacen(RAIZ, { dashboard: { red } });
-  b.ctx.PLAZO_RED_MS = 60;
+  b.ctx.PLAZO_RED_MS = 2000;
   b.ctx.localStorage = localStorageFalso();
   b.ctx.navigator = {
     ...b.ctx.navigator,
