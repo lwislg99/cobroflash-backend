@@ -88,9 +88,17 @@ async function laPagina(q) {
   const servidor = http.createServer(express().use('/pay', quoteDecisionLandingRouter));
   await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
   try {
-    const r = await fetch(`http://127.0.0.1:${servidor.address().port}/pay/quote/tok2200`);
+    // node:http con agent:false, no fetch (SCRUM-560).
+    const r = await new Promise((resolve, reject) => {
+      http.get({ host: '127.0.0.1', port: servidor.address().port, path: '/pay/quote/tok2200', agent: false }, (res) => {
+        let cuerpo = '';
+        res.setEncoding('utf8');
+        res.on('data', (t) => { cuerpo += t; });
+        res.on('end', () => resolve({ status: res.statusCode, cuerpo }));
+      }).on('error', reject);
+    });
     assert.equal(r.status, 200, `🔴 CIEGO: la página contesta ${r.status}`);
-    return await r.text();
+    return r.cuerpo;
   } finally { await new Promise((r) => servidor.close(r)); }
 }
 const junto = (t) => t.replace(/\s+/g, '');
@@ -111,7 +119,7 @@ async function laPaginaDice(negocio, { at }, dia, quien) {
   const aceptada = await laPagina(presupuesto(negocio, { status: 'accepted', acceptedAt: new Date(at) }));
   assert.match(aceptada, new RegExp(`Ya aceptaste este [^<]* el ${dia}\\.`), `🔴 ${quien}: aceptado`);
   const rechazada = await laPagina(presupuesto(negocio, { status: 'rejected', rejectedAt: new Date(at) }));
-  assert.match(rechazada, new RegExp(`<strong>[^<]* el ${dia}\\.?</strong>`), `🔴 ${quien}: rechazado`);
+  assert.match(rechazada, new RegExp(`<strong[^>]*>[^<]* el ${dia}\\.?</strong>`), `🔴 ${quien}: rechazado`);
 }
 
 test('SCRUM-2200 · 🔴 PDF · España sin zona: la firma y su sello, a la hora de Madrid, en invierno y en verano', async () => {
