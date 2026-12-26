@@ -38,4 +38,4 @@ pantalla ni enseña la pestaña ni la pide.
 - El menú sigue contando solo los de «Por valorar».
 - Sin tope de filas. Sin cambios de esquema.
 
-Textos: `docs/microcopy/2026-12-26-SCRUM-2198-partes-sin-facturar.md`, propuestos y sin firmar.
+Textos: `docs/microcopy/2026-12-26-SCRUM-2198-partes-sin-facturar.md`, firmados en SCRUM-2198 comentario 25076.
