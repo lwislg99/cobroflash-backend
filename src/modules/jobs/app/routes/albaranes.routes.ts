@@ -98,6 +98,9 @@ import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupues
 
 const router = Router();
 
+/** El 409 de quien se cruza con otra factura del mismo albarán. */
+const CONSOLIDACION_CONCURRENTE = { error: 'consolidacion_concurrente', message: 'Alguno de los partes se facturó a la vez desde otra sesión. Vuelve a intentarlo.' };
+
 /**
  * SCRUM-301 · el lector de verdad del listado. Cada consulta recibe el `merchantId` y lo pone en
  * su `where`: si alguna lo perdiera, el listado enseñaría el nombre del cliente de otro merchant.
@@ -595,7 +598,7 @@ router.post('/consolidar', requireRole('admin'), async (req, res) => {
     return res.status(201).json({ ok: true, customer, facturas });
   } catch (err: any) {
     if (err?.message === 'consolidacion_concurrente') {
-      return res.status(409).json({ error: 'consolidacion_concurrente', message: 'Alguno de los partes se facturó a la vez desde otra sesión. Vuelve a intentarlo.' });
+      return res.status(409).json(CONSOLIDACION_CONCURRENTE);
     }
     if (err?.message === 'consolidacion_no_disponible') {
       return res.status(409).json({ error: 'consolidacion_no_disponible', message: 'La factura recapitulativa no está disponible en este modo.' });
@@ -1785,7 +1788,7 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
       const mismoReparto = JSON.stringify(ahora.casacion.facturables) === JSON.stringify(facturables);
       if (ahora.enRecapitulativa || ahora.apuntesPropios !== apuntesPropios || !mismoReparto) {
         const quedaAlgo = !ahora.enRecapitulativa && (ahora.apuntesPropios === apuntesPropios || ahora.casacion.facturables.length > 0);
-        if (quedaAlgo) rechazo = { error: 'consolidacion_concurrente', message: 'Alguno de los partes se facturó a la vez desde otra sesión. Vuelve a intentarlo.' };
+        if (quedaAlgo) rechazo = CONSOLIDACION_CONCURRENTE;
         throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
       }
 
