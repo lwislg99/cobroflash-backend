@@ -48,16 +48,23 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 /**
- * Lo que el censo no puede resolver leyendo UN fichero, con su motivo. Por texto, no por línea: una
- * posición caduca. Una entrada de más o de menos es un rojo: se mira qué escribe y se declara aquí.
+ * Lo que el censo no puede resolver leyendo UN fichero, con su motivo y el número EXACTO de veces que
+ * aparece. Por texto, no por línea: una posición caduca. Una aparición de más o de menos es un rojo:
+ * se mira qué escribe la nueva y se declara aquí (dos escrituras con el mismo texto no se esconden
+ * detrás de una sola clave).
  */
 const OPACAS = {
-  'src/modules/system/invoiceAdmin.ts · ...campoPaidViaAlMarcar(status, paidVia)':
-    'La función vive en `billing/domain/metodoDeCobro.ts` y su tipo de retorno es `{ paidVia?: string | null }`: '
-    + 'sólo puede traer el método de cobro.',
-  'src/modules/system/domain/supresionMerchant.service.ts · db[modelo].updateMany':
-    'El modelo sale de las claves de `CAMPOS_PERSONALES` (`anonimizarMerchant.ts`), que no incluyen `invoice`, '
-    + 'y `data` sólo lleva los campos personales de esa lista.',
+  'src/modules/system/invoiceAdmin.ts · ...campoPaidViaAlMarcar(status, paidVia)': {
+    veces: 1,
+    motivo: 'La función vive en `billing/domain/metodoDeCobro.ts` y su tipo de retorno es `{ paidVia?: string | null }`: '
+      + 'sólo puede traer el método de cobro.',
+  },
+  'src/modules/system/domain/supresionMerchant.service.ts · tx[modelo].updateMany': {
+    veces: 2,
+    motivo: 'SCRUM-2167 partió la redacción en dos: una fila a fila (`seRedactaFilaAFila`) y otra en bloque. '
+      + 'En las dos el modelo sale de las claves de `CAMPOS_PERSONALES` (`anonimizarMerchant.ts`), que no incluyen '
+      + '`invoice`, y `data` es `redaccionesPara(modelo)`: sólo los campos personales de esa lista.',
+  },
 };
 
 // ── el esquema, sólo lectura ────────────────────────────────────────────────────────────────
@@ -373,10 +380,14 @@ test('SCRUM-1058d · censo ① 🔴 sólo fusionClientes.ts reescribe a qué cli
 });
 
 test('SCRUM-1058d · censo ② lo que no se sabe resolver está declarado, fichero a fichero y con su motivo', () => {
-  assert.deepEqual(CENSO.opacas.map((x) => `${x.ruta} · ${x.que}`).sort(), Object.keys(OPACAS).sort(),
+  const declaradas = Object.entries(OPACAS).flatMap(([que, { veces }]) => Array.from({ length: veces }, () => que));
+  assert.deepEqual(CENSO.opacas.map((x) => `${x.ruta} · ${x.que}`).sort(), declaradas.sort(),
     `🔴 el censo no sabe qué escribe alguna de éstas, o ya no hace falta declararla:\n${donde(CENSO.opacas)}\n`
-    + 'Mira si puede llegar a escribir `customerId`. Si no puede, declárala en OPACAS con el porqué.');
-  for (const [que, motivo] of Object.entries(OPACAS)) assert.ok(motivo.length > 40, `«${que}» está declarada sin motivo`);
+    + 'Mira si puede llegar a escribir `customerId`. Si no puede, declárala en OPACAS con el porqué y sus veces.');
+  for (const [que, { veces, motivo }] of Object.entries(OPACAS)) {
+    assert.ok(Number.isInteger(veces) && veces >= 1, `«${que}» está declarada sin un número exacto de veces`);
+    assert.ok(typeof motivo === 'string' && motivo.length > 40, `«${que}» está declarada sin motivo`);
+  }
 });
 
 test('SCRUM-1058d · censo ③ una factura nace en un solo sitio, y ahí recibe su cliente', () => {
