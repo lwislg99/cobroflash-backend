@@ -16,7 +16,7 @@ margen blanco salía pequeño en el papel sin que nada lo dijera.
 ## Lo que se hizo
 
 - **Hoja A4 entera** de presupuesto y de factura, con el logo recién elegido, antes de guardar. Se cambia con el control
-  segmentado de la casa. La cabecera y la caja del logo siguen siendo las de SCRUM-1896; el resto es un SVG en puntos.
+  de pestañas de la casa (botones, no radios: no es un ajuste). La cabecera y la caja del logo siguen siendo las de SCRUM-1896; el resto es un SVG en puntos.
 - **La factura de ejemplo es un dibujo.** No llama al servidor, no pide número y no guarda nada. Lleva «Ejemplo» cruzado
   y «Nº EJEMPLO».
 - **Recorte del margen vacío** al subir la imagen: transparente si el borde lo es y, si no, blanco. Un fondo de color se

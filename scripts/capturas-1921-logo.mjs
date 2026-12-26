@@ -69,7 +69,7 @@ try {
     });
     if (!puesto) throw new Error('el logo no ha llegado a la hoja en 10 segundos');
     for (const tipo of ['presupuesto', 'factura']) {
-      await pag.evaluate((t) => { const r = document.querySelector(`input[name="logo-hoja"][value="${t}"]`); r.closest('label').click(); }, tipo);
+      await pag.evaluate((t) => { document.querySelector(`[data-hoja="${t}"]`).click(); }, tipo);
       await new Promise((r) => setTimeout(r, 200));
       const v = await pag.evaluate(() => {
         const q = (s) => document.querySelector(s); const caja = (n) => n.getBoundingClientRect();
@@ -77,7 +77,7 @@ try {
         return {
           hoja: [Math.round(h.width), Math.round(h.height)], logoGuardable: [img.naturalWidth, img.naturalHeight],
           caja: [caja(q('.logo-doc__caja')).width / h.width * 595.28, caja(q('.logo-doc__caja')).height / h.width * 595.28].map((x) => Math.round(x * 10) / 10),
-          titulo: q('.logo-doc__titulo').textContent, alto: Math.min(...Array.from(document.querySelectorAll('.logo-doc .segmented-option')).map((n) => caja(n).height)),
+          titulo: q('.logo-doc__titulo').textContent, alto: Math.min(...Array.from(document.querySelectorAll('.logo-doc .customers-tab')).map((n) => caja(n).height)),
           desborda: document.documentElement.scrollWidth - document.documentElement.clientWidth, fuera: h.right > document.documentElement.clientWidth,
         };
       });

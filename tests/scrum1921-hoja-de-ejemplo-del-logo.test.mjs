@@ -19,7 +19,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/settingsView.js', de: "[50, 167.7, 12, 'i', false, 'Cliente: Cliente de ejemplo'],", a: "[50, 172, 12, 'i', false, 'Cliente: Cliente de ejemplo'],", cae: 'SCRUM-1921 · 🔴 cada texto de la hoja está donde lo pone el PDF, y no falta ni sobra ninguno' },
   { fichero: 'public/dashboard/js/settingsView.js', de: "[297.6, 313.8, 12, 'i', false, 'Total factura:'], ", a: '', cae: 'SCRUM-1921 · 🔴 cada texto de la hoja está donde lo pone el PDF, y no falta ni sobra ninguno' },
   { fichero: 'public/dashboard/css/styles.css', de: '.logo-doc__hoja--factura .logo-doc__caja { width: calc(120 * var(--pt)); height: calc(44 * var(--pt)); }', a: '', cae: 'SCRUM-1921 · 🔴 el logo ocupa en la hoja lo mismo que en el PDF: ancho, alto y apaisado' },
-  { fichero: 'public/dashboard/js/settingsView.js', de: 'if (radio.checked) ponerHoja(tipo);', a: '', cae: 'SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni guardar nada, y dice «Ejemplo»' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: '        ponerHoja(tipo);\n', a: '', cae: 'SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni guardar nada, y dice «Ejemplo»' },
   { fichero: 'public/dashboard/js/settingsView.js', de: "  marca: 'Ejemplo',", a: "  marca: '',", cae: 'SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni guardar nada, y dice «Ejemplo»' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'const vacio = bordeTransparente\n', a: 'const vacio = true\n', cae: 'SCRUM-1921 · 🔴 el margen vacío se quita: transparente o blanco' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'if (x1 < 0 || (', a: 'if ((', cae: 'SCRUM-1921 · un fondo de color, un logo sin margen y una imagen vacía se quedan como están' },
@@ -80,10 +80,10 @@ async function montar() {
   const nodos = () => todos(r.contenedor);
   const clase = (c) => nodos().find((n) => String((n.getAttribute && n.getAttribute('class')) || n.className || '').split(/\s+/).includes(c));
   const elegirHoja = (tipo) => {
-    const radios = nodos().filter((n) => n.tagName === 'INPUT' && n.type === 'radio' && n.name === 'logo-hoja');
-    assert.equal(radios.length, 2, '🔴 CIEGO: no hay dos opciones de hoja');
-    radios.forEach((x) => { x.checked = x.value === tipo; });
-    radios.find((x) => x.value === tipo).disparar('change');
+    const botones = nodos().filter((n) => n.tagName === 'BUTTON' && n.getAttribute('data-hoja'));
+    assert.equal(botones.length, 2, '🔴 CIEGO: no hay dos opciones de hoja');
+    botones.find((b) => b.getAttribute('data-hoja') === tipo).disparar('click');
+    assert.deepEqual(botones.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-hoja')), [tipo], '🔴 no queda marcada la hoja que se ve');
   };
   return { banco, pedidas, nodos, clase, elegirHoja };
 }

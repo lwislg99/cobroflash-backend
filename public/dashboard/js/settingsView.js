@@ -94,7 +94,7 @@ function dibujarHojaDeEjemplo(tipo) {
     return n;
   };
   const svg = nodo('svg', { viewBox: '0 0 595.28 841.89', class: 'logo-doc__papel', 'aria-hidden': 'true', focusable: 'false' });
-  svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', transform: 'rotate(-35 297.6 445)', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
+  svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
   svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya, y2: hoja.raya, class: 'logo-doc__raya' }));
   hoja.textos.forEach(([x, y, cuerpo, ancla, negrita, texto]) => {
     svg.appendChild(nodo('text', {
@@ -733,14 +733,17 @@ function renderSettingsView(container) {
     logoDocPendiente.setAttribute("role", "status");
     logoDocPendiente.textContent = TEXTOS_LOGO.pendiente;
     logoDocPendiente.hidden = true;
-    // SCRUM-1921 · Presupuesto o Factura: el control segmentado de la casa, radios de verdad (SCRUM-574).
-    const logoDocCual = document.createElement("fieldset");
-    logoDocCual.className = "segmented-field logo-doc__cual";
-    const logoDocLeyenda = document.createElement("legend");
-    logoDocLeyenda.className = "segmented-legend";
+    // SCRUM-1921 · Presupuesto o Factura: las pestañas de la casa (`.customers-tab`), como en Informes. Son
+    // botones porque sólo cambian lo que se MIRA: no son un ajuste ni se guardan.
+    const logoDocCual = document.createElement("div");
+    logoDocCual.className = "logo-doc__cual";
+    const logoDocLeyenda = document.createElement("p");
+    logoDocLeyenda.className = "logo-doc__leyenda";
     logoDocLeyenda.textContent = TEXTOS_HOJA.leyenda;
     const logoDocOpciones = document.createElement("div");
-    logoDocOpciones.className = "segmented";
+    logoDocOpciones.className = "customers-tabs";
+    logoDocOpciones.setAttribute("role", "group");
+    logoDocOpciones.setAttribute("aria-label", TEXTOS_HOJA.leyenda);
     let logoDocPapel = null;
     function ponerHoja(tipo) {
       const hoja = HOJAS_DE_EJEMPLO[tipo];
@@ -753,19 +756,17 @@ function renderSettingsView(container) {
       logoDocHoja.appendChild(logoDocPapel);
     }
     ["presupuesto", "factura"].forEach((tipo) => {
-      const opcion = document.createElement("label");
-      opcion.className = "segmented-option";
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.name = "logo-hoja";
-      radio.value = tipo;
-      radio.className = "segmented-input";
-      radio.checked = tipo === "presupuesto";
-      radio.addEventListener("change", () => { if (radio.checked) ponerHoja(tipo); });
-      const rotulo = document.createElement("span");
-      rotulo.textContent = TEXTOS_HOJA[tipo];
-      opcion.append(radio, rotulo);
-      logoDocOpciones.appendChild(opcion);
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "customers-tab";
+      boton.setAttribute("data-hoja", tipo);
+      boton.setAttribute("aria-pressed", String(tipo === "presupuesto"));
+      boton.textContent = TEXTOS_HOJA[tipo];
+      boton.addEventListener("click", () => {
+        Array.from(logoDocOpciones.children).forEach((b) => b.setAttribute("aria-pressed", String(b === boton)));
+        ponerHoja(tipo);
+      });
+      logoDocOpciones.appendChild(boton);
     });
     logoDocCual.append(logoDocLeyenda, logoDocOpciones);
     ponerHoja("presupuesto");
