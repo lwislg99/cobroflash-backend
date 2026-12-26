@@ -59,8 +59,10 @@ puede dejar constancia, la firma no sale. Una firma del recuadro no llega ahí: 
 | La cola la da por definitiva | la misma prueba, último caso |
 | Las firmas ya guardadas no se tocan | el cambio está sólo en la entrada; los PDF no cambian |
 
-**Pendiente de permiso.** `tests/scrum2196-pdf-aguanta-imagen-ilegible.test.mjs` afirma lo contrario en una línea («control: esto ya
-entraba, y el papel sale sin trazo») y está en rojo. No se ha tocado.
+**Permiso.** Luis, en la ventana del orquestador, 2026-12-26T17:59:53Z (uuid 939e37e9-04bd-46d7-b9a2-0efc4a1405a0): «sí, que solo
+entre como firma una imagen de verdad, y cambia esa prueba». La prueba es
+`tests/scrum2196-pdf-aguanta-imagen-ilegible.test.mjs`: una línea pasa de `true` a `false`, con el mensaje «lo que no es una imagen
+tampoco entra». Nada más de ella cambia.
 
 **Pruebas que firmaban con un texto.** Ocho ficheros y un banco usaban como firma algo que no es una imagen. Ahora usan
 `firmaDePrueba`, que sí lo es. Cambia sólo el dato de entrada: ninguna afirmación.
