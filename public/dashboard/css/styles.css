@@ -2497,6 +2497,12 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .preview-total-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
 .preview-total-row-main strong { font-size: 15px; }
 .preview-footer { margin-top: 12px; font-size: 11px; color: var(--neutral-400); }
+/* SCRUM-1804c · la nota del IVA al 10 % que verá el cliente, con los colores de su página, y la frase que
+   se lo dice al profesional debajo de su aviso. */
+.preview-nota-iva10 { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--amber-50); font-size: 12px; line-height: 1.5; color: var(--body); overflow-wrap: anywhere; }
+.preview-nota-iva10 strong { color: #b45309; }
+.preview-nota-iva10 p { margin: 2px 0 0; }
+.aviso-iva10-cliente { margin: 6px 0 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--ink); }
 .quote-preview-title { font-size: 14px; font-weight: 700; color: var(--neutral-800); margin-bottom: 2px; }
 /* SCRUM-915e1 · la segunda línea del rótulo del documento. Tokens ya existentes (`--neutral-400`,
    el mismo gris del pie del documento) y el tamaño de nota que ya usa `.preview-footer`: no entra
@@ -6014,6 +6020,20 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 /* La del dinero, sobre el tinte de marca (AB1: la pantalla habla del dinero del usuario). Sobre
    ese fondo el gris de metadatos queda justo; el texto va en `--brand-tint-ink`, que es el que
    tokens.css declara para escribir encima de `--brand-tint`. */
+/* SCRUM-2197 · «Para hoy» en el Inicio es un botón. La punta de la derecha es lo que dice que se pulsa. */
+.jobs-cifra-pulsable {
+  position: relative; width: 100%; min-height: 44px; padding-right: 40px;
+  font: inherit; text-align: left; cursor: pointer; transition: border-color .15s;
+}
+.jobs-cifra-pulsable:hover { border-color: var(--brand); }
+.jobs-cifra-pulsable:focus-visible { outline: none; border-radius: var(--r-lg); box-shadow: var(--ring); }
+.jobs-cifra-pulsable::after {
+  content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+  border: solid var(--muted); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg);
+}
+/* Y el filtro que deja puesto en Trabajos: su aspa la dibuja la hoja; al lector le basta «pulsado». */
+.jobs-pantalla .jobs-filtro-hoy { min-height: 44px; border-color: var(--brand); }
+.jobs-pantalla .jobs-filtro-hoy::after { content: "✕"; content: "✕" / ""; margin-left: 8px; }
 .jobs-cifra-dinero { background: var(--brand-tint); }
 .jobs-cifra-dinero .jobs-cifra-valor { color: var(--brand-ink); }
 .jobs-cifra-dinero .jobs-cifra-rotulo,
