@@ -23,7 +23,7 @@ async function pintarTrabajoDeHoy(zona) {
     return;
   }
   if (!Array.isArray(jobs)) return;
-  pintarCifrasDeLaLista(zona, jobs);
+  pintarCifrasDeLaLista(zona, jobs, true, [], abrirTrabajosDeHoy); // SCRUM-2197: «Para hoy» se pulsa
   zona.querySelectorAll('.jobs-cifra-dinero').forEach((cifra) => cifra.remove());
   trabajosSinCerrarDelInicio = contarTrabajosSinCerrar(jobs);
   pintarPrecargaEnHome();
