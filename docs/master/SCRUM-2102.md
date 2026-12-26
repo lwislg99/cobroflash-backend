@@ -49,7 +49,13 @@ A9: comprobación → `tests/scrum2102-sin-facturas-no-cobra.test.mjs`
 Mutaciones: con base → `tests/scrum2102-sin-facturas-no-cobra.test.mjs` (`MUTACIONES_CON_BASE`, 11 de 11 vistas en rojo con el banco)
 
 Sólo en modo `receipt`; con las facturas encendidas salen las frases de siempre, y la prueba mira los dos modos.
-Textos decididos por el orquestador por delegación del fundador; el número de comentario se apunta al registrar la firma.
+Textos firmados por el orquestador por delegación del fundador, SCRUM-1656 comentario 24917. Fichas:
+`docs/microcopy/2026-12-26-SCRUM-2102-textos-sin-facturas.md` y `…-privacidad-del-parte.md`.
+
+**Permiso de subida.** El fundador, en la ventana del orquestador, el 2026-12-26T17:58:46Z (uuid
+`1f05c061-a1b5-48bf-8278-3c6ab75dc380`): «sí, sube los textos para negocios sin facturas, también el del aviso de privacidad
+del parte, y cambia esas tres pruebas». Las tres: `scrum1001` (el literal de tras firmar), `scrum967b` (la frase del correo)
+y `scrum419` (la prueba nueva, declarada en el inventario de las que piden base).
 
 | Dónde | Antes | Con las facturas apagadas |
 |---|---|---|
