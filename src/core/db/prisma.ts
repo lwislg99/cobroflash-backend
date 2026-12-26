@@ -10,11 +10,18 @@ const globalForPrisma = global as unknown as { prisma?: PrismaClient };
 // El emisor tiene que estar en ESTA instancia: `$extends` devuelve un cliente NUEVO y `$use`
 // ya no existe en Prisma 6, así que no hay forma de instrumentar desde fuera al cliente que
 // usa la app.
-export const prisma =
+//
+// SCRUM-2198 · EL DNI DEL TÉCNICO NO SALE SI NO SE PIDE POR SU NOMBRE. Las rutas de equipo devuelven la fila
+// entera de `TeamMember`, y ponerle un `select` a cada una dejaría fuera a la siguiente que se escriba. Aquí
+// se omite para todas, también dentro de `$transaction`. Quien lo necesite lo nombra: `select: { identityDoc: true }`.
+const OMITIDO_POR_DEFECTO = { teamMember: { identityDoc: true } } as const;
+
+export const prisma: PrismaClient =
   globalForPrisma.prisma ??
-  new PrismaClient(
-    process.env.QA_QUERY_LOG === '1' ? { log: [{ emit: 'event', level: 'query' }] } : undefined,
-  );
+  (new PrismaClient({
+    omit: OMITIDO_POR_DEFECTO,
+    ...(process.env.QA_QUERY_LOG === '1' ? { log: [{ emit: 'event' as const, level: 'query' as const }] } : {}),
+  }) as unknown as PrismaClient); // el tipo de siempre: las firmas de la casa piden `PrismaClient` a secas
 
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
