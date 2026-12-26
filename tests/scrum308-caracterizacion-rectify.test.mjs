@@ -78,6 +78,10 @@ function sustituirPrisma(orig) {
     // mentiría sobre lo que hace /rectify. Se completa para alcanzar el 201 REAL del handler.
     auditLog: { create: async () => ({}) },
     customerEvent: { create: async () => ({}) },
+    // SCRUM-2195 · rectificar por el total suelta lo que llevaba la factura. Aquí no llevaba nada: vacías.
+    parteTrabajo: { findMany: async () => [] }, expense: { findMany: async () => [] },
+    albaran: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
+    albaranLineaFacturada: { findMany: async () => [], deleteMany: async () => ({ count: 0 }) },
   };
   moduloPrisma.prisma.invoice = {
     // 1ª findFirst (where sin rectifiesId) = la original; 2ª (where.rectifiesId) = ¿ya rectificada? → null

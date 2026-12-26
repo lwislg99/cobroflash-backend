@@ -1244,6 +1244,7 @@ guardarraíl se deshace: **rojos de CI por entrega** y **correcciones tras entre
   contexto. Ese ahorro no llegó a cobrarse: el 6-oct, 35 de 42 sesiones pasaban de 200k y seguían.
 - **Al orquestador solo ENTREGA, BLOQUEO o DECISIÓN:** sin saludos ni acuses.
 - **Subagentes** con presupuesto y salida ≤ 2 KB. **Rigor proporcional** a lo que se toca.
+  Leer mucho para concluir poco va a un ayudante: vuelve la conclusión, no los ficheros. *(SCRUM-1300, pieza 7.)*
 - **No se relanza un puesto sin cola real**, y nunca `EnterWorktree` en un prompt de relevo.
 - **Hilo vivo:** SCRUM-996 se mira CADA tanda (U8 ≤ 90k, lectura ≤ 10 %) hasta cumplirse;
   luego, cada semana.

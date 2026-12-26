@@ -881,7 +881,7 @@ function duracionToast(msg, kind) {
  *
  * El `border-radius: 999px` está pensado para una línea: con tres, los extremos curvos se comen las
  * esquinas del texto. Por debajo de este largo cabe en una línea a 14px dentro del ancho máximo del
- * toast (480px, y 92vw en móvil); por encima, se usa un radio normal.
+ * toast (480px, y la pantalla menos 32px en móvil); por encima, se usa un radio normal.
  */
 const TOAST_LARGO_UNA_LINEA = 45;
 
@@ -902,13 +902,26 @@ function pilaDeToasts() {
   pila.id = 'yaqu-toasts';
   // Columna INVERSA: el más nuevo aparece abajo, junto al pulgar y donde estaba el toast único de
   // siempre. Los anteriores suben, así que nada salta de sitio bajo el dedo.
+  // SCRUM-1762ab · de lado a lado y centrados dentro. Con `left:50%` el navegador solo les daba la MITAD del ancho: a 390 px, un aviso
+  // largo medía 195 px de ancho y salía a media pantalla de alto. La pila no se come ningún clic: solo sus avisos.
   pila.style.cssText = `
-    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+    position:fixed; bottom:90px; left:16px; right:16px;
     z-index:400; display:flex; flex-direction:column-reverse; gap:8px;
     align-items:center; pointer-events:none;
   `;
   document.body.appendChild(pila);
+  // El aviso que ya estaba al abrir la ventana sube con ella, y el que sigue al cerrarla baja: arriba se quedaría sobre la cabecera.
+  // El observador corre antes de pintar, así que cerrar y avisar en el mismo paso no da un salto.
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(() => { if (pila.children.length) colocarPila(pila); }).observe(document.body, { childList: true });
+  }
   return pila;
+}
+
+/** SCRUM-1762aa · Con una ventana abierta los avisos van arriba y por delante: detrás no se veían, y abajo se comían el clic de sus botones. */
+function colocarPila(pila) {
+  const hayVentana = [...document.querySelectorAll('.modal-overlay, #home-prefs-backdrop')].some((v) => v.style.display !== 'none');
+  pila.classList.toggle('sobre-ventana', hayVentana);
 }
 
 // ── SCRUM-622 · UN `kind` QUE NO SE RECONOCE NO SE PINTA DE VERDE ──────────────────────────
@@ -941,6 +954,7 @@ function showToast(msg, kind = 'ok') {
   // Compat: llamadas antiguas showToast(msg, true) = warn
   if (kind === true) kind = 'warn';
   const pila = pilaDeToasts();
+  colocarPila(pila);
 
   // ── ① EL MISMO AVISO OTRA VEZ NO SE APILA: SE REFRESCA ──────────────────────────────────
   //
@@ -965,7 +979,7 @@ function showToast(msg, kind = 'ok') {
   toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
   const unaLinea = String(msg == null ? '' : msg).length <= TOAST_LARGO_UNA_LINEA;
   toast.style.cssText = `
-    background:${colorDeToast(kind)}; color:#fff; max-width:min(92vw,480px);
+    background:${colorDeToast(kind)}; color:#fff; max-width:min(100%,480px); box-sizing:border-box;
     padding:10px 20px; border-radius:${unaLinea ? '999px' : '14px'}; font-size:14px; font-weight:600;
     box-shadow:0 4px 12px rgba(0,0,0,0.2); pointer-events:auto;
     display:flex; align-items:center; gap:12px; text-align:left;

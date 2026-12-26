@@ -62,11 +62,20 @@ if (typeof window !== 'undefined') {
   window.PRV_MARCADOR_MICROCOPY = PRV_MARCADOR_MICROCOPY;
 }
 
+/**
+ * SCRUM-1762ab · lo que `mensajeDeErrorProveedor` puede leer de un fallo. Solo los `Error` que lanza esta pantalla, con el código del
+ * servidor. Lo que lanza el navegador (`TypeError` sin red, `SyntaxError` si contesta otra cosa) va en inglés: vacío, y sale el respaldo.
+ */
+function codigoDelFalloProveedor(e) {
+  return e && e.name === 'Error' ? e.message : '';
+}
+
 function renderProvidersView(container) {
     container.innerHTML = "";
   
     const wrap = document.createElement("div");
     wrap.className = "data-card";
+    wrap.setAttribute("data-lista", "proveedores"); // SCRUM-1762ab · de aquí cuelgan sus avisos en styles.css
     container.appendChild(wrap);
 
     const header = document.createElement("div");
@@ -99,15 +108,21 @@ function renderProvidersView(container) {
   
     const alert = document.createElement("div");
     alert.className = "alert";
-    alert.style.cssText = "margin:0 20px;display:none";
+    alert.style.cssText = "margin:0 20px";
+    alert.hidden = true;
     wrap.appendChild(alert);
+
+    // SCRUM-1762ab · lo que se hace en una fila se dice arriba, fijo: con la página bajada no se veía. La pieza es la de Productos.
+    const { avisarSinMover, devolverAviso } = avisoSinMover(alert, setAlert);
   
     function setAlert(type, msg) {
+      devolverAviso();
       alert.textContent = msg || "";
       alert.className = "alert";
       if (type === "success") alert.classList.add("success");
       if (type === "error") alert.classList.add("error");
-      alert.style.display = type ? "block" : "none";
+      alert.hidden = !type;
+      alert.setAttribute("role", type === "error" ? "alert" : "status");
     }
 
     let editProviderOverlay = null;
@@ -120,6 +135,7 @@ function renderProvidersView(container) {
       ov.innerHTML = `
         <div class="modal prov-modal">
           <div class="modal-body">
+            <div class="alert error" id="pf-prov-edit-aviso" role="alert" hidden></div>
             <div class="quote-form-row">
               <div class="field"><label>Nombre *</label><input name="name"/></div>
               <div class="field"><label>Teléfono</label><input name="phone"/></div>
@@ -142,7 +158,7 @@ function renderProvidersView(container) {
       ov.querySelector('#pf-prov-edit-cancel').addEventListener('click', closeProviderEditModal);
       ov.addEventListener('click', (e) => { if (e.target === ov) closeProviderEditModal(); });
 
-      ov.querySelector('#pf-prov-edit-save').addEventListener('click', async () => {
+      ov.querySelector('#pf-prov-edit-save').addEventListener('click', async (clic) => {
         if (!_editingProvider) return;
         const body = ov.querySelector('.modal-body');
         const name  = body.querySelector('[name="name"]').value.trim();
@@ -151,10 +167,12 @@ function renderProvidersView(container) {
         const taxId = body.querySelector('[name="taxId"]').value.trim();
         const notes = body.querySelector('[name="notes"]').value.trim();
 
-        if (!name) return setAlert('error', 'El nombre es obligatorio.');
+        avisarEnLaEdicion('');
+        if (!name) return avisarEnLaEdicion('El nombre es obligatorio.');
 
         const saveBtn = ov.querySelector('#pf-prov-edit-save');
-        saveBtn.disabled = true;
+        const soltar = ocuparBoton(saveBtn);
+        const acabar = tragarClicRepetido(clic); // el segundo clic caía en la fila de debajo
         saveBtn.textContent = 'Guardando…';
         try {
           await updateProvider(_editingProvider.merchantId, _editingProvider.id, {
@@ -166,17 +184,29 @@ function renderProvidersView(container) {
             notes: notes || null,
           });
           closeProviderEditModal();
-          setAlert('success', 'Proveedor actualizado.');
+          avisarSinMover('success', 'Proveedor actualizado.');
           await refresh();
         } catch (e) {
-          setAlert('error', mensajeDeErrorProveedor(e && e.message, 'Error actualizando.'));
+          avisarEnLaEdicion(mensajeDeErrorProveedor(codigoDelFalloProveedor(e), 'Error actualizando.'));
         } finally {
-          saveBtn.disabled = false;
           saveBtn.textContent = 'Guardar';
+          soltar();
+          acabar();
         }
       });
 
       return ov;
+    }
+
+    // SCRUM-1762z · como en «Editar» de Productos (SCRUM-1762y): el fallo se dice DENTRO de la ventana, que tapa el aviso de la
+    // página. Si la cerraron mientras se guardaba, en la página, que es lo que se ve.
+    function avisarEnLaEdicion(msg) {
+      const caja = editProviderOverlay.querySelector('#pf-prov-edit-aviso');
+      caja.textContent = msg || '';
+      caja.hidden = !msg;
+      if (!msg) return;
+      if (!editProviderOverlay.parentNode) return setAlert('error', msg);
+      if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
     }
 
     function openProviderEditModal(it) {
@@ -186,6 +216,7 @@ function renderProvidersView(container) {
       // siguen cableados desde `buildProviderEditModal`, que sólo corre una vez.
       else if (!editProviderOverlay.parentNode) document.body.appendChild(editProviderOverlay);
       _editingProvider = { merchantId: _merchantId, id: it.id };
+      avisarEnLaEdicion('');
 
       const body = editProviderOverlay.querySelector('.modal-body');
       body.querySelector('[name="name"]').value  = it.name  || '';
@@ -402,24 +433,31 @@ function renderProvidersView(container) {
         actionsDiv.appendChild(delBtn);
         actionsTd.appendChild(actionsDiv);
   
-        editBtn.addEventListener("click", () => {
+        editBtn.addEventListener("click", (clic) => {
+          const acabar = tragarClicRepetido(clic); // el segundo clic caía fuera de la ventana recién abierta, y la cerraba
           setAlert(null, "");
           openProviderEditModal(it);
+          acabar();
         });
   
-        toggleBtn.addEventListener("click", async () => {
+        toggleBtn.dataset.repite = `proveedor-${it.id}`;
+        toggleBtn.addEventListener("click", async (clic) => {
+          const soltar = ocuparBoton(toggleBtn);
+          const acabar = tragarClicRepetido(clic);
           try {
-            setAlert(null, "");
-  
+            // El aviso anterior NO se quita aquí: al irse subían las filas, y el segundo clic caía en otro proveedor.
             await updateProvider(_merchantId, it.id, {
               isActive: !it.isActive,
             });
   
-            setAlert("success", "Estado del proveedor actualizado.");
+            avisarSinMover("success", "Estado del proveedor actualizado.");
             await refresh();
   
           } catch (e) {
-            setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error actualizando proveedor."));
+            avisarSinMover("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error actualizando proveedor."));
+          } finally {
+            soltar();
+            acabar();
           }
         });
   
@@ -427,16 +465,14 @@ function renderProvidersView(container) {
             if (!confirm(`¿Borrar el proveedor "${it.name}"?`)) return;
     
             try {
-              setAlert(null, "");
               await deleteProvider(_merchantId, it.id);
-              setAlert("success", "Proveedor borrado.");
+              avisarSinMover("success", "Proveedor borrado.");
               await refresh();
             } catch (e) {
               // SCRUM-644 · el `provider_in_use` que se traducía AQUÍ a mano se ha mudado al
               // mapa de `mensajeDeErrorProveedor`, con su texto INTACTO. Antes ese `if` era la
               // única traducción del fichero: todo lo demás caía al identificador crudo.
-              const bruto = e && e.message ? e.message : (typeof e === "string" ? e : "");
-              setAlert("error", mensajeDeErrorProveedor(bruto, "Error borrando proveedor."));
+              avisarSinMover("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error borrando proveedor."));
             }
           });
   
@@ -446,20 +482,39 @@ function renderProvidersView(container) {
   
     let _merchantId = null;
   
-    async function refresh() {
-      uiSkeletonRows(tbody, 6, 5);
-      const merchantId = _merchantId || (_merchantId = await getMerchantId());
-      const items = await listProviders(merchantId);
-      renderRows(items);
+    let hayLista = false;
+    let cajaDeCarga = null;
+
+    // SCRUM-1762ab · como en Productos (SCRUM-1762x): pinta la lista y NO lanza. Lo que ya se hizo sigue hecho aunque la lista no vuelva: su
+    // aviso se queda, y el fallo de la lista va en su propia caja, debajo. Antes decía «Error actualizando.» de algo que sí se guardó.
+    async function refresh(respaldo = "Error cargando proveedores.") {
+      if (cajaDeCarga) cajaDeCarga.remove();
+      cajaDeCarga = null;
+      tableWrap.hidden = false;
+      // Con proveedores ya pintados NO se pone el esqueleto: la página encogía y quien estaba abajo perdía el sitio.
+      if (!hayLista) uiSkeletonRows(tbody, 6, 5);
+      try {
+        const merchantId = _merchantId || (_merchantId = await getMerchantId());
+        renderRows(await listProviders(merchantId));
+        hayLista = true;
+      } catch (e) {
+        hayLista = false;
+        tableWrap.hidden = true;
+        const msg = mensajeDeErrorProveedor(codigoDelFalloProveedor(e), respaldo);
+        if (alert.hidden || !alert.classList.contains("success")) return setAlert("error", msg);
+        devolverAviso(); // van los dos juntos, en su sitio
+        cajaDeCarga = document.createElement("div");
+        cajaDeCarga.className = "alert error";
+        cajaDeCarga.setAttribute("role", "alert");
+        cajaDeCarga.textContent = msg;
+        alert.insertAdjacentElement("afterend", cajaDeCarga);
+        if (typeof alert.scrollIntoView === "function") alert.scrollIntoView({ block: "center" });
+      }
     }
   
     reloadBtn.addEventListener("click", async () => {
-      try {
-        setAlert(null, "");
-        await refresh();
-      } catch (e) {
-        setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error recargando."));
-      }
+      setAlert(null, "");
+      await refresh("Error recargando.");
     });
   
     importBtn.addEventListener("click", () => {
@@ -467,7 +522,9 @@ function renderProvidersView(container) {
       abrirImportadorCatalogo("proveedores", { alTerminar: refresh });
     });
 
-    createBtn.addEventListener("click", async () => {
+    createBtn.addEventListener("click", async (clic) => {
+      const soltar = ocuparBoton(createBtn);
+      const acabar = tragarClicRepetido(clic); // el segundo clic tapaba «Proveedor creado.» con un error
       try {
         setAlert(null, "");
   
@@ -479,7 +536,7 @@ function renderProvidersView(container) {
         const taxId = String(taxIdI.value || "").trim();
         const notes = String(notesI.value || "").trim();
 
-        if (!name) return setAlert("error", "name_required");
+        if (!name) return setAlert("error", "El nombre es obligatorio.");
 
         await createProvider(merchantId, {
           name,
@@ -498,11 +555,16 @@ function renderProvidersView(container) {
         setAlert("success", "Proveedor creado.");
         await refresh();
       } catch (e) {
-        setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error creando proveedor."));
+        setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error creando proveedor."));
+      } finally {
+        soltar();
+        acabar();
+        // En el móvil el aviso queda por encima de la pantalla. Con «nearest», si ya se ve la página no se mueve.
+        if (!cajaDeCarga && !alert.hidden && typeof alert.scrollIntoView === "function") alert.scrollIntoView({ block: "nearest" });
       }
     });
   
-    refresh().catch((e) => setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error cargando proveedores.")));
+    refresh();
   }
   
   window.renderProvidersView = renderProvidersView;

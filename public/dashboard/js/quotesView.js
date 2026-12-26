@@ -5608,7 +5608,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     templates.forEach(function (tpl) {
       const lineCount = Array.isArray(tpl.lines) ? tpl.lines.length : 0;
       const btn = document.createElement('button');
-      btn.className = 'btn-secondary';
+      btn.className = 'btn-secondary pq-plantilla';
       btn.style.cssText = 'width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:12px 14px';
       btn.innerHTML = `
         <span>

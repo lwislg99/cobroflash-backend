@@ -119,6 +119,10 @@ function montar(status, { yaRectificada = null } = {}) {
       findUnique: async () => ({ ...MERCHANT, invoiceSeq: 0, rectSeq: 0 }),
       update: async () => ({ ...MERCHANT, invoiceSeq: 1 }),
     },
+    // SCRUM-2195 · rectificar por el total suelta lo que llevaba la factura. Aquí no llevaba nada: vacías.
+    parteTrabajo: { findMany: async () => [] }, expense: { findMany: async () => [] },
+    albaran: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
+    albaranLineaFacturada: { findMany: async () => [], deleteMany: async () => ({ count: 0 }) },
   }, {
     get(o, k) {
       if (k in o) return o[k];

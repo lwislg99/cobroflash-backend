@@ -476,7 +476,7 @@
       parte.hayQueReleer = true;
       // El día de HOY lo puso el servidor al guardarla: con una copia de ayer, un tramo que sigue corriendo
       // empezó otro día y «Parar» tiene que pedir la hora real.
-      var hoy = diaDeEsteMovil(new Date());
+      var hoy = paredDelNegocio(new Date(), parte.tiempo).slice(0, 10);
       if (parte.tiempo && typeof parte.tiempo.hoy === 'string' && parte.tiempo.hoy < hoy) parte.tiempo.hoy = hoy;
       return parte;
     } catch (_e) {
@@ -488,18 +488,39 @@
   // lo que manda el servidor, con ese tramo parado a la hora a la que se pulsó. La copia del móvil se queda
   // con lo del servidor; el paro se vuelve a poner encima cada vez que se abre.
   // ═══════════════════════════════════════════════════════════════════════════════════
-  function horaDelParo(paro) {
-    if (paro.fin) return paro.fin.slice(11, 16);
-    var d = new Date(paro.pulsadoEn);
-    return dosCifras(d.getHours()) + ':' + dosCifras(d.getMinutes());
+  /**
+   * SCRUM-2187d · Qué marca el reloj del NEGOCIO en ese instante, «AAAA-MM-DDTHH:MM». La zona la dice el servidor
+   * con los tramos (`tiempo.zona`): así un paro sin subir sale a la misma hora que cuando suba, esté el móvil en la
+   * zona que esté. Sin ella (una copia guardada antes de esto), la de este móvil.
+   */
+  function paredDelNegocio(d, tiempo) {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: tiempo.zona, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+      }).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+      return p.year + '-' + p.month + '-' + p.day + 'T' + dosCifras(Number(p.hour) % 24) + ':' + p.minute;
+    } catch (_e) {
+      return d.getFullYear() + '-' + dosCifras(d.getMonth() + 1) + '-' + dosCifras(d.getDate()) + 'T' + dosCifras(d.getHours()) + ':' + dosCifras(d.getMinutes());
+    }
+  }
+  /** Al revés: el instante en que el reloj del negocio marca esa hora escrita. Dos vueltas, por el cambio de hora. */
+  function instanteDeLaPared(pared, tiempo) {
+    var quiere = Date.parse(pared + 'Z');
+    var ts = quiere;
+    for (var i = 0; i < 2; i++) ts += quiere - Date.parse(paredDelNegocio(new Date(ts), tiempo) + 'Z');
+    return new Date(ts);
+  }
+  function horaDelParo(paro, tiempo) {
+    return (paro.fin || paredDelNegocio(new Date(paro.pulsadoEn), tiempo)).slice(11, 16);
   }
   function conElParoPuesto(tiempo, paro) {
     if (!tiempo || !paro || paro.rechazado) return tiempo;
-    var fin = paro.fin ? new Date(paro.fin) : new Date(paro.pulsadoEn);
+    var fin = paro.fin ? instanteDeLaPared(paro.fin, tiempo) : new Date(paro.pulsadoEn);
     var tramos = tiempo.tramos.map(function (x) {
       if (x.id !== paro.tramoId || !x.corriendo) return x;
       return Object.assign({}, x, {
-        corriendo: false, fin: fin.toISOString(), finHora: horaDelParo(paro),
+        corriendo: false, fin: fin.toISOString(), finHora: horaDelParo(paro, tiempo),
         duracionMin: Math.max(0, Math.round((fin.getTime() - Date.parse(x.inicio)) / 60000)),
       });
     });
@@ -542,7 +563,6 @@
   }
 
   function dosCifras(n) { return String(n).padStart(2, '0'); }
-  function diaDeEsteMovil(d) { return d.getFullYear() + '-' + dosCifras(d.getMonth() + 1) + '-' + dosCifras(d.getDate()); }
   function pintarQueEsUnaCopia(contenedor, parte) {
     var d = new Date(parte.copiaDe);
     var aviso = document.createElement('p');
@@ -1139,7 +1159,7 @@
     return '<div class="parte-tiempo" data-parte-tiempo="1">' +
       (editable ? pintarBotonDelTiempo(t) : '') +
       (parte.paroPendiente && !parte.paroPendiente.rechazado
-        ? '<p class="parte-tiempo-desde" data-tramo-sin-subir="1" role="status">' + esc(TEXTOS.paradoSinSubir.replace('{hora}', horaDelParo(parte.paroPendiente))) + '</p>'
+        ? '<p class="parte-tiempo-desde" data-tramo-sin-subir="1" role="status">' + esc(TEXTOS.paradoSinSubir.replace('{hora}', horaDelParo(parte.paroPendiente, t))) + '</p>'
         : '') +
       pintarListaDeTramos(t, editable) +
       (editable ? pintarAMano() : '') +
@@ -2780,7 +2800,10 @@
     // c.14494 le quitó a propósito) y mandaba su nombre en el campo del CLIENTE → 400 siempre.
     var esTecnico = quien === 'tecnico';
     var descartada = false;
+    // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola. `guardada`: lo que dice el aviso.
+    var documento = { tipo: cual.tipo, id: parte.id, guardada: false };
     abrirPad({
+      documento: documento,
       title: esTecnico ? TEXTOS.firmarTecnico : TEXTOS.tituloFirma,
       // Cada uno lee la suya: la del cliente habla del cliente, y la del técnico (SCRUM-1215
       // c.18205) no nombra a nadie.
@@ -2832,6 +2855,7 @@
         } catch (e) {
           throw new Error(mensajeDelAlbaran(e));
         }
+        documento.guardada = !!(r && r.encolada && r.error && r.error.sinRed);
         // 🔴 SCRUM-890 · UN RECHAZO SUBE. `firmar` lo devuelve DENTRO del resultado y el pad sólo
         // avisa si esto lanza: sin el `throw` se cerraba como si el cliente hubiera firmado. La
         // pantalla traía líneas y el servidor ya no (las quitó la oficina): el 409 llega aquí, y
@@ -3214,7 +3238,7 @@
         var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir);
         if (r.tiempo) { repintar(r.tiempo); return; }
         // Ficha abierta desde ayer: el servidor pediría la hora real, así que se pide ya y no se guarda ese paro.
-        var dia = diaDeEsteMovil(new Date(r.pendiente.pulsadoEn));
+        var dia = paredDelNegocio(new Date(r.pendiente.pulsadoEn), parte.tiempo).slice(0, 10);
         if (!horaReal && dia > corre.dia) {
           await window.olvidarElParo(r.pendiente.clave);
           parte.tiempo.hoy = dia;

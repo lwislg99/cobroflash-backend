@@ -129,7 +129,7 @@ async function initApp() {
         const r = await apiRequest('/admin/billing/portal', { method: 'POST' });
         if (r.portalUrl) window.location.href = r.portalUrl;
       } catch (e) {
-        showToast('No se pudo abrir el portal: ' + e.message, 'error');
+        showToast(mensajeParaPersona(e, TEXTO_ERROR_GENERICO), 'error'); // SCRUM-1762u
       }
     });
   }
@@ -1144,22 +1144,13 @@ async function checkAppVersion() {
   toast.id = 'yaqu-version-toast';
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
-  // Mismo lenguaje visual que el toast de api.js, pero persistente y con acción
-  toast.style.cssText = `
-    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
-    background:var(--ink, #0f1c17); color:#fff; max-width:min(92vw,480px);
-    padding:10px 12px 10px 20px; border-radius:999px; font-size:14px; font-weight:600;
-    z-index:400; box-shadow:0 4px 12px rgba(0,0,0,0.2);
-    display:flex; align-items:center; gap:12px;
-  `;
+  // Mismo lenguaje visual que el toast de api.js, pero persistente y con acción. Cómo se ve: `styles.css` (SCRUM-1762t)
+  toast.className = 'aviso-version';
   const txt = document.createElement('span');
   txt.textContent = 'Hay una versión nueva de YaQu. Recarga para actualizar.';
   const btn = document.createElement('button');
   btn.textContent = 'Recargar';
-  btn.style.cssText = `
-    border:0; background:var(--brand, #16a34a); color:#fff; border-radius:999px;
-    padding:8px 16px; font-size:14px; font-weight:700; cursor:pointer; flex-shrink:0;
-  `;
+  btn.className = 'aviso-version__recargar';
   btn.addEventListener('click', () => window.location.reload());
   toast.append(txt, btn);
   document.body.appendChild(toast);

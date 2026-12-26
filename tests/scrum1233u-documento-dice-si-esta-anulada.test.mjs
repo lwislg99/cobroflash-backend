@@ -13,7 +13,8 @@ const FACTURABLE = '../dist/modules/jobs/domain/facturableDelTrabajo.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "where: { id: { in: idsDeFactura }, merchantId: req.merchantId, status: 'annulled' }, // regla 2", a: 'where: { id: { in: idsDeFactura }, merchantId: req.merchantId },', cae: 'SCRUM-1233u · el parte y el presupuesto dicen si su factura está anulada' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: 'partes: facturable.partes.map(conAnulada),', a: '', cae: 'SCRUM-1233u · el parte y el presupuesto dicen si su factura está anulada' },
-  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: '...(facturable.presupuesto ? { presupuesto: conAnulada(facturable.presupuesto) } : {}),', a: '', cae: 'SCRUM-1233u · el parte y el presupuesto dicen si su factura está anulada' },
+  { // SCRUM-2195 · la anulada vuelve a contar como facturada para su presupuesto.
+    fichero: 'src/modules/jobs/domain/facturableDelTrabajo.ts', de: 'facturasQueValen(delPresupuesto, await rectificadasEntre(merchantId, delPresupuesto))', a: 'delPresupuesto', cae: 'SCRUM-1233u · con la factura anulada, el parte que aún lleva su marca sigue sin poderse elegir; el presupuesto sí (SCRUM-2195)' },
 ];
 
 async function facturable({ facturas = [], partes = [], albaranes = [], quoteId = 60 } = {}) {
@@ -50,7 +51,9 @@ test('SCRUM-1233u · el parte y el presupuesto dicen si su factura está anulada
   })).cuerpo;
   const anuladas = await con('annulled');
   assert.deepEqual(anuladas.partes[0].documento, { tipo: 'factura', id: 90, numero: 'F-90', anulada: true });
-  assert.deepEqual(anuladas.presupuesto.documento, { tipo: 'factura', id: 91, numero: 'F-91', anulada: true });
+  // SCRUM-2195 · el presupuesto de una anulada se vuelve a facturar: ya no hay documento que lo cierre. Permiso del
+  // fundador, 24-dic-2026: «y cambia las pruebas que lo impiden» (uuid 870eaa32, SCRUM-1656 c.24898).
+  assert.equal(anuladas.presupuesto.documento, undefined);
   for (const status of ['pending', 'paid']) {
     const vivas = await con(status);
     assert.deepEqual(vivas.partes[0].documento, { tipo: 'factura', id: 90, numero: 'F-90' }, status);
@@ -58,13 +61,14 @@ test('SCRUM-1233u · el parte y el presupuesto dicen si su factura está anulada
   }
 });
 
-test('SCRUM-1233u · qué se puede elegir no cambia: con la factura anulada sigue sin poderse', async () => {
+test('SCRUM-1233u · con la factura anulada, el parte que aún lleva su marca sigue sin poderse elegir; el presupuesto sí (SCRUM-2195)', async () => {
   const { cuerpo } = await facturable({
     partes: [parte({ invoiceId: 90 })],
     facturas: [{ id: 90, number: 'F-90', status: 'annulled' }, { id: 91, number: 'F-91', quoteId: 60, status: 'annulled' }],
   });
   assert.deepEqual([cuerpo.partes[0].seleccionable, cuerpo.partes[0].motivo], [false, 'facturado']);
-  assert.deepEqual([cuerpo.presupuesto.seleccionable, cuerpo.presupuesto.motivo], [false, 'facturado']);
+  // Pedía [false, 'facturado']: «y cambia las pruebas que lo impiden» (fundador, uuid 870eaa32, SCRUM-1656 c.24898).
+  assert.deepEqual([cuerpo.presupuesto.seleccionable, cuerpo.presupuesto.motivo], [true, undefined]);
 });
 
 test('SCRUM-1233u · un albarán con el mismo número que una factura anulada no se marca; sin documentos, ni se pregunta', async () => {

@@ -72,6 +72,10 @@ function sustituirPrisma(orig) {
     invoice: { findFirst: async () => orig, create: async ({ data }) => { creado.data = data; return { id: 99, ...data }; } },
     auditLog: { create: async () => ({}) },
     customerEvent: { create: async () => ({}) },
+    // SCRUM-2195 · rectificar por el total suelta lo que llevaba la factura. Aquí no llevaba nada: vacías.
+    parteTrabajo: { findMany: async () => [] }, expense: { findMany: async () => [] },
+    albaran: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
+    albaranLineaFacturada: { findMany: async () => [], deleteMany: async () => ({ count: 0 }) },
   };
   moduloPrisma.prisma.invoice = {
     findFirst: async (args) => (args?.where?.rectifiesId !== undefined ? null : orig),

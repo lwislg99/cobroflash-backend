@@ -27,6 +27,7 @@ const pedir = (url, cookie, cuerpo) => new Promise((ok, mal) => {
 const N = 25;
 const TARIFA = `Código;Descripción;Precio;Coste\n${Array.from({ length: N }, (_, i) => `R-${i};Artículo número ${i};${i + 1}.234,50;10,00`).join('\n')}`;
 const LISTA = `Proveedor;Teléfono\n${Array.from({ length: N }, (_, i) => `Proveedor Número ${i};000000041`).join('\n')}`;
+const CLIENTES = 'Nombre;Teléfono\nAna Reservada;000000042\nLuis Reservado;000000043\nSin Llave;\n';
 
 test('dos importaciones a la vez no duplican, y lo del otro negocio no cuenta', {
   skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md',
@@ -81,6 +82,35 @@ test('dos importaciones a la vez no duplican, y lo del otro negocio no cuenta', 
       const filas = () => prisma.auditLog.findMany({ where: { merchantId: a.id, action: 'importacion_ejecutada' } });
       for (let i = 0; i < 100 && (await filas()).length < 4; i += 1) await new Promise((r) => setTimeout(r, 20));
       assert.deepEqual((await filas()).map((f) => f.entityType).sort(), ['product', 'product', 'provider', 'provider']);
+
+      // SCRUM-2122 · CLIENTES, que hasta aquí solo se miraba con la base doblada. La fila se busca por su LOTE en
+      // toda la base, no por negocio: así, si se apuntara a otro, se ve de quién es en vez de «no hay fila».
+      await t.test('importar clientes deja su fila en Postgres, con su meta y en su negocio', async () => {
+        const fichero = Buffer.from(CLIENTES, 'utf8').toString('base64');
+        const plan = await pedir(`${raiz}/customers/import/analizar`, cookie, { fichero });
+        assert.equal(plan.status, 200, plan.texto);
+        const deClientes = (donde) => prisma.auditLog.findMany({ where: { action: 'importacion_ejecutada', entityType: 'customer', ...donde } });
+        const suyas = { merchantId: { in: [a.id, b.id] } };
+        assert.equal((await deClientes(suyas)).length, 0, 'mirar la vista previa no deja fila');
+        const r = await pedir(`${raiz}/customers/import/ejecutar`, cookie, { fichero, huella: plan.json.huella, mapeo: plan.json.mapeo });
+        assert.equal(r.status, 200, r.texto);
+        assert.deepEqual(r.json.recuento, { entrada: 4, creadas: 2, rechazadas: 1, ignoradas: 1 });
+        assert.equal(await prisma.customer.count({ where: { merchantId: a.id, importLote: r.json.lote } }), 2, 'CIEGO: los clientes no están en la base');
+
+        const delLote = () => deClientes({ meta: { path: ['lote'], equals: r.json.lote } });
+        for (let i = 0; i < 100 && (await delLote()).length < 1; i += 1) await new Promise((x) => setTimeout(x, 20));
+        const apuntes = await delLote();
+        assert.equal(apuntes.length, 1, 'UNA fila por importación');
+        const [apunte] = apuntes;
+        assert.equal(apunte.merchantId, a.id, 'el negocio es el de la sesión');
+        assert.equal(apunte.teamMemberId, null, 'null = el propietario');
+        assert.deepEqual(apunte.meta, {
+          huella: crypto.createHash('sha256').update(CLIENTES, 'utf8').digest('hex'),
+          entrada: 4, creadas: 2, rechazadas: 1, ignoradas: 1, lote: r.json.lote,
+        });
+        for (const dato of ['Ana', 'Luis', 'Reservad', '000000042', '000000043']) assert.ok(!JSON.stringify(apunte).includes(dato), `lleva «${dato}»`);
+        assert.equal((await deClientes(suyas)).length, 1, 'ni otra más, ni una en el otro negocio');
+      });
     });
   });
 });

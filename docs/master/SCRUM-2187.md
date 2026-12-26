@@ -77,3 +77,39 @@ ya no está, y `fmtQty` delega desde SCRUM-743. Ahora el ejemplo es el fichero r
 uuid `ffd8d628-1ed7-4b32-bdfe-422aab2b165d`: «sí, sube la hora del albarán y cambia su prueba». También en el «sí a las siete»
 de las 12:34:17Z, uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49` («… la hora del albarán … con sus pruebas»). Alcance: tarjeta
 `hora-albaran-24dic`. Ninguna otra prueba existente cambia de exigencia.
+
+# SCRUM-2187d · Los tramos fichados del parte, a la misma hora que las firmas
+
+**Medido contra:** `origin/main` = `e3571ee53dc462a8708f5fd691d2c2fb9616c9c8` · 2026-12-24T17:31:21Z
+**Skill UI:** cargada
+
+A9: comprobación → `tests/scrum2187d-hora-de-los-tramos.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2187d-hora-de-los-tramos.test.mjs`
+
+Visto en yaqu.app en un negocio sin zona guardada: «16:57 – 17:59 · 2 min» con el paro sin subir, y «16:57 – 16:58» al subir.
+El servidor pintaba los tramos en UTC y el móvil, el paro, con su propio reloj.
+
+Cierra lo que 2187 dejó fuera («la hora de un tramo fichado»), sin mover lo escrito a mano. Son dos zonas:
+
+- **Lo fichado** («Empezar» / «Parar») es un instante de verdad: se pinta con `zonaAlPintar`, como las firmas. También «hoy», el
+  día de «un rato» y la hora que se escribe para parar un tramo de otro día, que va contra el inicio que se ve.
+- **Lo escrito a mano** se guardó leyendo la pared en `zonaDelMerchant` y con ella se pinta: un «09:00» sigue siendo «09:00», también
+  en los partes ya guardados. Por eso no bastaba con cambiar la zona entera.
+- **El paro sin subir:** el servidor manda su zona con los tramos (`tiempo.zona`) y el móvil la usa, también en Canarias.
+
+Solo difieren en un negocio de España sin zona. Con zona guardada, o fuera de España, todo sale como antes.
+
+**Quién más usa `vistaDeTramos`:** el historial del trabajo (solo la duración) y el PDF. Con ella no se factura, ni se numera, ni se
+reparte por mes. El año del número del parte sigue en `zonaDelMerchant`.
+
+| aceptación | dónde se ve |
+|---|---|
+| Ficha y PDF a la hora de Madrid, invierno y verano | la prueba, caso «la ficha y el PDF» |
+| Lo ya escrito a mano no se mueve | casos «lo escrito a mano» y, sin tocarlo, TRAMOS de `scrum2187` |
+| El paro sin subir y el subido dicen lo mismo, móvil en Canarias | caso «el paro sin subir» |
+| Visto en yaqu.app | NO HECHO → al servirse |
+
+**Límites.** Un tramo olvidado que se paró antes de esto escribiendo la hora real guardó esa hora en UTC: su fin sale ahora 1 hora
+después (2 en verano) de lo que se escribió. La duración ya estaba mal y no cambia. Y una copia guardada en el móvil antes de esto no
+lleva la zona: usa la del móvil hasta que se relea.
