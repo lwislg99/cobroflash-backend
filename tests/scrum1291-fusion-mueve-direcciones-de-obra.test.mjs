@@ -274,11 +274,15 @@ test('SCRUM-1775 · ⑥ 🔴 los documentos del fusionado pasan al principal, y 
   '🔴 un documento se quedó en el cliente borrado, se perdió, o se movió un adjunto que no era suyo');
 });
 
+// SCRUM-1058d: una factura del que SE QUEDA ya no bloquea (⑤, c.20493); la que rechaza la fusión es la del que
+// desaparece sin congelar. El caso sigue midiendo lo de SCRUM-1775: si la fusión se rechaza, ningún documento se mueve.
 test('SCRUM-1775 · ⑦ con una factura emitida los documentos no se mueven', async () => {
-  const t = sembrar([], { facturaDe: 10 });
+  const t = sembrar([], { facturaDe: 20 });
   t.attachment.push({ id: 1, merchantId: M, entityType: 'customer', entityId: 20, kind: 'document', url: '/admin/customers/20/documentos/1' });
   const banco = montarBanco(t);
   const antes = structuredClone(banco.leer());
-  assert.equal((await fusionarPorLaRuta(banco)).status, 409);
-  assert.deepEqual(banco.leer(), antes);
+  const r = await fusionarPorLaRuta(banco);
+  assert.equal(r.status, 409, `🔴 la fusión no se rechazó: ${r.status} ${JSON.stringify(r.cuerpo)}`);
+  assert.deepEqual(r.cuerpo, { error: 'factura_sin_congelar' });
+  assert.deepEqual(banco.leer(), antes, '🔴 se movió un documento pese al rechazo');
 });

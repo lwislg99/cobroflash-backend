@@ -661,3 +661,50 @@ las mide el equipo de Luis.
 **Skill UI:** cargada (yaqu-premium-ui), antes de editar la pantalla. El cambio es sólo el texto de una línea.
 
 A9: aviso → A10 «Un trinquete que baja también se interroga: el defecto puede seguir ahí y ser el clasificador el que ha dejado de verlo.» — no se pudo comprobar: cerrarlo es cambiar `formaDe` para que un `.includes(…)` con variable no cuente como fuerte, y ese guard no es de este puesto
+
+### Relevos jv-j2hc y jv-j2hd · 26-dic-2026
+
+**Medido contra:** `origin/main` = `58a354ed675862182de4a34daa9df2f4272eaf6c` · 2026-12-26T20:18:24Z
+
+Dos relevos cortos de J2 sobre la misma rama `scrum-1058d-fusion-con-facturas` (PR #3728, en borrador y sin auto-merge,
+sin tocar). jv-j2hc no llegó a escribir su bloque: lo de su parte sale de su entrega, SCRUM-1058 c.25044.
+
+**jv-j2hc: merge de `main` y excepción de `scrum878`.**
+
+- Push `32266c56c0f9ddc49c01299b30b9c783a86d0b58`: merge de `main` `f9cb327ae6a692c585ccccb6a93f53a742227c40` (nunca rebase).
+  Conflictos resueltos conservando los dos lados: en `src/modules/system/domain/fusionClientes.ts` se queda `moverDocumentos`
+  de main (SCRUM-1775) junto con las «doce tablas» de la rama; en `tests/scrum1057b-fusion-clientes-postgres.test.mjs` se
+  quedan el test de SCRUM-1775 y el de 1058d. Sin marcador: `customerDetailView.js`, `customersAdmin.routes.ts`,
+  `_censo-convenio-microcopy-declarados.json` y `scrum1291`. Medido por jv-j2hc: 6 ficheros cambiados en los dos lados y
+  0 líneas perdidas.
+- Push `fce536ac05814af1e017466783d49b94cece91a5`: la opción A de Javier (c.25040, tarjeta 1226-48, 2026-12-26T19:57:50Z).
+  `EXCEPCIONES_FISCAL_DECLARADAS` de `tests/scrum878-poblacion-del-guard-29.test.mjs` tiene UNA entrada: `fusionClientes.ts`
+  · `fusionarClientes` · `['customerId']`. `FISCAL`, `SELLADO` y `FICHA` no se tocan. Antes 10 de 11, después 13 de 13; la
+  mutación del catálogo deja 10 de 13.
+
+**jv-j2hd: el censo ② de `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs`.**
+
+SCRUM-2167 (main, 23-dic) cambió en `supresionMerchant.service.ts` la escritura opaca `db[modelo].updateMany` por dos
+`tx[modelo].updateMany`, una fila a fila (`seRedactaFilaAFila`) y otra en bloque, con el mismo texto. `OPACAS` declaraba una
+clave por texto y se comparaba por igualdad: la clave vieja ya no existía y la nueva salía dos veces. Rojo antes del cambio:
+6 de 7.
+
+- Leído en `main` `58a354ed6`: en las dos escrituras el modelo recorre `Object.keys(CAMPOS_PERSONALES)` y `data` es
+  `redaccionesPara(modelo)`. `CAMPOS_PERSONALES` (`anonimizarMerchant.ts`, líneas 38 a 108) tiene 8 claves: `merchant`,
+  `teamMember`, `customer`, `emailMessage`, `customerSite`, `conexionIa`, `whatsAppMessage` y `equipment`. «invoice» no
+  aparece ni una vez en el fichero (control: «customer:» aparece 1 vez). Ninguna de las dos puede escribir el `customerId` de
+  una factura.
+- Cada entrada de `OPACAS` pasa a `{ veces, motivo }`, y el censo compara la lista CON repeticiones: la clave
+  `supresionMerchant.service.ts · tx[modelo].updateMany` lleva `veces: 2`, y `invoiceAdmin.ts · ...campoPaidViaAlMarcar(…)`
+  lleva `veces: 1`. Sigue siendo por texto, no por línea. Un `veces` que no sea un entero ≥ 1 es rojo.
+- Control: con `veces: 2`, 7 de 7; con `veces: 1` y con `veces: 3`, 6 de 7, y cae solo el censo ②. Se corre sobre una copia
+  que se borra al acabar; el árbol queda limpio.
+
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1058/control-veces-1058d.mjs`
+
+**Poblaciones:** las de la tanda dirigida y del CI están en la entrega (SCRUM-1058, comentario de jv-j2hd). Build con tipos:
+salida 0.
+
+**No hecho:** la suite entera en local (la mide el CI); Postgres local, navegador y yaqu.app.
+
+A9: comprobación → `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs`
