@@ -785,3 +785,32 @@ Ficha: `docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md`.
 - Rojo primero: con un 500 y sin red caían; la frase del servidor era el control, verde.
 - La rama se llama `scrum-1215j-dos-textos`, pero la letra «j» ya era de otro tramo: este es el **p**.
 - **Falta** verlo en yaqu.app.
+
+# SCRUM-1215q · si falla al facturar un presupuesto, el aviso se ve
+
+**Medido contra:** `origin/main` = `4b1ce74f6a69bb4c48f676c04f9dbc3e71e8aa1d` · 2026-12-26T18:07:53Z
+A9: comprobación → `tests/scrum1215q-fallo-de-facturar-a-la-vista.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1215q-fallo-de-facturar-a-la-vista.test.mjs`
+
+**Permiso.** El fundador, por escrito, el 26-dic-2026 a las 17:58:54Z (uuid `3518377a-55c4-4640-a8ef-c5cc0fb73234`): «sí, haz que se vea el
+aviso cuando falla al generar la factura, y súbelo con sus pruebas».
+
+- **Qué pasaba:** en la ficha del presupuesto, el fallo al facturar se pintaba arriba. Con la pantalla bajada no se veía nada.
+- **Qué cambia:** al fallar, con un 500 o sin red, la pantalla va al aviso, como ya hacía al aceptar o rechazar (SCRUM-1233q). Los textos, la
+  petición y las condiciones son los mismos. Si la factura sale bien, o no se confirma, no se mueve.
+- Rojo primero: caían los dos fallos; el control, verde.
+- El texto sigue entrando por `setStatus` y el salto va aparte (`irAlAviso`, sacado de `avisarALaVista`): los censos de textos solo leen
+  `setStatus`, y pasándolo por `avisarALaVista` las dos frases dejaban de contarse (`tests/scrum601-copy-del-documento-vs-flag.test.mjs`, de 172 a 170).
+
+Medido en navegador con el servidor simulado, sin facturar nada (borde superior del aviso, en px; negativo = por encima de la pantalla).
+Sale lo mismo con un 500, con la conexión cortada y con el navegador sin red:
+
+| pantalla | desde | antes | después |
+|---|---|---|---|
+| 390 | abajo del todo | -1076 | 72, se ve |
+| 390 | el botón centrado | -621 | 72, se ve |
+| 1280 | abajo del todo | -731 | 72, se ve |
+| 1280 | el botón centrado | -401 | 72, se ve |
+
+- **Falta** verlo en yaqu.app.
