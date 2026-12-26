@@ -4,17 +4,17 @@
 //
 // `POST /admin/partes/:id/firmar` y `/firmar-tecnico` escribían `estado: 'firmado'` sin mirar el
 // estado que había. Los candados son por RANURA (SCRUM-653), así que la segunda firma se acepta
-// después de la primera: un parte en `facturado` con una ranura libre volvía a `firmado` al firmar
-// esa ranura. Y `firmado` NO cierra los precios (`puedeEditarPrecios` solo cierra en `facturado`):
-// **se reabrían los precios de un parte ya facturado.**
+// después de la primera, también sobre un parte YA FACTURADO con una ranura libre. Esa firma no puede
+// reabrir los precios.
 //
-// Hoy nada en `src/` pone un parte en `facturado`, pero el estado está en `ESTADOS_PARTE` (Parte L)
-// y es el que cierra los precios: el día que se construya facturar el parte, esto se activa solo.
+// SCRUM-1535 · «facturado» no es un estado: es un parte `firmado` con `invoiceId`, que es como lo deja
+// la emisión (SCRUM-1780c). Los casos parten de ahí; antes partían de un estado `facturado` que nada
+// escribía.
 //
 // ── EL BANCO ──────────────────────────────────────────────────────────────────────────────
 // Las RUTAS de verdad (`dist/…/partes.routes.js`), con la base doblada por `_envio-doblado.mjs`,
 // como SCRUM-889b. Se mide el VIAJE: firmar y luego intentar valorar por el `PATCH` real. Que el
-// estado siga en `facturado` es la mitad; que el `PATCH` de precios siga dando 409 es el daño.
+// parte conserve su `invoiceId` es la mitad; que el `PATCH` de precios siga dando 409 es el daño.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
@@ -27,18 +27,19 @@ const copia = (x) => JSON.parse(JSON.stringify(x));
 const PARTE_ID = 1226;
 const JOB_ID = 12260;
 const TECNICO = 12261;
+const FACTURA = 12262;
 const TRAZO = firmaDePrueba('Ana');
 const YA = '2026-09-20T10:00:00.000Z';
 
 /** Un parte con líneas valoradas, en `estado`, con las firmas que se digan ya puestas. */
-function parteGuardado({ estado, cliente, tecnico }) {
+function parteGuardado({ estado, cliente, tecnico, invoiceId = null }) {
   return {
     id: PARTE_ID, merchantId: MERCHANT, jobId: JOB_ID, customerId: null,
     numero: 'PT-2026-1226', fecha: '2026-09-20T08:00:00.000Z', obra: 'C/ Mayor 3', referencia: null,
     entrada: '09:00', salida: '11:00', desplazamientos: null, kilometros: null, tecnicos: [],
     tipo: 'reparacion_asistencia',
     lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Hora de oficial', precioUnitario: 30, tipoIva: 0.21 }],
-    notas: null, estado,
+    notas: null, estado, invoiceId,
     firmadoAt: cliente ? YA : null, firmadoPorNombre: cliente ? 'Ana Prueba' : null,
     firmadoPorCalidad: cliente ? 'el_propio_cliente' : null, signatureUrl: cliente ? TRAZO : null,
     firmadoTecnicoAt: tecnico ? YA : null, firmadoTecnicoNombre: tecnico ? 'Técnico Prueba' : null,
@@ -97,11 +98,11 @@ function banco(inicial) {
 // ── LOS DOS CASOS DEL DEFECTO ──────────────────────────────────────────────────────────────
 
 const CASOS = [
-  { nombre: 'firma el CLIENTE sobre un parte facturado que solo firmó el técnico', inicial: { estado: 'facturado', tecnico: true }, firma: 'firmaCliente', columna: 'signatureUrl' },
-  { nombre: 'firma el TÉCNICO sobre un parte facturado que solo firmó el cliente', inicial: { estado: 'facturado', cliente: true }, firma: 'firmaTecnico', columna: 'signatureTecnicoUrl' },
+  { nombre: 'firma el CLIENTE sobre un parte facturado que solo firmó el técnico', inicial: { estado: 'firmado', invoiceId: FACTURA, tecnico: true }, firma: 'firmaCliente', columna: 'signatureUrl' },
+  { nombre: 'firma el TÉCNICO sobre un parte facturado que solo firmó el cliente', inicial: { estado: 'firmado', invoiceId: FACTURA, cliente: true }, firma: 'firmaTecnico', columna: 'signatureTecnicoUrl' },
 ];
 
-const caso = casosEscritos(CASOS, (c) => `🔴 SCRUM-1226 · ${c.nombre}: sigue en «facturado» y los precios siguen cerrados`, async (c) => {
+const caso = casosEscritos(CASOS, (c) => `🔴 SCRUM-1226 · ${c.nombre}: sigue facturado y los precios siguen cerrados`, async (c) => {
   const b = banco(c.inicial);
 
   // SUELO: el parte de partida es el que el test dice (facturado, precios cerrados).
@@ -116,8 +117,9 @@ const caso = casosEscritos(CASOS, (c) => `🔴 SCRUM-1226 · ${c.nombre}: sigue 
   // (2) La firma SE GUARDA: la segunda firma es un dato válido y se conserva.
   assert.equal(b.fila[c.columna], TRAZO, '🔴 la segunda firma no se guardó');
 
-  // (1) El estado NO BAJA.
-  assert.equal(b.fila.estado, 'facturado', '🔴 la firma devolvió un parte FACTURADO a «firmado»');
+  // (1) Sigue FACTURADO: ni el estado baja ni se pierde el enlace con su factura.
+  assert.equal(b.fila.estado, 'firmado', '🔴 la firma movió el estado de un parte ya firmado');
+  assert.equal(b.fila.invoiceId, FACTURA, '🔴 la firma le quitó la factura a un parte FACTURADO');
 
   // (3) Y el daño que eso causaba: los precios siguen cerrados, medido por el PATCH de verdad.
   const despues = await b.oficina();
@@ -126,8 +128,8 @@ const caso = casosEscritos(CASOS, (c) => `🔴 SCRUM-1226 · ${c.nombre}: sigue 
   assert.equal(v.status, 409, `🔴 se pudieron cambiar los precios de un parte facturado tras la firma (${v.status})`);
   assert.equal(b.fila.lineas[0].precioUnitario, 30, '🔴 el precio de un parte facturado cambió');
 });
-test('🔴 SCRUM-1226 · firma el CLIENTE sobre un parte facturado que solo firmó el técnico: sigue en «facturado» y los precios siguen cerrados', caso(0));
-test('🔴 SCRUM-1226 · firma el TÉCNICO sobre un parte facturado que solo firmó el cliente: sigue en «facturado» y los precios siguen cerrados', caso(1));
+test('🔴 SCRUM-1226 · firma el CLIENTE sobre un parte facturado que solo firmó el técnico: sigue facturado y los precios siguen cerrados', caso(0));
+test('🔴 SCRUM-1226 · firma el TÉCNICO sobre un parte facturado que solo firmó el cliente: sigue facturado y los precios siguen cerrados', caso(1));
 caso.todos();
 
 // ── CONTROLES: lo de siempre sigue igual ───────────────────────────────────────────────────

@@ -1868,7 +1868,7 @@ model ParteTrabajo {
   lineas Json
   notas  String?
 
-  /// borrador | firmado | facturado (ESTADOS_PARTE)
+  /// borrador | firmado (ESTADOS_PARTE)
   estado String @default("borrador")
 
   /// SCRUM-1780c · la factura que nació de este parte (`facturaDesdeParte.ts`). Sin @relation ni FK,
