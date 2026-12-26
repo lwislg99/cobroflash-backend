@@ -32,8 +32,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 const pausa = (ms = 25) => new Promise((r) => setTimeout(r, ms));
-/** Espera a que pase. Si no pasa en 3 s, sigue y lo dice el `assert`. */
-const hasta = async (pasa) => { for (let i = 0; i < 300 && !(await pasa()); i++) await pausa(10); };
+/** Espera a que pase. Si no pasa en 6 s, sigue y lo dice el `assert` (contando vueltas se iba al tope de la prueba). */
+const hasta = async (pasa) => { const fin = Date.now() + 6000; while (Date.now() < fin && !(await pasa())) await pausa(10); };
 const PIDE_REPETIR = 'No se ha podido conectar. La firma sigue en pantalla: inténtalo otra vez cuando tengas señal.';
 const GUARDADA = /^Sin conexión\. La firma está guardada en este móvil/;
 const DOC = {
