@@ -23,6 +23,7 @@
 process.env.WHATSAPP_DRY_RUN = '1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import { inyectarBase, moduloDeDist, MERCHANT, CLIENTE } from './_envio-doblado.mjs';
 
 const RUTA = '../dist/modules/jobs/app/routes/albaranPublic.routes.js';
@@ -85,7 +86,7 @@ function banco() {
     const r = { status: 200, data: undefined };
     const res = { status(s) { r.status = s; return res; }, json(j) { r.data = copia(j); return res; }, setHeader() { return res; } };
     await manejador('/:token/firmar', 'post')({ params: { token }, headers: { 'user-agent': 'sonda-1632c' }, ip: '127.0.0.1', socket: {},
-      body: { signatureData: 'data:image/png;base64,AAAA1632', version: 3, firmadoPorNombre: 'Ana Prueba', firmadoPorCalidad: 'el_propio_cliente' } }, res);
+      body: { signatureData: firmaDePrueba('1632'), version: 3, firmadoPorNombre: 'Ana Prueba', firmadoPorCalidad: 'el_propio_cliente' } }, res);
     await esperar(30); // la copia sale sin `await`
     return r;
   };

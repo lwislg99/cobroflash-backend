@@ -1,45 +1,52 @@
 // src/modules/system/domain/fusionClientes.ts — SCRUM-1057 (CRM-16)
 //
-// FUSIONAR DOS CLIENTES DUPLICADOS EN UNO, cuando NINGUNO tiene una factura EMITIDA. Operación
+// FUSIONAR DOS CLIENTES DUPLICADOS EN UNO, también si ya tienen facturas EMITIDAS. Operación
 // DESTRUCTIVA (GO del fundador, 22-sep-2026: «doy el GO para el 1057», citado en el ticket) —
 // borra de verdad el cliente fusionado. Depende de SCRUM-1031 (que `/duplicados` funcione),
 // arreglado en este mismo PR (ver `scrum1057-duplicados-antes-de-id.test.mjs`).
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
-// POR QUÉ «NINGUNA FACTURA EMITIDA» NO ES SOLO UNA REGLA DE NEGOCIO: ES UNA FK
+// LAS FACTURAS EMITIDAS: SE CAMBIA EL ENLACE, NUNCA EL DOCUMENTO (SCRUM-1058d, opción A)
 //
-// `Invoice.customerId` tiene clave ajena REAL a `customers` (`schema.prisma`, a diferencia de
-// `Job.customerId` o `Quote.jobId`, que son deliberadamente sueltas). Reasignarla sería tocar un
-// documento YA EMITIDO — regla 29, prohibido siempre — y borrar el cliente con facturas delante
-// haría que Postgres RECHAZARA el `DELETE` por esa misma FK. Las dos razones apuntan al mismo
-// sitio: si cualquiera de los dos tiene una factura, no se intenta. Ese caso es del ticket de J1.
+// `Invoice.customerId` tiene clave ajena REAL a `customers` (`schema.prisma`): sin reasignarla,
+// Postgres RECHAZARÍA el `DELETE` del fusionado. Reasignarla NO es editar la factura (decisión del
+// fundador, SCRUM-1058 c.20474): el documento guarda su propio nombre y NIF, las cinco columnas de
+// `clienteCongelado.ts`, y ni el número, ni la huella, ni los libros leen la ficha del cliente.
+// Por eso la escritura nombra `customerId` y NINGUNA otra columna (regla 29).
+//
+// Lo que sí bloquea (criterio de c.20493): una factura del cliente que DESAPARECE con
+// `customerName IS NULL`. Es anterior al congelado, su documento se regenera leyendo la ficha, y con
+// otro cliente detrás saldría con otro destinatario. Las cinco columnas se guardan juntas, así que
+// NULL es la frontera: la factura a un particular sin NIF está congelada y no bloquea. Las del
+// cliente que se queda no se mueven, y tampoco bloquean.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
-// EL CENSO DE QUÉ SE MUEVE, Y POR QUÉ ESTOS DIEZ Y NO SOLO LOS TRES DEL TICKET
+// EL CENSO DE QUÉ SE MUEVE, Y POR QUÉ ESTAS DOCE Y NO SOLO LAS TRES DEL TICKET
 //
 // El ticket nombra «presupuestos, trabajos, notas, etiquetas». Medido contra el schema completo,
-// hay OTRAS seis tablas con `customerId` que quedarían apuntando a una fila borrada si no se
+// hay OTRAS tablas con `customerId` que quedarían apuntando a una fila borrada si no se
 // tocan — un defecto MUDO, exactamente el que esta casa persigue en cada censo:
 //
 //   CON FK REAL (Postgres rechazaría el `DELETE` si no se mueven primero):
 //     Quote · Charge · QuoteRequest · CustomerEvent (las notas)
 //     CustomerSite (direcciones de obra, SCRUM-1014) — se añadió en SCRUM-1291: faltaba, y con
 //     su FK RESTRICT la fusión daba 500 en cada reintento
+//     Equipment (SCRUM-914) · Invoice (SCRUM-1058d, arriba)
 //   SIN FK (Postgres NO protestaría — el defecto sería silencioso):
 //     Job · ParteTrabajo · WhatsAppMessage · EmailMessage · MaintenancePlan
 //   SIN `customerId` (un censo por esa columna no lo ve): los documentos del cliente, en
 //     `attachments` con `entityType: 'customer'` (SCRUM-1005b) — se añadió en SCRUM-1775
 //
-// Las diez se reasignan (`Invoice` es la única con `customerId` que no: con ella se rechaza).
+// Las doce se reasignan.
 // Aparte, `Customer.companyId` de OTROS clientes que apuntaran al
 // fusionado como su empresa, se desvincula con `desvincularYBorrar` — la MISMA función que ya usa
 // `deleteCustomer`, no una segunda copia de esa decisión.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
-// LA DECISIÓN DE RECHAZAR ES PURA; MOVER DIEZ TABLAS NO PUEDE SERLO
+// LA DECISIÓN DE RECHAZAR ES PURA; MOVER DOCE TABLAS NO PUEDE SERLO
 //
 // `decidirRechazoFusion` no toca la base: se prueba sin Postgres. `fusionarClientes` sí, porque
-// una transacción sobre nueve tablas reales no se puede fingir sin fabricar el propio defecto que
+// una transacción sobre doce tablas reales no se puede fingir sin fabricar el propio defecto que
 // se quiere vigilar (un doble que no reproduce el FK real dejaría pasar exactamente el caso que
 // esto existe para impedir). Su prueba vive en Postgres de verdad
 // (`scrum1057b-fusion-clientes-postgres.test.mjs`).
@@ -49,28 +56,29 @@ import { tagsDe, normalizarTags, tagsParaPrisma } from '../tagsDelCliente';
 import { normalizarNif } from '../../../core/validation/nifEspanol';
 import { reasignarClienteEnFusion } from '../../messaging/domain/registroDeEnvios';
 
-export type MotivoRechazoFusion = 'mismo_cliente' | 'cliente_no_encontrado' | 'factura_emitida';
+export type MotivoRechazoFusion = 'mismo_cliente' | 'cliente_no_encontrado' | 'factura_sin_congelar';
 
 /**
  * ¿Se puede intentar la fusión? PURA: no consulta ni escribe. Recibe ya resueltos los tres hechos
- * que dependen de la base (existencia de los dos clientes y si alguno tiene facturas).
+ * que dependen de la base (existencia de los dos clientes y si al que desaparece le queda alguna
+ * factura sin congelar).
  *
  * 🔴 SCRUM-411 · NO SE EXPORTA. Su único consumidor real está DENTRO de este fichero
  * (`previsualizarFusion` y `fusionarClientes`); exportarla solo para que un test la llamara
  * directo era un `export` que no le servía a nadie más — el trinquete de huérfanos lo cazó y
  * tenía razón. Se mide por la SUPERFICIE PÚBLICA, en `scrum1057b-fusion-clientes-postgres.test.mjs`
- * (mismo-cliente, no-encontrado y factura-emitida, los tres contra base real).
+ * (mismo-cliente, no-encontrado y factura-sin-congelar, los tres contra base real).
  */
 function decidirRechazoFusion(datos: {
   principalId: number;
   fusionadoId: number;
   principalExiste: boolean;
   fusionadoExiste: boolean;
-  facturasEmitidas: number;
+  facturasSinCongelar: number;
 }): MotivoRechazoFusion | null {
   if (datos.principalId === datos.fusionadoId) return 'mismo_cliente';
   if (!datos.principalExiste || !datos.fusionadoExiste) return 'cliente_no_encontrado';
-  if (datos.facturasEmitidas > 0) return 'factura_emitida';
+  if (datos.facturasSinCongelar > 0) return 'factura_sin_congelar';
   return null;
 }
 
@@ -108,13 +116,13 @@ export async function previsualizarFusion(
     prisma.customer.findFirst({ where: { id: principalId, merchantId }, select: SELECT_FUSION }),
     prisma.customer.findFirst({ where: { id: fusionadoId, merchantId }, select: SELECT_FUSION }),
   ]);
-  const facturasEmitidas = (!principal || !fusionado) ? 0 : await prisma.invoice.count({
-    where: { merchantId, customerId: { in: [principalId, fusionadoId] } },
+  const facturasSinCongelar = (!principal || !fusionado) ? 0 : await prisma.invoice.count({
+    where: { merchantId, customerId: fusionadoId, customerName: null },
   });
   const bloqueada = decidirRechazoFusion({
     principalId, fusionadoId,
     principalExiste: !!principal, fusionadoExiste: !!fusionado,
-    facturasEmitidas,
+    facturasSinCongelar,
   });
 
   if (bloqueada || !principal || !fusionado) {
@@ -159,7 +167,7 @@ async function moverDocumentos(tx: { attachment: { findMany: Function; updateMan
 }
 
 /**
- * Ejecuta la fusión. Transaccional (todo o nada, aceptación 4): las diez tablas y el borrado caen
+ * Ejecuta la fusión. Transaccional (todo o nada, aceptación 4): las doce tablas y el borrado caen
  * juntas o no cae ninguna. Lanza el motivo (`MotivoRechazoFusion`) si no se puede — la ruta lo
  * traduce a su código HTTP; aquí no hay copy (regla 30).
  */
@@ -172,13 +180,13 @@ export async function fusionarClientes(
     prisma.customer.findFirst({ where: { id: principalId, merchantId }, select: SELECT_FUSION }),
     prisma.customer.findFirst({ where: { id: fusionadoId, merchantId }, select: SELECT_FUSION }),
   ]);
-  const facturasEmitidas = (!principal || !fusionado) ? 0 : await prisma.invoice.count({
-    where: { merchantId, customerId: { in: [principalId, fusionadoId] } },
+  const facturasSinCongelar = (!principal || !fusionado) ? 0 : await prisma.invoice.count({
+    where: { merchantId, customerId: fusionadoId, customerName: null },
   });
   const motivo = decidirRechazoFusion({
     principalId, fusionadoId,
     principalExiste: !!principal, fusionadoExiste: !!fusionado,
-    facturasEmitidas,
+    facturasSinCongelar,
   });
   if (motivo) throw new Error(motivo);
   // `decidirRechazoFusion` ya garantiza que los dos existen si `motivo` es null.
@@ -209,6 +217,9 @@ export async function fusionarClientes(
     // `customerSiteId` sigue valiendo: las direcciones acaban de pasar al principal en la línea
     // de arriba, con su mismo id.
     await tx.equipment.updateMany({ where: { merchantId, customerId: fusionadoId }, data: { customerId: principalId } });
+    // SCRUM-1058d · las facturas emitidas. SÓLO el enlace (regla 29, c.20474): añadir aquí otra
+    // columna sería editar el documento. Lo vigila `scrum1058d-fusion-con-facturas.test.mjs`.
+    await tx.invoice.updateMany({ where: { merchantId, customerId: fusionadoId }, data: { customerId: principalId } });
 
     await moverDocumentos(tx as any, merchantId, fusionadoId, principalId); // SCRUM-1775
 

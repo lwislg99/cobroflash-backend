@@ -12,6 +12,7 @@
 // El doble es FIEL AL `where`: si una clave no casa con la fila, lanza P2025 como Prisma.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { inyectarBase, moduloDeDist, MERCHANT, CLIENTE } from './_envio-doblado.mjs';
 
@@ -19,7 +20,7 @@ const RUTA = '../dist/modules/jobs/app/routes/albaranes.routes.js';
 const TRABAJO = 9;
 const ID = 442;
 const AVISO = 'El albarán ha cambiado mientras lo firmabas. Vuelve a abrirlo para firmar la versión actual.';
-const trazo = (quien) => `data:image/png;base64,${Buffer.from(`trazo de ${quien}`).toString('base64')}`;
+const trazo = firmaDePrueba;
 
 const albaranEmitido = () => ({
   id: ID, merchantId: MERCHANT, jobId: TRABAJO, numero: 'ALB-2026-0442', fecha: new Date('2026-10-14T08:00:00Z'),

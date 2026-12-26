@@ -29,8 +29,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El candado de precios vuelve a mirar solo el estado: un parte facturado se revalora.
     fichero: 'src/modules/jobs/domain/parteTrabajo.ts',
-    de: "  if (estado === 'facturado' || (invoiceId !== null && invoiceId !== undefined)) {",
-    a: "  if (estado === 'facturado') {",
+    de: "  if (invoiceId !== null && invoiceId !== undefined) {",
+    a: '  if (false) {',
     cae: 'un parte FACTURADO (invoiceId) no deja editar precios',
   },
   {
@@ -128,7 +128,7 @@ test('SCRUM-1780i · 🔴 un parte FACTURADO (invoiceId) no deja editar precios'
 test('SCRUM-1780i · control: un parte SIN facturar decide igual que hoy', () => {
   assert.equal(puedeEditarPrecios('firmado', null).ok, true, '🔴 un parte firmado sin factura ya no se puede valorar');
   assert.equal(puedeEditarPrecios('firmado').ok, true, '🔴 sin pasar invoiceId cambia la decisión de siempre');
-  assert.equal(puedeEditarPrecios('facturado').ok, false, '🔴 el estado facturado ya no cierra');
+  assert.equal(puedeEditarPrecios('borrador', 77).ok, false, '🔴 la factura no cierra en todos los estados');
   assert.equal(permisoDeCampos('firmado', ['precios']).ok, true, '🔴 el PATCH de precios ya no entra en un parte firmado');
   assert.equal(permisoDeCampos('firmado', ['precios'], null).ok, true, '🔴 sin factura el PATCH de precios ya no entra');
 });
@@ -157,7 +157,7 @@ test('SCRUM-1780i · 🔴 PATCH de precio sobre un parte FACTURADO (invoiceId) �
   assert.equal(body.grupo, 'precios');
   assert.equal(body.campo, 'precios');
   // Sin texto nuevo: el motivo es el MISMO que el del estado `facturado`.
-  assert.equal(body.message, puedeEditarPrecios('facturado').motivo, '🔴 el rechazo trae un motivo distinto del de siempre');
+  assert.equal(body.message, puedeEditarPrecios('firmado', 77).motivo, '🔴 el rechazo trae un motivo distinto del de siempre');
 
   // SCRUM-2141 · el PATCH tiene desde entonces una SEGUNDA barrera (¿está en un albarán?) que también mira la factura
   // y tapaba el defecto de ésta. Con los albaranes sin poder leerse sólo queda la primera: si pierde el invoiceId, la

@@ -15,13 +15,14 @@
 // que escribe siempre no ve este arreglo (ni su ausencia).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import { inyectarBase, moduloDeDist, MERCHANT, CLIENTE } from './_envio-doblado.mjs';
 
 const RUTA = '../dist/modules/jobs/app/routes/albaranPublic.routes.js';
 const TOKEN = 'c'.repeat(32);
 const TRABAJO = 9;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-const trazo = (quien) => `data:image/png;base64,${Buffer.from(`trazo de ${quien}`).toString('base64')}`;
+const trazo = firmaDePrueba;
 
 const parteEmitido = () => ({
   id: 440, merchantId: MERCHANT, jobId: TRABAJO, numero: 'ALB-2026-0440', fecha: new Date('2026-10-13T08:00:00Z'),

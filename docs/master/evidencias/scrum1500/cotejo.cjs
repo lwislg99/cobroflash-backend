@@ -30,8 +30,8 @@
 // `tests/scrum1500-el-cotejo-contra-el-master.test.mjs`. Dos cosas cambiaron para que pudiera:
 //   · cada comentario se localiza por su MODELO y su CAMPO (`localizar`), no por número de línea;
 //   · detrás del cotejo va un JUICIO (`juzgar`): qué veredictos se nombran, y los casos que
-//     esperan, cada uno con su excepción (`PARADOS`). Eran tres hasta el 13-oct-2026; desde
-//     SCRUM-1529c queda uno, y ya no espera una decisión sino un arreglo con ticket.
+//     esperan, cada uno con su excepción (`PARADOS`). Eran tres hasta el 13-oct-2026, SCRUM-1529c
+//     dejó uno, y SCRUM-1535 lo retiró: hoy no espera ninguno.
 // La salida del guion: 0 nada que nombrar · 1 hay hallazgos · 2 el instrumento no es fiable.
 //
 // QUÉ NO VE: los campos del esquema que no están en la tabla CAMPOS (los cuenta y los nombra al
@@ -134,7 +134,7 @@ const CAMPOS = [
     cierre: { tipo: 'const', fichero: 'src/modules/jobs/domain/parteTrabajo.ts', nombre: 'ESTADOS_PARTE' },
     escribe: ['parteTrabajo', 'estado'],
     // SCRUM-1529c · la Parte L lo fija desde el 13-oct-2026 SIN `facturado` (decisión ② del
-    // fundador, SCRUM-1529 c.19228). El código lo sigue declarando: ver su entrada en PARADOS.
+    // fundador, SCRUM-1529 c.19228), y el código también desde SCRUM-1535.
     master: { ancla: /\*\*ParteTrabajo\.estado:\*\* `/, lista: /\*\*ParteTrabajo\.estado:\*\* `([^`]+)`/ } },
 ];
 
@@ -535,36 +535,16 @@ const SE_PARA = new Set(['NO_EXISTE', 'CIEGO', 'CODIGO_FUERA_DEL_MASTER', 'MASTE
 // «Sigue montada» se comprueba en cada pasada y por AST: los valores de `D` tienen que salir de un
 // cierre encontrado en `src/` o de una escritura de Prisma, no sólo del @default del esquema.
 //
-// SCRUM-1529c (13-oct-2026) · ERAN TRES Y QUEDA UNO. El fundador contestó (SCRUM-1529 c.19228) y sus
+// SCRUM-1529c (13-oct-2026) · ERAN TRES Y YA NO QUEDA NINGUNO. El fundador contestó (SCRUM-1529 c.19228) y sus
 // decisiones se aplicaron a la Parte L:
 //   · `QuoteRequest.status`: el máster adoptó pending → read → done. Ya coincide: entrada BORRADA.
 //   · `TeamMember.status`: el máster ganó sus tres valores. Tiene ancla y coincide: entrada BORRADA.
-//   · `ParteTrabajo.estado`: el máster lo fija SIN `facturado`, y el código lo sigue declarando. La
-//     entrada vieja («el máster no nombra la entidad») se BORRA y entra OTRA, que es la de abajo.
-// 🔴 ESA ENTRADA SE ESCRIBIÓ A MANO, y esta lista pide no ensancharse a mano. Se hizo UNA vez, por
-// decisión del fundador (SCRUM-1529 c.19316, opción A), y por eso lleva encima lo que la separa de
-// un agujero: el motivo exacto, quién la retira y cuándo, y el número del ticket que la retira. Es
-// un PUENTE, no un estado: al cerrar SCRUM-1535 se borra y el cotejo tiene que seguir verde SIN ella.
-const PARADOS = [
-  {
-    campo: 'ParteTrabajo.estado',
-    veredicto: 'CODIGO_FUERA_DEL_MASTER',
-    D: [
-      'borrador',
-      'facturado',
-      'firmado',
-    ],
-    M: [
-      'borrador',
-      'firmado',
-    ],
-    leidas: [],
-    motivo: '`facturado` está declarado en ESTADOS_PARTE (src/modules/jobs/domain/parteTrabajo.ts:78) y ninguna línea de src/ lo escribe; por la decisión ② del fundador no entra en la Parte L del máster, así que el cotejo ve un desajuste que es real y está decidido: el código declara un estado que ningún camino produce',
-    retira: 'quien cierre SCRUM-1535 (retirar `facturado` de ESTADOS_PARTE; es src/ y pide su propio GO) borra esta entrada en ese mismo PR, y el cotejo tiene que seguir verde sin ella. No es permanente: es un puente',
-    consta: 'Jira SCRUM-1529, comentarios 19228 (decisión ②), 19303 (la medición), 19305 y 19316 (opción A, decisión del fundador); SCRUM-1535 (el arreglo); docs/master/SCRUM-1529.md, tramo SCRUM-1529c',
-    desde: '2026-10-13',
-  },
-];
+//   · `ParteTrabajo.estado`: el máster lo fijó SIN `facturado`, y el código lo seguía declarando. Tuvo
+//     una entrada puente (SCRUM-1529 c.19316, opción A) hasta que SCRUM-1535 quitó `facturado` de
+//     ESTADOS_PARTE: entrada BORRADA.
+// Hoy no espera nadie. Que la lista esté vacía no apaga el mecanismo: el test lo prueba con una
+// excepción plantada.
+const PARADOS = [];
 
 const mismos = (a, b) => (a === null || b === null ? a === b : a.length === b.length && a.every((x, i) => x === b[i]));
 

@@ -662,7 +662,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
   // (quitado en Ajustes, o sin contacto que pasar) se queda el «Compartir por WhatsApp» de antes, tal cual.
   const recomendar = recomendacionDeLaPagina(loadedQuote.merchant, locale);
   // SCRUM-1001 · sin cobro por YaQu (modo `receipt`: ES real con INVOICING_ES_ENABLED OFF) la página no
-  // ofrece pagar, así que tras aceptar dice quién se ocupa. Literal FIRMADO por Javier el 21-sep-2026.
+  // ofrece pagar, así que tras aceptar dice quién se ocupa. SCRUM-2102b: ya no habla de la factura.
   // SCRUM-1594 · sin `as any`: con él el compilador no exigía los campos de `MerchantLike`, y un
   // campo que faltara en el `select` de `loadQuote` cambiaría el modo EN SILENCIO en esta página.
   const sinBotonDePago = getEmissionMode(loadedQuote.merchant) === 'receipt';
@@ -733,7 +733,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
         yFirmado: ` y firmad${qg}`,
         cierreTitulo: '!',
         confirmacion: `${shareName} ya tiene tu confirmación.`,
-        sinPago: sinBotonDePago ? 'El profesional te enviará la factura y las instrucciones de pago por su cuenta.' : null,
+        sinPago: sinBotonDePago ? 'El profesional te dirá cómo pagar.' : null,
         compartir: recomendar ? TEXTOS_RECOMENDAR.boton(recomendar.negocio) : 'Compartir por WhatsApp',
         compartirSub: recomendar ? TEXTOS_RECOMENDAR.subtitulo : null,
         sinConfirmar: COPY_RESPUESTA_SIN_CONFIRMAR,

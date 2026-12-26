@@ -5,13 +5,23 @@
 // única puerta sigue siendo `crearCerebro` (SCRUM-1924), y fuera de cerebro.ts solo se la llama desde
 // AQUÍ (censo por AST en tests/scrum1951-puerta-unica-msmax.test.mjs).
 //
-// HOY devuelve «ninguno» para TODOS los comercios: de dónde sale la config en producción (variable,
-// columna, flag) es la decisión pendiente D3, y un interruptor nuevo es cambio de máster (reglas 27
-// y 30). Por eso no lee entorno ni base. Cuando D3 se firme, se cambia AQUÍ y en ningún otro sitio.
+// En producción devuelve «ninguno» para TODOS los comercios. SCRUM-1930 (decisión D3, c.24740): dos variables
+// de ENTORNO, que no son interruptores de la Parte P (eligen con qué programa se prueba en el ordenador; no
+// encienden nada a ningún cliente). 🔴 NUNCA se ponen en Railway, y si alguien las pusiera, `ollama-local`
+// no arranca allí (`ollamaLocal.ts`):
+//   · `CEREBRO_ADAPTADOR=ollama-local` — cualquier otro valor, o ninguno, es «ninguno»;
+//   · `CEREBRO_TAREAS` — las tareas, separadas por comas, que pueden llamar al modelo. Vacía, ninguna.
+// La dirección y el modelo van fijos: la decisión no nombra variables para ellos.
 //
 // La disponibilidad es de TAREAS, no de pantallas: ningún flag del comercio la enciende ni la apaga.
-import { crearCerebro, type Cerebro } from './cerebro';
+import { crearCerebro, type Cerebro, type TareaId } from './cerebro';
+
+/** El puerto de fábrica de Ollama y el modelo con el que se grabaron las cintas del banco. */
+const OLLAMA_LOCAL = { adaptador: 'ollama-local', direccion: 'http://127.0.0.1:11434', modelo: 'qwen2.5:7b-instruct' } as const;
 
 export function cerebroDelComercio(_merchantId: number): Cerebro {
-  return crearCerebro();
+  if (process.env.CEREBRO_ADAPTADOR !== 'ollama-local') return crearCerebro();
+  // Sin comprobar aquí los nombres: una tarea que no está en el registro no la sirve la puerta.
+  const tareas = (process.env.CEREBRO_TAREAS ?? '').split(',').map((t) => t.trim()) as TareaId[];
+  return crearCerebro({ ...OLLAMA_LOCAL, tareas });
 }

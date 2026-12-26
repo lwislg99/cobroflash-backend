@@ -14,6 +14,7 @@
 import './_staging-db.mjs'; // SCRUM-60: fuerza la BD de staging cuando QA_DB_TEST=1 (fail-closed anti-prod)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -192,7 +193,7 @@ if (URL_BANCO) {
 }
 const ENABLED = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';
 
-const FIRMA = 'data:image/png;base64,iVBORw0KGgo=';
+const FIRMA = firmaDePrueba('Técnico A');
 const LINEAS = [{ bloque: 'mano_obra', unds: 1, descripcion: 'Cambio de grifo' }];
 
 test('SCRUM-992 · el técnico ve, edita y firma SOLO los partes de sus trabajos (tres ejes) y ninguno suelto',

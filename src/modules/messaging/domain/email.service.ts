@@ -8,6 +8,7 @@ import { config, BASE_URL } from '../../../core/config/env';
 import { ensureInvoicePdf } from '../../../lib/invoicing';
 import { ensureQuoteDecisionToken } from '../../quotes/domain/quoteToken.service'; // SCRUM-95
 import { renderEmailLayout, escEmail, detalleParaCorreo } from './emailLayout';
+import { getEmissionMode } from '../../invoicing/domain/emission.service'; // SCRUM-2102b
 import { detalleDeLaFactura } from '../../billing/app/routes/detalleDeLaFactura'; // SCRUM-1794c: la tabla de la página de pago (J2)
 import { formatMoneyEs } from '../../../core/utils/utils'; // SCRUM-931: el TERCER canal, misma forma
 import { enviarPorResend } from '../../../integrations/enviarCorreo'; // SCRUM-475: el emisor unico
@@ -264,8 +265,8 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const quote = await prisma.quote.findUnique({
     where: { id: quoteId },
     include: {
-      // SCRUM-1915: `flags` para la puerta de envíos.
-      merchant: { select: { name: true, legalName: true, country: true, flags: true } },
+      // SCRUM-1915: `flags` para la puerta de envíos. SCRUM-2102b: `id`, `email` y `llevaLibrosPorSii`, para el modo.
+      merchant: { select: { id: true, email: true, name: true, legalName: true, country: true, flags: true, llevaLibrosPorSii: true } },
       customer: { select: { name: true, email: true } },
     },
   });
@@ -309,6 +310,8 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     ? await portalUrlDelCliente(quote.merchantId, quote.customerId).catch(() => null)
     : null;
   const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
+  // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
+  const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
 
   // PDF adjunto solo si sigue en disco. SCRUM-72: la ruta se deriva de la constante
   // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
@@ -342,9 +345,10 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     ctaLabel: 'Ver y firmar presupuesto',
     ctaUrl: payUrl,
     bajoElBotonHtml: portalUrl
-      ? `Todos tus ${escEmail(presupuestos)} y pagos con ${escEmail(business)} están en <a href="${portalUrl}" style="color:#15803d">tu portal de cliente</a>.`
+      ? `Todos tus ${escEmail(presupuestos)}${sinCobro ? '' : ' y pagos'} con ${escEmail(business)} están en <a href="${portalUrl}" style="color:#15803d">tu portal de cliente</a>.`
       : undefined,
     footnote: 'Podrás revisarlo, firmarlo con el dedo desde el móvil o hacer preguntas.',
+    sinCobro,
   });
 
   // SCRUM-475 · emisor único, y el acuse sale hacia el llamador. Mismo motivo que en la factura

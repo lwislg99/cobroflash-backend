@@ -53,7 +53,7 @@ test('tecnosel/5 · 🔴 SUELO: los dos grupos de campos NO están vacíos', () 
   // campos siempre da que sí.
   assert.ok(CONTENIDO.length > 0, '🔴 el grupo de CONTENIDO está vacío: nada que vigilar.');
   assert.ok(PRECIOS.length > 0, '🔴 el grupo de PRECIOS está vacío: nada que vigilar.');
-  assert.ok(ESTADOS_PARTE.includes('firmado') && ESTADOS_PARTE.includes('facturado'),
+  assert.ok(ESTADOS_PARTE.includes('borrador') && ESTADOS_PARTE.includes('firmado'),
     '🔴 no encuentro los estados que deciden: el resto del fichero no mide nada.');
 });
 
@@ -87,14 +87,14 @@ test('tecnosel/5 · 🔴 CONTROL NEGATIVO 1: firmado + contenido → 409 nombran
 });
 
 test('tecnosel/5 · 🔴 CONTROL NEGATIVO 2: FACTURADO + precios → 409 (regla 29)', () => {
-  const r = permisoDeCampos('facturado', ['precios']);
+  const r = permisoDeCampos('firmado', ['precios'], 77);
   assert.equal(r.ok, false,
     '🔴 SE DEJAN TOCAR LOS PRECIOS DE UN PARTE YA FACTURADO. Los precios se cierran al facturar: '
     + 'cambiarlos después movería el importe de un documento que ya se emitió (regla 29).');
   assert.equal(r.grupo, 'precios');
   assert.equal(r.campo, 'precios');
   // Y en facturado no se puede NADA: ni contenido ni precios.
-  assert.equal(permisoDeCampos('facturado', ['obra']).ok, false);
+  assert.equal(permisoDeCampos('firmado', ['obra'], 77).ok, false);
 });
 
 test('tecnosel/5 · 🔴 CONTROL NEGATIVO 3: petición MIXTA sobre firmado → rechazada ENTERA', () => {

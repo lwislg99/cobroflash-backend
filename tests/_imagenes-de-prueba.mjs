@@ -22,6 +22,9 @@ export function png({ w = 40, h = 30, alfa = false, entrelazado = false, filtro 
 /** Lo que el PDF lee de un JPEG: su cabecera. */
 export const jpeg = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 0, 30, 0, 40, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]), Buffer.alloc(100)]);
 
+/** Una firma que se puede leer, distinta para cada quien. */
+export const firmaDePrueba = (quien) => `data:image/png;base64,${Buffer.concat([png({ alfa: true }), Buffer.from(quien)]).toString('base64')}`;
+
 export const imagenes = {
   sanas: { sana: png({ alfa: true }), 'sin alfa': png(), entrelazada: png({ alfa: true, entrelazado: true }), 'entrelazada sin alfa': png({ entrelazado: true }), jpeg: jpeg() },
   ilegibles: { 'ilegible 1': png({ alfa: true, idat: Buffer.from('nada') }), 'ilegible 2': png({ alfa: true, filtro: 9 }) },
