@@ -197,7 +197,8 @@
       img.setAttribute('src', urlDe(f));
       img.setAttribute('alt', texto || fechaLarga(f.createdAt));
       fechaEl.textContent = fechaLarga(f.createdAt);
-      textoEl.textContent = texto || SIN_TEXTO;
+      // SCRUM-1762v · la foto de un gasto sin guardar no trae ni fecha ni texto: ahí no va un guion suelto.
+      textoEl.textContent = texto || (fechaEl.textContent ? SIN_TEXTO : '');
       if (ant) ant.disabled = i === 0;
       if (sig) sig.disabled = i === lista.length - 1;
     };

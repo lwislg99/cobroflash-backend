@@ -347,6 +347,9 @@
     aManoAnadir: 'Añadir', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     tramoQuitar: 'Quitar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     pararAntesDeFirmar: 'Para el tiempo antes de firmar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    // SCRUM-307 (T4) · bajo el botón, cuando se ha parado y aún no ha llegado a YaQu.
+    // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24923.
+    paradoSinSubir: 'Parado a las {hora}. Se subirá cuando vuelva la conexión.',
     tramoFinAntesQueInicio: 'El fin es antes que el inicio', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182, con la corrección del firmante)
   };
 
@@ -473,15 +476,93 @@
       parte.hayQueReleer = true;
       // El día de HOY lo puso el servidor al guardarla: con una copia de ayer, un tramo que sigue corriendo
       // empezó otro día y «Parar» tiene que pedir la hora real.
-      var hoy = diaDeEsteMovil(new Date());
+      var hoy = paredDelNegocio(new Date(), parte.tiempo).slice(0, 10);
       if (parte.tiempo && typeof parte.tiempo.hoy === 'string' && parte.tiempo.hoy < hoy) parte.tiempo.hoy = hoy;
       return parte;
     } catch (_e) {
       return null;
     }
   }
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-307 (T4) · EL «PARAR» QUE AÚN NO HA SUBIDO. Se guarda y se sube en `colaDeFirmas.js`. Aquí se pinta:
+  // lo que manda el servidor, con ese tramo parado a la hora a la que se pulsó. La copia del móvil se queda
+  // con lo del servidor; el paro se vuelve a poner encima cada vez que se abre.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  /**
+   * SCRUM-2187d · Qué marca el reloj del NEGOCIO en ese instante, «AAAA-MM-DDTHH:MM». La zona la dice el servidor
+   * con los tramos (`tiempo.zona`): así un paro sin subir sale a la misma hora que cuando suba, esté el móvil en la
+   * zona que esté. Sin ella (una copia guardada antes de esto), la de este móvil.
+   */
+  function paredDelNegocio(d, tiempo) {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: tiempo.zona, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+      }).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+      return p.year + '-' + p.month + '-' + p.day + 'T' + dosCifras(Number(p.hour) % 24) + ':' + p.minute;
+    } catch (_e) {
+      return d.getFullYear() + '-' + dosCifras(d.getMonth() + 1) + '-' + dosCifras(d.getDate()) + 'T' + dosCifras(d.getHours()) + ':' + dosCifras(d.getMinutes());
+    }
+  }
+  /** Al revés: el instante en que el reloj del negocio marca esa hora escrita. Dos vueltas, por el cambio de hora. */
+  function instanteDeLaPared(pared, tiempo) {
+    var quiere = Date.parse(pared + 'Z');
+    var ts = quiere;
+    for (var i = 0; i < 2; i++) ts += quiere - Date.parse(paredDelNegocio(new Date(ts), tiempo) + 'Z');
+    return new Date(ts);
+  }
+  function horaDelParo(paro, tiempo) {
+    return (paro.fin || paredDelNegocio(new Date(paro.pulsadoEn), tiempo)).slice(11, 16);
+  }
+  function conElParoPuesto(tiempo, paro) {
+    if (!tiempo || !paro || paro.rechazado) return tiempo;
+    var fin = paro.fin ? instanteDeLaPared(paro.fin, tiempo) : new Date(paro.pulsadoEn);
+    var tramos = tiempo.tramos.map(function (x) {
+      if (x.id !== paro.tramoId || !x.corriendo) return x;
+      return Object.assign({}, x, {
+        corriendo: false, fin: fin.toISOString(), finHora: horaDelParo(paro, tiempo),
+        duracionMin: Math.max(0, Math.round((fin.getTime() - Date.parse(x.inicio)) / 60000)),
+      });
+    });
+    return Object.assign({}, tiempo, {
+      tramos: tramos, totalCerradosMin: tramos.reduce(function (s, x) { return s + (x.duracionMin || 0); }, 0),
+    });
+  }
+  /** Ya no hace falta. Y si una firma de este parte lo estaba esperando, sube ahora. */
+  function soltarElParo(paro) {
+    sinEstorbar(async function () {
+      await window.olvidarElParo(paro.clave);
+      if (typeof window.drenarSiNoSeEstaDrenando === 'function') await window.drenarSiNoSeEstaDrenando();
+    });
+  }
+  /** La vista del servidor, y encima el paro que quede por subir. Si allí ese tramo ya no corre, no queda. */
+  function ponerElTiempo(parte, tiempo) {
+    var paro = parte.paroPendiente;
+    if (paro && !(tiempo && tiempo.tramos.some(function (x) { return x.id === paro.tramoId && x.corriendo; }))) {
+      soltarElParo(paro);
+      parte.paroPendiente = paro = null;
+    }
+    parte.tiempoDeYaqu = tiempo;
+    parte.tiempo = conElParoPuesto(tiempo, paro);
+  }
+  /** Al abrir la ficha: lo que este móvil tenga por subir de este parte. */
+  async function buscarElParo(parte) {
+    if (typeof window.leerParosPendientes !== 'function' || !vistaDelTiempo(parte)) return;
+    var paros = [];
+    try {
+      paros = (await window.leerParosPendientes()).paros.filter(function (p) { return String(p.parteId) === String(parte.id); });
+    } catch (_e) { return; }
+    if (!paros.length) return;
+    var corre = tramoQueCorre(parte.tiempo);
+    for (var i = 0; i < paros.length; i++) {
+      if (corre && corre.id === paros[i].tramoId) { if (paros[i].mio) parte.paroPendiente = paros[i]; }
+      else if (!parte.copiaDe) await window.olvidarElParo(paros[i].clave); // lo dice el servidor: ya no corre
+    }
+    ponerElTiempo(parte, parte.tiempo);
+    if (!parte.copiaDe && typeof window.drenarSiNoSeEstaDrenando === 'function') window.drenarSiNoSeEstaDrenando();
+  }
+
   function dosCifras(n) { return String(n).padStart(2, '0'); }
-  function diaDeEsteMovil(d) { return d.getFullYear() + '-' + dosCifras(d.getMonth() + 1) + '-' + dosCifras(d.getDate()); }
   function pintarQueEsUnaCopia(contenedor, parte) {
     var d = new Date(parte.copiaDe);
     var aviso = document.createElement('p');
@@ -1077,6 +1158,9 @@
     if (!editable && !t.tramos.length) return '';
     return '<div class="parte-tiempo" data-parte-tiempo="1">' +
       (editable ? pintarBotonDelTiempo(t) : '') +
+      (parte.paroPendiente && !parte.paroPendiente.rechazado
+        ? '<p class="parte-tiempo-desde" data-tramo-sin-subir="1" role="status">' + esc(TEXTOS.paradoSinSubir.replace('{hora}', horaDelParo(parte.paroPendiente, t))) + '</p>'
+        : '') +
       pintarListaDeTramos(t, editable) +
       (editable ? pintarAMano() : '') +
       '<div class="parte-tiempo-aviso" data-tramo-aviso="1" role="status" aria-live="polite"></div>' +
@@ -2716,7 +2800,10 @@
     // c.14494 le quitó a propósito) y mandaba su nombre en el campo del CLIENTE → 400 siempre.
     var esTecnico = quien === 'tecnico';
     var descartada = false;
+    // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola. `guardada`: lo que dice el aviso.
+    var documento = { tipo: cual.tipo, id: parte.id, guardada: false };
     abrirPad({
+      documento: documento,
       title: esTecnico ? TEXTOS.firmarTecnico : TEXTOS.tituloFirma,
       // Cada uno lee la suya: la del cliente habla del cliente, y la del técnico (SCRUM-1215
       // c.18205) no nombra a nadie.
@@ -2768,6 +2855,7 @@
         } catch (e) {
           throw new Error(mensajeDelAlbaran(e));
         }
+        documento.guardada = !!(r && r.encolada && r.error && r.error.sinRed);
         // 🔴 SCRUM-890 · UN RECHAZO SUBE. `firmar` lo devuelve DENTRO del resultado y el pad sólo
         // avisa si esto lanza: sin el `throw` se cerraba como si el cliente hubiera firmado. La
         // pantalla traía líneas y el servidor ya no (las quitó la oficina): el 409 llega aquí, y
@@ -3073,8 +3161,11 @@
 
   /** La sección del tiempo con la vista que acaba de dar el servidor. También la usa el dictado (SCRUM-1682). */
   function repintarElTiempo(contenedor, parte, parteId, pedir, tiempo) {
-    parte.tiempo = tiempo;
     alDiaLaCopia(parte, { tiempo: tiempo });
+    ponerElTiempo(parte, tiempo);
+    pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
+  }
+  function pintarOtraVezElTiempo(contenedor, parte, parteId, pedir) {
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
@@ -3109,22 +3200,56 @@
       if (ocupado) return false;   // dos toques seguidos son UN gesto
       ocupado = true;
       try {
+        // Con un paro por subir, primero él: allí ese tramo sigue corriendo.
+        if (parte.paroPendiente && typeof window.subirParosPendientes === 'function') await window.subirParosPendientes();
         var r = await pedir(ruta, cuerpo === undefined
           ? { method: metodo }
           : { method: metodo, body: JSON.stringify(cuerpo) });
         if (r && r.tiempo) repintar(r.tiempo);
         return true;
       } catch (e) {
-        if (e && e.data && e.data.tiempo) repintar(e.data.tiempo);
-        if (e && (e.code === 'tramo_ya_corriendo' || e.code === 'tramo_no_corriendo')) return false;
-        if (e && e.code === 'tramo_pide_hora_de_fin') {
-          var fin = contenedor.querySelector('[data-tramo-fin]');
-          if (fin && fin.focus) fin.focus();
-          return false;
-        }
-        avisarDelTiempo(contenedor, e && e.code === 'tramo_fin_antes_que_inicio'
-          ? TEXTOS.tramoFinAntesQueInicio : TEXTOS.noSeGuardoElCambio);
+        decirQueNo(e);
         return false;
+      } finally {
+        ocupado = false;
+      }
+    };
+    var decirQueNo = function (e) {
+      if (e && e.data && e.data.tiempo) repintar(e.data.tiempo);
+      if (e && (e.code === 'tramo_ya_corriendo' || e.code === 'tramo_no_corriendo')) return;
+      if (e && e.code === 'tramo_pide_hora_de_fin') { pedirLaHora(); return; }
+      avisarDelTiempo(contenedor, e && e.code === 'tramo_fin_antes_que_inicio'
+        ? TEXTOS.tramoFinAntesQueInicio : TEXTOS.noSeGuardoElCambio);
+    };
+    var pedirLaHora = function () {
+      var fin = contenedor.querySelector('[data-tramo-fin]');
+      if (fin && fin.focus) fin.focus();
+    };
+    // SCRUM-307 (T4) · «Parar» vale también sin cobertura: queda guardado con la hora a la que se pulsó.
+    var pararlo = async function (horaReal) {
+      var corre = tramoQueCorre(vistaDelTiempo(parte));
+      if (typeof window.pararConRedDeSeguridad !== 'function') {
+        accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', horaReal ? { fin: horaReal } : undefined);
+        return;
+      }
+      if (ocupado) return;
+      ocupado = true;
+      try {
+        var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir);
+        if (r.tiempo) { repintar(r.tiempo); return; }
+        // Ficha abierta desde ayer: el servidor pediría la hora real, así que se pide ya y no se guarda ese paro.
+        var dia = paredDelNegocio(new Date(r.pendiente.pulsadoEn), parte.tiempo).slice(0, 10);
+        if (!horaReal && dia > corre.dia) {
+          await window.olvidarElParo(r.pendiente.clave);
+          parte.tiempo.hoy = dia;
+        } else {
+          parte.paroPendiente = r.pendiente;
+          ponerElTiempo(parte, parte.tiempo);
+        }
+        pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
+        pedirLaHora();
+      } catch (e) {
+        decirQueNo(e);
       } finally {
         ocupado = false;
       }
@@ -3137,11 +3262,11 @@
     if (parar) {
       parar.addEventListener('click', function () {
         var fin = de('[data-tramo-fin]');
-        if (!fin) { accion('/admin/partes/' + parteId + '/tramos/parar', 'POST'); return; }
+        if (!fin) { pararlo(); return; }
         // Tramo de otro día: la hora real, o nada (opción (a)). Vacía → se señala la casilla.
         if (!fin.value) { if (fin.focus) fin.focus(); return; }
         if (fin.min && fin.value <= fin.min) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-        accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', { fin: fin.value });
+        pararlo(fin.value);
       });
     }
 
@@ -3237,6 +3362,7 @@
 
   // SCRUM-1422 · una sola escucha de la cola viva para esta vista: cada pintado suelta la anterior.
   var dejarDeEscucharLaColaDelParte = null;
+  var dejarDeEscucharLosParos = null; // SCRUM-307 (T4)
 
   /** ¿Hay un pad de firma en pantalla? Se mira el DOM, igual que en el albarán (SCRUM-1374). */
   function hayPadDeFirmaAbierto() {
@@ -3259,6 +3385,7 @@
     if (!contenedor || typeof pedir !== 'function') return false;
     if (dejarDeEscucharLaColaDelParte) { dejarDeEscucharLaColaDelParte(); dejarDeEscucharLaColaDelParte = null; }
     if (dejarDeReleer) dejarDeReleer();
+    if (dejarDeEscucharLosParos) { dejarDeEscucharLosParos(); dejarDeEscucharLosParos = null; }
 
     var parte;
     try {
@@ -3275,6 +3402,8 @@
       return pintarQueNoSePudoCargar(contenedor);
     }
 
+    await buscarElParo(parte); // SCRUM-307 (T4)
+
     // SCRUM-916b · lo que el técnico tenía POR ESCRIBIR se recoge aquí, pegado al repintado (sin un
     // `await` en medio), y se vuelve a poner más abajo, junto al cable de «Añadir línea».
     var porEscribir = filasPorEscribirDe(contenedor, parteId);
@@ -3289,6 +3418,7 @@
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
     atarElTiempo(contenedor, parte, parteId, pedir); // SCRUM-1939
+    if (parte.paroPendiente && parte.paroPendiente.rechazado) avisarDelTiempo(contenedor, TEXTOS.noSeGuardoElCambio); // SCRUM-307 (T4)
     atarPuntosPropios(contenedor, parte, parteId, pedir); // SCRUM-1940
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
     if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
@@ -4225,6 +4355,15 @@
       return hayPadDeFirmaAbierto() || lineasSinGuardar || !!guardadosEnMarcha(parte)
         || !!(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName || '') && contenedor.contains && contenedor.contains(foco));
     };
+    // SCRUM-307 (T4) · el paro de este parte ha subido, o el servidor ha dicho que no: se pone lo que haya allí.
+    if (seccionDeFirmas && typeof window.alSubirseUnParo === 'function') {
+      dejarDeEscucharLosParos = window.alSubirseUnParo(function (que) {
+        if (!sigueEnPantalla() || String(que.parteId) !== String(parte.id)) return;
+        if (que.noVale && parte.paroPendiente) parte.paroPendiente.rechazado = que.noVale;
+        repintarElTiempo(contenedor, parte, parteId, pedir, que.tiempo || parte.tiempoDeYaqu);
+        if (que.noVale) avisarDelTiempo(contenedor, TEXTOS.noSeGuardoElCambio);
+      });
+    }
     var tiposQueEspera = [];
     if (!parte.firmoElCliente) tiposQueEspera.push(FIRMAS.cliente.tipo);
     if (!parte.firmoElTecnico) tiposQueEspera.push(FIRMAS.tecnico.tipo);
@@ -4255,6 +4394,8 @@
       try {
         if (typeof window.leerFirmasPendientes !== 'function') return null;
         var cola = await window.leerFirmasPendientes();
+        // SCRUM-307 (T5) · no ha contestado a tiempo: cuando conteste, se dice lo que haya.
+        if (cola && cola.alFinal) cola.alFinal.then(function () { return pintarLoGuardadoAqui(); }).catch(function () {});
         if (!cola || cola.estado !== window.GUARDADO) return null;
         var enCola = function (tipo) {
           var clave = 'firma:' + tipo + ':' + String(parte.id);
@@ -4284,7 +4425,6 @@
         caja.appendChild(guardada);
       });
     };
-    await pintarLoGuardadoAqui();
 
     var alCerrarElPad = async function () {
       if (subioConElPadAbierto) {
@@ -4378,6 +4518,8 @@
       });
     });
 
+    // SCRUM-307 (T5) · con los botones ya enganchados: si el almacén tarda, «Firma aquí» responde desde el principio.
+    await pintarLoGuardadoAqui();
     await avisarDeUnRechazo(parte, avisar);
     return true;
   }

@@ -133,13 +133,7 @@ router.put('/:id/fotos/en-el-pdf', async (req, res) => {
     if (!presupuestoAdmiteFotos(quote.status)) return res.status(409).json({ error: 'presupuesto_congelado' });
     const fotos = req.body?.fotos;
     if (typeof fotos !== 'boolean') return res.status(400).json({ error: 'marca_no_valida' });
-    if (fotos) {
-      const subidas = await prisma.attachment.findMany({
-        where: { merchantId: req.merchantId, entityType: 'quote', entityId: quote.id },
-        select: { data: true },
-      });
-      if (!fotosValenParaElPdf(subidas)) return noValen(res);
-    }
+    if (fotos && !(await fotosDelPresupuesto(req.merchantId!, quote)).valenParaElPdf) return noValen(res);
     // La condición va EN la escritura: si el cliente acepta entre la lectura y aquí, no cambia lo que aceptó.
     const r = await prisma.quote.updateMany({
       where: { id: quote.id, merchantId: req.merchantId, status: { not: 'accepted' }, acceptedAt: null },

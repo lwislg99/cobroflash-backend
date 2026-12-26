@@ -217,7 +217,7 @@ async function renderExpensesView(container) {
     expBtn.href = `/admin/exports/expenses.csv?${params.toString()}`;
   }
 
-  document.getElementById('exp-filter-month').addEventListener('change', () => { updateExportLink(); loadExpenses(); });
+  document.getElementById('exp-filter-month').addEventListener('change', () => { updateExportLink(); loadSummary(); loadExpenses(); });
   document.getElementById('exp-filter-cat').addEventListener('change',   () => { updateExportLink(); loadExpenses(); });
   // SCRUM-920d · el trabajo y la foto se filtran sobre los gastos que YA llegaron: no piden nada al servidor.
   // (El CSV de arriba lleva mes y categoría, que son los que filtra el servidor; estos dos no viajan.)
@@ -242,10 +242,18 @@ function getMonthOptions() {
   return months.join('');
 }
 
+// SCRUM-1762q · solo pinta la ÚLTIMA petición de cada una: al cambiar de mes o de categoría, la respuesta
+// lenta de la anterior ponía sus gastos bajo el filtro nuevo. Es el turno de Clientes (SCRUM-1043). Viven
+// fuera de la vista porque buscan su sitio por `id`: al volver a entrar, la vieja pintaría en la nueva.
+let turnoDelResumen = 0;
+let turnoDeGastos = 0;
+
 async function loadSummary() {
+  const turno = ++turnoDelResumen;
   const month = document.getElementById('exp-filter-month')?.value || '';
   try {
     const data = await apiRequest(`/admin/expenses/summary?month=${month}`);
+    if (turno !== turnoDelResumen) return;
     const el = document.getElementById('exp-summary');
     if (!el) return;
     // Los tres KPI de siempre, con los mismos rótulos y las mismas cuentas. Sólo cambia el marcado:
@@ -267,7 +275,11 @@ async function loadSummary() {
         <div class="gasto-kpi-valor gasto-kpi-valor--texto">${topCat(data.byCategory)}</div>
       </div>
     `;
-  } catch {}
+  } catch {
+    // SCRUM-1762r · las cifras que quedan son de otro mes: sin las de este, ninguna.
+    const el = document.getElementById('exp-summary');
+    if (el && turno === turnoDelResumen) el.innerHTML = '';
+  }
 }
 
 // SCRUM-944 (punto 1) · el nombre humano de la categoría con más gasto; nunca la clave interna
@@ -283,6 +295,7 @@ async function loadExpenses() {
   const cat   = document.getElementById('exp-filter-cat')?.value   || '';
   const el = document.getElementById('exp-list');
   if (!el) return;
+  const turno = ++turnoDeGastos;
   uiSkeletonCards(el, 4); // A6.2: esqueleto en vez de "Cargando…"
   try {
     const qs = new URLSearchParams({ month });
@@ -291,10 +304,12 @@ async function loadExpenses() {
     // listExpenses). Nada de pedir /admin/jobs aquí: eso dejaba la lista esperando por el
     // endpoint más lento solo para poder nombrar la columna.
     const data = await apiRequest(`/admin/expenses?${qs}`);
+    if (turno !== turnoDeGastos) return;
     gastosVista.items = data.items || [];
     opcionesDeTrabajo(gastosVista.items);
     pintarGastos();
   } catch (err) {
+    if (turno !== turnoDeGastos) return;
     // SCRUM-1233 · aquí se pintaba `Error: ${err.message}` en un innerHTML: «Error: API 500:
     // internal_error» o el «Failed to fetch» del navegador. Texto APROBADO por el orquestador por
     // delegación del fundador (SCRUM-1233 comentario 17504). La frase del servidor, si la manda
@@ -480,7 +495,7 @@ async function deleteExpenseItem(id, despues) {
     if (despues) despues();
     else await Promise.all([loadSummary(), loadExpenses()]);
   } catch (err) {
-    showToast('No se pudo eliminar: ' + err.message, 'error');
+    showToast('No se pudo eliminar: ' + mensajeParaPersona(err, 'inténtalo de nuevo'), 'error'); // SCRUM-1762ab
   }
 }
 
@@ -686,7 +701,7 @@ function openExpenseModal(expense, opts) {
   // La lista traía la foto de CADA gasto —medido: 300 MiB con la página llena— para que este modal
   // enseñara UNA. Ahora la lista dice `tieneFoto` y la imagen la sirve
   // `GET /admin/expenses/<id>/foto`, con la cookie de sesión, que viaja sola por ser same-origin.
-  // Mismo sitio, mismo tamaño y mismos estilos que antes: no hay cambio visual. El `onerror` la
+  // Mismo sitio, mismo tamaño y mismos estilos que antes: no hay cambio visual. El oyente de `error` la
   // quita en vez de dejar el icono de imagen rota — sin texto nuevo, que tendría que ir firmado.
   //
   // ⚠️ Va AQUÍ FUERA y no como comentario HTML dentro de la plantilla, por lo mismo que el bloque
@@ -702,49 +717,47 @@ function openExpenseModal(expense, opts) {
   // 15992) — «1/2/3» son cabeceras que organizan el scroll, no páginas que se turnan.
   const hayFotoDeEntrada = !!expense?.tieneFoto;
   backdrop.innerHTML = `
-    <div class="modal" style="max-width:480px">
-      <div class="modal-body" style="gap:12px">
+    <div class="modal galta-modal">
+      <div class="modal-body galta-cuerpo">
 
         <!-- ── 1 · LA FOTO DEL TICKET ────────────────────────────────────────────────────────── -->
         <div class="field">
-          <label style="font-weight:700">${TEXTO_PASO1_TITULO}</label>
-          <p style="margin:2px 0 8px;font-size:12.5px;color:var(--muted)">${TEXTO_PASO1_AYUDA}</p>
-          <label style="font-size:13px" for="exp-receipt">${TEXTO_HAZ_LA_FOTO}</label>
+          <label class="galta-paso">${TEXTO_PASO1_TITULO}</label>
+          <p class="galta-ayuda">${TEXTO_PASO1_AYUDA}</p>
+          <label class="galta-rotulo-foto" for="exp-receipt">${TEXTO_HAZ_LA_FOTO}</label>
 
-          <div id="exp-foto-elegir" style="display:${hayFotoDeEntrada ? 'none' : 'flex'};gap:8px;flex-wrap:wrap;margin-top:6px">
-            <input type="file" id="exp-receipt-camara" accept="image/*" capture="environment" style="display:none"/>
+          <div id="exp-foto-elegir" class="galta-elegir">
+            <input type="file" id="exp-receipt-camara" accept="image/*" capture="environment" class="galta-fichero"/>
             <button type="button" id="exp-btn-camara" class="btn btn-primary btn-sm">${TEXTO_HACER_FOTO}</button>
-            <input type="file" id="exp-receipt" accept="image/*" style="display:none"/>
+            <input type="file" id="exp-receipt" accept="image/*" class="galta-fichero"/>
             <button type="button" id="exp-btn-archivo" class="btn-secondary btn-sm">${TEXTO_ELEGIR_FOTO}</button>
             <button type="button" id="exp-btn-sin-foto" class="btn-ghost btn-sm">${TEXTO_SIN_TICKET}</button>
           </div>
 
-          <div id="exp-foto-elegida" style="display:${hayFotoDeEntrada ? 'block' : 'none'};margin-top:6px">
+          <div id="exp-foto-elegida" class="galta-elegida">
             <!-- SIN src="" cuando no hay foto: un src vacío hace que el navegador pida la página
                  actual COMO imagen (404 de sobra evitable). Sin foto de entrada, el atributo no se
                  escribe; mostrarFotoElegida/FileReader lo rellenan al elegir una nueva. -->
-            <img id="exp-foto-preview" ${hayFotoDeEntrada ? `src="/admin/expenses/${expense.id}/foto"` : ''} alt=""
-                 onerror="this.style.display='none'"
-                 style="display:${hayFotoDeEntrada ? 'block' : 'none'};max-width:100%;max-height:120px;border-radius:8px;object-fit:contain;border:1px solid var(--neutral-200);margin-bottom:6px"/>
-            <p style="margin:0;font-size:12.5px;color:var(--body);font-weight:600">${TEXTO_FOTO_GUARDADA}</p>
-            <p style="margin:2px 0 8px;font-size:11.5px;color:var(--neutral-400)">${TEXTO_FOTO_MAL_LEIDA}</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" id="exp-foto-ver" class="btn-ghost btn-sm" style="display:${hayFotoDeEntrada ? 'inline-block' : 'none'}">${TEXTO_FOTO_VERLA}</button>
+            <img id="exp-foto-preview" ${hayFotoDeEntrada ? `src="/admin/expenses/${expense.id}/foto"` : ''} alt="" class="galta-foto"/>
+            <p class="galta-guardada">${TEXTO_FOTO_GUARDADA}</p>
+            <p class="galta-mal-leida">${TEXTO_FOTO_MAL_LEIDA}</p>
+            <div class="galta-foto-botones">
+              <button type="button" id="exp-foto-ver" class="btn-ghost btn-sm">${TEXTO_FOTO_VERLA}</button>
               <button type="button" id="exp-foto-quitar" class="btn-ghost btn-sm">${TEXTO_FOTO_QUITARLA}</button>
               <!-- SCRUM-1038 · rellena los campos de abajo con lo que la IA lee en la foto. Único
                    mecanismo de lectura de la pantalla (SCRUM-1155 lo reconcilia con este paso;
                    antes vivía suelto junto al campo de fichero). Texto firmado, ver la constante. -->
-              <button type="button" id="exp-leer-ticket" class="btn-secondary btn-sm" style="display:none">${TEXTO_LEER_TICKET}</button>
+              <button type="button" id="exp-leer-ticket" class="btn-secondary btn-sm">${TEXTO_LEER_TICKET}</button>
             </div>
           </div>
           <!-- SCRUM-324 (E3) · TEXTO OFICIAL APROBADO (regla 30, fundador 10-ago-2026); F1 de la
                17002 lo reubica «de abajo» porque la foto sube al paso 1. -->
-          <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">${TEXTO_F1_FOTO_ES_COPIA}</p>
+          <p class="galta-copia">${TEXTO_F1_FOTO_ES_COPIA}</p>
         </div>
 
         <!-- ── 2 · QUÉ ES Y CUÁNTO ───────────────────────────────────────────────────────────── -->
         <div class="field">
-          <label style="font-weight:700">${TEXTO_PASO2_TITULO}</label>
+          <label class="galta-paso">${TEXTO_PASO2_TITULO}</label>
         </div>
         <div class="field">
           <label>Concepto *</label>
@@ -756,16 +769,16 @@ function openExpenseModal(expense, opts) {
           <input id="exp-amount" type="number" min="0" step="0.01" placeholder="0.00" value="${expense?.amount||''}"/>
           <div class="gasto-descarte" data-para="exp-amount" hidden></div>
         </div>
-        <p style="margin:0;font-size:12.5px;color:var(--green-700,#15803d);font-weight:600">${TEXTO_PASO2_BASTA}</p>
+        <p class="galta-basta">${TEXTO_PASO2_BASTA}</p>
 
         <!-- ── 3 · DATOS DE LA FACTURA DEL PROVEEDOR (opcional) ─────────────────────────────────
              SCRUM-324 (E3) · EL DESGLOSE, que es lo que convierte un apunte en un ASIENTO. «Importe»
              es el TOTAL con IVA. Sin base, tipo y cuota, el libro de facturas recibidas EXCLUYE el
              gasto («libroRecibidas.ts:98»). Los tres son OPCIONALES: sin ellos se guarda igual. -->
         <div class="field">
-          <label style="font-weight:700">${TEXTO_PASO3_TITULO} <span style="font-weight:400;color:var(--neutral-400)">(${TEXTO_OPCIONAL})</span></label>
+          <label class="galta-paso">${TEXTO_PASO3_TITULO} <span class="galta-opcional">(${TEXTO_OPCIONAL})</span></label>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div class="galta-tres">
           <div class="field">
             <label>Base imponible</label>
             <input id="exp-base" type="number" min="0" step="0.01" placeholder="0.00" value="${expense?.baseAmount ?? ''}"/>
@@ -789,7 +802,7 @@ function openExpenseModal(expense, opts) {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="galta-dos">
           <div class="field">
             <label>Nº de factura del proveedor</label>
             <input id="exp-provinvnum" type="text" placeholder="A-2026/114" value="${escHtml(expense?.providerInvoiceNumber||'')}"/>
@@ -816,11 +829,11 @@ function openExpenseModal(expense, opts) {
         <div class="field">
           <label>Trabajo (opcional)</label>
           ${fixedJob
-            ? `<div id="exp-job-fixed" data-quote-id="${fixedJob.quoteId}" style="padding:11px 13px;border:1px solid var(--neutral-200);border-radius:var(--r-md);background:var(--neutral-50);font-size:14px;color:var(--ink)">${escHtml(jobLabel(fixedJob))}</div>`
+            ? `<div id="exp-job-fixed" data-quote-id="${fixedJob.quoteId}" class="galta-trabajo">${escHtml(jobLabel(fixedJob))}</div>`
             : `<select id="exp-quoteid"><option value="">Cargando trabajos…</option></select>`}
-          <p style="font-size:12px;color:var(--neutral-400);margin:2px 0 0">Vincula este gasto a un trabajo para calcular el margen.</p>
+          <p class="galta-trabajo-nota">Vincula este gasto a un trabajo para calcular el margen.</p>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="galta-dos">
           <div class="field">
             <label>Proveedor (opcional)</label>
             <select id="exp-providerid"><option value="">Cargando proveedores…</option></select>
@@ -866,9 +879,9 @@ function openExpenseModal(expense, opts) {
         </div>`}
         <div class="field">
           <label>Notas</label>
-          <textarea id="exp-notes" placeholder="Detalles adicionales…" style="height:60px;resize:vertical">${expense?.notes||''}</textarea>
+          <textarea id="exp-notes" placeholder="Detalles adicionales…" class="galta-notas">${expense?.notes||''}</textarea>
         </div>
-        <div id="exp-error" class="alert error" style="display:none"></div>
+        <div id="exp-error" class="alert error"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" id="exp-cancel">Cancelar</button>
@@ -882,6 +895,19 @@ function openExpenseModal(expense, opts) {
     titulo: isEdit ? 'Editar gasto' : 'Nuevo gasto', idCierre: 'exp-close',
   }));
   document.body.appendChild(backdrop);
+
+  // SCRUM-1637r · con qué se nace a la vista: depende de si el gasto ya trae foto, y después lo cambian
+  // `mostrarFotoElegida`, `volverAElegir` y `showExpError` en este mismo sitio (`el.style.display`).
+  Object.entries({
+    'exp-foto-elegir': hayFotoDeEntrada ? 'none' : 'flex',
+    'exp-foto-elegida': hayFotoDeEntrada ? 'block' : 'none',
+    'exp-foto-preview': hayFotoDeEntrada ? 'block' : 'none',
+    'exp-foto-ver': hayFotoDeEntrada ? 'inline-block' : 'none',
+    'exp-leer-ticket': 'none',
+    'exp-error': 'none',
+  }).forEach(([id, display]) => { document.getElementById(id).style.display = display; });
+  const fotoPreview = document.getElementById('exp-foto-preview');
+  fotoPreview.addEventListener('error', () => { fotoPreview.style.display = 'none'; });
 
   document.getElementById('exp-close').addEventListener('click', closeExpModal);
   document.getElementById('exp-cancel').addEventListener('click', closeExpModal);
@@ -1033,9 +1059,17 @@ function openExpenseModal(expense, opts) {
     });
   }
   if (btnVerla) {
-    // La foto YA guardada se abre por su URL de servidor (misma que la preview, en ese caso); la
-    // recién elegida se abre por su `src` en data-URI, que `mostrarFotoElegida` ya dejó puesto.
-    btnVerla.addEventListener('click', () => { if (preview.src) window.open(preview.src, '_blank', 'noopener'); });
+    // La foto YA guardada se abre en otra pestaña por su URL de servidor (la misma de la preview). La recién
+    // elegida es un `data:`, y los navegadores no abren un `data:` como página (SCRUM-1762v): va al visor de
+    // las fotos del parte, que la pinta en un <img>.
+    btnVerla.addEventListener('click', () => {
+      if (!preview.src) return;
+      if (previewEsDeUnaFotoNueva) window.abrirVisorDeFotos([{ id: 'nueva', url: preview.src }], 0, btnVerla);
+      else window.open(preview.src, '_blank', 'noopener');
+    });
+    // Lo recién elegido que este navegador no sabe pintar (un HEIC en Chrome, un PDF) no se puede ver aquí:
+    // sin miniatura tampoco queda «Verla».
+    preview.addEventListener('error', () => { if (previewEsDeUnaFotoNueva) btnVerla.style.display = 'none'; });
   }
   if (btnQuitarla && cajaElegir && cajaElegida) {
     btnQuitarla.addEventListener('click', () => {

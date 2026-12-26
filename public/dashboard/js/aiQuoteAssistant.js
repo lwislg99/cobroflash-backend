@@ -9,24 +9,24 @@ function openAiSuggestModal(addLinesFn) {
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.innerHTML = `
-    <div class="modal" style="max-width:500px">
+    <div class="modal ia-modal">
       <div class="modal-body">
-        <p style="font-size:13px;color:var(--neutral-500);margin:0 0 12px">
+        <p class="ia-entradilla">
           Describe el trabajo con tus propias palabras y la IA te sugerirá las líneas del presupuesto usando tu catálogo. Lo que escribas aquí y tu catálogo se envían a nuestro proveedor de IA (lo tienes en la política de privacidad); no incluyas datos de tu cliente que no hagan falta.
         </p>
-        <div class="alert" id="ai-alert" style="display:none"></div>
+        <div class="alert" id="ai-alert"></div>
         <div class="field">
           <label>Descripción del trabajo</label>
           <textarea id="ai-description"
             rows="5"
-            style="width:100%;resize:vertical;font-size:14px;padding:8px 10px;border:1px solid var(--neutral-200);border-radius:8px;font-family:inherit"
+            class="ia-descripcion"
             placeholder="Ej: Reparar avería en tubería de cocina, cambiar grifo mezclador y revisar sifón. También verificar el calentador de agua."
           ></textarea>
         </div>
-        <button class="btn-primary" id="ai-suggest-btn" style="width:100%;margin-top:8px">
+        <button class="btn-primary ia-generar" id="ai-suggest-btn">
           ✨ Generar sugerencias
         </button>
-        <div id="ai-results" style="margin-top:16px"></div>
+        <div id="ai-results" class="ia-resultados"></div>
       </div>
     </div>
   `;
@@ -90,7 +90,7 @@ function openAiSuggestModal(addLinesFn) {
     }
 
     // Mostrar las líneas sugeridas con checkboxes para aceptar/rechazar
-    results.innerHTML = `<p style="font-size:13px;font-weight:600;color:var(--neutral-700);margin:0 0 8px">Sugerencias (selecciona las que quieras añadir):</p>`;
+    results.innerHTML = `<p class="ia-sugerencias">Sugerencias (selecciona las que quieras añadir):</p>`;
 
     // SCRUM-507 · LO QUE NO SE PUDO PROPONER, DICHO. Una linea con IVA ilegible no se propone
     // —un 0 % plausible no llama la atencion de quien revisa—, pero desaparecer en silencio seria
@@ -140,13 +140,13 @@ function openAiSuggestModal(addLinesFn) {
       var camposSupuestos = supuestos.map(function (c) { return c === 'qty' ? 'cantidad' : 'precio'; }).join(' y ');
       item.style.cssText = 'display:flex;align-items:flex-start;gap:8px;background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13px';
       item.innerHTML = `
-        <input type="checkbox" checked style="margin-top:2px;flex-shrink:0" data-idx="${i}"/>
+        <input type="checkbox" checked class="ia-casilla" data-idx="${i}"/>
         <div>
-          <div style="font-weight:600;color:var(--neutral-900)">${escHtml(line.concept)}</div>
-          <div style="color:var(--neutral-500)">
+          <div class="ia-concepto">${escHtml(line.concept)}</div>
+          <div class="ia-detalle">
             Cantidad: ${line.qty} · Precio: ${fmtMoneyEs(line.price, (window.appLocale && window.appLocale.currency) || 'EUR')} · IVA: ${fmtTipoIvaEs(line.tax)}%
           </div>
-          ${supuestos.length ? `<div class="ai-linea-supuesta" style="color:var(--warn,#b45309);font-weight:600;margin-top:2px">Esto lo hemos puesto nosotros: ${camposSupuestos}. Revísalo antes de enviar.</div>` : ''}
+          ${supuestos.length ? `<div class="ai-linea-supuesta ia-supuesto">Esto lo hemos puesto nosotros: ${camposSupuestos}. Revísalo antes de enviar.</div>` : ''}
         </div>
       `;
       list.appendChild(item);

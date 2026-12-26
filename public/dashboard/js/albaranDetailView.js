@@ -592,7 +592,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   head.className = 'detail-head';
   head.innerHTML =
     `<div><div class="detail-total-label">Albarán</div>` +
-    `<h2 style="margin:2px 0 0">${esc(alb.numero || '—')}</h2></div>`;
+    `<h2 class="albf-numero">${esc(alb.numero || '—')}</h2></div>`;
   page.appendChild(head);
 
   // SCRUM-1983 ① · qué es este documento, en llano, justo debajo de su número.
@@ -886,8 +886,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // Emitir es idempotente en el servidor, pero si ya salió en ESTE pad no se repite: un
       // reintento de la firma (fallo de red en el segundo paso) sólo reintenta la firma.
       let emitidoEnEstePad = false;
+      // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola. `guardada`: lo que dice el aviso.
+      const documento = { tipo: 'albaran', id: alb.id, guardada: false };
       window.openSignaturePad({
         title: 'Firma del cliente',
+        documento,
         // SCRUM-1215 · el albarán no pasaba pista y vivía de la del pad por defecto, que era ésta.
         // La del pad ha pasado a no nombrar a nadie (c.18205); aquí firma el cliente, y se dice.
         hint: PISTA_FIRMA_DEL_CLIENTE,
@@ -976,6 +979,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           } catch (e) {
             throw new Error(mensajeDeFalloAlFirmar(e));
           }
+          documento.guardada = !!(resultado.encolada && resultado.error && resultado.error.sinRed);
           if (resultado.estado !== window.FIRMA_A_SALVO) {
             throw new Error(mensajeDeFalloAlFirmar(resultado.error, { encolada: resultado.encolada }));
           }

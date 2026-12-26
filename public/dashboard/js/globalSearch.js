@@ -21,22 +21,22 @@
   function highlight(text, q) {
     if (!q || !text) return esc(text);
     const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-    return esc(text).replace(re, '<mark style="background:#fef9c3;border-radius:2px;padding:0 1px">$1</mark>');
+    return esc(text).replace(re, '<mark class="gs-marca">$1</mark>');
   }
 
   function dinero(n, cur) {
-    return `<span style="font-size:12.5px;font-weight:600">${fmt(Number(n), cur)}</span>`;
+    return `<span class="gs-dinero">${fmt(Number(n), cur)}</span>`;
   }
 
   // La fila de un documento: lo que lo nombra, de quién es y, a la derecha, lo que ya venga pintado.
   // Sin `principal` (un presupuesto sin número) no se deja el hueco.
   function fila(principal, secundario, q, derecha) {
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    return `<div class="gs-documento">
               <div>
-                ${principal ? `<span style="font-size:13.5px;font-weight:600;color:var(--neutral-900)">${highlight(principal, q)}</span>` : ''}
-                <span style="font-size:12.5px;color:var(--neutral-500);margin-left:6px">${highlight(secundario, q)}</span>
+                ${principal ? `<span class="gs-principal">${highlight(principal, q)}</span>` : ''}
+                <span class="gs-secundario">${highlight(secundario, q)}</span>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">${derecha}</div>
+              <div class="gs-derecha">${derecha}</div>
             </div>`;
   }
 
@@ -142,7 +142,7 @@
       const total = customers.length + quotes.length + invoices.length + jobs.length + partes.length + expenses.length;
 
       if (total === 0) {
-        dropdown.innerHTML = `<div style="padding:20px;text-align:center;color:var(--neutral-400);font-size:13.5px">Sin resultados para "<strong>${esc(q)}</strong>"</div>`;
+        dropdown.innerHTML = `<div class="gs-vacio">Sin resultados para "<strong>${esc(q)}</strong>"</div>`;
         dropdown.style.display = 'block';
         allItems = [];
         return;
@@ -155,24 +155,21 @@
 
       function section(title, items, renderFn) {
         if (!items.length) return '';
-        let s = `<div style="padding:8px 12px 4px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--neutral-400)">${title}</div>`;
+        let s = `<div class="gs-seccion">${title}</div>`;
         items.forEach(item => {
           const { h, action } = renderFn(item, q);
           allItems.push(action);
-          s += `<div data-idx="${idx++}" style="padding:9px 14px;cursor:pointer;transition:background .08s;border-radius:4px;margin:0 4px"
-                     onmouseenter="this.style.background='var(--neutral-50)'"
-                     onmouseleave="this.style.background=''"
-                     class="gs-item">${h}</div>`;
+          s += `<div data-idx="${idx++}" class="gs-item">${h}</div>`;
         });
         return s;
       }
 
       html += section('Clientes', customers, (c, q) => ({
-        h: `<div style="display:flex;align-items:center;gap:10px">
-              <span style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--green-500),#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;color:var(--green-900);flex-shrink:0">${esc((c.name||'?').slice(0,2).toUpperCase())}</span>
+        h: `<div class="gs-cliente">
+              <span class="gs-iniciales">${esc((c.name||'?').slice(0,2).toUpperCase())}</span>
               <div>
-                <div style="font-size:13.5px;font-weight:600;color:var(--neutral-900)">${highlight(c.name, q)}</div>
-                <div style="font-size:12px;color:var(--neutral-400)">${c.phone ? highlight(c.phone, q) + ' · ' : ''}${c.email ? highlight(c.email, q) : ''}</div>
+                <div class="gs-principal">${highlight(c.name, q)}</div>
+                <div class="gs-contacto">${c.phone ? highlight(c.phone, q) + ' · ' : ''}${c.email ? highlight(c.email, q) : ''}</div>
               </div>
             </div>`,
         action: { type: 'customer', id: c.id },
@@ -209,7 +206,7 @@
         action: window.appUserRole === 'tecnico' ? { type: 'job', id: g.jobId } : { type: 'expense', id: g.id },
       }));
 
-      html += `<div style="padding:8px 14px;border-top:1px solid var(--neutral-100);font-size:11.5px;color:var(--neutral-400);text-align:center">
+      html += `<div class="gs-ayuda">
                  ↑↓ para navegar · Enter para abrir · Esc para cerrar
                </div>`;
 
@@ -217,8 +214,10 @@
       dropdown.style.display = 'block';
       currentFocusIdx = -1;
 
-      // Click handlers
+      // Click handlers, y el fondo al pasar el ratón: con `on*=` en el marcado la política CSP no lo corre.
       dropdown.querySelectorAll('[data-idx]').forEach((el) => {
+        el.addEventListener('mouseenter', () => { el.style.background = 'var(--neutral-50)'; });
+        el.addEventListener('mouseleave', () => { el.style.background = ''; });
         el.addEventListener('click', function () {
           const i = Number(this.dataset.idx);
           const action = allItems[i];

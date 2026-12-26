@@ -1,0 +1,288 @@
+{
+ "cuando": "2026-12-24T18:19:55.870Z",
+ "filas": [
+  {
+   "ancho": 390,
+   "estado": "ficha-completa",
+   "elementos": 315,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "42 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "42 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "ficha-pierde-dinero",
+   "elementos": 298,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "30 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "30 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "ficha-sin-cliente",
+   "elementos": 272,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "ficha-margen-error",
+   "elementos": 282,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "ficha-completa",
+   "elementos": 315,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "42 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "42 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "ficha-pierde-dinero",
+   "elementos": 298,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "30 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "30 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "ficha-sin-cliente",
+   "elementos": 272,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "ficha-margen-error",
+   "elementos": 282,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-completa",
+   "elementos": 315,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "42 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "42 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-pierde-dinero",
+   "elementos": 298,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "30 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "30 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-sin-cliente",
+   "elementos": 272,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-margen-error",
+   "elementos": 282,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "revisiones-varias",
+   "elementos": 268,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "revisiones-unica",
+   "elementos": 258,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "revisiones-ciega",
+   "elementos": 257,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 390,
+   "estado": "revisiones-con-titulo",
+   "elementos": 152,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "0 → 0",
+   "porFichero": {}
+  },
+  {
+   "ancho": 768,
+   "estado": "revisiones-varias",
+   "elementos": 268,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "revisiones-unica",
+   "elementos": 258,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "revisiones-ciega",
+   "elementos": 257,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 768,
+   "estado": "revisiones-con-titulo",
+   "elementos": 152,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "0 → 0",
+   "porFichero": {}
+  },
+  {
+   "ancho": 1280,
+   "estado": "revisiones-varias",
+   "elementos": 268,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "revisiones-unica",
+   "elementos": 258,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "revisiones-ciega",
+   "elementos": 257,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "8 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "revisiones-con-titulo",
+   "elementos": 152,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "0 → 0",
+   "porFichero": {}
+  }
+ ],
+ "diferencias": []
+}
