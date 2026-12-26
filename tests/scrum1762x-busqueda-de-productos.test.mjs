@@ -9,7 +9,8 @@ import { cargarDashboard, todos } from './_banco-vistas.mjs';
 const RAIZ = path.resolve(import.meta.dirname, '..');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/productsView.js', de: '    searchI.addEventListener("input", refresh);', a: '    searchI.addEventListener("input", () => leerLista().catch(() => {}));', cae: 'SCRUM-1762x ①' },
+  { fichero: 'public/dashboard/js/productsView.js', de: 'clearTimeout(esperaDeBusqueda); ', a: '', cae: 'SCRUM-1762x ⑥' },
+  { fichero: 'public/dashboard/js/productsView.js', de: 'esperaDeBusqueda = setTimeout(refresh, 300);', a: 'esperaDeBusqueda = setTimeout(() => leerLista().catch(() => {}), 300);', cae: 'SCRUM-1762x ①' },
   { fichero: 'public/dashboard/js/productsView.js', de: '    onlyActiveI.addEventListener("change", refresh);', a: '    onlyActiveI.addEventListener("change", () => leerLista().catch(() => {}));', cae: 'SCRUM-1762x ①' },
   { fichero: 'public/dashboard/js/productsView.js', de: '        dejarDeCargar();\n        avisarFalloDeCarga(e, "Error cargando productos.");', a: '        avisarFalloDeCarga(e, "Error cargando productos.");', cae: 'SCRUM-1762x ①' },
   { fichero: 'public/dashboard/js/productsView.js', de: 'setAlert("error", mensajeParaPersona(e, respaldo));', a: 'setAlert("error", mensajeDeErrorCatalogo(e && e.message, respaldo));', cae: 'SCRUM-1762x ①' },
@@ -65,7 +66,7 @@ test('SCRUM-1762x ① · si falla la búsqueda o «Solo activos», fuera el esqu
     const p = await montar();
     p.siguiente(sinRed);
     hacer(p);
-    await espera();
+    await espera(340);
     assert.deepEqual(p.ve(), FALLO, `🔴 ha fallado ${que} y la pantalla no lo dice como la carga inicial`);
   }
 });
@@ -74,11 +75,11 @@ test('SCRUM-1762x ② · al volver a buscar bien, el aviso se va y la lista vuel
   const p = await montar();
   p.siguiente(sinRed);
   p.buscar('luz');
-  await espera();
+  await espera(340);
   assert.deepEqual(p.ve(), FALLO, '🔴 CIEGO: no ha fallado');
   p.siguiente(async () => LISTA);
   p.buscar('enchufe');
-  await espera();
+  await espera(340);
   assert.deepEqual(p.ve(), { tabla: true, cuenta: '1 producto', aviso: null });
   assert.deepEqual(p.nombres(), ['Enchufe doble']);
 });
@@ -87,12 +88,12 @@ test('SCRUM-1762x ③ · una búsqueda que va bien no borra un aviso que no es d
   const p = await montar();
   p.siguiente(sinRed);
   p.buscar('luz');
-  await espera();
+  await espera(340);
   p.pulsar('Crear producto'); // sin nombre: aviso del formulario
   assert.equal(p.aviso(), 'El nombre es obligatorio.', '🔴 CIEGO: el formulario no ha avisado');
   p.siguiente(async () => LISTA);
   p.buscar('');
-  await espera();
+  await espera(340);
   assert.equal(p.aviso(), 'El nombre es obligatorio.', '🔴 buscar ha borrado un aviso que no era suyo');
 });
 
@@ -101,10 +102,10 @@ test('SCRUM-1762x ④ · el fallo tardío de una búsqueda vieja no tapa la últ
   const vieja = pendiente();
   p.siguiente(() => vieja.x);
   p.buscar('l');
-  await espera(); // que la petición vieja haya salido de verdad
+  await espera(340); // que la petición vieja haya salido de verdad
   p.siguiente(async () => LISTA);
   p.buscar('luz');
-  await espera();
+  await espera(340);
   assert.deepEqual(p.nombres(), ['Punto de luz'], '🔴 CIEGO: la última no ha pintado');
   vieja.no(new TypeError('Failed to fetch'));
   await espera();
@@ -116,13 +117,25 @@ test('SCRUM-1762x ⑤ · la respuesta tardía de una búsqueda vieja no pinta su
   const vieja = pendiente();
   p.siguiente(() => vieja.x);
   p.buscar('l');
-  await espera();
+  await espera(340);
   p.siguiente(sinRed);
   p.buscar('luz');
-  await espera();
+  await espera(340);
   assert.deepEqual(p.ve(), FALLO, '🔴 CIEGO: la última no ha fallado');
   vieja.si([P(9, 'Luz vieja')]);
   await espera();
   assert.deepEqual(p.ve(), FALLO, '🔴 la respuesta vieja borra el aviso de la última');
   assert.deepEqual(p.nombres(), []);
+});
+
+test('SCRUM-1762x ⑥ · tecleando seguido se pide una sola vez, y «Solo activos» no espera', async () => {
+  const p = await montar();
+  let pedidas = 0;
+  p.siguiente(async () => { pedidas += 1; return LISTA; });
+  for (const q of ['l', 'lu', 'luz']) p.buscar(q);
+  await espera(340);
+  assert.equal(pedidas, 1, '🔴 cada tecla es una petición');
+  p.soloActivos(true);
+  await espera();
+  assert.equal(pedidas, 2, '🔴 «Solo activos» espera como si se tecleara');
 });
