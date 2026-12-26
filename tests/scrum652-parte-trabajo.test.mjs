@@ -59,7 +59,8 @@ test('SCRUM-652 · SUELO: el dominio se carga y sus listas cerradas tienen conte
   assert.deepEqual([...BLOQUES_PARTE], ['mano_obra', 'materiales'],
     '🔴 han cambiado los DOS bloques del parte. Son los del papel; si nace un tercero, es otra versión.');
   assert.equal(TIPOS_PARTE.length, 3, '🔴 los tipos son TRES casillas excluyentes en el papel.');
-  assert.deepEqual([...ESTADOS_PARTE], ['borrador', 'firmado', 'facturado']);
+  // SCRUM-1535 · los dos de la Parte L. «Facturado» no es un estado: es tener `invoiceId`.
+  assert.deepEqual([...ESTADOS_PARTE], ['borrador', 'firmado']);
   // SCRUM-653 · 1 → 2, y el cambio se puede NOMBRAR: con dos firmas, sellar la identidad del
   // firmante hacía que la huella dependiera de quién firmara primero. La v:1 sigue existiendo y
   // sigue sellando lo que sellaba — se comprueba en `scrum653-dos-firmas`.
@@ -166,7 +167,8 @@ test('SCRUM-652 · 🔴 EL QUE DECIDE (2/2): con el parte FIRMADO, los precios s
 });
 
 test('SCRUM-652 · los precios se cierran al FACTURAR, no antes', () => {
-  const facturado = puedeEditarPrecios('facturado');
+  // SCRUM-1535 · un parte facturado es un parte firmado CON `invoiceId`.
+  const facturado = puedeEditarPrecios('firmado', 77);
   assert.equal(facturado.ok, false);
   assert.match(facturado.motivo, /factura/i,
     '🔴 el motivo no nombra la factura, que es lo que cierra el precio (regla 29).');

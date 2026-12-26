@@ -50,8 +50,8 @@ test('SCRUM-652c · 🔴 FIRMAR NO CONGELA LOS PRECIOS: siguen abiertos hasta fa
   assert.equal(contenido.ok, false,
     '🔴 el CONTENIDO sigue abierto después de firmar. Es lo que el cliente vio y firmó.');
 
-  // El cierre de precios llega en `facturado`, y sólo ahí.
-  assert.equal(puedeEditarPrecios('facturado').ok, false,
+  // El cierre de precios llega con `invoiceId`, y sólo ahí.
+  assert.equal(puedeEditarPrecios('firmado', 77).ok, false,
     '🔴 los precios siguen abiertos con el parte YA FACTURADO. Los fija la factura.');
   assert.equal(puedeEditarPrecios('borrador').ok, true,
     '🔴 los precios están cerrados en borrador, que es cuando más abiertos tienen que estar.');
