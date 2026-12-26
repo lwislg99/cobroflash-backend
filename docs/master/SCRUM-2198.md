@@ -3,7 +3,7 @@
 ## 2198e · Las listas anual y trimestral de fábrica, y su validación (módulo puro)
 
 **Puesto:** S1 · **Rama:** `scrum-2198e-listas-de-alarmas` · 26-dic-2026
-**Medido contra:** `origin/main` = `f1cca02e151499d69f9de4e2fb8a287ff7395157` · 2026-12-26T22:55:22Z
+**Medido contra:** `origin/main` = `f1cca02e151499d69f9de4e2fb8a287ff7395157` · 2026-12-26T23:00:59Z
 A9: sin fallo que generalice — es una pieza nueva, no un defecto.
 Mutaciones: catálogo → `tests/scrum2198e-listas-de-alarmas.test.mjs`
 
@@ -104,6 +104,8 @@ momento de la entrada en vigor de la Norma EN ó UNE, en la que se desarrollen l
 
 - 🟠 Ningún abogado ha revisado las listas ni los plazos. Son datos que el profesional puede editar.
 - 🟠 No se ha comprobado si ya hay una norma UNE que sustituya a los anexos: el catálogo de UNE no está en el BOE.
+- 🔴 `tests/scrum411-exports-inalcanzables.test.mjs` cae: nadie llama aún al módulo (5 inalcanzables, tope 4). No se ha subido el tope: baja solo
+  cuando la segunda mitad de la tarea lo use desde sus rutas.
 - 🟠 La copia firmada que hay que dar al usuario no es un punto: se entrega después de firmar, y la lista se cierra al firmar.
 - Los textos están SIN FIRMAR: `docs/microcopy/2026-12-26-SCRUM-2198-listas-de-alarmas.md`.
 

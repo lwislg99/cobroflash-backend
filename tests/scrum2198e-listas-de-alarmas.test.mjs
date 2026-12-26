@@ -8,20 +8,19 @@ import {
   TEXTO_PUNTO_MAX, NOTA_MAX, PUNTOS_MAX,
 } from '../dist/modules/jobs/domain/listasDeAlarmas.js';
 
-const SRC = 'src/modules/jobs/domain/listasDeAlarmas.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: SRC, de: 'maximoMeses: 14,', a: 'maximoMeses: 15,', cae: 'SCRUM-2198e ①' },
-  { fichero: SRC, de: 'intervaloMeses: 3,', a: 'intervaloMeses: 4,', cae: 'SCRUM-2198e ①' },
-  { fichero: SRC, de: "    ['test-automaticos', 'Las señales de test automático salen enviadas en el registro'],\n  ]),\n  ...tramo('Al terminar', anexo2('Situación", a: "  ]),\n  ...tramo('Al terminar', anexo2('Situación", cae: 'SCRUM-2198e ③' },
-  { fichero: SRC, de: 'suyas.length === claves.length && ', a: '', cae: 'SCRUM-2198e ④' },
-  { fichero: SRC, de: "if (vistos.has(o.id)) return mal('id_repetido', donde);", a: '', cae: 'SCRUM-2198e ④' },
-  { fichero: SRC, de: "p.ambito === 'elemento' && ids.length > 0", a: "p.ambito === 'elemento'", cae: 'SCRUM-2198e ⑤' },
-  { fichero: SRC, de: "if (!validas.has(clave)) return mal('casilla_no_valida', donde);", a: '', cae: 'SCRUM-2198e ⑥' },
-  { fichero: SRC, de: "if (porCasilla.has(clave)) return mal('casilla_repetida', donde);", a: '', cae: 'SCRUM-2198e ⑥' },
-  { fichero: SRC, de: 'casillas.flatMap((c) => porCasilla.get(claveDe(c)) ?? [])', a: '[...porCasilla.values()]', cae: 'SCRUM-2198e ⑦' },
-  { fichero: SRC, de: 'respuestas.filter((r) => RESULTADOS_DE_PUNTO.includes(r.resultado as ResultadoPunto)).map(claveDe)', a: 'respuestas.map(claveDe)', cae: 'SCRUM-2198e ⑧' },
-  { fichero: SRC, de: 'items.length > 0 && sinContestar', a: 'sinContestar', cae: 'SCRUM-2198e ⑧' },
-  { fichero: SRC, de: '&& elementos.includes(p.elementoId)', a: '', cae: 'SCRUM-2198e ⑨' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'maximoMeses: 14,', a: 'maximoMeses: 15,', cae: 'SCRUM-2198e ①' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'intervaloMeses: 3,', a: 'intervaloMeses: 4,', cae: 'SCRUM-2198e ①' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "    ['test-automaticos', 'Las señales de test automático salen enviadas en el registro'],\n  ]),\n  ...tramo('Al terminar', anexo2('Situación", a: "  ]),\n  ...tramo('Al terminar', anexo2('Situación", cae: 'SCRUM-2198e ③' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'suyas.length === claves.length && ', a: '', cae: 'SCRUM-2198e ④' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "if (vistos.has(o.id)) return mal('id_repetido', donde);", a: '', cae: 'SCRUM-2198e ④' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "p.ambito === 'elemento' && ids.length > 0", a: "p.ambito === 'elemento'", cae: 'SCRUM-2198e ⑤' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "if (!validas.has(clave)) return mal('casilla_no_valida', donde);", a: '', cae: 'SCRUM-2198e ⑥' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "if (porCasilla.has(clave)) return mal('casilla_repetida', donde);", a: '', cae: 'SCRUM-2198e ⑥' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'casillas.flatMap((c) => porCasilla.get(claveDe(c)) ?? [])', a: '[...porCasilla.values()]', cae: 'SCRUM-2198e ⑦' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'respuestas.filter((r) => RESULTADOS_DE_PUNTO.includes(r.resultado as ResultadoPunto)).map(claveDe)', a: 'respuestas.map(claveDe)', cae: 'SCRUM-2198e ⑧' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'items.length > 0 && sinContestar', a: 'sinContestar', cae: 'SCRUM-2198e ⑧' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: '&& elementos.includes(p.elementoId)', a: '', cae: 'SCRUM-2198e ⑨' },
 ];
 
 const [anual, trimestral] = PLANTILLAS_DE_ALARMA;
@@ -50,8 +49,11 @@ test('SCRUM-2198e ② · las dos listas pasan su propia validación y lo que la 
   const practica = (p) => p.puntos.filter((x) => x.fuente.tipo === 'practica').map((x) => x.id);
   assert.deepEqual(practica(anual), ['fuera-de-pruebas']);
   assert.deepEqual(practica(trimestral), ['central-en-pruebas', 'fuera-de-pruebas']);
-  // Ningún texto promete lo que YaQu no puede: ni cumplir, ni certificar por su cuenta, ni un libro oficial.
-  assert.doesNotMatch(PLANTILLAS_DE_ALARMA.flatMap((p) => [p.nombre, ...p.puntos.map((x) => x.texto)]).join('\n'), /cumple|homologad|oficial|libro/i);
+  // Ningún texto promete lo que YaQu no puede: ni que se cumple la norma, ni un libro oficial.
+  const textos = PLANTILLAS_DE_ALARMA.flatMap((p) => [p.nombre, ...p.puntos.map((x) => x.texto)]).join('\n').toLowerCase();
+  const estan = (palabras) => palabras.filter((w) => textos.includes(w));
+  assert.deepEqual(estan(['registro', 'revisión']), ['registro', 'revisión'], 'el buscador no ve lo que sí está');
+  assert.deepEqual(estan(['cumple', 'homologad', 'oficial', 'libro']), []);
 });
 
 test('SCRUM-2198e ③ · la anual ya mira todo lo de la trimestral, menos lo de hacerla a distancia', () => {

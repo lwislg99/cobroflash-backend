@@ -166,10 +166,5 @@ Comparte con la anual, con la misma frase: «La central receptora ha puesto el s
 
 ## 5 · Las tres respuestas
 
-Hoy en el código son claves (`bien`, `mal`, `no_aplica`). Cómo se leen:
-
-> Bien
-
-> Mal
-
-> No aplica
+Aún no están escritas en el código (allí son las claves `bien`, `mal` y `no_aplica`): se aplican con la pantalla del parte. Propuesta: «Bien»,
+«Mal», «No aplica».
