@@ -73,7 +73,13 @@ test('SCRUM-92: operario puede volver a entrar — token+sesión con rol/tenancy
 
     // ── Caso 1 (el bug): operario ACTIVO pide magic link → token creado, rol/tenancy correctos ──
     const beforeCount = await prisma.authSession.count({ where: { teamMemberId: tecnico.id, type: 'magic_link' } });
-    await requestMagicLink(tecnico.email);
+    // El token se lee de la carta: la fila guarda su huella (SCRUM-2021b).
+    const correo = (await import('../dist/integrations/enviarCorreo.js')).default;
+    const { enviarCorreo } = correo;
+    let carta = '';
+    correo.enviarCorreo = async (c) => { carta = c.html; return { enviado: true }; };
+    try { await requestMagicLink(tecnico.email); } finally { correo.enviarCorreo = enviarCorreo; }
+    const tokenDeLaCarta = /token=([^"&\s<]+)/.exec(carta)?.[1];
     const afterCount = await prisma.authSession.count({ where: { teamMemberId: tecnico.id, type: 'magic_link' } });
     assert.equal(afterCount, beforeCount + 1, 'un operario ACTIVO debe generar un AuthSession magic_link nuevo (el bug: hoy no se crea ninguno)');
 
@@ -84,7 +90,7 @@ test('SCRUM-92: operario puede volver a entrar — token+sesión con rol/tenancy
     assert.equal(magicSession.merchantId, merchant.id, 'el AuthSession debe llevar el merchantId CORRECTO del operario (tenancy)');
 
     // Verificación end-to-end REAL: canjear el token → cookie de sesión → getSession → rol/tenancy.
-    const rVerify = await pedirSinAgente(`${base}/auth/verify?token=${magicSession.token}`, { redirect: 'manual' });
+    const rVerify = await pedirSinAgente(`${base}/auth/verify?token=${tokenDeLaCarta}`, { redirect: 'manual' });
     assert.equal(rVerify.status, 302, `GET /auth/verify con el token del operario debe redirigir (302) y fue ${rVerify.status}`);
     const cookie = (rVerify.headers.get('set-cookie') || '').split(';')[0];
     assert.ok(cookie.startsWith('pf_session='), 'debe fijar la cookie pf_session');

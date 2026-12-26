@@ -175,7 +175,7 @@ export async function montarAppReal() {
             const texto = Buffer.concat(trozos).toString('utf8');
             let json = null;
             try { json = JSON.parse(texto); } catch { /* no era JSON: se devuelve el texto */ }
-            resolver({ status: res.statusCode, json, texto });
+            resolver({ status: res.statusCode, json, texto, cookies: res.headers['set-cookie'] ?? [] });
           });
         });
         peticion.on('error', rechazar);
