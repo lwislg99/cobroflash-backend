@@ -285,7 +285,6 @@ export async function updateMerchantProfile(
     }
   }
 
-  // profileZones: Json — null se guarda como [] (limpiar chips)
   // SCRUM-1921 · el tamaño del logo se guarda con SU fecha, y sólo si cambia: el formulario lo manda siempre, y
   // mover la fecha en cada guardado devolvería a «normal» lo emitido desde la elección de verdad.
   if (data.logoTamano !== undefined) {
@@ -294,6 +293,7 @@ export async function updateMerchantProfile(
     else (data as Record<string, unknown>).logoTamanoDesde = new Date();
   }
 
+  // profileZones: Json — null se guarda como [] (limpiar chips)
   const { profileZones, ...rest } = data;
 
   // SCRUM-656 (T7 fase B) · se sanean ANTES de guardar, no solo al pintar. Guardar una cláusula

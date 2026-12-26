@@ -137,3 +137,4 @@ Un SHA que no has leído de un comando no es un SHA: es una cadena con forma de 
 Un guion de mutaciones sin recuento en la base da por vivo al mutante cuando el que no corre es el guion: antes de mutar, la base dice cuántos casos pasan. (SCRUM-1811)
 «Ya está firmado» se mide contra el registro de microcopy, no se recuerda: un texto que lleva meses en producción puede no tener ficha. (SCRUM-1905b)
 Un escape de separador de línea Unicode que escribe la herramienta Write llega al disco como el carácter CRUDO, y dentro de una regex rompe el build: los controles se escriben con `\x` y lo demás se corrige desde PowerShell y se cuenta con un recorrido de caracteres. (SCRUM-2003)
+Un trinquete que baja también se interroga: el defecto puede seguir ahí y ser el clasificador el que ha dejado de verlo. (SCRUM-1058d)

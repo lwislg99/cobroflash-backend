@@ -42,8 +42,14 @@ const ESTE = path.basename(fileURLToPath(import.meta.url));
 /**
  * Medido el 30-sep-2026 contra `origin/main` = 0e86f5de, con 1154 y 1196 ya pasados a ticket y
  * ranura en este mismo PR: 9 laxos + 6 por ticket. Sólo puede BAJAR.
+ *
+ * 17-dic-2026, de 15 a 14 (PR #3728, SCRUM-1058d): `scrum1126` comprueba cada texto de la fusión contra
+ * SU ficha, por ticket y ranura. ⚠️ El primer 14 de ese PR era falso: la pregunta seguía siendo «¿en
+ * alguna ficha de su ticket?», con el ticket en una variable (`.includes(ticket)`), y `formaDe` da por
+ * fuerte todo `.includes(…)` que no lleve el literal. Es un hueco del clasificador y sigue abierto: antes
+ * de bajar este número, mira que el guard que se ha ido de la lista pregunte de verdad por su ficha.
  */
-const TOPE = 15;
+const TOPE = 14;
 
 // Partido a propósito: escrito entero, este fichero casaría consigo mismo.
 const CONSTA = 'constaAprobado' + '(';

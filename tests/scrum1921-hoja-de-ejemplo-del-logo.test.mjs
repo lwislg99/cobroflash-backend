@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { posicionesAlPintar } from './_posiciones-del-pdf.mjs';
+import { pngLiso } from './_png-liso.mjs';
 
 const { generateQuotePdf, generateInvoicePdf } = await import('../dist/modules/invoicing/infra/pdf/pdf.service.js');
 
@@ -19,7 +20,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/settingsView.js', de: "[50, 167.7, 12, 'i', false, 'Cliente: Cliente de ejemplo'],", a: "[50, 172, 12, 'i', false, 'Cliente: Cliente de ejemplo'],", cae: 'SCRUM-1921 · 🔴 cada texto de la hoja está donde lo pone el PDF, y no falta ni sobra ninguno' },
   { fichero: 'public/dashboard/js/settingsView.js', de: "[297.6, 313.8, 12, 'i', false, 'Total factura:'], ", a: '', cae: 'SCRUM-1921 · 🔴 cada texto de la hoja está donde lo pone el PDF, y no falta ni sobra ninguno' },
   { fichero: 'public/dashboard/css/styles.css', de: '.logo-doc__hoja--factura .logo-doc__caja { width: calc(120 * var(--pt)); height: calc(44 * var(--pt)); }', a: '', cae: 'SCRUM-1921 · 🔴 el logo ocupa en la hoja lo mismo que en el PDF: ancho, alto y apaisado' },
-  { fichero: 'public/dashboard/js/settingsView.js', de: 'if (radio.checked) ponerHoja(tipo);', a: '', cae: 'SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni guardar nada, y dice «Ejemplo»' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: '      ponerHoja(tipo);\n', a: '', cae: 'SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni guardar nada, y dice «Ejemplo»' },
   { fichero: 'public/dashboard/js/settingsView.js', de: "  marca: 'Ejemplo',", a: "  marca: '',", cae: 'SCRUM-1921 · 🔴 «Factura» enseña la hoja de factura, sin pedir ni guardar nada, y dice «Ejemplo»' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'const vacio = bordeTransparente\n', a: 'const vacio = true\n', cae: 'SCRUM-1921 · 🔴 el margen vacío se quita: transparente o blanco' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'if (x1 < 0 || (', a: 'if ((', cae: 'SCRUM-1921 · un fondo de color, un logo sin margen y una imagen vacía se quedan como están' },
@@ -28,24 +29,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const espera = () => new Promise((r) => setTimeout(r, 5));
-
-/** Un PNG liso de `ancho × alto`, para que pdfkit lo encaje de verdad. */
-async function pngLiso(ancho, alto) {
-  const zlib = await import('node:zlib');
-  const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
-  const trozo = (tipo, datos) => {
-    const cuerpo = Buffer.concat([Buffer.from(tipo, 'latin1'), datos]);
-    const l = Buffer.alloc(4); l.writeUInt32BE(datos.length);
-    const c = Buffer.alloc(4); c.writeUInt32BE(crc(cuerpo));
-    return Buffer.concat([l, cuerpo, c]);
-  };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(ancho, 0); ihdr.writeUInt32BE(alto, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const png = Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), trozo('IHDR', ihdr),
-    trozo('IDAT', zlib.deflateSync(Buffer.alloc(alto * (1 + ancho * 3), 0))), trozo('IEND', Buffer.alloc(0)),
-  ]);
-  return `data:image/png;base64,${png.toString('base64')}`;
-}
 
 let nId = 192100000;
 /** El PDF de verdad con los datos inventados de la hoja. */
@@ -80,10 +63,10 @@ async function montar() {
   const nodos = () => todos(r.contenedor);
   const clase = (c) => nodos().find((n) => String((n.getAttribute && n.getAttribute('class')) || n.className || '').split(/\s+/).includes(c));
   const elegirHoja = (tipo) => {
-    const radios = nodos().filter((n) => n.tagName === 'INPUT' && n.type === 'radio' && n.name === 'logo-hoja');
-    assert.equal(radios.length, 2, '🔴 CIEGO: no hay dos opciones de hoja');
-    radios.forEach((x) => { x.checked = x.value === tipo; });
-    radios.find((x) => x.value === tipo).disparar('change');
+    const botones = nodos().filter((n) => n.tagName === 'BUTTON' && n.getAttribute('data-hoja'));
+    assert.equal(botones.length, 2, '🔴 CIEGO: no hay dos opciones de hoja');
+    botones.find((b) => b.getAttribute('data-hoja') === tipo).disparar('click');
+    assert.deepEqual(botones.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-hoja')), [tipo], '🔴 no queda marcada la hoja que se ve');
   };
   return { banco, pedidas, nodos, clase, elegirHoja };
 }

@@ -29,7 +29,7 @@ const TEXTOS_LOGO = {
 const LOGO_PESO_MAX = 10 * 1024 * 1024; // L4: «máx. 10 MB» (del ORIGINAL; lo que viaja se reescala a ≤512 px)
 const LOGO_ANCHO_MIN = 200; // L5: por debajo, la caja de 110 pt del PDF lo estira
 
-// SCRUM-1921 · LA HOJA DE EJEMPLO. Textos nuevos propuestos en docs/microcopy (ficha de SCRUM-1921).
+// SCRUM-1921 · LA HOJA DE EJEMPLO. Textos aprobados por el orquestador: SCRUM-1921 comentario 25075, ficha en docs/microcopy.
 const TEXTOS_HOJA = {
   tituloFactura: 'Así se verá en tus facturas',
   leyenda: 'Hoja de ejemplo',
@@ -106,7 +106,7 @@ function dibujarHojaDeEjemplo(tipo, bajada) {
     return n;
   };
   const svg = nodo('svg', { viewBox: '0 0 595.28 841.89', class: 'logo-doc__papel', 'aria-hidden': 'true', focusable: 'false' });
-  svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', transform: 'rotate(-35 297.6 445)', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
+  svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
   svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya + bajada, y2: hoja.raya + bajada, class: 'logo-doc__raya' }));
   hoja.textos.forEach(([x, y, cuerpo, ancla, negrita, texto]) => {
     svg.appendChild(nodo('text', {
@@ -745,14 +745,32 @@ function renderSettingsView(container) {
     logoDocPendiente.setAttribute("role", "status");
     logoDocPendiente.textContent = TEXTOS_LOGO.pendiente;
     logoDocPendiente.hidden = true;
-    // SCRUM-1921 · Presupuesto o Factura: el control segmentado de la casa, radios de verdad (SCRUM-574).
-    const logoDocCual = document.createElement("fieldset");
-    logoDocCual.className = "segmented-field logo-doc__cual";
-    const logoDocLeyenda = document.createElement("legend");
-    logoDocLeyenda.className = "segmented-legend";
-    logoDocLeyenda.textContent = TEXTOS_HOJA.leyenda;
-    const logoDocOpciones = document.createElement("div");
-    logoDocOpciones.className = "segmented";
+    // SCRUM-1921 · qué hoja se mira y de qué tamaño va el logo: las pestañas de la casa (`.customers-tab`), como
+    // en Informes, con `aria-pressed` y 44 px de toque.
+    function pestanasDelLogo(leyenda, atributo, valores, elegido, alElegir) {
+      const nodo = document.createElement("div");
+      nodo.className = "logo-doc__cual";
+      const rotulo = document.createElement("p");
+      rotulo.className = "logo-doc__leyenda";
+      rotulo.textContent = leyenda;
+      const barra = document.createElement("div");
+      barra.className = "customers-tabs";
+      barra.setAttribute("role", "group");
+      barra.setAttribute("aria-label", leyenda);
+      const marcar = (valor) => Array.from(barra.children).forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute(atributo) === valor)));
+      valores.forEach((valor) => {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = "customers-tab";
+        boton.setAttribute(atributo, valor);
+        boton.textContent = TEXTOS_HOJA[valor];
+        boton.addEventListener("click", () => { marcar(valor); alElegir(valor); });
+        barra.appendChild(boton);
+      });
+      marcar(elegido);
+      nodo.append(rotulo, barra);
+      return { nodo, marcar };
+    }
     let logoDocPapel = null;
     let logoDocTipo = "presupuesto";
     let logoTamano = "normal";
@@ -770,43 +788,19 @@ function renderSettingsView(container) {
       logoDocPapel = dibujarHojaDeEjemplo(tipo, fLogoUrl.input.value ? bajadaPorElLogo(logoTamano, logoDocImg.naturalWidth, logoDocImg.naturalHeight, hoja.finDeCabecera) : 0);
       logoDocHoja.appendChild(logoDocPapel);
     }
-    function opcionesDeHoja(grupo, valores, elegido, alElegir) {
-      const radios = valores.map((valor) => {
-        const opcion = document.createElement("label");
-        opcion.className = "segmented-option";
-        const radio = document.createElement("input");
-        radio.type = "radio";
-        radio.name = grupo;
-        radio.value = valor;
-        radio.className = "segmented-input";
-        radio.checked = valor === elegido;
-        radio.addEventListener("change", () => { if (radio.checked) alElegir(valor); });
-        const rotulo = document.createElement("span");
-        rotulo.textContent = TEXTOS_HOJA[valor];
-        opcion.append(radio, rotulo);
-        return { opcion, radio };
-      });
-      return radios;
-    }
-    opcionesDeHoja("logo-hoja", ["presupuesto", "factura"], "presupuesto", ponerHoja)
-      .forEach((o) => logoDocOpciones.appendChild(o.opcion));
-    const logoDocTamano = document.createElement("fieldset");
-    logoDocTamano.className = "segmented-field logo-doc__cual";
-    const logoDocTamanoLeyenda = document.createElement("legend");
-    logoDocTamanoLeyenda.className = "segmented-legend";
-    logoDocTamanoLeyenda.textContent = TEXTOS_HOJA.tamano;
-    const logoDocTamanos = document.createElement("div");
-    logoDocTamanos.className = "segmented";
-    const radiosDeTamano = opcionesDeHoja("logo-tamano", ["pequeno", "normal", "grande"], "normal", (t) => { logoTamano = t; refreshLogoUI(); });
-    radiosDeTamano.forEach((o) => logoDocTamanos.appendChild(o.opcion));
-    logoDocTamano.append(logoDocTamanoLeyenda, logoDocTamanos);
+    const logoDocCual = pestanasDelLogo(TEXTOS_HOJA.leyenda, "data-hoja", ["presupuesto", "factura"], "presupuesto", (tipo) => {
+      ponerHoja(tipo);
+    });
+    const logoDocTamano = pestanasDelLogo(TEXTOS_HOJA.tamano, "data-tamano", ["pequeno", "normal", "grande"], "normal", (tamano) => {
+      logoTamano = tamano;
+      refreshLogoUI();
+    });
     function ponerTamanoGuardado(t) {
       logoTamano = logoTamanoGuardado = LOGO_CAJAS[t] ? t : "normal";
-      radiosDeTamano.forEach((o) => { o.radio.checked = o.radio.value === logoTamano; });
+      logoDocTamano.marcar(logoTamano);
     }
-    logoDocCual.append(logoDocLeyenda, logoDocOpciones);
     ponerHoja("presupuesto");
-    logoDoc.append(logoDocTamano, logoDocCual, logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
+    logoDoc.append(logoDocTamano.nodo, logoDocCual.nodo, logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
     fLogoUrl.wrapper.appendChild(logoDoc);
 
     // Lo que hay GUARDADO (lo que llegó del servidor o lo último que se guardó bien): con él se sabe si
@@ -821,7 +815,7 @@ function renderSettingsView(container) {
     function refreshLogoUI() {
       const v = fLogoUrl.input.value;
       logoDocPendiente.hidden = v === logoGuardado && logoTamano === logoTamanoGuardado;
-      logoDocTamano.hidden = !v; // sin logo no hay tamaño que elegir
+      logoDocTamano.nodo.hidden = !v; // sin logo no hay tamaño que elegir
       logoDocCaja.hidden = !v;
       if (v) logoDocImg.src = v; else { logoDocImg.removeAttribute("src"); marcarTamanoLogo(0); }
       ponerHoja(logoDocTipo);

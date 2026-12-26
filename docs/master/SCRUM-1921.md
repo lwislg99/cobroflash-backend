@@ -1,6 +1,6 @@
 # SCRUM-1921 · La hoja de ejemplo del logo (parte 1: sin base de datos y sin tocar la factura)
 
-**Medido contra:** `origin/main` = `3323530c021907e9037c3809a51304822edb2200` · 2026-12-26T19:20:51Z
+**Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T22:04:40Z
 
 **Skill UI:** cargada (yaqu-premium-ui). Una pantalla (Ajustes › Marca), con tokens de `tokens.css`, sin tokens nuevos y sin `style=`.
 
@@ -16,7 +16,7 @@ margen blanco salía pequeño en el papel sin que nada lo dijera.
 ## Lo que se hizo
 
 - **Hoja A4 entera** de presupuesto y de factura, con el logo recién elegido, antes de guardar. Se cambia con el control
-  segmentado de la casa. La cabecera y la caja del logo siguen siendo las de SCRUM-1896; el resto es un SVG en puntos.
+  de pestañas de la casa (botones, no radios: no es un ajuste). La cabecera y la caja del logo siguen siendo las de SCRUM-1896; el resto es un SVG en puntos.
 - **La factura de ejemplo es un dibujo.** No llama al servidor, no pide número y no guarda nada. Lleva «Ejemplo» cruzado
   y «Nº EJEMPLO».
 - **Recorte del margen vacío** al subir la imagen: transparente si el borde lo es y, si no, blanco. Un fondo de color se
@@ -27,7 +27,7 @@ margen blanco salía pequeño en el papel sin que nada lo dijera.
 - **La hoja contra el PDF:** `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs` genera los dos PDF con los datos de la hoja
   y escucha dónde coloca pdfkit cada cosa (`tests/_posiciones-del-pdf.mjs`). Los 24 textos del presupuesto y los 28 de la
   factura, y la raya de la tabla, caen a 1 punto o menos. El logo, igual en ancho y alto con cuatro formas.
-- **En navegador** (`node scripts/capturas-1921-logo.mjs <carpeta>`), a 390 y 1280: la página no desborda, los botones miden
+- **En navegador** (panel real y servidor de pega, con un guion que no se sube), a 390 y 1280: la página no desborda, los botones miden
   44 px y un logo de 900×700 con margen se queda en 463×166.
 - La letra de la pantalla es Inter y la del PDF es Helvetica: coincide el sitio y el tamaño, no el ancho exacto de cada palabra.
 
@@ -37,6 +37,5 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 ## Lo que falta
 
-- La firma de los textos (`docs/microcopy/2026-12-26-SCRUM-1921-hoja-de-ejemplo-del-logo.md`).
 - Verlo en yaqu.app tras el despliegue.
 - El tamaño elegible: parte 2, con su cambio de base de datos.

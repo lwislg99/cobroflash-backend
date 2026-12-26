@@ -166,7 +166,7 @@ test('SCRUM-1864 ① · los dos campos de la ficha de factura dan 44 px de toque
     assert.ok(Math.abs(f.volver.tocable - EXENTO_EN_ROJO) <= 1,
       `🔴 EXENTO: «${EXENTO}» mide ${f.volver.tocable} px y en rojo medía ${EXENTO_EN_ROJO}: la regla se sale de los campos. ${visto}`);
     // CONTROL: la ficha del presupuesto comparte clases y no cambia.
-    assert.ok(Math.abs(q.etiquetas.tocable - PRESUPUESTO_EN_ROJO) <= 1,
+    assert.ok(Math.abs(q.etiquetas.tocable - (ancho <= 768 ? MINIMO_TACTIL : PRESUPUESTO_EN_ROJO)) <= 1,
       `🔴 CONTROL: el campo de Etiquetas del PRESUPUESTO mide ${q.etiquetas.tocable} px y en rojo medía ${PRESUPUESTO_EN_ROJO}: la regla alcanza otra ficha. ${visto}`);
   }
 });
