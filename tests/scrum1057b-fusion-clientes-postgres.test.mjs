@@ -5,7 +5,8 @@
 // CustomerEvent) se mueven ANTES del `DELETE` —si no, Postgres lo rechazaría—, las CINCO sin FK
 // (Job, ParteTrabajo, WhatsAppMessage, EmailMessage, MaintenancePlan) se mueven igual para no
 // dejar un defecto MUDO, la fusión es transaccional, deja un apunte en el historial del que queda,
-// y NINGUNA fusión se intenta si cualquiera de los dos tiene una factura EMITIDA.
+// y las facturas EMITIDAS del que desaparece cambian de enlace y de nada más, salvo que alguna no
+// tenga guardado el nombre de su cliente: entonces no se intenta la fusión (SCRUM-1058d).
 //
 // La mitad PURA (`decidirRechazoFusion`) vive en `scrum1057-decidir-rechazo-fusion.test.mjs` y
 // corre en cada `npm test`, sin base.
@@ -173,29 +174,55 @@ test('SCRUM-1775 · los documentos del fusionado se leen desde el principal, con
   }
 });
 
-test('SCRUM-1057 · 🔴 CUALQUIERA de los dos con una factura EMITIDA rechaza la fusión, y no toca nada', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
+// SCRUM-1058d (c.20474, c.20493) · la factura emitida del que DESAPARECE. Los dos desenlaces van en un
+// solo test a propósito: `scrum419` cuenta los casos de este fichero que CI no corre, y no se sube.
+test('SCRUM-1058d · 🔴 factura del que desaparece: sin su nombre guardado rechaza y no mueve nada; con sus datos guardados pasa al principal y el resto de su fila no cambia', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   const { prisma } = await import('../dist/core/db/prisma.js');
   const { fusionarClientes } = await import('../dist/modules/system/domain/fusionClientes.js');
+  const { congelarDesdeFicha } = await import('../dist/modules/invoicing/domain/clienteCongelado.js');
   const stamp = Date.now();
   try {
-    await withMerchant(prisma, { name: 'QA 1057c', email: `qa-1057c-${stamp}@test.local` }, async (a) => {
-      const principal = await prisma.customer.create({ data: { merchantId: a.id, name: 'Con factura' } });
-      const fusionado = await prisma.customer.create({ data: { merchantId: a.id, name: 'Sin factura' } });
-      const job = await prisma.job.create({ data: { merchantId: a.id, customerId: fusionado.id } });
-      await prisma.invoice.create({
+    await withMerchant(prisma, { name: 'QA 1058d', email: `qa-1058d-${stamp}@test.local` }, async (a) => {
+      const principal = await prisma.customer.create({ data: { merchantId: a.id, name: 'Se queda' } });
+      const facturar = (cliente, numero, congelado) => prisma.invoice.create({
         data: {
-          merchantId: a.id, customerId: principal.id, total: '100.00', currency: 'EUR',
-          number: `F-1057-${stamp}`, status: 'pending', pdfUrl: '/x/f.pdf', qrData: 'x',
+          merchantId: a.id, customerId: cliente.id, total: '100.00', currency: 'EUR',
+          number: `${numero}-${stamp}`, status: 'pending', pdfUrl: `/x/${numero}.pdf`, qrData: 'x', vfHash: `huella-${numero}`,
+          ...congelado,
         },
       });
 
-      await assert.rejects(() => fusionarClientes(a.id, principal.id, fusionado.id), /factura_emitida/,
-        '🔴 con una factura emitida en CUALQUIERA de los dos, la fusión tiene que rechazarse');
+      // ── (a) anterior al congelado: `customerName` a NULL ──
+      const conAntigua = await prisma.customer.create({ data: { merchantId: a.id, name: 'Con factura antigua' } });
+      const job = await prisma.job.create({ data: { merchantId: a.id, customerId: conAntigua.id } });
+      const antigua = await facturar(conAntigua, 'F-ANTIGUA', {});
+      assert.equal(antigua.customerName, null, 'CIEGO: la factura antigua nació con el nombre guardado');
 
-      // Nada se movió: los dos clientes siguen existiendo y el job sigue en el fusionado.
-      assert.ok(await prisma.customer.findUnique({ where: { id: fusionado.id } }), '🔴 el fusionado se borró pese al rechazo');
+      await assert.rejects(() => fusionarClientes(a.id, principal.id, conAntigua.id), /factura_sin_congelar/,
+        '🔴 una factura del que desaparece sin su nombre guardado tiene que rechazar la fusión');
+
+      // Nada se movió: los dos clientes siguen existiendo, y el job y la factura siguen donde estaban.
+      assert.ok(await prisma.customer.findUnique({ where: { id: conAntigua.id } }), '🔴 el fusionado se borró pese al rechazo');
       const jobTrasRechazo = await prisma.job.findUnique({ where: { id: job.id } });
-      assert.equal(jobTrasRechazo.customerId, fusionado.id, '🔴 se movió algo pese a que la fusión debía rechazarse');
+      assert.equal(jobTrasRechazo.customerId, conAntigua.id, '🔴 se movió algo pese a que la fusión debía rechazarse');
+      assert.deepEqual(await prisma.invoice.findUnique({ where: { id: antigua.id } }), antigua, '🔴 se tocó la factura pese al rechazo');
+
+      // ── (b) con sus cinco columnas guardadas ──
+      const conCongelada = await prisma.customer.create({
+        data: { merchantId: a.id, name: 'Con factura congelada', legalName: 'Congelada SL', taxId: '12345678Z', email: `congelada-${stamp}@test.local` },
+      });
+      const creada = await facturar(conCongelada, 'F-CONGELADA', congelarDesdeFicha(conCongelada));
+      const antes = await prisma.invoice.findUnique({ where: { id: creada.id } });
+      assert.equal(antes.customerName, 'Con factura congelada', 'CIEGO: la factura no lleva el nombre guardado');
+
+      // Sin la reasignación, aquí lanza el RESTRICT de Postgres en el `DELETE` del fusionado.
+      await fusionarClientes(a.id, principal.id, conCongelada.id);
+
+      const { customerId: ahora, ...resto } = await prisma.invoice.findUnique({ where: { id: creada.id } });
+      const { customerId: estaba, ...restoAntes } = antes;
+      assert.deepEqual([estaba, ahora], [conCongelada.id, principal.id], '🔴 la factura no quedó enlazada al que se queda');
+      assert.deepEqual(resto, restoAntes, '🔴 REGLA 29: cambió una columna de una factura emitida');
+      assert.equal(await prisma.customer.findUnique({ where: { id: conCongelada.id } }), null, '🔴 el fusionado sigue existiendo');
     });
   } finally {
     await prisma.$disconnect();

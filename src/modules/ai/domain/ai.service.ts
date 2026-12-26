@@ -20,6 +20,8 @@ import { prisma } from '../../../core/db/prisma';
 import { invalidTipoIva } from '../../../core/validation/fiscalInput';
 import { elegirProductosParecidos } from './catalogoParecido';
 import { cantidadUtilizable, mapearLineasSugeridas } from './lineasSugeridas';
+import { aJsonSchema, pedirAlCerebro } from './pedirAlCerebro'; // SCRUM-1926
+import type { Cerebro } from '../../../core/cerebro/cerebro';
 import {
   PROMPT_PARTE_APROBADO,
   sanearDictadoDelParte,
@@ -27,7 +29,8 @@ import {
 } from '../../jobs/domain/parteDictado';
 
 
-// ¿Hay algún proveedor de IA disponible? (lo usa la ruta para el 503 digno)
+// ¿Hay algún proveedor de IA disponible? SCRUM-1926: las rutas ya no lo preguntan, preguntan al cerebro
+// del comercio si SIRVE su tarea (`cerebroSirve`); esto solo guarda el camino viejo de Gemini.
 export function isAiConfigured(): boolean {
   return isGeminiConfigured();
 }
@@ -39,7 +42,7 @@ async function aiComplete(params: {
   maxTokens: number;
   jsonSchema?: unknown; // fuerza JSON válido en Gemini (líneas de presupuesto)
 }): Promise<string> {
-  if (isGeminiConfigured()) {
+  if (isAiConfigured()) {
     return geminiComplete({ system: params.system, user: params.user, maxTokens: params.maxTokens, jsonSchema: params.jsonSchema });
   }
   throw new Error('ai_not_configured');
@@ -89,11 +92,16 @@ Entrada por DICTADO (VZ-2 — el texto puede venir de voz, hablado en la furgone
 
 // ─── Suggest quote lines ───────────────────────────────────────────────────
 
+/**
+ * SCRUM-1926 · `cerebro`: el del comercio. La ruta lo pasa SIEMPRE, y entonces Gemini no se toca. Sin él
+ * queda el camino viejo, que tras SCRUM-1919 falla cerrado; se va el día que se decida borrar gemini.ts.
+ */
 export async function suggestQuoteLines(params: {
   description: string;
   merchantId: number;
   country: string;
   currency: string;
+  cerebro?: Cerebro;
 }): Promise<{ lineas: Array<{ concept: string; qty: number; price: number; tax: number; supuestos: string[] }>; descartadas: Array<{ concept: string; motivo: string }> }> {
   // Catálogo del merchant para dar contexto de precios. SCRUM-2186: se mira entero y viajan solo
   // los que se parecen a lo escrito; con `take: 40` aquí, la IA solo veía las primeras letras.
@@ -103,14 +111,6 @@ export async function suggestQuoteLines(params: {
     orderBy: { name: 'asc' }, // todo el catálogo activo
   });
   const products = elegirProductosParecidos(params.description, catalogo);
-
-  const catalogText = products.length > 0
-    ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
-    : '';
-
-  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
-Descripción del trabajo:
-${params.description}`;
 
   // Esquema de salida: array de líneas. En Gemini fuerza JSON válido; da margen
   // de tokens porque los modelos 2.5 "piensan" antes de responder.
@@ -127,6 +127,30 @@ ${params.description}`;
       required: ['concept', 'qty', 'price', 'tax'],
     },
   };
+
+  if (params.cerebro) {
+    const parsed = await pedirAlCerebro(params.cerebro, {
+      tarea: 'presupuesto.sugerir_lineas',
+      entrada: {
+        descripcion: params.description,
+        pais: params.country,
+        moneda: params.currency,
+        catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),
+      },
+      esquemaSalida: aJsonSchema(LINES_SCHEMA),
+    });
+    if (!Array.isArray(parsed)) throw new Error('ai_invalid_format');
+    return mapearLineasSugeridas(parsed);
+  }
+
+  const catalogText = products.length > 0
+    ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
+    : '';
+
+  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
+Descripción del trabajo:
+${params.description}`;
+
   const raw = (await aiComplete({ system: SUGGEST_SYSTEM, user: userContent, maxTokens: 4096, jsonSchema: LINES_SCHEMA })).trim();
 
   // Extraer el JSON array del texto (robusto ante texto rodeando el JSON)
@@ -314,34 +338,29 @@ Formato — SOLO el JSON array, sin texto adicional:
 - precioUnitario en moneda local. Si el catálogo tiene el ítem, usa SU precio.
 - Si el profesional dicta el precio ("unos 200"), usa ESE precio.`;
 
+/** SCRUM-1926 · `cerebro`: igual que en `suggestQuoteLines`, la ruta lo pasa SIEMPRE. */
 export async function suggestAlbaranLines(params: {
   description: string;
   merchantId: number;
   country: string;
   currency: string;
   modoValoracion: ModoValoracion;
+  cerebro?: Cerebro;
 }): Promise<LineaAlbaranSugerida[]> {
   const valorado = params.modoValoracion === 'VALORADO';
 
   // El catálogo solo aporta PRECIOS, así que en SIN_VALORAR no se consulta siquiera: sería
   // pagar una consulta para dar contexto que luego se tira (mismo criterio que SCRUM-138).
-  const catalogText = valorado
+  const products = valorado
     ? await (async () => {
         const catalogo = await prisma.product.findMany({
           where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186b
           select: { name: true, price: true },
           orderBy: { name: 'asc' }, // SCRUM-2186b: entero
         });
-        const products = elegirProductosParecidos(params.description, catalogo);
-        return products.length
-          ? `\nCatálogo del profesional:\n${products.map((p) => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
-          : '';
+        return elegirProductosParecidos(params.description, catalogo);
       })()
-    : '';
-
-  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
-Dictado del profesional:
-${params.description}`;
+    : [];
 
   const propiedades: Record<string, unknown> = {
     concepto: { type: 'STRING' },
@@ -354,13 +373,38 @@ ${params.description}`;
     propiedades.tipoIva = { type: 'NUMBER' };
     requeridas.push('precioUnitario', 'tipoIva');
   }
+  const esquema = { type: 'ARRAY', items: { type: 'OBJECT', properties: propiedades, required: requeridas } };
+
+  if (params.cerebro) {
+    const salida = await pedirAlCerebro(params.cerebro, {
+      tarea: 'albaran.sugerir_lineas',
+      entrada: {
+        dictado: params.description,
+        pais: params.country,
+        moneda: params.currency,
+        modoValoracion: params.modoValoracion,
+        catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),
+      },
+      esquemaSalida: aJsonSchema(esquema),
+    });
+    // Mande quien mande la respuesta, en SIN_VALORAR el precio se cae aquí.
+    return sanearLineasAlbaran(salida, params.modoValoracion);
+  }
+
+  const catalogText = products.length
+    ? `\nCatálogo del profesional:\n${products.map((p) => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
+    : '';
+
+  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
+Dictado del profesional:
+${params.description}`;
 
   const raw = (
     await aiComplete({
       system: valorado ? ALBARAN_SYSTEM_VALORADO : ALBARAN_SYSTEM_SIN_VALORAR,
       user: userContent,
       maxTokens: 4096,
-      jsonSchema: { type: 'ARRAY', items: { type: 'OBJECT', properties: propiedades, required: requeridas } },
+      jsonSchema: esquema,
     })
   ).trim();
 

@@ -215,6 +215,85 @@ async function renderReportsView(container) {
     }
   }
 
+  /** El resumen mensual, con las cifras y los rótulos que le den (con IVA o sobre la base). */
+  function pintarTablaMensual(card, { months, totals, rotulos, year, fmt }) {
+    // ── Tabla resumen mensual ─────────────────────────────────────────────
+    card.innerHTML = `
+      <h3 class="inf-seccion inf-seccion--tabla">Resumen mensual</h3>
+    `;
+
+    const tableWrap = document.createElement('div');
+    tableWrap.className = 'table-scroll';
+    const table = document.createElement('table');
+    table.className = 'table';
+    table.style.minWidth = '520px';
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>Mes</th>
+          <th class="inf-num">${rotulos.revenue}</th>
+          <th class="inf-num">${rotulos.expenses}</th>
+          <th class="inf-num">${rotulos.profit}</th>
+          <th class="inf-num">Margen</th>
+        </tr>
+      </thead>
+    `;
+    const tbody = document.createElement('tbody');
+
+    months.forEach(m => {
+      const margin = m.revenue > 0 ? Math.round(m.profit / m.revenue * 100) : (m.revenue === 0 && m.expenses === 0 ? null : -100);
+      const profitColor = m.profit >= 0 ? 'var(--green-700)' : 'var(--red-600)';
+      // 🔴 SCRUM-764 · EL MARGEN NEGATIVO SE VE, TAMBIÉN AQUÍ.
+      //
+      // Medido en navegador ANTES de tocar: un mes con −2.000,00 € pintaba el Beneficio en
+      // `rgb(220,38,38)` y, EN LA MISMA FILA, el −50 % en `rgb(107,117,111)` — el gris de
+      // siempre. Un rojo al lado de un gris se lee como que el porcentaje está bien.
+      //
+      // La REGLA no se escribe aquí: es `margenCatalogo.bajoCoste`, la misma que decide en la
+      // ficha del catálogo (SCRUM-764). Si cada pantalla comparara `< 0` por su cuenta, acabarían
+      // decidiendo distinto — y este fichero es la prueba de que pasa: calcula su margen sin
+      // usar el módulo, y por eso el aviso llegó aquí un ticket más tarde.
+      //
+      // ⚠️ EL COLOR SE PONE CON `ponColores`, después de pintar la fila, y no con la clase
+      // `margen--bajo-coste`: el token se comparte y el mecanismo es el de este fichero. `null` (mes
+      // sin actividad, «—») no se pinta de aviso: `bajoCoste` devuelve `false` porque «no se sabe»
+      // no es «va mal».
+      const marginColor = window.margenCatalogo.bajoCoste(margin)
+        ? 'var(--danger-ink)' : 'var(--neutral-500)';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="inf-fuerte">${m.label}</td>
+        <td class="inf-num inf-verde">${m.revenue > 0 ? fmt(m.revenue) : '<span class="inf-vacio">—</span>'}</td>
+        <td class="inf-num inf-rojo">${m.expenses > 0 ? fmt(m.expenses) : '<span class="inf-vacio">—</span>'}</td>
+        <td class="inf-num inf-fuerte" data-color="${profitColor}">${fmt(m.profit)}</td>
+        <td class="inf-num" data-color="${marginColor}">${margin !== null ? margin + '%' : '—'}</td>
+      `;
+      ponColores(tr);
+      tbody.appendChild(tr);
+    });
+
+    // Fila de totales
+    const totalMargin = totals.revenue > 0 ? Math.round(totals.profit / totals.revenue * 100) : null;
+    // SCRUM-764 · el TOTAL del año también. Esta celda no traía color —hereda— así que sólo se
+    // le pone uno cuando hay algo que decir; el año bueno se queda exactamente como estaba.
+    const totalMarginColor = window.margenCatalogo.bajoCoste(totalMargin) ? 'var(--danger-ink)' : '';
+    const trTotal = document.createElement('tr');
+    trTotal.style.cssText = 'background:var(--neutral-50);font-weight:700;border-top:2px solid var(--neutral-200)';
+    trTotal.innerHTML = `
+      <td>TOTAL ${year}</td>
+      <td class="inf-num inf-verde">${fmt(totals.revenue)}</td>
+      <td class="inf-num inf-rojo">${fmt(totals.expenses)}</td>
+      <td class="inf-num ${totals.profit >= 0 ? 'inf-verde' : 'inf-rojo'}">${fmt(totals.profit)}</td>
+      <td class="inf-num" data-color="${totalMarginColor}">${totalMargin !== null ? totalMargin + '%' : '—'}</td>
+    `;
+    ponColores(trTotal);
+    tbody.appendChild(trTotal);
+
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    card.appendChild(tableWrap);
+  }
+
   async function load(year) {
     const caducada = nuevoTurno('pl', chartCard);
     // Las descargas van con el año elegido aunque sus cifras no lleguen.
@@ -276,6 +355,7 @@ async function renderReportsView(container) {
           modoBeneficio = m.id;
           botonesModo.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           renderKpis();
+          pintarMensual();
         });
         modoTabs.appendChild(b);
         return b;
@@ -294,13 +374,19 @@ async function renderReportsView(container) {
     baseNota.style.marginBottom = '20px';
     chartCard.appendChild(baseNota);
 
+    // SCRUM-1438 (cara 2) · el selector manda en TODO el informe del año: tarjetas, gráfico y las dos tablas.
+    // Los tres nombres se escriben una vez, y las tablas y la leyenda los toman de aquí.
+    const ROTULOS_BASE = { revenue: 'Ingresos (base)', expenses: 'Gastos (base)', profit: 'Beneficio sobre la base' };
+    // Un servidor sin la base por mes o por empleado los deja como estaban: nunca una tabla a medias.
+    const filasConBase = tieneBase && [...months, ...(data.byEmployee || [])].every((x) => x.profitBase !== undefined);
+
     function renderKpis() {
       const sobreBase = tieneBase && modoBeneficio === 'base';
       const kpis = sobreBase
         ? [
-            { label: 'Ingresos (base)',        value: totals.revenueBase,  prev: null, color: 'var(--green-600)' },
-            { label: 'Gastos (base)',           value: totals.expensesBase, prev: null, color: 'var(--red-600)' },
-            { label: 'Beneficio sobre la base', value: totals.profitBase,   prev: null, color: totals.profitBase >= 0 ? 'var(--green-600)' : 'var(--red-600)' },
+            { label: ROTULOS_BASE.revenue,  value: totals.revenueBase,  prev: null, color: 'var(--green-600)' },
+            { label: ROTULOS_BASE.expenses, value: totals.expensesBase, prev: null, color: 'var(--red-600)' },
+            { label: ROTULOS_BASE.profit,   value: totals.profitBase,   prev: null, color: totals.profitBase >= 0 ? 'var(--green-600)' : 'var(--red-600)' },
           ]
         : [
             { label: 'Ingresos totales', value: totals.revenue,  prev: prevYear.revenue,  color: 'var(--green-600)' },
@@ -351,94 +437,34 @@ async function renderReportsView(container) {
     chartTitle.textContent = `Desglose mensual ${year}`;
     chartCard.appendChild(chartTitle);
 
-    chartCard.appendChild(buildBarChart(months, currency));
+    const grafico = document.createElement('div');
+    chartCard.appendChild(grafico);
 
     // Leyenda
     const legend = document.createElement('div');
-    legend.style.cssText = 'display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--neutral-500)';
-    legend.innerHTML = `
-      <span><span class="inf-punto inf-punto--ingresos"></span>Ingresos</span>
-      <span><span class="inf-punto inf-punto--gastos"></span>Gastos</span>
-      <span><span class="inf-punto inf-punto--beneficio"></span>Beneficio</span>
-    `;
+    legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12px;color:var(--neutral-500)';
     chartCard.appendChild(legend);
 
-    // ── Tabla resumen mensual ─────────────────────────────────────────────
     summaryCard.hidden = false;
-    summaryCard.innerHTML = `
-      <h3 class="inf-seccion inf-seccion--tabla">Resumen mensual</h3>
+    const mensual = document.createElement('div');
+    summaryCard.appendChild(mensual);
+
+    let empleados = null;
+    function pintarMensual() {
+      const enBase = filasConBase && modoBeneficio === 'base';
+      const cifras = (x) => (enBase ? { ...x, revenue: x.revenueBase, expenses: x.expensesBase, profit: x.profitBase } : x);
+      const rotulos = enBase ? ROTULOS_BASE : { revenue: 'Ingresos', expenses: 'Gastos', profit: 'Beneficio' };
+      const meses = months.map(cifras);
+      grafico.innerHTML = '';
+      grafico.appendChild(buildBarChart(meses, currency));
+      legend.innerHTML = `
+      <span><span class="inf-punto inf-punto--ingresos"></span>${rotulos.revenue}</span>
+      <span><span class="inf-punto inf-punto--gastos"></span>${rotulos.expenses}</span>
+      <span><span class="inf-punto inf-punto--beneficio"></span>${rotulos.profit}</span>
     `;
-
-    const tableWrap = document.createElement('div');
-    tableWrap.className = 'table-scroll';
-    const table = document.createElement('table');
-    table.className = 'table';
-    table.style.minWidth = '520px';
-    table.innerHTML = `
-      <thead>
-        <tr>
-          <th>Mes</th>
-          <th class="inf-num">Ingresos</th>
-          <th class="inf-num">Gastos</th>
-          <th class="inf-num">Beneficio</th>
-          <th class="inf-num">Margen</th>
-        </tr>
-      </thead>
-    `;
-    const tbody = document.createElement('tbody');
-
-    months.forEach(m => {
-      const margin = m.revenue > 0 ? Math.round(m.profit / m.revenue * 100) : (m.revenue === 0 && m.expenses === 0 ? null : -100);
-      const profitColor = m.profit >= 0 ? 'var(--green-700)' : 'var(--red-600)';
-      // 🔴 SCRUM-764 · EL MARGEN NEGATIVO SE VE, TAMBIÉN AQUÍ.
-      //
-      // Medido en navegador ANTES de tocar: un mes con −2.000,00 € pintaba el Beneficio en
-      // `rgb(220,38,38)` y, EN LA MISMA FILA, el −50 % en `rgb(107,117,111)` — el gris de
-      // siempre. Un rojo al lado de un gris se lee como que el porcentaje está bien.
-      //
-      // La REGLA no se escribe aquí: es `margenCatalogo.bajoCoste`, la misma que decide en la
-      // ficha del catálogo (SCRUM-764). Si cada pantalla comparara `< 0` por su cuenta, acabarían
-      // decidiendo distinto — y este fichero es la prueba de que pasa: calcula su margen sin
-      // usar el módulo, y por eso el aviso llegó aquí un ticket más tarde.
-      //
-      // ⚠️ EL COLOR SE PONE CON `ponColores`, después de pintar la fila, y no con la clase
-      // `margen--bajo-coste`: el token se comparte y el mecanismo es el de este fichero. `null` (mes
-      // sin actividad, «—») no se pinta de aviso: `bajoCoste` devuelve `false` porque «no se sabe»
-      // no es «va mal».
-      const marginColor = window.margenCatalogo.bajoCoste(margin)
-        ? 'var(--danger-ink)' : 'var(--neutral-500)';
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="inf-fuerte">${m.label}</td>
-        <td class="inf-num inf-verde">${m.revenue > 0 ? fmt(m.revenue) : '<span class="inf-vacio">—</span>'}</td>
-        <td class="inf-num inf-rojo">${m.expenses > 0 ? fmt(m.expenses) : '<span class="inf-vacio">—</span>'}</td>
-        <td class="inf-num inf-fuerte" data-color="${profitColor}">${fmt(m.profit)}</td>
-        <td class="inf-num" data-color="${marginColor}">${margin !== null ? margin + '%' : '—'}</td>
-      `;
-      ponColores(tr);
-      tbody.appendChild(tr);
-    });
-
-    // Fila de totales
-    const totalMargin = totals.revenue > 0 ? Math.round(totals.profit / totals.revenue * 100) : null;
-    // SCRUM-764 · el TOTAL del año también. Esta celda no traía color —hereda— así que sólo se
-    // le pone uno cuando hay algo que decir; el año bueno se queda exactamente como estaba.
-    const totalMarginColor = window.margenCatalogo.bajoCoste(totalMargin) ? 'var(--danger-ink)' : '';
-    const trTotal = document.createElement('tr');
-    trTotal.style.cssText = 'background:var(--neutral-50);font-weight:700;border-top:2px solid var(--neutral-200)';
-    trTotal.innerHTML = `
-      <td>TOTAL ${year}</td>
-      <td class="inf-num inf-verde">${fmt(totals.revenue)}</td>
-      <td class="inf-num inf-rojo">${fmt(totals.expenses)}</td>
-      <td class="inf-num ${totals.profit >= 0 ? 'inf-verde' : 'inf-rojo'}">${fmt(totals.profit)}</td>
-      <td class="inf-num" data-color="${totalMarginColor}">${totalMargin !== null ? totalMargin + '%' : '—'}</td>
-    `;
-    ponColores(trTotal);
-    tbody.appendChild(trTotal);
-
-    table.appendChild(tbody);
-    tableWrap.appendChild(table);
-    summaryCard.appendChild(tableWrap);
+      pintarTablaMensual(mensual, { months: meses, totals: cifras(totals), rotulos, year, fmt });
+      if (empleados) empleados.pintarCon(cifras, rotulos);
+    }
 
     // ── SCRUM-228 · desglose por empleado ─────────────────────────────────
     //
@@ -447,8 +473,10 @@ async function renderReportsView(container) {
     // deselecciona algo, el pie cambia de nombre y avisa — un subtotal parcial no puede
     // parecerse a un total, que es justo cómo se pierde la confianza en una pantalla de dinero.
     if (Array.isArray(data.byEmployee) && data.byEmployee.length > 1) {
-      summaryCard.appendChild(buildDesgloseEmpleado(data.byEmployee, year, fmt, currency));
+      empleados = buildDesgloseEmpleado(data.byEmployee, year, fmt);
+      summaryCard.appendChild(empleados.box);
     }
+    pintarMensual();
   }
 
   // ── Carga del bloque IVA (modelo 303) ────────────────────────────────────
@@ -1429,7 +1457,10 @@ function buildBarChart(months, currency) {
 // albarán o de una recapitulativa, que no tienen presupuesto y por tanto no tienen empleado.
 // Es fea a propósito. La alternativa —descartarlas, que es lo que hace hoy la pantalla de
 // Equipo (SCRUM-236)— deja unas cifras que no suman el total y nadie avisa.
-function buildDesgloseEmpleado(filas, year, fmt, currency) {
+//
+// SCRUM-1438 · devuelve la caja y `pintarCon(cifras, rotulos)`: con IVA o sobre la base, según el selector de
+// arriba. A quién se ha quitado de la suma se conserva al cambiar.
+function buildDesgloseEmpleado(filas, year, fmt) {
   const box = document.createElement('div');
   box.style.cssText = 'margin-top:26px;padding-top:22px;border-top:1px solid var(--neutral-200)';
 
@@ -1452,23 +1483,16 @@ function buildDesgloseEmpleado(filas, year, fmt, currency) {
   const table = document.createElement('table');
   table.className = 'table';
   table.style.minWidth = '460px';
-  table.innerHTML = `
-    <thead>
-      <tr>
-        <th>Empleado</th>
-        <th class="inf-num">Ingresos</th>
-        <th class="inf-num">Gastos</th>
-        <th class="inf-num">Beneficio</th>
-      </tr>
-    </thead>
-  `;
+  const thead = document.createElement('thead');
+  table.appendChild(thead);
   const tbody = document.createElement('tbody');
   table.appendChild(tbody);
   tableWrap.appendChild(table);
 
+  let cifras = null;
   const pintar = () => {
     tbody.innerHTML = '';
-    const dentro = filas.filter((f) => sel.has(f.key));
+    const dentro = filas.filter((f) => sel.has(f.key)).map(cifras);
 
     dentro.forEach((f) => {
       const tr = document.createElement('tr');
@@ -1534,8 +1558,21 @@ function buildDesgloseEmpleado(filas, year, fmt, currency) {
 
   box.appendChild(chips);
   box.appendChild(tableWrap);
-  pintar();
-  return box;
+  return {
+    box,
+    pintarCon(nuevas, rotulos) {
+      cifras = nuevas;
+      thead.innerHTML = `
+      <tr>
+        <th>Empleado</th>
+        <th class="inf-num">${rotulos.revenue}</th>
+        <th class="inf-num">${rotulos.expenses}</th>
+        <th class="inf-num">${rotulos.profit}</th>
+      </tr>
+  `;
+      pintar();
+    },
+  };
 }
 
 // SCRUM-499 · el pie se exporta para que la tanda pueda EJERCERLO (singular, plural y cero) sobre

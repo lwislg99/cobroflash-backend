@@ -712,7 +712,7 @@ function renderKpis(data) {
     <div class="kpi-card">
       <div class="kpi-label">Beneficio neto</div>
       <div class="kpi-value">${fmtMoney(data.profitThisMonth)}</div>
-      <div class="kpi-sub">${profitChip(data.profitThisMonth)}ingresos − gastos</div>
+      <div class="kpi-sub">${profitChip(data.profitThisMonth)}ingresos − gastos, con IVA</div>
     </div>` : ''}
   `;
 }

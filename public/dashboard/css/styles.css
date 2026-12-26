@@ -1987,6 +1987,8 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .solicitud-acciones > .btn-sm,
 .table--albaranes td.cell-actions > .btn-sm { min-height: 44px; }
 #btn-cerrar-resumen-trimestre { min-height: 44px; min-width: 44px; }
+/* SCRUM-1999h · el campo de etiquetas de la ficha del presupuesto medía 34 en el móvil. En escritorio no cambia. */
+@media (max-width: 768px) { .presupuesto-ficha .detail-section > .input { min-height: 44px; } }
 
 /* SCRUM-1559j (AB6, mismo patrón de 1559g y 1265). El censo con detalle midió 7 objetivos cortos en
    Productos a 929 y 6 a 390: «Recargar», «⬇ Exportar CSV», «⬆ Importar productos», «Editar» y «Activar» /

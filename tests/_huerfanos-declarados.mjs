@@ -964,6 +964,12 @@ export const DECLARADOS = [
       + 'src/modules/jobs/domain/dictadoConElCerebro.ts, mismo esquema y mismo saneador); ésta es '
       + 'la versión Gemini, sin llamador desde la ruta, que dos tests todavía corren.',
     exports: ['suggestLineasDeParte'] },
+  // SCRUM-1926 · las rutas de /admin/ai preguntan al cerebro del comercio, no por Gemini. La usa por dentro
+  // el camino viejo (`aiComplete`), y la miran scrum1919 y scrum1247e. Se va con gemini.ts.
+  { modulo: 'src/modules/ai/domain/ai.service.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-24',
+    motivo: 'Código vivo de su propio módulo lo ejecuta; el `export` es superficie que hoy no consume nadie de fuera salvo su test.',
+    exports: ['isAiConfigured'] },
   // ── SCRUM-2063 ④ · la lista de espera. `ordenDeEspera` es la comparación que usa `juntarPendientes`
   // (GET «Pendientes»); `diaISO`, la fecha que pinta `vistaDelCliente`; `URGENTE_MOTIVO_MAX`, el tope que
   // aplica `urgenciaDelCuerpo` (el VARCHAR(280) de la columna). Las tres corren en producción por esas.
