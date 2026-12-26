@@ -25,7 +25,7 @@ test('SCRUM-1155 · 🔴 los literales del paso 1/2/3 son los firmados, letra a 
     '📷 Hacer foto',
     'Elegir foto o archivo',
     'Ahora no tengo el ticket',
-    'Foto guardada',
+    'Foto elegida',
     'Si no se lee bien, repítela.',
     'Verla',
     'Quitarla',
