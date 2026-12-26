@@ -84,6 +84,7 @@ function copiaDelCerebro({ medidas = {}, umbral = null } = {}) {
     fuente = `${fuente.slice(0, j)}umbral: ${umbral},${fuente.slice(j + 'umbral: 0.98,'.length)}`;
   }
   fs.writeFileSync(path.join(dir, 'cerebro.js'), fuente);
+  fs.copyFileSync(path.join(RAIZ, 'dist/core/cerebro/ollamaLocal.js'), path.join(dir, 'ollamaLocal.js')); // SCRUM-1930: cerebro.js lo importa
   fs.writeFileSync(path.join(dir, 'prompts.js'),
     `const real = require(${JSON.stringify(path.join(RAIZ, 'dist/core/cerebro/prompts.js'))});\n`
     + `exports.PROMPTS = Object.freeze({ ...real.PROMPTS, ${JSON.stringify(TAREA)}: Object.freeze(${JSON.stringify(PROMPT_FICTICIO)}) });\n`);
