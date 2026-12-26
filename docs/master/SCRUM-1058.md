@@ -702,8 +702,16 @@ clave por texto y se comparaba por igualdad: la clave vieja ya no existía y la 
 
 Mutaciones: una vez → `docs/master/evidencias/SCRUM-1058/control-veces-1058d.mjs`
 
-**Poblaciones:** las de la tanda dirigida y del CI están en la entrega (SCRUM-1058, comentario de jv-j2hd). Build con tipos:
-salida 0.
+**Un rojo más, también de esta rama, que la tanda de jv-j2hc no llevaba:** `tests/scrum1291-fusion-mueve-direcciones-de-obra.test.mjs`
+⑦ (SCRUM-1775, llegó con el merge de main) sembraba la factura en el cliente que SE QUEDA y esperaba 409. Con 1058d esa
+factura no bloquea (lo afirma el ⑤ del mismo fichero, c.20493), y la fusión respondía 200. El ⑦ siembra ahora la factura sin
+congelar en el que desaparece y exige `factura_sin_congelar`: sigue midiendo lo de SCRUM-1775, que una fusión rechazada no
+mueve ningún documento. El nombre del caso no cambia (ningún catálogo lo cita). Antes 7 de 8, después 8 de 8. Con el
+`return 'factura_sin_congelar'` quitado de `fusionClientes.ts` (compilado; deshecho después, árbol limpio) caen el ⑤ y el ⑦.
+
+**Poblaciones** (sobre la punta local, con `main` `f9cb327ae` dentro): build con tipos, salida 0. Tanda dirigida de 17 ficheros
+(1058d ×2, 878, 1057 ×2, 1126, 1291, 1306, 1294, 267, 189, 742, 237, 976, 700, 419, 719): 152 casos, 146 pasan, 0 fallan,
+6 saltados (los 6 piden Postgres: `scrum1057b`).
 
 **No hecho:** la suite entera en local (la mide el CI); Postgres local, navegador y yaqu.app.
 
