@@ -1,9 +1,11 @@
 # El cliente lee que el IVA del 10 % depende de cómo pague
 
-**Aprobado por el fundador** el 2026-12-26 — SCRUM-1804 comentario 24939.
+**Aprobado por el fundador** el 26-dic-2026 (17:59:39Z, ventana del orquestador, uuid
+`cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0`) — SCRUM-1804, firma transcrita, sin comentario propio. Su frase: «sí, avisa al cliente del IVA
+del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas».
 
-Lo escribió Luis en la ventana del orquestador el 2026-12-26T17:59:39Z (uuid cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0): «sí, avisa al
-cliente del IVA del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas».
+La frase la transmite el orquestador, con los tres textos. El comentario 24939 de SCRUM-1804 es la propuesta del 24-dic y no la firma:
+lo escribe el orquestador, espera la frase de Luis y no lleva los textos.
 
 **Dónde se pintan:**
 - Página del cliente, antes de la firma: `src/modules/system/app/routes/quoteDecisionLanding.routes.ts` (`TEXTOS_IVA_10_CLIENTE`).

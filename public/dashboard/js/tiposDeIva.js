@@ -123,7 +123,7 @@
   }
 
   // ── SCRUM-1804c · LO QUE LEE EL CLIENTE, Y LA FRASE QUE SE LO DICE AL PROFESIONAL ───────────
-  // Firmados por el fundador (SCRUM-1804 comentario 24939; docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md).
+  // Permiso de Luis del 26-dic-2026, con su cita en docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md.
   // `titulo` y `texto` son los de la página del cliente (`TEXTOS_IVA_10_CLIENTE`, en
   // quoteDecisionLanding.routes.ts): el navegador no puede importarlos y la prueba los compara.
   var COPY_IVA_10_CLIENTE = {
@@ -154,8 +154,8 @@
 
   /**
    * La frase del profesional, DEBAJO de su aviso y en su propio nodo: el aviso es un texto firmado aparte
-   * y lo comparten la factura y el trabajo, donde esta frase sería mentira. Solo sale si quien ata el
-   * selector pasa `loVeElCliente` y contesta que sí. Nace la primera vez que hace falta, como el aviso.
+   * y lo comparten la factura y el trabajo, donde esta frase sería mentira. Solo sale si se ha atado con
+   * `conectarFraseDelCliente` y su función contesta que sí. Nace la primera vez que hace falta, como el aviso.
    */
   function refrescarFraseDelCliente(enlace) {
     var toca = !!enlace.loVeElCliente && !!enlace.aviso && !enlace.aviso.hidden && enlace.loVeElCliente() === true;
@@ -203,14 +203,24 @@
    * Ata el aviso del 10 % a `select`, para colgarlo de `contenedor` cuando haga falta —o, con
    * `opciones.trasDe`, justo DESPUÉS de ese nodo: en una fila de campos, a todo el ancho y no
    * dentro de la columna estrecha del campo—. Devuelve `true`, o `false` si ya estaba atado
-   * (conectar dos veces no pinta dos avisos). `opciones.loVeElCliente` (SCRUM-1804c): función que dice si
-   * este documento le enseñará la nota al cliente; sin ella no hay frase.
+   * (conectar dos veces no pinta dos avisos).
    */
   function conectarAvisoIvaAlDiez(select, contenedor, opciones) {
     var trasDe = opciones && opciones.trasDe ? opciones.trasDe : null;
     if (!select || !(contenedor || trasDe) || select._avisoIvaAlDiez) return false;
-    select._avisoIvaAlDiez = { contenedor: contenedor, trasDe: trasDe, aviso: null, frase: null, loVeElCliente: opciones && opciones.loVeElCliente };
+    select._avisoIvaAlDiez = { contenedor: contenedor, trasDe: trasDe, aviso: null, frase: null, loVeElCliente: null };
     select.addEventListener('change', function () { refrescarAvisoIvaAlDiez(select); });
+    refrescarAvisoIvaAlDiez(select);
+    return true;
+  }
+
+  /**
+   * SCRUM-1804c · añade la frase del cliente a un selector que YA tiene su aviso. `loVeElCliente` dice, cada
+   * vez, si este documento le enseñará la nota. Devuelve `false` si el selector no tiene aviso.
+   */
+  function conectarFraseDelCliente(select, loVeElCliente) {
+    if (!select || !select._avisoIvaAlDiez) return false;
+    select._avisoIvaAlDiez.loVeElCliente = loVeElCliente;
     refrescarAvisoIvaAlDiez(select);
     return true;
   }
@@ -232,6 +242,7 @@
     montar: montar,
     avisoIvaAlDiezVisible: avisoIvaAlDiezVisible, // SCRUM-1804
     conectarAvisoIvaAlDiez: conectarAvisoIvaAlDiez, // SCRUM-1804
+    conectarFraseDelCliente: conectarFraseDelCliente, // SCRUM-1804c
     refrescarAvisoIvaAlDiez: refrescarAvisoIvaAlDiez, // SCRUM-1804c
     negocioDeEspana: negocioDeEspana, // SCRUM-1804c
     notaParaElCliente: notaParaElCliente, // SCRUM-1804c

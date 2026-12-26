@@ -357,7 +357,7 @@ function lineIcon(concept: string): string {
 
 /**
  * SCRUM-1804c · «EL IVA DEL 10 % DEPENDE DE CÓMO PAGUES»: los textos que lee el cliente antes de firmar.
- * Firmados por el fundador (SCRUM-1804 comentario 24939); ficha:
+ * Permiso de Luis del 26-dic-2026, con su cita en la ficha:
  * docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md. La vista previa del editor lleva los
  * mismos en `public/dashboard/js/tiposDeIva.js`, y la prueba de este ticket los compara letra a letra.
  */

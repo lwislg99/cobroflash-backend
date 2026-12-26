@@ -4864,10 +4864,9 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
     }
     vatTd.appendChild(vatInput);
     // SCRUM-1804 · al elegir el 10 %, el aviso firmado debajo (texto de COPY_IVA_10; ver tiposDeIva.js).
+    window.tiposDeIva.conectarAvisoIvaAlDiez(vatInput, vatTd);
     // SCRUM-1804c · en un PRESUPUESTO de un negocio de España, debajo se dice que el cliente también lo verá.
-    window.tiposDeIva.conectarAvisoIvaAlDiez(vatInput, vatTd, {
-      loVeElCliente: () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant),
-    });
+    window.tiposDeIva.conectarFraseDelCliente(vatInput, () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant));
 
     /**
      * SCRUM-500 · LA CASILLA «SUPLIDO», con su aviso.

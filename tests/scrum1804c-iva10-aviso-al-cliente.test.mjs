@@ -3,8 +3,8 @@
 // EL CLIENTE LEE QUE EL IVA DEL 10 % DEPENDE DE CÓMO PAGUE, ANTES DE FIRMAR EL PRESUPUESTO.
 //
 // Se mira lo que sale de verdad: la página, por su ruta (`GET /pay/quote/:token`, de `dist/`, con la base
-// doblada), y el editor, montado en el banco de vistas. Los textos son los firmados por el fundador
-// (SCRUM-1804 comentario 24939); aquí se copian SOLO para compararlos letra a letra.
+// doblada), y el editor, montado en el banco de vistas. Los textos son los de la ficha
+// docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md; aquí se copian SOLO para compararlos letra a letra.
 // ⛔ Sin red ni base. No prueba cómo se ve: eso son las capturas del registro.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,14 +87,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'public/dashboard/js/quotesView.js',
-    de: 'loVeElCliente: () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant),',
-    a: 'loVeElCliente: () => window.tiposDeIva.negocioDeEspana(currentMerchant),',
+    de: 'conectarFraseDelCliente(vatInput, () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant));',
+    a: 'conectarFraseDelCliente(vatInput, () => window.tiposDeIva.negocioDeEspana(currentMerchant));',
     cae: 'SCRUM-1804c · 🔴 la frase no sale en una factura ni fuera de España',
   },
   {
     fichero: 'public/dashboard/js/quotesView.js',
-    de: 'loVeElCliente: () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant),',
-    a: 'loVeElCliente: () => !esDocumentoSuelto,',
+    de: 'conectarFraseDelCliente(vatInput, () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant));',
+    a: 'conectarFraseDelCliente(vatInput, () => !esDocumentoSuelto);',
     cae: 'SCRUM-1804c · 🔴 la frase no sale en una factura ni fuera de España',
   },
 ];

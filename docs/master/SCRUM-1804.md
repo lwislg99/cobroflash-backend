@@ -238,9 +238,9 @@ ajustes de la línea, se le dice que el cliente también lo leerá. No cambia ni
 **La norma.** Art. 91.Uno.2.10.º LIVA, por el RDL 29/2026 (BOE-A-2026-20823, art. 7.Tres), con efectos desde el 1-dic-2026 y
 convalidado el 12-nov (BOE-A-2026-23755). Leído en el BOE el 24-dic. No nombra el Bizum: la pregunta A2 sigue sin asesor.
 
-**Permiso.** Luis, en la ventana del orquestador, 2026-12-26T17:59:39Z (uuid cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0; SCRUM-1804
-c.24939): «sí, avisa al cliente del IVA del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas». Ficha:
-`docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md`.
+**Permiso.** Luis, en la ventana del orquestador, 2026-12-26T17:59:39Z (uuid cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0), transmitida
+por el orquestador: «sí, avisa al cliente del IVA del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas». Ficha:
+`docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md`. La propuesta está en SCRUM-1804 c.24939, que no es la firma.
 
 | aceptación | dónde se ve |
 |---|---|
