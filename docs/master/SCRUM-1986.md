@@ -194,7 +194,7 @@ Mutaciones: catálogo → `tests/scrum1535b-el-parte-facturado-no-se-edita.test.
 **Medido contra:** `origin/main` = `009038e9ce9ff2b37a1a7e8c2736cdc355f1e9a8` · 2026-12-26T23:39:15Z
 A9: sin fallo que generalice — es lo que dejó abierto el tramo 1535b
 
-**Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 27-dic-2026 (hora de Madrid): «sí, sube la lista «Sin facturar» y la hoja del logo y cambia ese número de la prueba, y arregla que la factura de un parte no salga con un precio viejo, y súbelo con sus pruebas». La frase llega por el encargo. Aquí cubre solo la factura del parte: no cambia la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida. El fichero es del carril J1; lo avisa el orquestador.
+**Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 27-dic-2026 (hora de Madrid; uuid c27b0e30-dcbc-4843-9410-cefa7fb4f724): «sí, sube la lista «Sin facturar» y la hoja del logo y cambia ese número de la prueba, y arregla que la factura de un parte no salga con un precio viejo, y súbelo con sus pruebas». La frase llega por el encargo. Aquí cubre solo la factura del parte: no cambia la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida. El fichero es del carril J1; lo avisa el orquestador.
 
 **Qué cambia** en `POST /admin/partes/:id/facturar` (`facturaDesdeParte.ts`):
 
