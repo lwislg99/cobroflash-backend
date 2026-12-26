@@ -333,3 +333,328 @@ el verde del botón pequeño de la casa (blanco sobre verde oscuro, 5,48:1; ante
 Los dos `style.cssText` pasan a `styles.css`: el techo de `scrum713c` baja de 305 a 303. Bajarlo lo endurece: lo autoriza el orquestador.
 
 Mutaciones: catálogo → tests/scrum1762t-aviso-de-version-nueva.test.mjs
+
+## 24-dic-2026 · SCRUM-1762u · cuatro detalles de pantalla
+
+**Medido contra:** `origin/main` = `41bc6632829afc94cc7da8cddc9b8c45134415d5` · 2026-12-24T18:50:01Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762u-detalles-de-pantalla.test.mjs`
+
+Cuatro fallos vistos hoy en yaqu.app por QA. Los cuatro se reprodujeron en navegador, con datos simulados, antes de tocar.
+
+- **Plantillas.** «1 LÍNEA» ya no se parte: cede el nombre, que baja de renglón y se lee entero, también si es una sola palabra. Donde los
+  tres botones en fila no dejan sitio al nombre (641–720 y 769–1023 px) van uno debajo de otro.
+- **«Usar plantilla».** El nombre baja de renglón dentro de su botón. La píldora pasa a la esquina de las tarjetas: con varios renglones,
+  la curva se comía el texto.
+- **Informes.** La tarjeta blanca era «Rentabilidad por servicio»: se pide junto al embudo y el error de los dos sale en la del embudo. Ahora
+  no se enseña hasta que hay algo dentro. Lo mismo con «Resumen mensual» cuando falla la cuenta del año.
+- **«Revisar pago».** Si falla, dice «No se ha podido completar la acción. Vuelve a intentarlo.» (`TEXTO_ERROR_GENERICO`, firmado en SCRUM-1124
+  c.17002) por `mensajeParaPersona`. La petición no cambia.
+
+| medido en navegador con dos nombres larguísimos, antes → después | 390 | 768 | 820 | 1280 |
+|---|---|---|---|---|
+| Plantillas: lo que la tabla se sale de su caja (px) | 531 → 0 | 555 → 0 | 98 → 0 | 0 → 0 |
+| Plantillas: botones fuera de la vista | 0 → 0 | 12 → 0 | 8 → 0 | 0 → 0 |
+| Plantillas: alto de la pastilla más alta (px) | 24 → 24 | 24 → 24 | 59 → 24 | 59 → 24 |
+| «Usar plantilla»: nombres que se salen de su botón, de 4 | 2 → 0 | 2 → 0 | 2 → 0 | 2 → 0 |
+
+Clientes, Proveedores y las fichas rápidas del editor salen idénticas, píxel a píxel, a 390, 768 y 1280.
+
+**Queda:** el mismo texto técnico en «Gestionar suscripción» de Planes (`plansView.js`, `openPortal`), que pide la misma ruta.
+
+Mutaciones: catálogo → tests/scrum1762u-detalles-de-pantalla.test.mjs
+
+## 24-dic-2026 · SCRUM-1762v · «Verla» abre la foto recién elegida, y el cliente del presupuesto se lee entero
+
+**Medido contra:** `origin/main` = `22365e8e799a92a8f0d44403c2f151da639db814` · 2026-12-24T19:26:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762v-ver-foto-y-nombre-largo.test.mjs`
+
+**Gasto nuevo.** Con una foto recién elegida, «Verla» no hacía nada: pedía abrir un `data:` como página, y los navegadores no lo hacen.
+Ahora abre el visor de las fotos del parte, encima del gasto. Se cierra con ✕, Esc o «atrás», y el gasto a medio escribir sigue ahí. La
+foto ya guardada se abre como siempre, en otra pestaña. Si el navegador no sabe pintar lo elegido (un HEIC en Chrome, un PDF), no hay
+miniatura y tampoco queda «Verla». En el visor, una foto sin fecha ni texto ya no lleva un guion suelto.
+
+Ninguna otra pantalla abre un `data:` como página: las demás abren una dirección del servidor.
+
+**Ficha del presupuesto.** El nombre, el teléfono y el correo largos parten en renglones, y también lo de «Decisión».
+
+| medido en navegador: cuánto se salía el texto del hueco, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| nombre de una sola palabra, 104 letras | 491 px → 0 | 113 px, encima de «Decisión» → 0 | encima de «Decisión» → 0 |
+| correo de 94 letras | 404 px → 0 | 26 px → 0 | encima de «Decisión» → 0 |
+| teléfono con varios números | 176 px → 0 | 0 → 0 | 0 → 0 |
+
+Mutaciones: catálogo → tests/scrum1762v-ver-foto-y-nombre-largo.test.mjs
+## 24-dic-2026 · SCRUM-1762w · la lista de Albaranes, como la de Presupuestos
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:01:34Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762w-lista-de-albaranes.test.mjs`
+
+Mismo lenguaje que 1762p. Le faltaba: a 768 y 1280 px el importe, el estado y el botón quedaban fuera de la vista con nombres largos, el
+número se partía en renglones, los controles medían 34-36 px, al cargar la pantalla estaba en blanco y el icono del vacío era un emoji.
+
+- La tabla se ordena por **su** ancho. Hasta 860 px, una tarjeta por albarán; por encima, columnas, con el cliente y el trabajo a dos
+  renglones como mucho (enteros en `title` y en la ficha).
+- «Emisión» solo sale desde 1100 px de tabla (pantallas de unos 1400). Por debajo sigue en la ficha: SCRUM-1559i ya lo decidió para
+  pantallas de menos de 1280, y a 1280 tampoco cabía.
+- Mientras carga, el esqueleto de la casa. El error se anuncia (`role="alert"`).
+
+| medido en navegador, nombres largos, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| lo que la tabla se sale de su caja (px) | 0 → 0 | 0 → 0 | 474 → 0 |
+| piezas fuera de la vista (a 390, las pestañas, que se deslizan) | 2 → 2 | 46 → 0 | 35 → 0 |
+| fila más alta (px) | 240 → 199 | 65 → 149 | 88 → 69 |
+| controles de menos de 44 px (sin contar enlaces de texto a 1280) | 0 → 0 | 2 → 0 | 3 → 0 |
+
+Ni texto, ni acción, ni orden, ni petición cambian. A 1280 el enlace del trabajo es texto dentro de la fila (18-36 px, para ratón).
+
+Mutaciones: catálogo → tests/scrum1762w-lista-de-albaranes.test.mjs
+
+## 24-dic-2026 · SCRUM-1762w · la lista de Solicitudes, como la de Presupuestos
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:03:41Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762w-lista-de-solicitudes.test.mjs`
+
+Ya eran tarjetas y ya cabían; se retoca lo que faltaba:
+
+- El filtro medía 32 px y ahora 44. «+ Apuntar en espera» pasa de 36 a 44 en el ordenador.
+- El contacto, la fecha y los rótulos iban en un gris claro (`--neutral-400`) por debajo del contraste mínimo: ahora `--muted`.
+- Un nombre largo ya no empuja el estado y la fecha al renglón de abajo. Sin correo, el teléfono ya no empieza por « · ».
+- En el móvil los botones llenan su renglón y «+ Crear presupuesto» tiene el suyo.
+- El error, una línea roja pequeña, sale en la caja de error de la casa y se anuncia. Los emojis de icono (vacío y «Fotos del cliente»)
+  son los del menú.
+- La lista usa hasta 1120 px (antes 860) y el texto del cliente se lee a unos 80 caracteres por renglón.
+
+| medido en navegador, nombres largos, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| alto de la página (px) | 2044 → 1985 | 1513 → 1449 | 1471 → 1411 |
+| controles de menos de 44 px | 1 → 0 | 1 → 0 | 2 → 0 |
+
+Los `style.cssText` de la vista (cuatro) pasan a la hoja: el techo de `scrum713c` baja de 303 a 299. «🔴 Urgente» y «📷 n fotos» son
+textos firmados y no se tocan.
+
+Mutaciones: catálogo → tests/scrum1762w-lista-de-solicitudes.test.mjs
+
+## 24-dic-2026 · SCRUM-1762w · la lista de Productos, como la de Presupuestos
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:08:45Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762w-lista-de-productos.test.mjs`
+
+Era la que peor estaba: en el móvil el estado y los botones quedaban siempre fuera de la vista. Con un nombre largo, también el precio, y
+a 1280 px «Editar» salía cortado y «Desactivar» no salía.
+
+- La tabla se ordena por **su** ancho: hasta 900 px, una tarjeta por producto; por encima, las ocho columnas. En tarjeta, IVA, coste y
+  proveedor llevan delante el rótulo que ya tenía su columna; en el móvil siguen sin salir, como antes.
+- Nombre, descripción y proveedor se cortan a dos renglones y van enteros en `title` y en «Editar».
+- El alta: los mismos campos en el mismo orden, repartidos según el sitio y con la misma separación.
+- Si la carga falla, se van el esqueleto y el «Cargando…», que se quedaban para siempre debajo del error. El error se anuncia.
+- De paso: nombre, descripción y proveedor se pintan como texto. Antes entraban en la plantilla sin escapar.
+
+| medido en navegador, nombres largos, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| lo que la tabla se sale de su caja (px) | 156 → 0 | 0 → 0 | 136 → 0 |
+| piezas fuera de la vista | 57 → 0 | 75 → 0 | 20 → 0 |
+| fila más alta (px) | 65 → 182 | 65 → 147 | 130 → 91 |
+| alto de la página (px) | 1722 → 2076 | 1614 → 1624 | 1294 → 1177 |
+
+En el móvil la página crece porque ahora cada producto enseña su precio, su estado y sus botones.
+
+**Queda:** el alta sigue siempre por encima de la lista, y en el móvil la lista empieza a unos 1000 px. Y si falla una búsqueda (no la carga),
+el esqueleto se queda y no se dice nada: `refresh().catch(() => {})`. Ninguna de las dos es aspecto.
+
+Los `style.cssText` de la vista (siete) pasan a la hoja: el techo de `scrum713c` baja de 299 a 292.
+
+Mutaciones: catálogo → tests/scrum1762w-lista-de-productos.test.mjs
+
+## 24-dic-2026 · SCRUM-1762x · Productos dice cuándo falla una búsqueda
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:22:31Z, encima de SCRUM-1762w (`3fc0b27a5`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762x-busqueda-de-productos.test.mjs`
+
+Si fallaba una búsqueda o «Solo activos», la lista se quedaba en «Cargando…» para siempre. Ahora hace lo mismo que la carga inicial: fuera
+la tabla y «Error cargando productos.», el texto que ya había. Al volver a cargar bien, ese aviso se va; los demás («Producto creado.», «El
+nombre es obligatorio.») no los toca.
+
+- **Carrera:** cada tecla pide la lista entera. Solo pinta la última petición, también si falla: el turno de Presupuestos (SCRUM-1762q).
+- **Sin red** la carga inicial y «Recargar» enseñaban «Failed to fetch». Las cuatro pasan por `mensajeParaPersona` (SCRUM-1233).
+
+Medido en navegador a 390, 768 y 1280, con una búsqueda sin red: 6 filas de esqueleto y ningún aviso → 0 filas y el aviso; al buscar otra vez
+con red, la lista vuelve y el aviso se va.
+
+**Acción hecha, lista caída.** Al guardar, activar o desactivar, y crear, si la acción iba bien y fallaba releer la lista, salía un error como si
+hubiera fallado la acción; al importar no se decía nada, y al cargar el catálogo del gremio, «No se pudo cargar el catálogo». Ahora la acción
+se cuenta como hecha, con su texto de siempre, y debajo, en otra caja, «Error cargando productos.». Cuando la lista vuelve queda solo lo hecho.
+Los avisos se traen a la vista: en el móvil quedaban por encima de la pantalla. Si la acción falla de verdad, todo sigue igual. Tras un alta
+buena el formulario queda vacío, y volver a pulsar «Crear producto» no manda nada.
+
+Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs y tests/scrum1762x-accion-hecha-lista-caida.test.mjs
+
+## 24-dic-2026 · SCRUM-1762y · En Productos, un envío cada vez
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:55:23Z, encima de SCRUM-1762x (`b2b339469`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y-un-envio-cada-vez.test.mjs`
+
+Un doble clic (o Enter dos veces) en «Crear producto» mandaba dos altas, y «Activar/Desactivar», dos cambios. Ahora el botón se desactiva
+mientras se envía, como el resto de la casa, y vuelve al acabar, vaya bien o mal. Si tenía el foco, lo recupera.
+
+- **Censo de lo que escribe en esta vista:** crear y activar/desactivar no lo tenían. Guardar la edición y el catálogo del gremio sí, pero
+  perdían el foco. Con el selector de oficio abierto, el botón de arriba podía cargar a la vez: ya no. El importador ya lo tenía: no se toca.
+- **Doble clic en «Desactivar» con un aviso puesto:** el aviso se iba, las filas subían y el segundo clic desactivaba otro producto. Ahora el
+  aviso se queda hasta que llega el nuevo.
+- **Avisos del alta:** si quedan fuera de la pantalla se traen a la vista; si ya se ven, la página no se mueve.
+
+Medido en navegador a 390, 768 y 1280, antes → ahora: Enter dos veces, 2 envíos → 1; aviso del alta visible a 390 y 768, no → sí.
+
+Mutaciones: catálogo → tests/scrum1762y-un-envio-cada-vez.test.mjs
+
+## 24-dic-2026 · SCRUM-1762y2 · Un doble clic, un cambio, también con el servidor rápido
+
+**Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:26:32Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y2-doble-clic-rapido.test.mjs`
+
+SCRUM-1762y apaga el botón mientras se envía. Con el servidor rápido la lista ya se había repintado cuando llegaba el segundo clic, y caía en
+un botón nuevo: deshacía el cambio, o desactivaba otro producto si el aviso había bajado las filas o si «Solo activos» quitaba la pulsada.
+
+- **El segundo clic no hace nada.** Se tragan los clics en el mismo sitio de la pantalla (40 px) mientras se envía y hasta 600 ms después de
+  repintar. Un clic de ratón o dedo en otro sitio pasa siempre. Con teclado se compara el botón, no el sitio (SCRUM-1762y3, al final).
+- **Las filas no se mueven.** El aviso de Activar/Desactivar va fijo bajo la barra y dura lo que un aviso flotante. Si había otro en su sitio,
+  se guarda el hueco. Al releer no se quitan las filas: el esqueleto encogía la página.
+- **Misma grieta en los otros tres:** «Crear» tapaba «Producto creado.» con «El nombre es obligatorio.»; en «Editar» el segundo clic cerraba la
+  ventana; en «Guardar» caía en la fila de debajo; y también el catálogo del gremio.
+- **Foco:** vuelve al botón de ese producto, ya repintado. Si «Solo activos» lo ha quitado de la lista, no va a ningún sitio.
+- **Sin red,** crear, guardar y activar decían «Failed to fetch»: ahora, su texto de siempre.
+
+Medido en navegador a 390, 768 y 1280, con guardar/releer/segundo clic de 60/60/200, 100/100/350, 150/150/450 y cuatro más, arriba, con la
+página bajada y al fondo, con y sin aviso previo y «Solo activos»: 444 comprobaciones, 0 mal. Con el código de antes, 366 de 440.
+
+Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs
+
+## 24-dic-2026 · SCRUM-1762z · Los avisos de error, donde se ven: dentro de su ventana
+
+**Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:37:54Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762z-avisos-tras-la-ventana.test.mjs`
+
+Censo en navegador a 390, 768 y 1280 (mismo resultado en los tres), provocando el fallo en cada ventana.
+
+| Ventana | Fichero | Carril | Medida | Ahora |
+|---|---|---|---|---|
+| Editar proveedor | `providersView.js` | S2 | en la página, tapado | arreglado |
+| Renombrar plantilla | `templatesView.js` | S2 | en la página, tapado | arreglado |
+| Importar productos y proveedores | `importadorCatalogo.js` | S2 | dentro, fuera de la vista (378 px por encima a 390) | arreglado |
+| Importar clientes | `importadorVistaPrevia.js` | S2 | el mismo código; no medido en navegador | arreglado |
+| Editar y crear albarán | `jobDetailView.js` | S2 | dentro, fuera de la vista (419 px por encima a 390) | arreglado |
+| Agendar, Técnicos, Pasar trabajo | `jobAgendar.js`, `jobsView.js`, `pasarTrabajo.js` | S2 | aviso flotante, tapado | sin tocar: sigue tapado |
+| Micro en «Sugerir líneas con IA» | `voiceInput.js` | S2 | aviso flotante, tapado | sin tocar: sigue tapado |
+| Editar producto | `productsView.js` | S2 | en la página, tapado | sin tocar: lo impide una prueba de SCRUM-1762x |
+| Nuevo cliente, desde Clientes | `customersView.js` | J2 | en la página, tapado | sin tocar |
+| Editar miembro | `teamView.js` | J3 | en la página, tapado | sin tocar |
+| Alcance de la oferta Founding | `plansView.js` | J3 | aviso flotante, tapado | sin tocar |
+| Consolidar en factura | `jobDetailView.js` | facturación | en la página; leído en el código, no medido | sin tocar |
+
+Se ven bien: gasto, gasto corto, presupuesto rápido, sugerir con IA, trabajo nuevo, dictar el parte, apuntar en espera, poner fecha, guardar
+plantilla con opciones, personalizar Inicio, alta de cliente desde un documento, editar cliente en su ficha, invitar miembro y facturar parcial.
+
+**Los avisos flotantes** (`showToast`) van en la capa 400 y las ventanas en la 500: con una ventana abierta, ninguno se ve. Subirlos a la 510
+sin más NO sirve, y no se ha hecho: a 390 px el aviso queda encima de «Enviar por WhatsApp» (presupuesto rápido) y de la fecha de «Agendar», y
+se come el clic (medido en 22 ventanas).
+
+**Quedan sin tocar en otros carriles:** Nuevo cliente desde Clientes (J2), Editar miembro (J3), Alcance de la oferta Founding (J3) y Consolidar
+en factura (facturación). En las de J1 (cobro y anular) el error ya sale dentro, junto al botón: leído en el código, no medido.
+
+Mutaciones: catálogo → tests/scrum1762z-avisos-tras-la-ventana.test.mjs
+
+## 24-dic-2026 · SCRUM-1762z · Dos arreglos de SCRUM-1762w: la etiqueta de Albaranes y el proveedor de Productos
+
+**Medido contra:** `origin/main` = `e52a1b46c8bd705df82a79c6b5e9c3418dd0282b` · 2026-12-24T22:04:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762z-etiqueta-y-proveedor.test.mjs`
+
+Medido en navegador a 320, 360, 390, 768 y 1280, con datos simulados y tres largos de número (AB260015, ALB-2026-001 y uno de 19 caracteres).
+
+- **Albaranes.** «Facturado en parte» pisaba la fecha: a 320 px, entre 5 y 32 px; con el número de 19, 32 px a 360 y 19 px a 390. Ahora no se
+  pisa nada a ningún ancho: el estado reserva su ancho y, si no cabe todo, se parte el número. A 340 px o menos las dos etiquetas van en su
+  renglón, y esas tarjetas miden unos 20 px más; donde se parte un número largo, hasta 33. A partir de 360 px los altos no cambian.
+- **Productos.** Corrige lo que dice arriba SCRUM-1762w («Nombre, descripción y proveedor se cortan a dos renglones»): el proveedor solo se
+  cortaba en tarjeta. Ahora también en columnas: a 1280, con 115 letras, la fila pasa de 184 a 61 px. En tarjeta todo mide lo mismo.
+
+Mutaciones: catálogo → tests/scrum1762z-etiqueta-y-proveedor.test.mjs
+
+## 25-dic-2026 · SCRUM-1762aa · Con una ventana abierta, los avisos flotantes van arriba y por delante
+
+**Medido contra:** `origin/main` = `1b7eb469f982bde8de5e356a00b1730732d8db87` · 2026-12-24T23:13:19Z, encima de SCRUM-1762z (`853fffdeb`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762aa-avisos-arriba-con-ventana.test.mjs`
+
+Cierra los que el censo de SCRUM-1762z dejaba tapados por ser avisos flotantes: Agendar, Técnicos, Pasar trabajo, el micro de «Sugerir
+líneas con IA» y Alcance de la oferta Founding. Es una pieza de `showToast` (`api.js`); sin ventana abierta todo sigue igual.
+
+- Medido en navegador a 390 (844 y 667 de alto), 768 y 1280, en 22 ventanas: un aviso normal no tapa ningún control. Uno muy largo, o cuatro a la
+  vez, tapan algún campo de arriba, la «✕», el «?» o los botones de la foto en Gasto; nunca «Guardar», «Cancelar» ni «Enviar por WhatsApp».
+- El aviso que ya estaba sube al abrirse la ventana, y el que sigue al cerrarla vuelve abajo: no se queda sobre la cabecera. Avisar y cerrar en el
+  mismo paso no da un salto (medido fotograma a fotograma).
+- «Personalizar Inicio» entra también: a 390 × 667 el aviso tapaba su «Guardar» desde antes. Con el visor de fotos se ve y no tapa sus botones.
+- La firma (capa 1200) y Consolidar en factura (1000) siguen por delante. Leído en el código: ninguno de los dos lanza avisos flotantes abiertos.
+
+Mutaciones: catálogo → tests/scrum1762aa-avisos-arriba-con-ventana.test.mjs
+
+## 25-dic-2026 · SCRUM-1762y3 · Con teclado, otro control no espera; y el foco no se va a otro producto
+
+**Medido contra:** `origin/main` = `1b7eb469f982bde8de5e356a00b1730732d8db87` · 2026-12-24T23:13:19Z, encima de SCRUM-1762aa
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y3-teclado-y-foco.test.mjs`
+
+Corrige SCRUM-1762y2. Lo cazó la QA en yaqu.app con teclado.
+
+- **Teclado:** todos los clics de Enter y Espacio llegan con sitio (0, 0), así que tras «Desactivar» se tragaba el Enter en otro producto, el
+  Espacio en «Solo activos» y el Enter en «Cancelar». Ahora, sin sitio, se compara el botón: solo se traga el del mismo, o el repintado del
+  mismo producto. Enter dos veces o mantenido sigue siendo un envío.
+- **Foco con «Solo activos»:** la fila se iba y el segundo clic daba el foco al botón del producto siguiente. Ya no va a ninguno.
+- **«Producto actualizado.»** usa el mismo aviso fijo que Activar/Desactivar: se ve con la página bajada. El de fallo al guardar no cambia.
+
+Mutaciones: catálogo → tests/scrum1762y3-teclado-y-foco.test.mjs
+
+## 25-dic-2026 · SCRUM-1762ab · Sin red, en español; y los avisos de Proveedores, donde se ven
+
+**Medido contra:** `origin/main` = `a85c2cbc33fd5a39f7f48ed013adf463395f2bf3` · 2026-12-25T00:53:38Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ab-sin-red-en-espanol.test.mjs`
+
+**Censo:** los 505 sitios del panel que recogen un error (`public/dashboard/js`), mirando cuáles llevan su `message` a la pantalla.
+
+| Pantalla | Fichero | Carril | Sin red enseñaba | Ahora |
+|---|---|---|---|---|
+| Proveedores (cargar, recargar, crear, editar, activar, borrar) | `providersView.js` | S2 | «Failed to fetch» | arreglado |
+| Personalizar Inicio | `homeView.js` | S2 | «No se pudo guardar: Failed to fetch» | arreglado |
+| Borrar un gasto | `expensesView.js` | S2 | «No se pudo eliminar: Failed to fetch» | arreglado |
+| Descargar los datos | `exportView.js` | S2 | «No se pudo preparar el archivo: Failed to fetch» | arreglado |
+| Exportar productos | `productsView.js` | S2 | «Failed to fetch» | arreglado |
+| Lista de clientes, y copiar el portal | `customersView.js` | J2 | rótulo + inglés; leído en el código | sin tocar |
+| Editar cliente en su ficha | `customerDetailView.js` | J2 | rótulo + inglés; leído en el código | sin tocar |
+| Planes: cargar, pagar, aceptar el alcance, portal | `plansView.js` | J3 | rótulo + inglés; leído en el código | sin tocar |
+| Libro de registro, letra pequeña del error | `libroRegistroView.js` | J1 | inglés; leído en el código | sin tocar |
+
+La firma (`signaturePad.js`) pinta el `message`, pero quien la llama ya lo trae en español. Ningún texto es nuevo: son los de cada pantalla.
+Crear un proveedor sin nombre decía `name_required`: ahora «El nombre es obligatorio.», como al editarlo.
+
+- **Proveedores, avisos:** guardar, activar, desactivar y borrar se dicen en el aviso fijo de Productos, ahora compartido (`avisoSinMover`).
+- **Doble clic:** a 390 y 1280, «Desactivar» dos veces desactivaba y volvía a activar; a 768 la página encogía 954 px. Ahora, un cambio y la
+  fila en su sitio. También en Editar, Guardar y Crear, con `tragarClicRepetido`.
+- **Hecho, y la lista no vuelve:** decía que había fallado lo que sí se hizo. Ahora, las dos cosas, como en Productos.
+- **Avisos flotantes largos:** la pila iba en `left:50%` y el navegador solo les daba media pantalla. Ahora va de lado a lado, con 16 px, y el
+  aviso no pasa de 480. Con 106 letras: a 390, de 195 × 237 a 358 × 107 px; a 768, de 384 × 85 a 480 × 63; a 1280, igual. Los cortos no se
+  mueven. En 7 ventanas y 4 tamaños nunca tapa «Guardar», «Cancelar» ni «Enviar por WhatsApp». A 390 × 667 uno de 4 renglones sí tapa la «✕»
+  de Presupuesto rápido y del visor de fotos, como ya pasaba a 1280 en el primero; el aviso tiene su propia «✕».
+- **Albarán:** al volver a pulsar «Guardar» o «Entregar y enviar a firmar», el fallo de antes se quita.
+
+Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. «Entregar y enviar a firmar», solo con su prueba.
+
+Mutaciones: catálogo → tests/scrum1762ab-sin-red-en-espanol.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
+Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs y tests/scrum1762ab-avisos-largos-a-lo-ancho.test.mjs

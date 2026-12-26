@@ -302,7 +302,7 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
       if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) {
         return res.status(400).json({ error: 'excluidas_no_validas' });
       }
-      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
+      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);
       return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
     }
     // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
@@ -333,7 +333,7 @@ router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
     if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) {
       return res.status(400).json({ error: 'excluidas_no_validas' });
     }
-    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
+    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);
     const r = await ejecutarImportacion(req.merchantId as number, plan, prisma as unknown as BaseDeDatos);
     apuntarImportacion(req, 'customer', huellaDe(bytes), r);
     return res.json({ ok: true, ...r });

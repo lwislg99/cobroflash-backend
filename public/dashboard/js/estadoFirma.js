@@ -348,7 +348,7 @@ function pintarEstadoDeFirma(estado) {
   if (!t) return '';
   const variante = estado === FIRMA_A_SALVO ? 'accepted' : 'pending';
   return `<span class="status-pill status-pill-${variante}">${escapar(t.etiqueta)}</span>` +
-    (t.detalle ? `<p class="muted" style="margin:6px 0 0">${escapar(t.detalle)}</p>` : '');
+    (t.detalle ? `<p class="muted efirma-detalle">${escapar(t.detalle)}</p>` : '');
 }
 
 /**

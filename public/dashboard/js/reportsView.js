@@ -304,6 +304,7 @@ async function renderReportsView(container) {
 
     chartCard.innerHTML = '<p class="inf-cargando">Cargando…</p>';
     summaryCard.innerHTML = '';
+    summaryCard.hidden = true; // SCRUM-1762u · mientras no haya resumen, no hay tarjeta: el error sale en la de arriba
 
     let data;
     try {
@@ -444,6 +445,7 @@ async function renderReportsView(container) {
     legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12px;color:var(--neutral-500)';
     chartCard.appendChild(legend);
 
+    summaryCard.hidden = false;
     const mensual = document.createElement('div');
     summaryCard.appendChild(mensual);
 
@@ -836,6 +838,7 @@ async function loadX2(card, year) {
 async function loadAnalytics(funnelCard, servicesCard) {
   funnelCard.innerHTML = '<p class="inf-cargando">Cargando funnel…</p>';
   servicesCard.innerHTML = '';
+  servicesCard.hidden = true; // SCRUM-1762u · sin nada que decir no hay tarjeta: el error de las dos peticiones sale en la del embudo
 
   let funnel, services;
   try {
@@ -850,6 +853,7 @@ async function loadAnalytics(funnelCard, servicesCard) {
 
   renderFunnel(funnelCard, funnel);
   renderServices(servicesCard, services);
+  servicesCard.hidden = false;
   return true;
 }
 

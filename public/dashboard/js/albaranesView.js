@@ -129,6 +129,7 @@
     // buscador y filtro a 44 px) sin tocar `.data-card-tabs`, que comparten las listas hermanas.
     const card = document.createElement('div');
     card.className = 'data-card alb-lista';
+    card.setAttribute('data-lista', 'albaranes'); // SCRUM-1762w · de aquí cuelga su aspecto en styles.css
     container.appendChild(card);
 
     const header = document.createElement('div');
@@ -184,6 +185,8 @@
     // ningún contador — es lo que impide que un fallo se lea como un cero.
     const body = document.createElement('div');
     card.appendChild(body);
+    // SCRUM-1762w · mientras carga, el esqueleto de la casa. No es una pestaña ni un contador: no se lee como un cero.
+    if (typeof uiSkeletonCards === 'function') uiSkeletonCards(body, 4);
 
     cargar();
 
@@ -203,6 +206,7 @@
       // sería justo el fallo que este bloque existe para evitar. Lección de SCRUM-303/350.
       const aviso = document.createElement('div');
       aviso.className = 'alert error';
+      aviso.setAttribute('role', 'alert');
       aviso.classList.add('alb-aviso'); // SCRUM-1659: el margen a la hoja; el tono se queda en su literal
       aviso.textContent = 'No se han podido cargar los albaranes. Vuelve a intentarlo.';
       body.appendChild(aviso);
@@ -330,7 +334,7 @@
 
       const vacio = document.createElement('div');
       vacio.className = 'empty-state';
-      vacio.style.display = 'none';
+      vacio.hidden = true;
       body.appendChild(vacio);
 
       function visibles() {
@@ -353,12 +357,12 @@
       function pintarFilas(lista) {
         tbody.innerHTML = '';
         const hayAlgo = lista.length > 0;
-        scroll.style.display = hayAlgo ? '' : 'none';
-        vacio.style.display = hayAlgo ? 'none' : '';
+        scroll.hidden = !hayAlgo;
+        vacio.hidden = hayAlgo;
         if (!hayAlgo) {
           // «No hay ninguno» NUNCA se pinta cuando la consulta falla: ese camino termina en
           // `pintarError` y no llega hasta aquí.
-          vacio.innerHTML = '<div class="empty-state-icon">📄</div><div class="empty-state-title">' +
+          vacio.innerHTML = '<div class="empty-state-icon con-icono con-icono--albaran"></div><div class="empty-state-title">' +
             esc(filas.length === 0 ? 'Todavía no hay albaranes' : 'Ningún albarán coincide con los filtros') +
             '</div>';
           return;
@@ -368,6 +372,7 @@
 
       function fila(f) {
         const tr = document.createElement('tr');
+        tr.className = 'alb-fila';
 
       // ── LAS CELDAS VAN A SU ÁREA DE LA TARJETA (≤640 px) ───────────────────────────
       //
@@ -409,7 +414,11 @@
 
         const tdCliente = document.createElement('td');
         tdCliente.className = 'cell-client';
-        tdCliente.textContent = f.cliente || '—';
+        // SCRUM-1762w · en su pieza, para cortarlo a dos renglones; entero, en `title` y en la ficha.
+        const nombre = document.createElement('span');
+        nombre.className = 'alb-fila-cliente';
+        nombre.textContent = nombre.title = f.cliente || '—';
+        tdCliente.appendChild(nombre);
         tr.appendChild(tdCliente);
 
         // 🏆 LA COLUMNA QUE ELLOS NO PUEDEN TENER: sus albaranes cuelgan de un cliente, no de una
@@ -443,6 +452,7 @@
           // SCRUM-831 · a la hoja. Era `style.cssText`, y el trinquete de estilos en línea sólo
           // baja: tres de esta vista se van con este ticket.
           enlaceJob.className = 'alb-enlace';
+          enlaceJob.title = enlaceJob.textContent; // SCRUM-1762w · se corta a dos renglones, como el cliente
           enlaceJob.addEventListener('click', (e) => {
             e.preventDefault();
             if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: f.jobId });

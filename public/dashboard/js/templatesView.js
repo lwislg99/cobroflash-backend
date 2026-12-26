@@ -53,7 +53,7 @@ async function renderTemplatesView(container) {
   tableCard.appendChild(tableScroll);
 
   const table = document.createElement('table');
-  table.className = 'table table--stack-mobile'; // feedback fundador 6-jul
+  table.className = 'table table--stack-mobile table--plantillas'; // feedback fundador 6-jul
   tableScroll.appendChild(table);
 
   async function loadTemplates() {
@@ -174,6 +174,7 @@ function showRenameModal(tpl, onSuccess, setAlert) {
   overlay.innerHTML = `
     <div class="modal plant-modal">
       <div class="modal-body">
+        <div class="alert error" id="rename-tpl-aviso" role="alert" hidden></div>
         <div class="field">
           <label>Nombre</label>
           <input type="text" id="rename-tpl-input" value="${escTpl(tpl.name)}" />
@@ -194,9 +195,18 @@ function showRenameModal(tpl, onSuccess, setAlert) {
   const btn   = overlay.querySelector('#rename-tpl-btn');
   setTimeout(() => { input.focus(); input.select(); }, 80);
 
+  // SCRUM-1762z · el fallo se dice dentro de la ventana, que tapa el aviso de la página. Si ya la cerraron, en la página.
+  const avisar = (msg) => {
+    if (msg && !overlay.parentNode) return setAlert('error', msg);
+    const caja = overlay.querySelector('#rename-tpl-aviso');
+    caja.textContent = msg;
+    caja.hidden = !msg;
+  };
+
   const save = async () => {
     const name = input.value.trim();
     if (!name) return;
+    avisar('');
     btn.disabled = true;
     try {
       await apiRequest(`/admin/templates/${tpl.id}`, {
@@ -207,7 +217,7 @@ function showRenameModal(tpl, onSuccess, setAlert) {
       setAlert('success', 'Plantilla renombrada.');
       await onSuccess();
     } catch {
-      setAlert('error', 'Error al renombrar.');
+      avisar('Error al renombrar.');
       btn.disabled = false;
     }
   };
