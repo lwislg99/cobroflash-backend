@@ -770,7 +770,10 @@ function renderSettingsView(container) {
     });
     logoDocCual.append(logoDocLeyenda, logoDocOpciones);
     ponerHoja("presupuesto");
-    logoDoc.append(logoDocCual, logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
+    // Quien no puede emitir facturas ve sólo el presupuesto, sin pestañas. La señal es la del panel
+    // (`appDocumentoSuelto`, SCRUM-895), en ESTRICTO: si no se sabe, no se enseña.
+    if (window.appDocumentoSuelto === "factura") logoDoc.appendChild(logoDocCual);
+    logoDoc.append(logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
     fLogoUrl.wrapper.appendChild(logoDoc);
 
     // Lo que hay GUARDADO (lo que llegó del servidor o lo último que se guardó bien): con él se sabe si
