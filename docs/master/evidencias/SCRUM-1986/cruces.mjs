@@ -24,10 +24,13 @@ process.env.DATABASE_URL = URL_BANCO + (URL_BANCO.includes('?') ? '&' : '?') + '
 process.env.WHATSAPP_DRY_RUN = '1';
 process.env.DISABLE_CRONS = 'true';
 
+// `--mismo` mide solo un MISMO albarán pedido por dos a la vez (SCRUM-1986f), y `--dist=<carpeta>` usa otra
+// compilación de la raíz: es su control, con la de una versión anterior.
 const N = Number(process.argv[2]) || 60;
+const DIST = (process.argv.find((a) => a.startsWith('--dist=')) || '--dist=dist').slice(7);
 const SIN = (process.argv.find((a) => a.startsWith('--sin=')) || '').slice(6);
 const requiere = createRequire(import.meta.url);
-const dist = (r) => requiere(path.join(RAIZ, 'dist', r));
+const dist = (r) => requiere(path.join(RAIZ, DIST, r));
 const { prisma } = dist('core/db/prisma.js');
 const [{ base: baseReal }] = await prisma.$queryRaw`SELECT current_database()::text AS base`;
 if (baseReal !== destino.base) throw new Error(`🔴 conectado a otra base: ${baseReal}`);
@@ -181,6 +184,8 @@ const MODOS = { '': ['parte antes', 'albarán antes', 'sueltas'], albaran: ['par
 let fallos = 0;
 const comprobar = (nombre, bien, detalle = '') => { if (!bien) fallos++; console.log(`${bien ? 'ok ' : 'MAL'} · ${nombre}${bien ? '' : ` · ${JSON.stringify(detalle)}`}`); };
 
+if (process.argv.includes('--mismo')) { await mismoAlbaran(); await cerrar(); }
+
 console.log(`base ${baseReal} · ${N} por casilla · comprobación apagada: ${SIN || 'ninguna'}\n`);
 console.log('── Parte y albarán a la vez');
 for (const [nombre, ruta] of Object.entries(RUTAS)) {
@@ -259,6 +264,62 @@ if (!SIN) {
 
 if (SIN && apagadas === 0) { fallos++; console.log('🔴 CONTROL CIEGO: la comprobación apagada no se llegó a llamar'); }
 console.log(`\nfallos: ${fallos}${SIN ? ` · llamadas apagadas: ${apagadas} (con el control se ESPERAN fallos)` : ''}`);
-await new Promise((r) => server.close(r));
-await prisma.$disconnect();
-process.exit(fallos ? 1 : 0);
+await cerrar();
+
+async function cerrar() {
+  await new Promise((r) => server.close(r));
+  await prisma.$disconnect();
+  process.exit(fallos ? 1 : 0);
+}
+
+/** SCRUM-1986f · un mismo albarán y dos que lo facturan a la vez: una factura, y nunca más de lo servido. */
+async function mismoAlbaran() {
+  const rechazos = ['albaran_ya_facturado', 'cantidad_excede_pendiente', 'consolidacion_concurrente', 'albaran_no_convertible', 'ya_facturado', 'facturado_parcial', 'albaran_facturado_parcial'];
+  const facturado = async (id) => {
+    const libro = await prisma.albaranLineaFacturada.findMany({ where: { albaranId: id }, select: { cantidad: true } });
+    const entero = (await prisma.albaran.findUnique({ where: { id } })).invoiceId != null;
+    return libro.reduce((t, l) => t + Number(l.cantidad), 0) + (entero ? 2 : 0);
+  };
+  console.log(`base ${baseReal} · compilación ${DIST} · ${N} por casilla\n\n── Un mismo albarán, dos a la vez`);
+  const nombres = Object.keys(RUTAS);
+  for (const a of nombres) for (const b of nombres) for (const modo of ['en orden', 'sueltas']) {
+    if (modo === 'sueltas' && nombres.indexOf(b) < nombres.indexOf(a)) continue; // sin orden, el par es el mismo
+    const c = await comercio(); const errores = {}; let una = 0; let dobles = 0; let cola = 0; let sucios = 0;
+    for (let i = 0; i < N; i++) {
+      const o = await obra(c, { valorado: RUTAS[a].valorado || RUTAS[b].valorado, conParte: false });
+      const antes = await foto(c); const A = () => RUTAS[a].ir(c, o); const B = () => RUTAS[b].ir(c, o);
+      let rs;
+      if (modo === 'en orden') { const x = await enOrden(c, A, B); rs = x.rs; if (x.enCola) cola++; } else rs = await Promise.all([A(), B()]);
+      const tras = await foto(c); const nuevas = tras.n - antes.n;
+      if (nuevas === 1) una++; if (nuevas === 2) dobles++;
+      const pierde = rs.find((r) => r.status !== 201);
+      if (pierde) { const k = `${pierde.status} ${pierde.json?.error}`; errores[k] = (errores[k] || 0) + 1; }
+      if (nuevas !== 1 || pierde?.status !== 409 || !rechazos.includes(pierde.json?.error) || !serieEntera(tras) || await facturado(o.albaran.id) !== 2) sucios++;
+    }
+    const bien = una === N && !sucios && (modo === 'sueltas' || cola === N);
+    if (!bien) fallos++;
+    console.log(`${bien ? 'ok ' : 'MAL'} · ${a} y ${b} · ${modo}: ${N} cruces, ${modo === 'sueltas' ? '' : `${cola} con las dos en cola, `}${una} con una factura, ${dobles} con dos · ${JSON.stringify(errores)}`);
+  }
+
+  console.log('\n── Lo legítimo, a la vez');
+  {
+    const c = await comercio(); let bien = 0;
+    for (let i = 0; i < N; i++) {
+      const o = await obra(c, { valorado: true, conParte: false });
+      const mitad = () => post(c, `/admin/albaranes/${o.albaran.id}/facturar-parcial`, { lineas: [{ index: 0, cantidad: 1 }] });
+      const { rs } = await enOrden(c, mitad, mitad);
+      if (rs.every((r) => r.status === 201) && await facturado(o.albaran.id) === 2) bien++;
+    }
+    comprobar(`dos parciales de la mitad: salen las dos (${bien} de ${N})`, bien === N && serieEntera(await foto(c)));
+  }
+  for (const [nombre, ruta] of Object.entries(RUTAS)) {
+    const c = await comercio(); let bien = 0;
+    for (let i = 0; i < N; i++) {
+      const o1 = await obra(c, { valorado: ruta.valorado, conParte: false }); const o2 = await obra(c, { valorado: ruta.valorado, conParte: false });
+      const { rs } = await enOrden(c, () => ruta.ir(c, o1), () => ruta.ir(c, o2));
+      if (rs.every((r) => r.status === 201)) bien++;
+    }
+    comprobar(`${nombre}, dos albaranes de obras distintas: salen las dos (${bien} de ${N})`, bien === N && serieEntera(await foto(c)));
+  }
+  console.log(`\nfallos: ${fallos}`);
+}
