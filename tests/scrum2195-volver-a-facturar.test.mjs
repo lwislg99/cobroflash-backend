@@ -221,6 +221,30 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "entityType: 'invoice' }, // regla 2",
     cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero',
   },
+  {
+    fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
+    de: 'recalcJobCobradoForInvoice(rect.id)',
+    a: 'Promise.resolve()',
+    cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero',
+  },
+  {
+    fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
+    de: 'recalcJobCobradoForInvoice(rect.id)',
+    a: 'recalcJobCobradoForInvoice(original.id)',
+    cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero',
+  },
+  {
+    fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
+    de: 'recalcJobCobradoForInvoice(rect.id)',
+    a: 'Promise.resolve()',
+    cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un presupuesto, el trabajo no dice cobrado hasta que se cobra la nueva',
+  },
+  {
+    fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
+    de: 'recalcJobCobradoForInvoice(rect.id)',
+    a: 'await prisma.job.update({ where: { id: 80 }, data: {} }); Promise.resolve()',
+    cae: 'SCRUM-2195 · ⑧ 🔴 si el recálculo falla, la rectificativa sale igual',
+  },
 ];
 
 const FACT = 'system/app/routes/invoicesAdmin'; const PRES = 'system/app/routes/quotesAdmin'; const TRAB = 'jobs/app/routes/jobs';
@@ -577,8 +601,37 @@ test('SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja
   const vieja = await emitir(80, 1, 100); const otra = await emitir(81, 2, 40);
   const [uno, dos] = cobrado();
   assert.ok(uno > 0 && dos > 0, `🔴 CIEGO: los trabajos no tenían nada cobrado (${uno}, ${dos})`);
-  es(await rectificar(vieja.id), 201, 'rectificar'); const r1 = ultima();
-  es(await rectificar(otra.id), 201, 'y la del otro');
-  await recalcJobCobradoForInvoice(r1.id); // solo la del primero: el otro trabajo no se mueve
-  assert.deepEqual(cobrado(), [0, dos]);
+  // SCRUM-2195e · recalcula la propia ruta: «sí, que al rectificar una factura cobrada el trabajo recalcule lo cobrado, y ajusta
+  // esa prueba» (fundador, 26-dic-2026, uuid 4742dde1, SCRUM-2195 c.24937).
+  es(await rectificar(otra.id), 201, 'la del otro');
+  assert.deepEqual(cobrado(), [uno, 0]);
+  base.tablas.job[1].totalCobrado = dos; // un cobro apuntado por otra vía: recalcular ese trabajo lo borraría
+  es(await rectificar(vieja.id), 201, 'rectificar');
+  assert.deepEqual(cobrado(), [0, dos]); // solo el suyo: el otro trabajo no se mueve
+});
+
+test('SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un presupuesto, el trabajo no dice cobrado hasta que se cobra la nueva', async () => {
+  const { recalcJobCobradoForInvoice } = requiere(rutaDe('dist/modules/jobs/domain/job.service.js'));
+  trabajo({ paymentTerms: 'FIFTY_FIFTY' });
+  const cobrado = () => Number(base.tablas.job[0].totalCobrado);
+  const cobrarla = async (f) => { cobrar(f); await recalcJobCobradoForInvoice(f.id); };
+  es(await facturarPresupuesto(), 201, 'el anticipo'); const anticipo = ultima(); await cobrarla(anticipo);
+  es(await facturarPresupuesto(), 201, 'el resto'); await cobrarla(ultima());
+  assert.equal(cobrado(), 1210);
+  es(await rectificar(anticipo.id), 201, 'rectificar el anticipo');
+  assert.equal(cobrado(), 605, 'el otro tramo se sigue contando');
+  es(await facturarPresupuesto(), 201, 'el anticipo otra vez');
+  assert.equal(cobrado(), 605, 'pendiente no es cobrado');
+  await cobrarla(ultima());
+  assert.equal(cobrado(), 1210);
+});
+
+test('SCRUM-2195 · ⑧ 🔴 si el recálculo falla, la rectificativa sale igual', async () => {
+  trabajo();
+  es(await facturarPresupuesto(), 201, 'la primera'); const vieja = cobrar(ultima());
+  let pedido = 0;
+  base.fallar = (que) => que === 'job.update' && ++pedido > 0;
+  es(await rectificar(vieja.id), 201, 'rectificar');
+  assert.equal(pedido, 1, '🔴 CIEGO: no se ha intentado recalcular');
+  assert.equal(ultima().rectifiesId, vieja.id);
 });

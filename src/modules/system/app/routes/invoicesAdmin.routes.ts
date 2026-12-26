@@ -17,7 +17,7 @@ import { recordAudit, recordAuditOrThrow, requestIp, actorDeRequest, sobreFiscal
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
 import { esPorElImporteEntero, originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
-import { recalcJobCobradoForInvoices } from '../../../jobs/domain/job.service'; // SCRUM-2190l
+import { recalcJobCobradoForInvoice, recalcJobCobradoForInvoices } from '../../../jobs/domain/job.service'; // SCRUM-2190l
 import { soltarLoFacturado } from '../../../jobs/domain/soltarLoFacturado'; // SCRUM-2195
 import { tomarCerrojoDeSerie } from '../../../jobs/domain/albaranIdempotencia';
 import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
@@ -1417,6 +1417,9 @@ router.post('/:id/rectify', requireRole('admin'), async (req, res) => {
       title: `Factura ${original.number} rectificada (${rect.number})`,
       meta: { invoiceId: original.id, rectificationId: rect.id },
     });
+    // SCRUM-2195e (c.24937) · rectificada una cobrada, su trabajo deja de contar ese dinero. Ya emitida y sellada, y sin
+    // esperarlo: si falla, la rectificativa vale igual.
+    recalcJobCobradoForInvoice(rect.id).catch((e) => console.error('[rectify] SCRUM-2195e recalc totalCobrado:', e?.message || 'error desconocido'));
 
     return res.status(201).json({
       ok: true,
