@@ -93,7 +93,7 @@ test('SCRUM-2141 · ① 🔴 un parte en un albarán no deja editar precios, y d
 
 test('SCRUM-2141 · ① control · sin albarán decide como siempre, y facturado sigue mandando', () => {
   for (const v of [undefined, false]) assert.equal(puedeEditarPrecios('firmado', null, v).ok, true, '🔴 un parte sin albarán ya no se valora');
-  assert.equal(puedeEditarPrecios('firmado', 77, true).motivo, puedeEditarPrecios('facturado').motivo, '🔴 un parte facturado da otro motivo');
+  assert.equal(puedeEditarPrecios('firmado', 77, true).motivo, puedeEditarPrecios('firmado', 77).motivo, '🔴 un parte facturado da otro motivo');
 });
 
 // ── ② LO QUE SALE POR EL CABLE ───────────────────────────────────────────────────────────────────────
@@ -152,7 +152,7 @@ test('SCRUM-2141 · ③ control · sin albarán el precio se guarda, y el conten
 });
 
 // ── ④ LA PANTALLA ────────────────────────────────────────────────────────────────────────────────────
-const FACTURADO = puedeEditarPrecios('facturado');
+const FACTURADO = puedeEditarPrecios('firmado', 77);
 async function oficina(candado, extra = {}) {
   const doc = {
     id: 12, jobId: 77, customerId: 5, clienteNombre: 'Cliente de prueba', numero: 'PT-2026-012', obra: 'Baño', estado: 'firmado',

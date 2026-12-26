@@ -1,0 +1,114 @@
+# SCRUM-1535 · El parte de trabajo deja de declarar el estado `facturado`
+
+**Medido contra:** `origin/main` = `b5aacf7522563fdb4b297609eccb922b7e2088bb` · 2026-12-24T04:03:39Z
+
+Versión: mantenimiento
+
+A9: sin fallo que generalice — los rojos que faltaban por autorizar los dieron las pruebas que ya existen (1500, 1537, 1780i, 2141, 652c, tecnosel).
+
+Mutaciones: una vez → `docs/master/evidencias/scrum1535/mutaciones.mjs`
+
+**Permiso.** El fundador, el 24-dic-2026 a las 03:45:00Z en la ventana del orquestador: «haz el 1535 y el 1591, y cambia esas
+listas de pruebas». Según el encargo, aquí «esas listas» son `scrum1194d`, `_huerfanos-declarados.mjs` y la excepción de
+`ParteTrabajo.estado` en `scrum1500` (y donde ese cotejo la guarda). La cita llega por el encargo: Jira no estaba disponible en
+esta sesión, así que **no se ha leído el ticket**.
+
+**Segundo permiso.** El fundador, por escrito, el 24-dic-2026 a las 12:34:17Z (uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`): «sí a
+las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en pruebas, el libro y el parte, los dos textos, el
+recuento del importador, la hora del albarán y el total del correo, con sus pruebas». Cubre el comentario del esquema y las cuatro
+pruebas que esperaban: ver «Lo que esperaba permiso».
+
+**Tercer permiso.** El fundador, por escrito en la ventana del orquestador, el 26-dic-2026 a las 17:58:31Z (uuid
+`f5fd4e9d-9f91-46ce-be88-4c545c5820d5`): «sí, cambia también las dos pruebas del estado del parte y súbelo». Cubre `scrum652` y
+`scrum1226`, y la subida.
+
+## Lo que cambia
+
+- `ESTADOS_PARTE` es `borrador | firmado`, lo que fija la Parte L.
+- `puedeEditarPrecios` cierra por `invoiceId` (mismo motivo de siempre) y por estar en un albarán (`en_albaran`). El estado ya no
+  decide; el parámetro se conserva para no tocar a quienes la llaman.
+- Comentarios corregidos: el de LOS ESTADOS, el de SCRUM-1780i, el de SCRUM-1226 y los dos de `partes.routes.ts`.
+
+## Nadie escribe `facturado`
+
+Leídas todas las escrituras de `ParteTrabajo` en `src/`: el alta pone `borrador`, las dos firmas ponen lo que da
+`estadoTrasFirmar`, el `PATCH` no toca `estado`, y facturar (los dos caminos), reclamar para un albarán, borrar un equipo y
+fusionar clientes no lo escriben. En `scripts/` y `docs/sql/` no hay ninguna escritura de esa columna, ni SQL en crudo en `src/`.
+
+## Una fila antigua con `facturado` y sin `invoiceId`
+
+No he podido mirar la base, así que no digo que no exista. Con este código, esa fila:
+
+- tiene el contenido cerrado, como antes (`puedeEditarContenido` solo abre en `borrador`);
+- 🔴 **tiene los precios ABIERTOS, y antes los tenía cerrados**, salvo que esté en un albarán;
+- admite la firma que le falte, y su estado sigue siendo `facturado`;
+- no se puede facturar (`parte_no_firmado`) ni pasar a albarán: los dos caminos exigen `firmado`.
+
+Antes de juntar conviene contar en producción los partes con `estado = 'facturado'` e `invoice_id` nulo. Solo lectura.
+
+## Listas del permiso
+
+| lista | cambio |
+|---|---|
+| `scrum1194d` | 11 pares de `ESTADOS_PARTE` pierden `facturado`; ni uno más ni uno menos |
+| `_huerfanos-declarados.mjs` | sin cambio: `ESTADOS_PARTE` sigue siendo un export sin llamador y su motivo sigue siendo verdad |
+| `scrum1500` y `cotejo.cjs` | `PARADOS` queda vacía |
+
+En `scrum1500`, los casos que usaban la excepción viva ahora **plantan** el caso de entonces, con el veredicto sacado del propio
+instrumento. Además: `ParteTrabajo.estado` entra en la lista de los que se cotejan; el caso «CAE» agrupa por línea y lista,
+porque ese campo comparte línea del máster con `TeamMember.status`; y una mutación del catálogo pasa a nombrar «EL PARADO»,
+porque el árbol ya no tiene ese veredicto.
+
+## 652 y 1226, en su propio commit
+
+Las cubre el tercer permiso. Ningún caso se borra.
+
+| prueba | antes | después |
+|---|---|---|
+| 652, SUELO | `ESTADOS_PARTE` = los tres | = `borrador`, `firmado` |
+| 652, «se cierran al FACTURAR» | `puedeEditarPrecios('facturado')` cierra y nombra la factura | `puedeEditarPrecios('firmado', 77)` cierra y nombra la factura |
+| 1226, los dos casos: partida | parte en estado `facturado` | parte `firmado` con `invoiceId` |
+| 1226, tras la firma | el estado sigue `facturado` | el estado sigue `firmado` **y** conserva su `invoiceId` |
+| 1226, lo demás | la segunda firma se guarda; el GET dice precios cerrados; el PATCH da 409; el precio no cambia | igual, sin tocar |
+
+Lo que se pierde: 1226 ya no prueba que una firma respete un tercer estado, porque no lo hay.
+
+## Lo que esperaba permiso, ya aplicado
+
+1. `prisma/schema.prisma`, el comentario de `ParteTrabajo.estado`: de `borrador | firmado | facturado` a `borrador | firmado`. Es solo
+   comentario: `node scripts/preview-migracion.mjs --desde <el de main>` dice «sin cambios pendientes», con su control positivo.
+2. Cuatro pruebas que preguntaban por el estado `facturado` preguntan ahora por `firmado` con `invoiceId`, sin quitar ninguna:
+   `tecnosel-precios-tras-firmar` (2 casos), `scrum1780i` (2, y una mutación de su catálogo cuyo texto ya no existía), `scrum652c` (1)
+   y `scrum2141` (3).
+
+## Con lo que ha entrado hoy, y con lo que está a punto
+
+- **SCRUM-307 T2 (ya en `main`).** El `PATCH` escribe con el estado leído en el `where`. Los estados que escribe son los dos de la
+  lista, y facturar no toca `estado`: no choca. Ese `where` no mira `invoiceId`, así que un cambio de precios que empezó antes de
+  facturar puede acabar escribiéndose en el parte ya facturado. Ya era así antes de este ticket (leído, no ejecutado); la factura no
+  cambia. Sin arreglar.
+- **SCRUM-1986c (`scrum-1986c-el-parte-mira-su-albaran`, sin juntar, @ `04e99ebb7`).** Llama «ya facturado» también al parte cuyo albarán se
+  facturó, que no lleva `invoiceId`. No choca: aquí los precios de ese parte los cierra estar en el albarán.
+
+## Comprobación
+
+- Con `origin/main` = `f45bcaad834e04b5f20cad1cea33f8c9db2cefc7` traído a la rama (24-dic-2026): 144 ficheros de alrededor, 1.229 casos,
+  1.153 pasan, 0 caen y 76 saltan (los que piden Postgres).
+- Mutaciones: 26 de 26 caen en su caso; y las del catálogo de `scrum1780i` (6 de 6) y `scrum2141` (5 de 5).
+- No comprobado: la base de datos, las pruebas que piden Postgres, yaqu.app y la tanda completa.
+
+## SCRUM-1535b · Pendiente: un cambio de precios que se cruza con la factura (sin construir)
+
+**Medido contra:** `origin/main` = `cc68165f61ba68917250ac70fe8cef958c54e304` · 2026-12-24T14:37:20Z
+
+A9: sin fallo que generalice — es un hueco que ya existía, leído en el código y no ejecutado.
+
+**Qué puede pasar.** El `PATCH /admin/partes/:id` (`partes.routes.ts`) lee el parte, comprueba que no tiene factura y escribe con
+`where: { id, estado }`. Facturar pone `invoiceId` y no toca `estado`. Si la factura entra entre la lectura y la escritura, el precio
+nuevo se guarda en un parte ya facturado. La factura no cambia: lo que deja de cuadrar es el parte.
+
+**La cura, decidida por el orquestador:** `invoiceId: null` en la condición de esa escritura. Va **después** de que SCRUM-1986 esté en
+`main`. Si no casa, el reintento que ya hay vuelve a leer y contesta el 409 de siempre.
+
+**A mirar al construirlo:** si alguna escritura legítima llega ahí con el parte ya facturado, con `null` agotaría los reintentos y daría
+un 500. Condicionar por el `invoiceId` que se leyó cierra el mismo hueco sin ese riesgo.

@@ -1133,7 +1133,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
         // primero, el estado pasa a `firmado` aquí y el cliente firma después sobre su ranura.
-        // SCRUM-1226: sube, nunca baja — un parte `facturado` sigue facturado (precios cerrados).
+        // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
         firmadoTecnicoAt: new Date(),
         firmadoTecnicoNombre: nombre.nombre,
@@ -1226,7 +1226,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
       where: { id: parte.id, firmadoAt: null },
       data: {
-        // SCRUM-1226: sube, nunca baja — un parte `facturado` sigue facturado (precios cerrados).
+        // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
         firmadoAt,
         firmadoPorNombre: nombre.nombre,
