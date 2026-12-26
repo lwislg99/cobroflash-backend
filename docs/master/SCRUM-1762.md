@@ -658,3 +658,23 @@ Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. 
 
 Mutaciones: catálogo → tests/scrum1762ab-sin-red-en-espanol.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
 Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs y tests/scrum1762ab-avisos-largos-a-lo-ancho.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ac · Informes, la foto elegida y el buscador de Productos
+
+**Medido contra:** `origin/main` = `75c7fb35c26326e65d0f9e2bba8e5bfcf667988c` · 2026-12-26T18:36:01Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ac-foto-elegida.test.mjs`
+
+Luis, el 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques pequeños y cambia esas pruebas» (comentarios 25002 y 25003). Aquí, tres.
+Los dos textos, en `docs/microcopy/2026-12-26-SCRUM-1762-foto-elegida-y-error-de-informes.md`.
+
+- **Informes:** si falla el embudo, «Error al cargar analytics.» → «Error al cargar los datos.», como la gráfica de la misma pantalla.
+- **Gasto, foto recién elegida:** «Foto guardada» → «Foto elegida». La que ya está en el gasto sigue diciendo «Foto guardada»; al elegir
+  otra en su lugar, «Foto elegida».
+- **Buscador de Productos:** espera 300 ms. Escribir 8 letras seguidas pedía la lista 8 veces; ahora, una. «Solo activos» no espera.
+
+Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Pruebas de `main` cambiadas, las nombradas en el permiso:
+`scrum1762s` ⑤, `scrum1762u` ③, `scrum1155-alta-rediseno`, `scrum2184-lista-por-codigo` y `scrum1762x-busqueda-de-productos`.
+
+Mutaciones: catálogo → tests/scrum1762ac-foto-elegida.test.mjs y tests/scrum1762s-informes-del-anio-elegido.test.mjs
+Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs

@@ -56,6 +56,7 @@ async function montar(rol) {
   return async (q) => {
     buscador.value = q;
     buscador.disparar('input');
+    await new Promise((r) => setTimeout(r, 320)); // la búsqueda espera 300 ms
     await respirar();
     return todos(v.contenedor).filter((x) => x.tagName === 'TR').map(texto)
       .map((t) => PRODUCTOS.find((p) => t.includes(p.name))?.name).filter(Boolean);
