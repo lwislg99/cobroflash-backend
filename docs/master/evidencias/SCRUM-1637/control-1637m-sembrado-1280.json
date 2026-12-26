@@ -1,0 +1,151 @@
+{
+ "cuando": "2026-12-24T15:34:54.382Z",
+ "filas": [
+  {
+   "ancho": 1280,
+   "estado": "informes-cargando",
+   "elementos": 175,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 0",
+   "porFichero": {
+    "reportsView.js": "1 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "informes-con-datos",
+   "elementos": 677,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x5105 → 1280x5116",
+   "estilosDistintos": 349,
+   "csp": "196 → 0",
+   "porFichero": {
+    "reportsView.js": "196 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "informes-sobre-la-base",
+   "elementos": 670,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x5145 → 1280x5156",
+   "estilosDistintos": 349,
+   "csp": "196 → 0",
+   "porFichero": {
+    "reportsView.js": "196 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "informes-perdida",
+   "elementos": 669,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x5059 → 1280x5070",
+   "estilosDistintos": 349,
+   "csp": "196 → 0",
+   "porFichero": {
+    "reportsView.js": "196 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "informes-sin-nadie",
+   "elementos": 652,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x4983 → 1280x4994",
+   "estilosDistintos": 349,
+   "csp": "206 → 0",
+   "porFichero": {
+    "reportsView.js": "206 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "informes-vacio",
+   "elementos": 302,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x2144 → 1280x2145",
+   "estilosDistintos": 61,
+   "csp": "47 → 0",
+   "porFichero": {
+    "reportsView.js": "47 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "informes-error",
+   "elementos": 180,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "2 → 0",
+   "porFichero": {
+    "reportsView.js": "2 → 0"
+   }
+  }
+ ],
+ "diferencias": [
+  "1280 informes-con-datos div block-size: 5105.11px → 5116.22px",
+  "1280 informes-con-datos div height: 5105.11px → 5116.22px",
+  "1280 informes-con-datos div perspective-origin: 640px 2552.55px → 640px 2558.11px",
+  "1280 informes-con-datos div transform-origin: 640px 2552.55px → 640px 2558.11px",
+  "1280 informes-con-datos main block-size: 5105.11px → 5116.22px",
+  "1280 informes-con-datos main height: 5105.11px → 5116.22px",
+  "1280 informes-con-datos main perspective-origin: 516px 2552.55px → 516px 2558.11px",
+  "1280 informes-con-datos main transform-origin: 516px 2552.55px → 516px 2558.11px",
+  "1280 informes-con-datos section#view-container block-size: 5045.11px → 5056.22px",
+  "1280 informes-con-datos section#view-container height: 5045.11px → 5056.22px",
+  "1280 informes-con-datos section#view-container perspective-origin: 516px 2522.55px → 516px 2528.11px",
+  "1280 informes-con-datos section#view-container transform-origin: 516px 2522.55px → 516px 2528.11px",
+  "1280 informes-con-datos div block-size: 4941.11px → 4952.22px",
+  "1280 informes-con-datos div height: 4941.11px → 4952.22px",
+  "1280 informes-con-datos div perspective-origin: 480px 2470.55px → 480px 2476.11px",
+  "1280 informes-con-datos div transform-origin: 480px 2470.55px → 480px 2476.11px",
+  "1280 informes-con-datos div inline-size: 459px → 918px",
+  "1280 informes-con-datos div perspective-origin: 229.5px 7px → 459px 7px",
+  "1280 informes-con-datos div transform-origin: 229.5px 7px → 459px 7px",
+  "1280 informes-con-datos div width: 459px → 918px",
+  "1280 informes-con-datos div inline-size: 348.828px → 918px",
+  "1280 informes-con-datos div perspective-origin: 174.406px 7px → 459px 7px",
+  "1280 informes-con-datos div transform-origin: 174.414px 7px → 459px 7px",
+  "1280 informes-con-datos div width: 348.828px → 918px",
+  "1280 informes-con-datos div inline-size: 119.328px → 918px",
+  "1280 informes-con-datos div perspective-origin: 59.6562px 7px → 459px 7px",
+  "1280 informes-con-datos div transform-origin: 59.6641px 7px → 459px 7px",
+  "1280 informes-con-datos div width: 119.328px → 918px",
+  "1280 informes-con-datos div block-size: 405.141px → 406.25px",
+  "1280 informes-con-datos div height: 405.141px → 406.25px",
+  "1280 informes-con-datos div perspective-origin: 480px 202.562px → 480px 203.125px",
+  "1280 informes-con-datos div transform-origin: 480px 202.57px → 480px 203.125px",
+  "1280 informes-con-datos div inline-size: 203.938px → 618px",
+  "1280 informes-con-datos div perspective-origin: 101.969px 5px → 309px 5px",
+  "1280 informes-con-datos div transform-origin: 101.969px 5px → 309px 5px",
+  "1280 informes-con-datos div width: 203.938px → 618px",
+  "1280 informes-con-datos div block-size: 100.312px → 101.422px",
+  "1280 informes-con-datos div grid-template-rows: 100.312px → 101.422px",
+  "1280 informes-con-datos div height: 100.312px → 101.422px",
+  "1280 informes-con-datos div perspective-origin: 459px 50.1562px → 459px 50.7031px",
+  "1280 informes-con-datos div transform-origin: 459px 50.1562px → 459px 50.7109px",
+  "1280 informes-con-datos div block-size: 100.312px → 101.422px",
+  "1280 informes-con-datos div height: 100.312px → 101.422px",
+  "1280 informes-con-datos div perspective-origin: 226.5px 50.1562px → 226.5px 50.7031px",
+  "1280 informes-con-datos div transform-origin: 226.5px 50.1562px → 226.5px 50.7109px",
+  "1280 informes-con-datos div block-size: 18.6875px → 19.7969px",
+  "1280 informes-con-datos div font-size: 17px → 18px",
+  "1280 informes-con-datos div height: 18.6875px → 19.7969px",
+  "1280 informes-con-datos div line-height: 18.7px → 19.8px",
+  "1280 informes-con-datos div perspective-origin: 205.5px 9.34375px → 205.5px 9.89062px",
+  "1280 informes-con-datos div transform-origin: 205.5px 9.34375px → 205.5px 9.89844px",
+  "1280 informes-con-datos div block-size: 100.312px → 101.422px",
+  "1280 informes-con-datos div height: 100.312px → 101.422px",
+  "1280 informes-con-datos div perspective-origin: 226.5px 50.1562px → 226.5px 50.7031px",
+  "1280 informes-con-datos div transform-origin: 226.5px 50.1562px → 226.5px 50.7109px",
+  "1280 informes-con-datos div block-size: 18.6875px → 19.7969px",
+  "1280 informes-con-datos div font-size: 17px → 18px",
+  "1280 informes-con-datos div height: 18.6875px → 19.7969px",
+  "1280 informes-con-datos div line-height: 18.7px → 19.8px",
+  "1280 informes-con-datos div perspective-origin: 205.5px 9.34375px → 205.5px 9.89062px"
+ ]
+}

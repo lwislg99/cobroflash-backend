@@ -18,11 +18,16 @@ async function renderTemplatesView(container) {
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap';
   header.innerHTML = `
     <div>
-      <h2 style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--neutral-900)">Plantillas de presupuesto</h2>
-      <p style="margin:0;font-size:13px;color:var(--neutral-400)">Guarda trabajos frecuentes como plantillas para crear presupuestos más rápido.</p>
+      <h2 class="plant-titulo">Plantillas de presupuesto</h2>
+      <p class="plant-subtitulo">Guarda trabajos frecuentes como plantillas para crear presupuestos más rápido.</p>
     </div>
-    <a href="#" onclick="window.renderAppView&&renderAppView('quotes-new');return false" class="btn-primary btn-sm">+ Nuevo presupuesto</a>
+    <a href="#" class="btn-primary btn-sm">+ Nuevo presupuesto</a>
   `;
+  // Con `onclick=` en el marcado, la política CSP no lo corre.
+  header.querySelector('a').addEventListener('click', (e) => {
+    e.preventDefault();
+    if (window.renderAppView) renderAppView('quotes-new');
+  });
   wrap.appendChild(header);
 
   const alertEl = document.createElement('div');
@@ -48,7 +53,7 @@ async function renderTemplatesView(container) {
   tableCard.appendChild(tableScroll);
 
   const table = document.createElement('table');
-  table.className = 'table table--stack-mobile'; // feedback fundador 6-jul
+  table.className = 'table table--stack-mobile table--plantillas'; // feedback fundador 6-jul
   tableScroll.appendChild(table);
 
   async function loadTemplates() {
@@ -57,7 +62,7 @@ async function renderTemplatesView(container) {
       <th>Líneas</th>
       <th>Moneda</th>
       <th>Actualizada</th>
-      <th style="width:160px"></th>
+      <th class="plant-col-acciones"></th>
     </tr></thead>`;
 
     const tbody = document.createElement('tbody');
@@ -67,7 +72,7 @@ async function renderTemplatesView(container) {
     try {
       templates = await apiRequest('/admin/templates');
     } catch {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--neutral-400);padding:32px">Error al cargar las plantillas.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="plant-error">Error al cargar las plantillas.</td></tr>`;
       return;
     }
 
@@ -93,11 +98,11 @@ async function renderTemplatesView(container) {
       tr.innerHTML = `
         <td class="cell-title">
           <span>${escTpl(tpl.name)}</span>
-          ${lineCount > 0 ? `<div style="font-size:11.5px;color:var(--neutral-400);margin-top:2px;font-weight:400">${(tpl.lines).slice(0,3).map(l=>escTpl(l.concept||'')).join(' · ')}${lineCount>3?'…':''}</div>` : ''}
+          ${lineCount > 0 ? `<div class="plant-conceptos">${(tpl.lines).slice(0,3).map(l=>escTpl(l.concept||'')).join(' · ')}${lineCount>3?'…':''}</div>` : ''}
         </td>
         <td><span class="status-pill status-pill-draft">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount!==1?'s':''}`}</span></td>
-        <td class="col-hide-mobile" style="color:var(--neutral-500)">${escTpl(tpl.currency)}</td>
-        <td style="color:var(--neutral-400);font-size:12.5px">${updated}</td>
+        <td class="col-hide-mobile plant-moneda">${escTpl(tpl.currency)}</td>
+        <td class="plant-fecha">${updated}</td>
         <td class="cell-actions"></td>
       `;
 
@@ -167,13 +172,14 @@ function showRenameModal(tpl, onSuccess, setAlert) {
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.innerHTML = `
-    <div class="modal" style="max-width:380px">
+    <div class="modal plant-modal">
       <div class="modal-body">
+        <div class="alert error" id="rename-tpl-aviso" role="alert" hidden></div>
         <div class="field">
           <label>Nombre</label>
           <input type="text" id="rename-tpl-input" value="${escTpl(tpl.name)}" />
         </div>
-        <button class="btn-primary" id="rename-tpl-btn" style="width:100%;margin-top:4px">Guardar</button>
+        <button class="btn-primary plant-guardar" id="rename-tpl-btn">Guardar</button>
       </div>
     </div>
   `;
@@ -189,9 +195,18 @@ function showRenameModal(tpl, onSuccess, setAlert) {
   const btn   = overlay.querySelector('#rename-tpl-btn');
   setTimeout(() => { input.focus(); input.select(); }, 80);
 
+  // SCRUM-1762z · el fallo se dice dentro de la ventana, que tapa el aviso de la página. Si ya la cerraron, en la página.
+  const avisar = (msg) => {
+    if (msg && !overlay.parentNode) return setAlert('error', msg);
+    const caja = overlay.querySelector('#rename-tpl-aviso');
+    caja.textContent = msg;
+    caja.hidden = !msg;
+  };
+
   const save = async () => {
     const name = input.value.trim();
     if (!name) return;
+    avisar('');
     btn.disabled = true;
     try {
       await apiRequest(`/admin/templates/${tpl.id}`, {
@@ -202,7 +217,7 @@ function showRenameModal(tpl, onSuccess, setAlert) {
       setAlert('success', 'Plantilla renombrada.');
       await onSuccess();
     } catch {
-      setAlert('error', 'Error al renombrar.');
+      avisar('Error al renombrar.');
       btn.disabled = false;
     }
   };

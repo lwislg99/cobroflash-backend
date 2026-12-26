@@ -1,4 +1,4 @@
-// SCRUM-1637j · 1637l · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas e Informes, ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · 1637q · 1637r · 1637s · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA), Revisiones, la ficha del Trabajo, Partes por valorar, «Trabajo nuevo», el armazón, el alta de un gasto el estado de la firma (albarán y parte) y la ficha del presupuesto, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -15,6 +15,8 @@ import puppeteer from 'puppeteer-core';
 import { PNG } from 'pngjs';
 import { lanzarNavegador } from '../../../../scripts/_navegador.mjs';
 import { levantarServidor } from '../../../../scripts/_servidor.mjs';
+import { contratoDe } from '../../../../scripts/_datos-del-censo.mjs';
+import { CLIENTE_DE_PASO, abrirConceptos } from '../../../../scripts/_abrir-conceptos.mjs';
 import { CABECERA_CSP_INFORME, POLITICA_CSP } from '../../../../dist/core/http/csp.js';
 
 const [OUT, ANTES, DESPUES] = process.argv.slice(2);
@@ -24,6 +26,7 @@ const ANCHOS = (process.env.ANCHOS || '390,768,1280').split(',').map(Number);
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 
 const LARGO = 'Suministros eléctricos y climatización de la Constitución de Villanueva, sociedad limitada';
+const YO = { id: 1, email: 'demo@ejemplo.test', name: 'Ejemplo', plan: 'pro', role: 'admin', userRole: 'admin', onboardingCompleted: true, subscriptionStatus: 'active', voiceEnabled: false, modoEmision: 'fiscal' };
 const PROVEEDORES = [
   { id: 1, name: 'Gestoría Sol', phone: '600111222', email: 'sol@ejemplo.test', taxId: 'B12345674', isActive: true },
   { id: 23456, name: LARGO, phone: null, email: 'administracion.proveedores.villanueva@ejemplo-muy-largo.test', isActive: false },
@@ -63,6 +66,71 @@ const VACIO = { '/admin/reports/pl': { ...PL([], { revenue: 0, expenses: 0, prof
   '/admin/metrics/services': { services: [] }, '/admin/metrics/funnel': { current: EMBUDO(0, 0, 0, 0), previous: EMBUDO(0, 0, 0, 0), rejectionReasons: [], acceptanceRate: null }, '/admin/reports/x2': { ...INFORMES['/admin/reports/x2'], byMethod: [], reminderEur: 0, marcadosAMano: { count: 0, eur: 0 } } };
 const FALLO = Object.fromEntries(Object.keys(INFORMES).map((k) => [k, { __estado: 500 }]));
 const pulsa = (texto) => { [...document.querySelectorAll('#view-container button')].filter((b) => b.textContent.trim() === texto).forEach((b) => b.click()); };
+const PRODUCTOS = { ok: true, items: [
+  { id: 1, name: 'Grifo monomando', description: 'Incluye latiguillos', price: 9999.99, cost: 60, vat: 0.21, isActive: true, provider: { id: 1, name: 'Gestoría Sol' }, providerId: 1 },
+  { id: 23456, name: LARGO, description: LARGO, price: 1, cost: null, vat: null, isActive: false, provider: null, providerId: null }] };
+const CATALOGO = { '/admin/products': PRODUCTOS, '/admin/providers': { ok: true, items: PROVEEDORES }, '/admin/products/frequent-concepts': { ok: true, items: [] } };
+const CATALOGO_VACIO = { ...CATALOGO, '/admin/products': { ok: true, items: [] }, '/admin/products/load-catalog': { __estado: 400, error: 'trade_required' } };
+const RECUENTO = { '/admin/exports/datos.zip/info': { facturas: 3, maximo: 500, excede: false } };
+const SOLICITUD = (id, status, mas) => ({ id, merchantId: 71, customerId: 1, description: `Gotea el grifo.\n${LARGO}`, status, zone: 'Valencia', source: 'whatsapp', createdAt: '2026-12-01T09:00:00.000Z', customer: { id: 1, name: LARGO, phone: '600111222', email: 'marta@ejemplo.test' }, attachments: [], ...mas });
+const SOLICITUDES = [SOLICITUD(1, 'pending', { attachments: [1, 2].map((id) => ({ id, kind: 'photo', url: '/favicon.svg' })) }), SOLICITUD(2, 'read', { customer: { id: 2, name: 'Marta', phone: null, email: 'marta@ejemplo.test' } }), SOLICITUD(3, 'done')];
+const HALLAZGO = { customers: [{ id: 1, name: 'Marta Soler', phone: '600111222', email: 'marta@ejemplo.test' }], quotes: [{ id: 1, numeroVisible: 'P-2026-0011', customer: { name: LARGO }, total: 9999.99, currency: 'EUR', status: 'sent' }, { id: 2, numeroVisible: null, customer: { name: 'Marta' }, total: 1, currency: 'EUR', status: 'accepted' }],
+  invoices: [{ id: 1, number: 'F-2026-0021', customer: { name: 'Marta' }, total: 100, currency: 'EUR', status: 'paid' }], jobs: [{ id: 1, titulo: 'Baño de Marta', customer: { name: 'Marta' }, status: 'en_curso' }], partes: [{ id: 1, numero: 'PT-2026-0041', customer: { name: 'Marta' }, obra: 'Ático' }], expenses: [{ id: 1, concept: 'Martillo', amount: 12.5, currency: 'EUR' }] };
+const NADA = { customers: [], quotes: [], invoices: [], jobs: [], partes: [], expenses: [] };
+const busca = async () => { const i = document.getElementById('global-search-input'); i.value = 'mart'; i.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400)); };
+const buscaYApunta = async () => { const i = document.getElementById('global-search-input'); i.value = 'mart'; i.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400));
+  const f = document.querySelectorAll('.gs-item'); f[0].dispatchEvent(new MouseEvent('mouseenter')); f[1].dispatchEvent(new MouseEvent('mouseenter')); f[1].dispatchEvent(new MouseEvent('mouseleave')); };
+const PLANTILLA = (id, name, n, mas) => ({ id, name, currency: 'EUR', updatedAt: '2026-12-01T09:00:00.000Z', lines: Array.from({ length: n }, (_, i) => ({ concept: i ? LARGO : 'Grifo', qty: 1, price: 10, tax: 0.21 })), ...mas });
+const PLANTILLAS = [PLANTILLA(1, 'Baño', 1), PLANTILLA(2, LARGO, 5), PLANTILLA(3, 'Sin líneas', 0)];
+const EDITOR = { '/admin/customers': [CLIENTE_DE_PASO], '/admin/templates': PLANTILLAS, '/admin/products/frequent-concepts': { ok: true, items: [] }, '/admin/products/autocomplete': { ok: true, items: [] } };
+const REVISION = (id, revision, mas) => ({ id, revision, numero: revision ? `P7.${revision}` : 'P7', status: 'draft', firmado: false, total: '100.00', createdAt: '2026-09-20T10:00:00.000Z', vigente: false, ...mas });
+const PRESUPUESTO = (revisiones) => ({ '/admin/quotes/1': { id: 1, number: 7, quoteNumber: 7, revision: 0, numeroConRevision: 'P7', revisiones, vigenteId: 9, status: 'accepted', total: '100.00', currency: 'EUR', payToken: 'tok1',
+  lines: [{ concept: 'Punto de luz', qty: 2, price: 50, tax: 0.21 }], createdAt: '2026-09-20T10:00:00.000Z', updatedAt: '2026-09-20T10:00:00.000Z', customer: { id: 3, name: 'Marta', phone: '600111222', email: null, notes: null },
+  merchant: { id: 1, name: 'Ejemplo', legalName: null, taxId: null, address: null, whatsappPhone: null, defaultCurrency: 'EUR', logoUrl: null }, charge: null, invoices: [],
+  decision: { acceptedAt: '2026-09-20T10:00:00.000Z', rejectedAt: null, decisionChannel: 'backoffice', decisionComment: null, rejectionReason: null, paymentTerms: 'FULL_UPFRONT', evidence: null },
+  billingPlan: [], nextStage: null, hasCustomPlan: false, asignados: [], waDelivery: null, tags: null, internalNotes: null, signatureUrl: null, firmaConTrazo: false } });
+const TRES = [REVISION(1, 0, { status: 'accepted', firmado: true }), REVISION(8, 1), REVISION(9, 2, { vigente: true })];
+const boton = (t) => { [...document.querySelectorAll('#view-container button')].find((b) => b.textContent.includes(t)).click(); };
+const escribeConcepto = async () => { const i = document.querySelector('.quote-line__concept input'); i.focus(); i.value = 'zzz'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 700)); };
+const pideIa = async (texto) => { window.openAiSuggestModal(() => {}); await new Promise((r) => setTimeout(r, 150)); document.getElementById('ai-description').value = texto; document.getElementById('ai-suggest-btn').click(); await new Promise((r) => setTimeout(r, 200)); };
+const IA = { lines: [{ concept: 'Grifo', qty: 1, price: 9999.99, tax: 0.21, supuestos: ['qty', 'price'] }, { concept: LARGO, qty: 2, price: 1, tax: 0.1 }], descartadas: [{ concept: 'Sifón' }] };
+const censo = (ruta) => contratoDe(ruta).dato();
+const TRABAJO = censo('/admin/jobs/1');
+const FICHA = (mas) => ({ '/admin/jobs/1': { ...TRABAJO, ...mas }, '/admin/team': [], '/admin/jobs/1/gastos': { gastos: [] }, '/admin/jobs/1/fotos': { grupos: [] }, '/admin/jobs/1/historial': { movimientos: [] } });
+const ALBARAN = (id, fecha) => ({ ...censo('/admin/albaranes/31'), id, numero: `A-2026-00${id}`, fecha, estado: 'firmado', firmadoAt: fecha });
+const SUELTAS = FICHA({ tipoOperacion: 'OPERACIONES_SUELTAS', albaranes: [ALBARAN(31, '2026-10-05T09:00:00.000Z'), ALBARAN(32, '2026-11-05T09:00:00.000Z')] });
+const consolida = async () => { const b = (t) => [...document.querySelectorAll('#view-container button')].find((x) => x.textContent.includes(t)); [...document.querySelectorAll('[role="tab"]')].find((x) => x.textContent === 'Albaranes').click(); b('Consolidar en factura').click();
+  document.querySelectorAll('#view-container input[type="checkbox"]').forEach((c) => { if (c.checkVisibility()) c.click(); }); b('Consolidar seleccionados').click(); };
+const abreTipo = () => { [...document.querySelectorAll('[role="tab"]')].find((x) => x.textContent === 'El trabajo').click(); document.querySelectorAll('#view-container details').forEach((d) => { d.open = true; }); };
+// La hoja de dictar pide micrófono y permiso: aquí se da por bueno, que lo que se mide es la hoja.
+const dicta = async (alb) => { window.appVoiceAlbaranEnabled = true; window.voiceSupportProbe = () => true; window.openAlbEditorSheet(alb, { refresh() {}, setStatus() {}, job: {} });
+  await new Promise((f) => setTimeout(f, 200)); [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Dictar el parte')).click(); await new Promise((f) => setTimeout(f, 200));
+  if (document.getElementById('voz-txt')) { document.getElementById('voz-txt').value = 'dos grifos'; document.getElementById('voz-gen').click(); } await new Promise((f) => setTimeout(f, 200)); };
+const DICTADO = { lines: [{ concepto: 'Grifo', cantidad: 2, unidad: 'ud', precioUnitario: 85, tipoIvaRechazado: 'fuera de rango (0 a 1): 100' }, { concepto: LARGO, cantidad: 3, unidad: 'h' }] };
+const BORRADOR = censo('/admin/albaranes/31');
+const ENTREGADO = { ...ALBARAN(31, '2026-10-05T09:00:00.000Z'), pendientes: [{ index: 0, concepto: 'Grifo', servida: 5, unidad: 'ud', facturada: 2, pendiente: 3 }, { index: 1, concepto: LARGO, servida: 1, unidad: null, facturada: 0, pendiente: 1 }] };
+const OFICINA = { '/admin/partes/oficina/pendientes': censo('/admin/partes/oficina/pendientes'), '/admin/partes/41/oficina': censo('/admin/partes/41/oficina') };
+const TALLER = { '/admin/providers': { ok: true, items: PROVEEDORES }, '/admin/jobs': [] };
+const GASTO = { ...censo('/admin/expenses/51').item, tieneFoto: true };
+// El modal del gasto, sin guardar nada. La foto del 52 existe y la del 51 no (la sirve `lado`). `con.foto` elige un fichero de mentira.
+const abreGasto = async (con) => {
+  const espera = (ms) => new Promise((f) => setTimeout(f, ms));
+  window.appRetencionPracticadaOpciones = [{ tipo: 15, rotulo: '15 %' }];
+  window.openExpenseModal(con.gasto || null, con.trabajo ? { job: con.trabajo } : undefined); await espera(200);
+  document.getElementById('exp-leer-ticket').hidden = false; // la IA no contesta aquí: se mide el botón, que es lo que tiene estilo
+  if (con.foto) { const d = new DataTransfer(); d.items.add(new File([await (await fetch('/icons/icon-192.png')).blob()], 'ticket.png', { type: 'image/png' })); const i = document.getElementById('exp-receipt'); i.files = d.files; i.dispatchEvent(new Event('change')); await espera(200); }
+  if (con.pulsa) { document.getElementById(con.pulsa).click(); await espera(100); }
+};
+const FIRMADO = { '/admin/albaranes/31': { ...censo('/admin/albaranes/31'), estado: 'firmado', firmadoAt: '2026-10-05T09:00:00.000Z', firmadoPorNombre: 'Marta' } };
+// Una firma guardada en el móvil: la cola se dobla y la ficha se vuelve a abrir.
+const conFirmaEnCola = async ({ vista, args, firmas }) => { window.leerFirmasPendientes = async () => ({ estado: window.GUARDADO, firmas }); window.renderAppView(vista, args); await new Promise((f) => setTimeout(f, 400)); };
+// La ficha del presupuesto: sus opciones, su firma, sus totales, su margen y su recordatorio de mantenimiento.
+const FICHAP = (mas, margen) => ({ '/admin/quotes/1': { ...PRESUPUESTO(TRES)['/admin/quotes/1'], ...mas }, '/admin/quotes/1/fotos': { editable: true, fotos: [] }, ...(margen ? { '/admin/expenses/margin/1': margen } : {}) });
+const MARGEN = (margin, expenses) => ({ ok: true, revenue: 9999.99, totalExpenses: 9999.99 - margin, margin, marginPct: Math.round(margin / 100), currency: 'EUR', expenses });
+const OPCIONES = [{ id: 'good', label: 'Básico', total: 100 }, { id: 'better', label: 'Estándar', total: 200, recommended: true }, { id: 'best', label: 'Premium', total: 9999.99 }];
+const FIRMA = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="90"%3E%3Cpath d="M5 80 90 9 160 80 290 9" stroke="black" fill="none"/%3E%3C/svg%3E'.replace(/"/g, "'");
+const SUGERENCIA = { enabled: true, suggestion: { matchedConcept: 'Caldera', intervalMonths: 12, title: 'Revisión de caldera' } };
+const PLAN = { enabled: true, plan: { id: 1, title: LARGO, intervalMonths: 12, nextDueAt: '2027-10-01T09:00:00.000Z' } };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -88,10 +156,73 @@ const ESTADOS = [
   { n: 'informes-sin-nadie', vista: 'reports', api: PERDIDA, ve: '#view-container td[colspan="4"]', haz: () => { document.querySelectorAll('#view-container [role="group"] button[aria-pressed="true"]').forEach((b) => b.click()); } },
   { n: 'informes-vacio', vista: 'reports', api: VACIO, ve: '#view-container .report-vat-empty' },
   { n: 'informes-error', vista: 'reports', api: FALLO, ve: '#view-container .customers-card p' },
+  { n: 'descargas-fiscal', vista: 'export', api: RECUENTO, ve: '#paquete-trimestre-card' },
+  { n: 'descargas-sin-paquete', vista: 'export', api: { ...RECUENTO, '/admin/me': { ...YO, modoEmision: 'receipt' } }, ve: '#portabilidad-card' },
+  { n: 'productos-con-datos', vista: 'products', api: CATALOGO, ve: '#view-container td .status-pill-accepted' },
+  { n: 'productos-vacio', vista: 'products', api: CATALOGO_VACIO, ve: '#products-empty-catalog' },
+  { n: 'productos-elegir-oficio', vista: 'products', api: CATALOGO_VACIO, ve: '#products-trade-ok', haz: () => { document.getElementById('products-empty-catalog').click(); } },
+  { n: 'productos-editar', vista: 'products', api: CATALOGO, ve: '#pf-edit-save', haz: () => { [...document.querySelectorAll('#view-container td button')].find((b) => b.textContent === 'Editar').click(); } },
+  { n: 'solicitudes-con-datos', vista: 'quote-requests', api: { '/admin/quote-requests': SOLICITUDES }, ve: '#view-container .solicitud-acciones button' },
+  { n: 'solicitudes-vacio', vista: 'quote-requests', api: { '/admin/quote-requests': [] }, ve: '#view-container .empty-state' },
+  { n: 'solicitudes-error', vista: 'quote-requests', api: { '/admin/quote-requests': { __estado: 500 } }, ve: '#view-container p' },
+  // Por debajo de 601 px el buscador de arriba no existe: no se mide ahí.
+  { n: 'buscador-con-datos', desde: 601, vista: 'plans', api: { '/admin/search': HALLAZGO }, ve: '#global-search-dropdown .gs-item', haz: buscaYApunta },
+  { n: 'buscador-sin-nada', desde: 601, vista: 'plans', api: { '/admin/search': NADA }, ve: '#global-search-dropdown strong', haz: busca },
+  { n: 'plantillas-con-datos', vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#view-container .cell-actions button' },
+  { n: 'plantillas-vacio', vista: 'templates', api: { '/admin/templates': [] }, ve: '#view-container .empty-state' },
+  { n: 'plantillas-error', vista: 'templates', api: { '/admin/templates': { __estado: 500 } }, ve: '#view-container td[colspan="5"]' },
+  { n: 'plantillas-renombrar', foco: true, vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#rename-tpl-input:focus', haz: boton, con: 'Renombrar' },
+  { n: 'editor-tramos', vista: 'quotes-new', api: EDITOR, ve: '#view-container .btn-icon', haz: async () => {
+    const s = [...document.querySelectorAll('#view-container select')].find((x) => [...x.options].some((o) => o.value === 'CUSTOM')); s.value = 'CUSTOM'; s.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelectorAll('.quote-paso, .quote-paso-parte').forEach((b) => b.classList.remove('is-cerrado')); for (let p = s; p.id !== 'view-container'; p = p.parentElement) p.hidden = false; } },
+  { n: 'editor-buscando', foco: true, paso: abrirConceptos, vista: 'quotes-new', api: { ...EDITOR, '/admin/products/autocomplete': undefined }, ve: '.pf-autocomplete > div', haz: escribeConcepto },
+  { n: 'editor-sin-resultados', foco: true, paso: abrirConceptos, vista: 'quotes-new', api: EDITOR, ve: '.pf-autocomplete > div', haz: escribeConcepto },
+  { n: 'editor-usar-plantilla', vista: 'quotes-new', api: EDITOR, ve: '#tpl-list button', haz: boton, con: 'Usar plantilla' },
+  { n: 'editor-guardar-plantilla', foco: true, vista: 'quotes-new', api: EDITOR, ve: '#save-tpl-btn', haz: () => {
+    document.querySelector('.quote-line__concept input').value = 'Grifo'; document.querySelector('.quote-line__price input').value = '10'; document.querySelector('[aria-label="Más acciones"]')?.click(); [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Guardar como plantilla')).click(); } },
+  { n: 'ia-abierta', foco: true, vista: 'quotes-new', api: EDITOR, ve: '#ai-description:focus', haz: () => { window.openAiSuggestModal(() => {}); } },
+  { n: 'ia-sin-descripcion', vista: 'quotes-new', api: EDITOR, ve: '#ai-alert.error', haz: pideIa, con: '' },
+  { n: 'ia-sugerencias', vista: 'quotes-new', api: { ...EDITOR, '/admin/ai/suggest-quote': IA }, ve: '.ai-linea-supuesta', haz: pideIa, con: 'Cambiar el grifo' },
+  { n: 'revisiones-varias', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO(TRES), ve: '[data-revisiones-lista] a' },
+  { n: 'revisiones-unica', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO([REVISION(1, 0, { vigente: true })]), ve: '[data-revisiones-unica]' },
+  { n: 'revisiones-ciega', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO([]), ve: '[data-revisiones-ciego]' },
+  // Con su título puesto: la ficha no lo pide (pone el suyo), pero la pieza lo sabe pintar.
+  { n: 'revisiones-con-titulo', vista: 'plans', ve: '[data-revisiones-lista] a', con: TRES, haz: (filas) => { const c = document.getElementById('view-container'); c.innerHTML = ''; window.pintarRevisiones(c, { revisiones: filas }, 1); } },
+  { n: 'trabajo-cargando', vista: 'jobs-detail', args: { jobId: 1 }, ve: '#view-container .detail-section p' },
+  { n: 'trabajo-tipo', vista: 'jobs-detail', args: { jobId: 1 }, api: FICHA(), ve: '#view-container button[aria-pressed]', haz: abreTipo },
+  { n: 'trabajo-consolidar', vista: 'jobs-detail', args: { jobId: 1 }, api: SUELTAS, ve: 'ul li strong', haz: consolida },
+  { n: 'trabajo-dictar', vista: 'plans', api: { '/admin/ai/suggest-albaran-lines': DICTADO }, ve: '#voz-res [data-aviso-iva]', haz: dicta, con: BORRADOR },
+  { n: 'trabajo-dictar-nada', vista: 'plans', api: { '/admin/ai/suggest-albaran-lines': { lines: [] } }, ve: '#voz-err', haz: dicta, con: BORRADOR },
+  // Se abre la hoja y ya: aquí no se pulsa nada que facture.
+  { n: 'trabajo-facturar-entregado', vista: 'plans', ve: '.modal input[type="number"]', con: ENTREGADO, haz: (alb) => { window.openFacturarParcialSheet(alb, { refresh() {}, setStatus() {} }); } },
+  { n: 'porvalorar-lista', vista: 'partes-oficina', api: OFICINA, ve: '#po-lista button' },
+  { n: 'porvalorar-parte', vista: 'partes-oficina', api: OFICINA, ve: '#po-detalle input', haz: () => { document.querySelector('#po-lista button').click(); } },
+  { n: 'porvalorar-vacio', vista: 'partes-oficina', api: { '/admin/partes/oficina/pendientes': { firmadosLeidos: 0, pendientes: [] } }, ve: '#po-lista .empty-state' },
+  { n: 'nuevo-abierto', vista: 'plans', api: { '/admin/customers': [CLIENTE_DE_PASO] }, ve: '#tn-crear', haz: () => { window.abrirModalTrabajoNuevo(() => {}); } },
+  { n: 'nuevo-sin-cliente', vista: 'plans', api: { '/admin/customers': [CLIENTE_DE_PASO] }, ve: '#tn-alert.error', haz: async () => { window.abrirModalTrabajoNuevo(() => {}); await new Promise((f) => setTimeout(f, 200)); document.getElementById('tn-crear').click(); } },
+  { n: 'armazon-barra-cobrado', vista: 'plans', ve: '#view-container .progress-fill', haz: () => { document.getElementById('view-container').innerHTML = window.progressBar(40, 'Parcial', { cobrado: 400, aceptado: 1000 }) + window.progressBar(100, 'Pagado', { cobrado: 9999.99, aceptado: 9999.99 }); } },
+  { n: 'armazon-pago-pendiente', vista: 'plans', api: { '/admin/me': { ...YO, subscriptionStatus: 'past_due' } }, ve: '#pastdue-portal' },
+  { n: 'gasto-alta', vista: 'plans', api: TALLER, ve: '#exp-btn-camara', haz: abreGasto, con: {} },
+  { n: 'gasto-alta-foto', vista: 'plans', api: TALLER, ve: '#exp-foto-preview', haz: abreGasto, con: { foto: true } },
+  { n: 'gasto-alta-foto-quitada', vista: 'plans', api: TALLER, ve: '#exp-btn-archivo', haz: abreGasto, con: { foto: true, pulsa: 'exp-foto-quitar' } },
+  { n: 'gasto-alta-sin-ticket', foco: true, vista: 'plans', api: TALLER, ve: '#exp-concept:focus', haz: abreGasto, con: { pulsa: 'exp-btn-sin-foto' } },
+  { n: 'gasto-alta-error', vista: 'plans', api: TALLER, ve: '#exp-error', haz: abreGasto, con: { pulsa: 'exp-save' } },
+  { n: 'gasto-desde-trabajo', vista: 'plans', api: TALLER, ve: '#exp-job-fixed', haz: abreGasto, con: { trabajo: { id: 1, quoteId: 11, titulo: LARGO } } },
+  { n: 'gasto-editar-con-foto', vista: 'plans', api: TALLER, ve: '#exp-foto-preview', haz: abreGasto, con: { gasto: { ...GASTO, id: 52 } } },
+  { n: 'gasto-editar-foto-rota', vista: 'plans', api: TALLER, ve: '#exp-foto-ver', haz: abreGasto, con: { gasto: { ...GASTO, id: 51 } } },
+  { n: 'firma-albaran-a-salvo', vista: 'albaran-detail', args: { albaranId: 31 }, api: FIRMADO, ve: '.albaran-caja-firma p' },
+  { n: 'firma-albaran-en-el-movil', vista: 'albaran-detail', args: { albaranId: 31 }, api: { '/admin/albaranes/31': { ...BORRADOR, estado: 'emitido' } }, ve: '[data-firma-guardada-aqui] p', haz: conFirmaEnCola,
+    con: { vista: 'albaran-detail', args: { albaranId: 31 }, firmas: [{ albaranId: 31, tipo: 'albaran', claveIdempotencia: 'firma:albaran:31' }] } },
+  { n: 'firma-parte-en-el-movil', vista: 'parte-detail', args: { parteId: 41 }, api: { '/admin/partes/41': censo('/admin/partes/41') }, ve: '[data-parte-firma-guardada] p', haz: conFirmaEnCola,
+    con: { vista: 'parte-detail', args: { parteId: 41 }, firmas: [{ claveIdempotencia: 'firma:parte:41' }] } },
+  { n: 'ficha-completa', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ tiers: OPCIONES, selectedTierId: 'best', signatureUrl: FIRMA, firmaConTrazo: true, maintenance: SUGERENCIA }, MARGEN(5000, [{ concept: 'Grifo', amount: 12.5 }, { concept: LARGO, amount: 4987.49 }])), ve: '.margin-grid' },
+  { n: 'ficha-pierde-dinero', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ tiers: OPCIONES, maintenance: PLAN }, MARGEN(-500, [])), ve: '.margin-grid' },
+  { n: 'ficha-sin-cliente', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ customer: { id: 3 } }), ve: '.detail-dl dd' },
+  { n: 'ficha-margen-error', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ status: 'sent' }, { __estado: 500 }), ve: '.detail-section p' },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
-  '/admin/me': { id: 1, email: 'demo@ejemplo.test', name: 'Ejemplo', plan: 'pro', role: 'admin', userRole: 'admin', onboardingCompleted: true, subscriptionStatus: 'active', voiceEnabled: false, modoEmision: 'fiscal' },
+  '/admin/me': YO,
   '/admin/merchant': { id: 1, name: 'Ejemplo', defaultCurrency: 'EUR', onboardingCompleted: true },
 };
 
@@ -101,7 +232,7 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 async function lado(etiqueta, arbol, w) {
   const srv = http.createServer((req, res) => {
     const u = req.url.split('?')[0];
-    const f = path.join(arbol, 'public', u.endsWith('/') ? `${u}index.html` : u);
+    const f = path.join(arbol, 'public', u === '/admin/expenses/52/foto' ? 'icons/icon-192.png' : u.endsWith('/') ? `${u}index.html` : u);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     const cab = { 'content-type': TIPO[path.extname(f)] || 'application/octet-stream' };
     if (f.endsWith('.html')) cab[CABECERA_CSP_INFORME] = POLITICA_CSP;
@@ -110,7 +241,7 @@ async function lado(etiqueta, arbol, w) {
   });
   const puerto = await levantarServidor(srv, 0);
   const r = {};
-  for (const e of ESTADOS) {
+  for (const e of ESTADOS.filter((x) => w >= (x.desde || 0))) {
     const page = await navegador.newPage();
     const errores = [];
     page.on('pageerror', (x) => errores.push(String(x.message || x)));
@@ -118,6 +249,7 @@ async function lado(etiqueta, arbol, w) {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.setViewport({ width: w, height: w < 800 ? 844 : 900, isMobile: w < 800, hasTouch: w < 800 });
     await page.evaluateOnNewDocument((api) => {
+      localStorage.clear(); // el editor guarda borrador y se colaba en el estado siguiente
       window.__csp = [];
       document.addEventListener('securitypolicyviolation', (x) => window.__csp.push(`${x.effectiveDirective} ${String(x.sourceFile || 'documento').split('/').pop().split('?')[0] || 'documento'}`));
       const real = window.fetch.bind(window);
@@ -131,12 +263,14 @@ async function lado(etiqueta, arbol, w) {
     await page.waitForFunction(() => typeof window.renderAppView === 'function' && window.appUserRole === 'admin', { timeout: 15000 });
     // Hoja construida y no `<style>`: así el banco no añade un aviso CSP suyo a la cuenta.
     await page.evaluate(() => { const h = new CSSStyleSheet(); h.replaceSync('*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, h]; });
-    await page.evaluate((v) => { window.__csp.length = 0; window.renderAppView(v); }, e.vista);
+    await page.evaluate((v, a) => { window.__csp.length = 0; window.renderAppView(v, a || undefined); }, e.vista, e.args || null);
     await pausa(300);
+    const cerrado = e.paso ? await e.paso(page) : null;
+    if (cerrado) errores.push(cerrado);
     if (e.haz) await page.evaluate(e.haz, e.con);
     // ALGUNO a la vista, no el primero: en una tabla puede caer en una columna escondida.
     const visto = await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.checkVisibility({ visibilityProperty: true }) && x.getBoundingClientRect().width > 0), { timeout: 8000 }, e.ve).then(() => true, () => false);
-    await page.evaluate(async () => { document.activeElement?.blur?.(); await document.fonts.ready; });
+    await page.evaluate(async (foco) => { if (!foco) document.activeElement?.blur?.(); await document.fonts.ready; }, !!e.foco);
     await pausa(250);
     const foto = path.join(OUT, `${w}-${e.n}-${etiqueta}.png`);
     await page.screenshot({ path: foto, fullPage: true });
@@ -158,14 +292,14 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js', 'jobDetailView.js', 'parteOficinaView.js', 'jobNuevoModal.js', 'app.js', 'expensesView.js', 'albaranDetailView.js', 'estadoFirma.js', 'quotesDetailView.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
 try {
   for (const w of ANCHOS) {
     const a = await lado('antes', ANTES, w), d = await lado('despues', DESPUES, w);
-    for (const e of ESTADOS) {
+    for (const e of ESTADOS.filter((z) => w >= (z.desde || 0))) {
       const [x, y] = [a[e.n], d[e.n]];
       y.clases.forEach((c) => clases.add(c));
       let estilos = 0;
@@ -183,7 +317,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-|trabf-|pov-|tnm-|pcobro-|topbar-rol|galta-|albf-|efirma-|pfic-)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);

@@ -65,7 +65,7 @@ import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
-import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
+import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia, instanteDelParo, zonaDelTramo, type ZonasDeTramos } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
 import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
 import { ordenarDictadoConElCerebro } from '../../domain/dictadoConElCerebro'; // SCRUM-1996 ①
@@ -764,7 +764,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
   });
   let tiempo = null;
   try {
-    // SCRUM-2187 · los tramos, con la zona con la que se GUARDARON (`zonaDe`), no con la de pintar.
+    // SCRUM-2187 · lo escrito a mano, con la zona con la que se GUARDÓ. Lo fichado, con la de pintar (2187d).
     tiempo = await tiempoDelParte(merchantId, parte.id, zonaDelMerchant(merchant));
   } catch (e: any) {
     console.error('[PDF del parte] tramos:', e?.message || e);
@@ -1444,11 +1444,12 @@ router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
 // Las respuestas llevan CÓDIGOS, no frases: los textos que ve el técnico están firmados y viven en
 // la pantalla (SCRUM-1656 c.23182). Cada respuesta trae la vista entera (`tiempo`), para repintar.
 
-// ⚠️ SCRUM-2187 · `zonaDe` es la de los TRAMOS, y se queda como está: con ella se GUARDA lo escrito a mano
-// («09:00») y con ella se vuelve a pintar. Cambiar sólo una de las dos lo sacaría corrido una o dos horas.
-async function zonaDe(merchantId: number): Promise<string> {
-  const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true } });
-  return zonaDelMerchant(m);
+// ⚠️ SCRUM-2187 · 2187d · LAS DOS ZONAS DE LOS TRAMOS. `aMano` es la de lo escrito a mano: con ella se GUARDA
+// («09:00») y con ella se vuelve a pintar; cambiar sólo una de las dos lo sacaría corrido una o dos horas.
+// `pintar` es la de lo fichado y la de «hoy», la misma de las firmas.
+async function zonasDe(merchantId: number): Promise<ZonasDeTramos> {
+  const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } });
+  return { pintar: zonaAlPintar(m), aMano: zonaDelMerchant(m) };
 }
 
 /** SCRUM-2187 · la zona de lo que sólo se PINTA (firmas y envío): sin zona guardada, España es Madrid. */
@@ -1456,13 +1457,14 @@ async function zonaDePintarDe(merchantId: number): Promise<string> {
   return zonaAlPintar(await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } }));
 }
 
-/** Los tramos del parte, ya en la zona del merchant. Tenencia: merchant Y parte. */
-async function tiempoDelParte(merchantId: number, parteId: number, zona?: string) {
+/** Los tramos del parte, ya en la hora del negocio. Tenencia: merchant Y parte. */
+async function tiempoDelParte(merchantId: number, parteId: number, aMano?: string) {
+  const zonas = await zonasDe(merchantId);
   const filas = await prisma.parteTramo.findMany({
     where: { merchantId, parteId },
     select: { id: true, inicio: true, fin: true, minutos: true, origen: true, createdAt: true },
   });
-  return vistaDeTramos(filas, zona ?? (await zonaDe(merchantId)), new Date());
+  return vistaDeTramos(filas, aMano ? { ...zonas, aMano } : zonas, new Date());
 }
 
 function tramoIdDe(req: any): number | null {
@@ -1503,7 +1505,11 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
   }
 });
 
-// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM' } ──────────────────────
+// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM', tramoId?, haceMs? } ────
+//
+// SCRUM-307 (T4) · `tramoId` y `haceMs` los manda un «Parar» que quizá se pulsó sin cobertura. Con `tramoId`
+// solo se para ESE tramo: uno que llegue tarde no puede parar otro que se empezó después. Con `haceMs` el fin es
+// cuando se pulsó, según el reloj de aquí, y pasa por las mismas reglas: el mismo día y después del inicio.
 //
 // Sin `fin`, ahora. 🔴 TRAMO OLVIDADO (opción (a) del diseño, nada automático): si el tramo abierto
 // empezó OTRO día, parar a ciegas apuntaría las horas de la noche. Entonces se EXIGE la hora real
@@ -1517,23 +1523,28 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
     const { parte } = found;
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-    const zona = await zonaDe(req.merchantId);
+    // Lo que corre es siempre fichado: la hora que se escribe para pararlo es de la misma pared que su inicio.
+    const zona = (await zonasDe(req.merchantId)).pintar;
     const ahora = new Date();
     const abierto = await prisma.parteTramo.findFirst({
       where: { merchantId: req.merchantId, parteId: parte.id, fin: null, inicio: { not: null } },
     });
-    if (!abierto) {
-      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    const tramoId = req.body?.tramoId;
+    if (tramoId !== undefined && !cabeEnColumnaInt(tramoId)) return res.status(400).json({ error: 'invalid_id' });
+    if (!abierto || (tramoId !== undefined && abierto.id !== tramoId)) {
+      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
-    let fin = ahora;
+    const pulsado = req.body?.haceMs === undefined ? ahora : instanteDelParo(req.body.haceMs, ahora);
+    if (!pulsado) return res.status(400).json({ error: 'tramo_hora_invalida' });
+    let fin = pulsado;
     if (req.body?.fin !== undefined && req.body?.fin !== null && req.body?.fin !== '') {
       const p = leerPared(req.body.fin);
       if (!p) return res.status(400).json({ error: 'tramo_hora_invalida' });
       fin = instanteEnPared(p.dia, p.minutos, zona);
       // Un minuto de holgura por la diferencia entre el reloj del móvil y el del servidor.
       if (fin.getTime() > ahora.getTime() + 60_000) return res.status(400).json({ error: 'tramo_fin_en_el_futuro' });
-    } else if (abiertoDeOtroDia(abierto, zona, ahora)) {
-      return res.status(400).json({ error: 'tramo_pide_hora_de_fin', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    } else if (abiertoDeOtroDia(abierto, zona, pulsado)) {
+      return res.status(400).json({ error: 'tramo_pide_hora_de_fin', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
     if (fin.getTime() <= (abierto.inicio as Date).getTime()) {
       return res.status(400).json({ error: 'tramo_fin_antes_que_inicio' });
@@ -1544,9 +1555,9 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
       data: { fin },
     });
     if (r.count === 0) {
-      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
-    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/tramos/parar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1556,7 +1567,7 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
 /**
  * Lo que manda la pantalla a mano: `{ de, a }` (HH:MM, «De una hora a otra») o `{ minutos }` («Un
  * rato»). Nunca las dos cosas: la base tampoco admite un tramo a medias (CHECK `parte_tramos_forma`).
- * `dia` es el día de las horas, en la zona del merchant.
+ * `dia` es el día de las horas y `zona`, la de lo escrito a mano (`zonasDe`).
  */
 function leerTiempoAMano(body: any, dia: string, zona: string):
   | { ok: true; data: { inicio: Date; fin: Date } | { minutos: number } }
@@ -1585,8 +1596,8 @@ router.post('/:id/tramos', async (req: any, res) => {
     const { parte } = found;
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-    const zona = await zonaDe(req.merchantId);
-    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zona), zona);
+    const zonas = await zonasDe(req.merchantId);
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zonas.pintar), zonas.aMano);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     await prisma.parteTramo.create({
       data: {
@@ -1597,7 +1608,7 @@ router.post('/:id/tramos', async (req: any, res) => {
         creadoPor: req.teamMemberId ?? null,
       },
     });
-    return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/tramos]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1623,13 +1634,14 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
     // SCRUM-860/SCRUM-1939: sólo las columnas que este handler lee (el tramo no sale en la respuesta).
     const tramo = await prisma.parteTramo.findFirst({
       where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id },
-      select: { id: true, inicio: true, fin: true, createdAt: true },
+      select: { id: true, inicio: true, fin: true, origen: true, createdAt: true },
     });
     if (!tramo) return res.status(404).json({ error: 'not_found' });
     if (tramo.inicio !== null && tramo.fin === null) return res.status(409).json({ error: 'tramo_corriendo' });
-    const zona = await zonaDe(req.merchantId);
-    const dia = diaNaturalEn(tramo.inicio ?? tramo.createdAt, zona);
-    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, dia, zona);
+    // SU día es el que se ve. Corregido pasa a ser «a mano», y así se guardan sus dos horas.
+    const zonas = await zonasDe(req.merchantId);
+    const dia = diaNaturalEn(tramo.inicio ?? tramo.createdAt, zonaDelTramo(tramo, zonas));
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, dia, zonas.aMano);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     // La forma no cambia al corregir: con horas sigue con horas, «un rato» sigue siendo un rato.
     if (('minutos' in leido.data) !== (tramo.inicio === null)) return res.status(400).json({ error: 'tramo_forma_invalida' });
@@ -1638,7 +1650,7 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
       data: { ...leido.data, origen: 'manual' },
     });
     if (r.count === 0) return res.status(404).json({ error: 'not_found' });
-    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id/tramos/:tramoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });

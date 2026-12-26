@@ -61,6 +61,7 @@
   var TEXTOS_FOTOS_EN_EL_PDF = {
     casilla: 'Añadir las fotos al PDF', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1999 comentario 24850)
     ayuda: 'Tu cliente las verá en una hoja aparte, al final del presupuesto.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1999 comentario 24850)
+    aceptado: 'Tu cliente ya ha aceptado este presupuesto: las fotos ya no se pueden cambiar.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24930)
   };
   // ── SCRUM-1995 · la pista del grupo de un parte FIRMADO en la pestaña del trabajo: sin ella, el «Quitar»
   // que falta parecía un fallo (medida de S3, SCRUM-1995 c.23284). UNO nuevo, firmado por delegación del
@@ -196,7 +197,8 @@
       img.setAttribute('src', urlDe(f));
       img.setAttribute('alt', texto || fechaLarga(f.createdAt));
       fechaEl.textContent = fechaLarga(f.createdAt);
-      textoEl.textContent = texto || SIN_TEXTO;
+      // SCRUM-1762v · la foto de un gasto sin guardar no trae ni fecha ni texto: ahí no va un guion suelto.
+      textoEl.textContent = texto || (fechaEl.textContent ? SIN_TEXTO : '');
       if (ant) ant.disabled = i === 0;
       if (sig) sig.disabled = i === lista.length - 1;
     };
@@ -502,6 +504,20 @@
         aviso.textContent = frase || '';
         aviso.hidden = !frase;
       };
+      // SCRUM-1999g · el cliente ha aceptado con la ficha abierta. El 409 no trae frase: se pregunta cómo está y, si ya
+      // no admite cambios, se dice y se deja de ofrecer lo que el servidor va a rechazar.
+      var seAcepto = function (e) { return !!(e && e.data && e.data.error === 'presupuesto_congelado'); };
+      var releer = async function () {
+        var ahora = null;
+        try { ahora = await pedir(url); } catch (_) { /* sigue lo último que dijo */ }
+        if (ahora && ahora.editable === false) {
+          editable = false;
+          if (boton) boton.hidden = true;
+          decir(TEXTOS_FOTOS_EN_EL_PDF.aceptado);
+        }
+        pintarLista(listaDeFotos(ahora && ahora.fotos) || actuales, ahora);
+        return ahora;
+      };
       // La casilla enseña lo que dice el servidor en su última respuesta.
       var ajustarCasilla = function (res) {
         if (!casilla) return;
@@ -519,14 +535,8 @@
             ajustarCasilla(await o.guardarEnElPdf(pide));
           } catch (e) {
             // Puede haberse guardado sin llegar la respuesta, o haber aceptado el cliente: se pregunta cómo está.
-            var ahora = null;
-            try { ahora = await pedir(url); } catch (_) { /* sigue lo último que dijo */ }
-            if (ahora && ahora.editable === false) {
-              editable = false;
-              if (boton) boton.hidden = true;
-            }
-            pintarLista(listaDeFotos(ahora && ahora.fotos) || actuales, ahora);
-            if (!ahora || ahora.enElPdf !== pide) decir(fraseDelError(e) || window.TEXTO_ERROR_GENERICO);
+            var ahora = await releer();
+            if (editable && (!ahora || ahora.enElPdf !== pide)) decir(fraseDelError(e) || window.TEXTO_ERROR_GENERICO);
           } finally {
             casilla.disabled = false;
             if (conFoco && !cajaPdf.hidden) casilla.focus();
@@ -557,6 +567,7 @@
               } catch (e) {
                 boton.disabled = false;
                 decir(fraseDelError(e));
+                if (seAcepto(e)) await releer();
               }
             });
           }(botones[i]));
@@ -581,6 +592,7 @@
             pintarLista(listaDeFotos(r2 && r2.fotos));
           } catch (e) {
             decir(subida ? fraseDelError(e) : fraseDeNoSubida(e));
+            if (seAcepto(e)) await releer();
           } finally {
             boton.disabled = false;
             fichero.value = '';

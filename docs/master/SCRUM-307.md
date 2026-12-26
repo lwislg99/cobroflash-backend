@@ -433,3 +433,93 @@ Lo vio la QA de T2 en yaqu.app.
 Medido en Edge a 390 y a 1280 px, con la firma del técnico y la oficina cambiando líneas, y con la del cliente y una nota.
 
 Pruebas: `tests/scrum307t3b-rechazo-recien-firmado.test.mjs`, 4 casos y 6 mutaciones. En la de T2, el caso «rechazada con red» exige ahora el texto nuevo, en su propio commit y con el permiso citado en §13.
+
+---
+
+# 15 · SCRUM-307 · T4 · PARAR EL TIEMPO SIN COBERTURA, Y LUEGO FIRMAR
+
+**Medido contra:** `origin/main` = `2fe073f12177d9b67656b9978e854b3102f465dd` · 2026-12-24T14:46:30Z
+**Rama:** `scrum-307t4-parar-sin-cobertura`, que sale de la de T3 · **Gate:** sin gate. Sin esquema ni dependencias. Dos textos nuevos, firmados (SCRUM-1656 comentario 24923).
+**Skill UI:** cargada (`yaqu-premium-ui`). La línea nueva usa la clase de «Trabajando desde las…»; ni un estilo nuevo.
+A9: sin fallo que generalice — parar el tiempo pedía red y, con el tiempo corriendo, no se firma: en un sótano no se podía hacer ninguna de las dos cosas.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| «Parar» sin cobertura, o con YaQu caído | «No se ha podido guardar el cambio» y sigue corriendo | se para, y dice a qué hora y que aún no ha subido |
+| Firmar después, sin cobertura | no deja: «Para el tiempo antes de firmar» | se firma, y la firma espera en este móvil |
+| Recargar sin cobertura | — | sigue parado, a la misma hora |
+| Vuelve la señal | — | sube el paro y, detrás, la firma |
+
+Medido en Edge a 390 y a 1280 px, con la conexión cortada también para el service worker y las rutas del parte reales sobre una base en memoria.
+
+- **La hora que vale es la de cuando se pulsó, y la pone el reloj del servidor.** El móvil no manda su hora, que puede ir mal: manda cuánto hace que se pulsó, y el servidor lo resta de la suya. Comprueba que cae después del inicio y en el mismo día; si no, no lo apunta. Si el reloj del móvil se corrige entre que se pulsa y que sube, la hora se mueve lo mismo.
+- **Solo para su tramo.** Va con el número del tramo: uno que llegue tarde no para otro que se empezó después, y repetirlo no hace nada.
+- **Se guarda antes de mandarlo,** en `parosPendientes` de la base `yaqu-partes`, que ya nació con T3. Solo números y horas, ningún dato del cliente. No caduca.
+- **El paro va siempre antes que la firma de ese parte.** Firmado, el servidor ya no deja parar. Mientras el paro no suba, la firma espera.
+- **Si el servidor dice que no,** se dice en la ficha, el tiempo vuelve a verse corriendo y la firma espera a que se pare bien.
+- **Otra cuenta en el mismo móvil** ni lo ve ni lo sube, y no lo borra. La firma de ese parte espera a que entre quien lo paró, o a que el tiempo se pare de otra forma y alguien abra el parte.
+- **Tramo de otro día:** se pide la hora real, igual que con cobertura, también si la ficha llevaba abierta desde ayer.
+- **Cerrar sesión** intenta subirlo; si no puede, pregunta antes de borrarlo.
+- **Si el almacén del móvil no contesta** (ni bien ni mal), se espera dos segundos y se sigue (una quinta parte del plazo común, `PLAZO_RED_MS` de `api.js`; al cerrar sesión, entero). «Parar» se manda igual, firmar con cobertura no se cuelga y los albaranes suben como siempre. Las firmas de parte que estén en la cola esperan dos pasadas y a la tercera suben, en torno a un minuto con YaQu abierto: una firma de cliente que no sube nunca es peor que un tiempo que sigue corriendo. Lo que se pierde ahí: si de verdad había un paro guardado, ese tramo se queda corriendo en un parte ya firmado. Antes de poner este plazo, un almacén atascado paraba todas las firmas, albaranes incluidos, y dejaba colgados «Parar» y el botón de firmar (visto en rojo con las pruebas).
+- El tramo sigue contando como fichado, no como apuntado a mano.
+- **Permiso:** el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), transmitido por el orquestador.
+
+Lo que NO cubre: empezar o corregir el tiempo sin cobertura.
+
+Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 19 casos y 26 mutaciones. De las demás solo se reancla el texto de una mutación de `scrum307t3`, sin tocar lo que afirma.
+
+## 16 · T5 · La cola de firmas, cuando el almacén del móvil no contesta (24-dic-2026)
+
+T4 puso plazo a la base `yaqu-partes`. La de la cola de firmas, `yaqu`, seguía sin él. Medido en Edge a 390 px con el atasco de verdad: otra pestaña de YaQu con una escritura que no acaba.
+
+| Con la base atascada | Antes | Ahora |
+|---|---|---|
+| «Firma aquí» en el parte | no se abre nada | el pad se abre a los 2 s |
+| Firmar con cobertura | la firma no sale del móvil | llega a YaQu a los 4 s de confirmar, una sola vez |
+| Firmar sin cobertura | no se puede | «No se ha podido conectar. La firma sigue en pantalla…» |
+| Vuelve la señal con firmas en la cola | no suben hasta que la base contesta | igual, y al contestar suben solas |
+| Ficha del albarán | sin ningún botón | completa |
+| Inicio | sin aviso | «No hemos podido comprobar si te queda algo por subir.» |
+| Cerrar sesión | no hace nada hasta que la base contesta | igual, a propósito |
+
+- **El plazo es el común,** `PLAZO_RED_MS` de `api.js`, una quinta parte (2 s). Sin constante propia.
+- **Plazo vencido no es «no guardada».** Lo pedido no se cancela y puede entrar después. No se dice «guardada en este móvil», porque no se sabe. Si entra y el servidor no la tiene, sube como las demás.
+- **No se manda otra vez.** Si el servidor ya ha respondido y la firma entra tarde en la cola, se quita en cuanto entra; y solo esa: si entre tanto se ha vuelto a firmar, la nueva se queda. Si YaQu se cierra justo en medio, el servidor rechaza la repetida, como siempre.
+- **Cola que no se puede mirar no es cola vacía.** El vaciado no sube nada ni da nada por hecho, y se repite solo cuando la base contesta.
+- **Cerrar sesión no tiene plazo.** Vaciaría la cola sin haber preguntado. Espera a que la base conteste, pregunta, y entonces sigue. Mientras espera no se dice nada en pantalla: haría falta un texto nuevo, propuesto y sin construir.
+- **El aviso de «El móvil ha borrado firmas sin subir»** no sale por un atasco si el servidor ya ha respondido a todas las que había.
+- La ficha del parte lee la cola después de enganchar los botones, no antes.
+
+Límite: si la base se atasca con la ficha de un ALBARÁN abriéndose, no se avisa de que ya hay una firma suya guardada; al volver a abrirla, sí. La del parte se corrige sola.
+
+Pruebas: `tests/scrum307t5-cola-de-firmas-con-plazo.test.mjs`, 10 casos y 15 mutaciones. No cambia ninguna otra prueba. Permiso: el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), transmitido por el orquestador.
+
+## 17 · T6 · La firma que sube con el recuadro abierto (24-dic-2026)
+
+**Medido contra:** `origin/main` = `41bc6632829afc94cc7da8cddc9b8c45134415d5` · 2026-12-24T19:15:39Z
+**Skill UI:** cargada (`yaqu-premium-ui`). Solo lógica: ni marcado, ni estilos, ni textos nuevos.
+A9: comprobación → `tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`
+Mutaciones: catálogo → `tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`
+
+Con la cola sin contestar y sin red, el recuadro dice «inténtalo otra vez». Vuelve la red, la cola sube la firma y el recuadro seguía pidiéndola. Medido en Chromium a 390 y 1280, en parte y albarán, con el servidor simulado y la base atascada de verdad (otra pestaña con una escritura que no acaba).
+
+| Con el recuadro pidiendo repetir | Antes | Ahora |
+|---|---|---|
+| La cola sube la firma | sigue pidiéndola | se cierra solo, con la ficha ya firmada; en el parte, además, foco en «Descargar PDF» |
+| «Reintentar» después de que suba | segunda petición; el servidor contesta 409 y se cierra | no hay nada que pulsar |
+| «Reintentar» antes de que la cola conteste | sube una vez | igual |
+| «Reintentar» mientras sube | dos peticiones, una firma, se cierra | igual |
+| … y ese «Reintentar» se corta | «guardada en este móvil y se enviará», con la firma ya en YaQu | se cierra como firmado |
+| El servidor falla (500) con la firma en la cola, y luego sube | sigue pidiéndola | se cierra solo |
+
+- **El servidor guarda una sola firma.** A la repetida contesta `albaran_locked` o `parte_locked`, aunque lleguen a la vez, y las rutas de firmar no mandan nada al cliente (leído, y sus pruebas `scrum1302k` y `scrum1302s` en verde).
+- **Es el pad quien escucha** el aviso de la cola (`alConfirmarseFirmas`), con `opts.documento` = tipo, id y si el aviso es el de «guardada». `onClose` recibe `confirmada: true` también cuando la firma ha subido desde la cola (amplía el contrato de SCRUM-1420).
+- **Con un intento en marcha** no se cierra: se le deja acabar. Si falla y la firma ya había subido, termina bien.
+- **Sin haber podido leer la cola no pasa nada:** el recuadro sigue como estaba.
+- **Otra firma distinta.** Si se borra el trazo y se vuelve a firmar cuando la primera ya va de camino, vale la que llegue antes, y la otra no se guarda ni se dice. Antes pasaba más: el propio aviso invitaba a repetir una que ya estaba. Ahora el recuadro se cierra en cuanto sube la primera, también a medio trazar. Sin red, la segunda sustituye a la primera y sube solo ella.
+
+Lo que NO cambia: con el aviso «Sin conexión. La firma está guardada en este móvil…» el recuadro sigue abierto cuando la firma sube, y su botón dice «Reintentar». No pide repetir, pero ese aviso ya es viejo. Cerrarlo también obliga a cambiar cuatro pruebas que exigen que siga abierto (SCRUM-1374, 1420, 1460 y 1422): sin tocar, por decidir.
+
+Límite: un «Reintentar» que no recibe respuesta nunca deja el recuadro en «Guardando…», como hasta ahora, aunque la cola ya la haya subido. «Cancelar» lo cierra y la ficha sale firmada.
+
+Pruebas: 12 casos, 9 en rojo con el código de main, y 14 mutaciones. No cambia ninguna otra prueba. Permiso: el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), el mismo de T5.

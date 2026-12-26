@@ -74,6 +74,8 @@ export function dineroDelTrabajo<T extends PresupuestoDelTrabajo>(entrada: {
   totalAceptadoGuardado: unknown;
   quotes: T[];
   resolverPlan: ResolverPlan;
+  /** SCRUM-2195 · las rectificadas enteras del negocio: su tramo vuelve a estar por facturar. */
+  rectificadas?: ReadonlySet<number>;
 }): DineroDelTrabajo<T> {
   const quotes = Array.isArray(entrada.quotes) ? entrada.quotes : [];
   const aceptados = quotes.filter(presupuestoAceptado);
@@ -82,7 +84,7 @@ export function dineroDelTrabajo<T extends PresupuestoDelTrabajo>(entrada: {
 
   return {
     totalAceptado: totalAceptadoDelTrabajo(entrada.totalAceptadoGuardado, quotes),
-    restante: restanteDelTrabajo(aceptados, entrada.resolverPlan),
+    restante: restanteDelTrabajo(aceptados, entrada.resolverPlan, entrada.rectificadas),
     quoteDelPlan,
     aceptados,
   };

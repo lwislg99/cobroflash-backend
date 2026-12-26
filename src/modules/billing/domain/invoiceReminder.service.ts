@@ -19,6 +19,7 @@
  */
 import { prisma } from '../../../core/db/prisma';
 import { originalesRectificadas, rectificadasSinCobrar } from './rectificadaEntera'; // SCRUM-2190c
+import { sustitutasSinEnviar } from '../../jobs/domain/sustitutasSinEnviar'; // SCRUM-2195
 import { sendWhatsAppWindowFirst, sendWhatsAppText } from '../../../integrations/whatsapp';
 import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { formatMoneyEs } from '../../../core/utils/utils';
@@ -60,7 +61,8 @@ export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Pro
   const lesToca = negocios.filter((m) => leTocaAhora(m, ahora)).map((m) => m.id);
   if (!lesToca.length) return;
   // SCRUM-2190c · fuera ANTES del `take`, por lo mismo que arriba: no deben tapar el lote.
-  const rectificadas = await originalesRectificadas(lesToca);
+  // SCRUM-2195 · y las que sustituyen a una ya cobrada, hasta que alguien pulse enviar.
+  const rectificadas = [...await originalesRectificadas(lesToca), ...await sustitutasSinEnviar(lesToca)];
 
   // ── Recordatorios de 7 días ─────────────────────────────────────────────
   const toRemind7 = await prisma.invoice.findMany({

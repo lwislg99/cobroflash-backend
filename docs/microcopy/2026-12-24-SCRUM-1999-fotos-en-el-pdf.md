@@ -21,3 +21,7 @@ La casilla, en las fotos de la ficha del presupuesto:
 Debajo de la casilla:
 
 > Tu cliente las verá en una hoja aparte, al final del presupuesto.
+
+Si el cliente acepta con la ficha abierta, al marcar la casilla, al subir una foto o al quitarla (firmado en SCRUM-1656 comentario 24930):
+
+> Tu cliente ya ha aceptado este presupuesto: las fotos ya no se pueden cambiar.

@@ -24,6 +24,8 @@ function calcTierTotal(lines: QuoteLine[]): number {
 import { sendWhatsAppText } from '../../../../integrations/whatsapp';
 import { notifyMerchantAlert } from '../../../../integrations/whatsappNotifications';
 import { resolveBillingPlan, distributeStageAmounts, validateCustomBillingPlan } from '../../domain/billingPlan';
+import { tramosDelPlan } from '../../domain/facturasQueValen'; // SCRUM-2195
+import { rectificadasEntre } from '../../domain/facturasQueValen.repo';
 import { allocateQuoteNumber, displayQuoteNumber } from '../../domain/quoteNumber.service';
 import { numeroVisibleDelPresupuesto } from '../../domain/revision'; // SCRUM-1444c
 import { isQuoteExpired } from '../../domain/expire.service';
@@ -577,7 +579,9 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
       // SCRUM-27: plan efectivo del Quote (custom si lo tiene, si no el preset); selección por
       // conteo igual que antes (misma semántica que getNextBillingStage).
       const plan = resolveBillingPlan(updatedQuote);
-      const stage = plan[existingInvoices.length] ?? null;
+      // SCRUM-2195 · la misma regla que las demás puertas: solo ocupan tramo las que siguen valiendo.
+      const rectificadas = await rectificadasEntre(quote.merchantId, existingInvoices);
+      const stage = plan[tramosDelPlan(updatedQuote, existingInvoices, rectificadas).siguiente ?? plan.length] ?? null;
 
       // SCRUM-1027 · regla 24 (enmienda SCRUM-612c): con el interruptor en OFF, en España, no se
       // emite NINGÚN documento ni se cobra por YaQu. La aceptación de arriba YA está commiteada y
