@@ -819,7 +819,7 @@ async function loadAnalytics(funnelCard, servicesCard) {
       apiRequest('/admin/metrics/services'),
     ]);
   } catch {
-    funnelCard.innerHTML = '<p class="inf-error">Error al cargar analytics.</p>';
+    funnelCard.innerHTML = '<p class="inf-error">Error al cargar los datos.</p>';
     return false;
   }
 

@@ -159,13 +159,13 @@ test('SCRUM-1762s ④ · si falla el IVA o el resumen, siguen los cuatro trimest
   }
 });
 
-test('SCRUM-1762s ⑤ · «Error al cargar analytics.» se va al recuperarse, y lo que cargó bien no se pide otra vez', async () => {
+test('SCRUM-1762s ⑤ · «Error al cargar los datos.» se va al recuperarse, y lo que cargó bien no se pide otra vez', async () => {
   for (const mueve of [(v) => v.elige(ANTES), async (v) => { v.trimestres('vat-quarter-row')[0].disparar('click'); await espera(); }]) {
     const v = await informes([], new Set([EMBUDO]));
-    assert.match(v.ve(), /Error al cargar analytics/, 'SUELO: el fallo se dice');
+    assert.match(v.ve(), /Error al cargar los datos/, 'SUELO: el fallo se dice');
     v.caidas.clear();
     await mueve(v);
-    assert.doesNotMatch(v.ve(), /Error al cargar analytics/, '🔴 ya hay conexión y el error sigue a la vista');
+    assert.doesNotMatch(v.ve(), /Error al cargar los datos/, '🔴 ya hay conexión y el error sigue a la vista');
     assert.match(v.ve(), /Aceptadas/, '🔴 el embudo no se ha pintado al recuperarse');
     const veces = v.pedidas.filter((r) => r === EMBUDO).length;
     await v.elige(AHORA);
