@@ -73,3 +73,6 @@ refuerzo de las llaves de acceso y ajusta esas tres pruebas».
 
 `scrum1555b`, `scrum2042` y `scrum92` leían de la fila el token con el que entran. Ahora lo toman de donde lo recibe la persona:
 la cookie o el correo. Lo que exigen no cambia. Para eso `tests/_banco-camino-real.mjs` devuelve además las cookies de la respuesta.
+
+Permiso para declarar la prueba nueva en `scrum419`, 2026-12-26T22:44:13Z (`2b742986-cfb3-46aa-b049-2c265bae1b3f`): «sí, cambia la
+prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de acceso, y sube las dos cosas».
