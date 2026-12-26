@@ -140,6 +140,7 @@ import consultoriaPublicRouter from './modules/consultoria/app/routes/consultori
 import solicitudesAdminRouter from './modules/consultoria/app/routes/solicitudesAdmin.routes'; // S1: SCRUM-2159
 import esperaPublicRouter from './modules/quoteRequests/app/routes/esperaPublic.routes'; // SCRUM-2063 ④: la página del cliente que espera
 import { prisma } from './core/db/prisma';
+import { zonaDelPanel } from './core/zonaAlPintar';
 
 export const app = express();
 
@@ -489,6 +490,9 @@ app.get('/admin/me', async (req, res) => {
     planExpiresAt: owner ? null : session.merchant.planExpiresAt,
     onboardingCompleted: session.merchant.onboardingCompleted,
     locale: getLocaleJson(merchantFull?.country),
+    // SCRUM-2197 · la zona con la que el panel decide qué trabajos son de HOY. `null` = el negocio no la ha
+    // guardado y no es de España: el panel sigue con la hora de quien mira, como hasta ahora.
+    zonaDelNegocio: zonaDelPanel(merchantFull),
     userRole,
     teamMemberId: session.teamMemberId ?? null,
     isOwner: !session.teamMemberId,
