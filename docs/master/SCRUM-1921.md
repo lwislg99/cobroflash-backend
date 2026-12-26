@@ -37,6 +37,5 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 ## Lo que falta
 
-- La firma de los textos (`docs/microcopy/2026-12-26-SCRUM-1921-hoja-de-ejemplo-del-logo.md`).
 - Verlo en yaqu.app tras el despliegue.
 - El tamaño elegible: parte 2, con su cambio de base de datos.
