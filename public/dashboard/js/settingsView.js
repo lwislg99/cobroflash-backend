@@ -29,7 +29,7 @@ const TEXTOS_LOGO = {
 const LOGO_PESO_MAX = 10 * 1024 * 1024; // L4: «máx. 10 MB» (del ORIGINAL; lo que viaja se reescala a ≤512 px)
 const LOGO_ANCHO_MIN = 200; // L5: por debajo, la caja de 110 pt del PDF lo estira
 
-// SCRUM-1921 · LA HOJA DE EJEMPLO. Textos nuevos propuestos en docs/microcopy (ficha de SCRUM-1921).
+// SCRUM-1921 · LA HOJA DE EJEMPLO. Textos aprobados por el orquestador: SCRUM-1921 comentario 25075, ficha en docs/microcopy.
 const TEXTOS_HOJA = {
   tituloFactura: 'Así se verá en tus facturas',
   leyenda: 'Hoja de ejemplo',

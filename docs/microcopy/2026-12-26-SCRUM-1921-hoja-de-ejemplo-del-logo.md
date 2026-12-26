@@ -1,6 +1,6 @@
 # La hoja de ejemplo del logo (Ajustes › Marca)
 
-**Pendiente de firma.** Propuesta para que la firme el orquestador por la delegación permanente (SCRUM-1921).
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-26 — SCRUM-1921 comentario 25075.
 
 Al elegir un logo se ve, antes de guardar, en una hoja de presupuesto y en otra de factura. Se pinta en
 `public/dashboard/js/settingsView.js` (`TEXTOS_HOJA` y `HOJAS_DE_EJEMPLO`).
