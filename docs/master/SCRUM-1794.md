@@ -103,3 +103,19 @@ Mutaciones: catálogo → `tests/scrum1794d-total-en-el-correo.test.mjs`
 `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en
 pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo, con sus
 pruebas». Alcance: punto 7 de la tarjeta `siete-permisos-24dic`.
+
+## SCRUM-1794e — El correo con «Total», pintado y mirado
+
+**Medido contra:** `origin/main` = `110813a9176a1cc8ab0f78aa54b92a39d3a7e506` · 2026-12-24T18:01:07Z
+A9: sin fallo que generalice — es una comprobación, sin código.
+
+Pintado en local sobre `e3571ee53` con `sendInvoiceEmail` de verdad y la base, el PDF y la red simulados. Datos inventados; no se envió nada.
+
+| aceptación | dónde se ve |
+|---|---|
+| El desglose acaba en «Total» con el total de la factura | mirado a 390 y a 1280: 165,00 € + 34,65 € y «Total» 199,65 €; desborde lateral 0 |
+| Si no cuadra, ni tabla ni «Total» | el mismo correo con un total que no cuadra sale sin tabla, a los dos anchos |
+
+«Total» va con el mismo estilo que las filas de base e IVA: no destaca, y se lee bien.
+
+**NO mirado:** Gmail, Outlook ni modo oscuro.

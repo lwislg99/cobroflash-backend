@@ -790,3 +790,30 @@ permiso no nombra. Y el servidor manda «[PENDIENTE microcopy oficial]» al rech
 | Lo que se envía no cambia | la misma prueba, caso 5 |
 | «(anulada)» de punta a punta | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs` y `tests/scrum1233t-por-que-no-se-factura.test.mjs` |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233w · S1 · el aviso al fallar la anulación sale en rojo, y bajan dos topes
+
+**Medido contra:** `origin/main` = `9b1049f5e81827f6579cecde51f464c23f521981` · 2026-12-24T14:12:26Z (hora de GitHub).
+
+A9: sin fallo que generalice — es lo que quedó a la vista al mirar las fotos de la 1233v.
+
+Mutaciones: catálogo → `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué cambia.** En el cuadro «Anular la factura», el aviso de fallo salía en gris. Ahora lleva la clase de error que ya usa el resto
+del panel (`.alert.error`). Ni un texto ni una regla de estilo nuevos. `public/dashboard/js/invoiceDetailView.js` es de J1: lo pidió
+el orquestador el 24-dic-2026, con la misma excepción que la 1233v.
+
+**Dos topes bajan, así que aprietan.** La ficha de la factura pasa de 2 a 1 en `scrum644` (total, de 23 a 22) y de 1 a 0 en
+`scrum1233` (total, de 8 a 7). Autorizado por el orquestador el 24-dic-2026, no por Luis.
+
+**Apuntado, sin tocar: es camino de emisión.** Si el estado de la factura no deja rectificarla, `POST /admin/invoices/:id/rectify`
+contesta 409 con el mensaje «[PENDIENTE microcopy oficial]» (`src/modules/system/app/routes/invoicesAdmin.routes.ts`). La pantalla
+no lo enseña: dice «Error emitiendo la rectificativa.», y lo comprueba el caso 3 de la prueba. Falta una frase firmada para ese caso.
+
+| aceptación | dónde se ve |
+|---|---|
+| El aviso de fallo al anular sale en rojo | `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`, caso 1 |
+| Los topes bajan a lo que hay | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` y `tests/scrum1233-mensaje-para-persona.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

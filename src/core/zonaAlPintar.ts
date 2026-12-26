@@ -6,7 +6,7 @@
 //
 // 🔴 SÓLO PARA PINTAR. Lo que DECIDE con la zona —el número, la serie, el año, el mes de una recapitulativa, la
 // fecha de un cobro, el libro, el sello— sigue en `zonaDelMerchant` y no puede venir aquí (regla 40). Y si un
-// valor se guardó leyendo la hora de la pared, se pinta con la zona con la que se guardó (los tramos del parte).
+// valor se guardó leyendo la hora de la pared, se pinta con la zona con la que se guardó (lo escrito a mano en los tramos del parte).
 import { zonaDeLaFranja } from './envios/zonaDeLaFranja';
 
 export function zonaAlPintar(

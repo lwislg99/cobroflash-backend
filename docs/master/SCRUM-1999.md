@@ -66,3 +66,66 @@ fotos inventadas de 12 Mpx, reducidas en Chrome por el código del panel; las tr
 | 6,94 MiB | 5,82 MiB: pasa del tope de 5 MB, el servidor las rechaza | 3,59 MiB |
 
 **No hecho:** la casilla, las fotos hechas con un móvil y verlo en yaqu.app.
+
+# SCRUM-1999f — La casilla «Añadir las fotos al PDF», y qué fotos de obra se suben
+
+**Medido contra:** `origin/main` = `2deb0a93227f2a80921f5e2bf5691ba2d99e4807` · 2026-12-24T15:20:09Z
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — es función nueva; la foto que el PDF no sabe pintar se arregla en `fotoParaGuardar`, para toda foto de obra.
+
+Mutaciones: catálogo → `tests/scrum1999f-la-casilla-de-las-fotos-en-el-pdf.test.mjs`
+
+**Permiso de Luis** (24-dic-2026, 12:32:35Z, uuid 02d0fb75-1bf4-4e79-82a8-005af0e5c7b9; SCRUM-1656 c.24898): «sí, sube las fotos en el PDF del presupuesto y cambia la prueba de cuatro a cinco»
+
+**La casilla** está en las fotos de la ficha del presupuesto y enseña lo que dice el servidor (`enElPdf`).
+
+| estado | casilla |
+|---|---|
+| Con fotos, sin aceptar | se puede marcar y quitar |
+| Sin fotos | no se ve; si estaba puesta, se ve para poder quitarla |
+| Aceptado | no se ve |
+| No se puede guardar | vuelve a preguntar al servidor, enseña lo que hay guardado y dice la frase del 409; si no trae ninguna, el aviso genérico firmado |
+
+**Las fotos de obra** (parte, trabajo, albarán y presupuesto). El justificante de un gasto sube igual que antes.
+
+| foto | antes | ahora |
+|---|---|---|
+| La que pesa más de 450 KB de fichero | subía hasta 1,5 MB en la petición | baja la calidad y después el lado hasta caber |
+| WebP o HEIC que el navegador abre | si era pequeña, subía tal cual | sale como JPEG |
+| HEIC que el navegador no abre (Chrome) | salía el aviso del servidor; si se llamaba .jpg, subía y el PDF la rechazaba después | no se sube, y lo dice el aviso firmado de SCRUM-2171 |
+
+El formato se mira en la cabecera del fichero, no en su nombre.
+
+**Medido en Chrome** a 390 y 1280 con el panel real, servidor simulado y datos inventados: etiqueta de 44 px, nada desborda, y con el teclado
+el foco se queda en la casilla. Un JPEG de 12 Mpx de ruido puro, de 10,5 MB, sube con 356 KB.
+
+**El peso con fotos de móvil** (diez de 12 Mpx de Wikimedia Commons, medido el 24-dic con el mismo techo): las diez pasan de 2,76 a
+2,65 MB, y la que más pesa, de 533 a 421 KB. Solo cambia una.
+
+**No hecho:** una HEIC de verdad en un iPhone, y verlo en yaqu.app.
+
+# SCRUM-1999g — Dos detalles de la ficha del presupuesto en el móvil
+
+**Medido contra:** `origin/main` = `2deb0a93227f2a80921f5e2bf5691ba2d99e4807` · 2026-12-24T15:20:09Z
+
+Con SCRUM-1999f dentro.
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — el 409 sin frase es de estas tres acciones; las medidas son de dos reglas sueltas de la hoja de estilos.
+
+Mutaciones: catálogo → `tests/scrum1999g-detalles-de-la-ficha.test.mjs`
+
+**Si el cliente acepta con la ficha abierta**, marcar la casilla, subir una foto y quitarla dicen lo mismo (texto firmado en SCRUM-1656 c.24930), y la
+ficha deja de ofrecer las tres. Antes, al subir se leía «No se pudo subir la foto.», al quitar no se leía nada y al marcar pedía reintentarlo.
+
+| medido en Chrome, panel real y datos inventados | antes | ahora |
+|---|---|---|
+| Tarjetas de margen a 320, 360 y 390, con importes de cuatro y de seis cifras | «Margen» se sale | caben las tres, una por renglón |
+| «Reintentar» cuando una lista no carga, en móvil | 32 px | 44 px |
+
+En escritorio no cambia ninguna de las dos. «Reintentar» lo comparten todas las pantallas que no cargan (`uiErrorState`), no solo Trabajos.
+
+**No hecho:** verlo en yaqu.app.

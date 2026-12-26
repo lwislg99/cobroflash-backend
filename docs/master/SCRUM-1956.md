@@ -1619,3 +1619,70 @@ Con la BASE en verde mueren **7 de 7**.
 | `package-lock.json` solo crece en esa entrada | el diff del PR: una línea |
 | el texto firmado en la pantalla | NO HECHO → S2 (`public/`) |
 | visto en yaqu.app con ficheros sintéticos en la cuenta de pruebas | NO HECHO → tras el merge, S1, con `destino-qa-1956t.mjs`; va en el mensaje de cierre |
+
+# SCRUM-1956u · un NIF que no vale se escribe a mano, o se acepta la sugerencia, en la vista previa (ayudante del orquestador, apéndice)
+
+**Medido contra:** `origin/main` = `0695d9ccf21c7857b1563c1866c7150376898d0a` · 2026-12-24T18:32:18Z (hora de GitHub)
+
+A9: comprobación → `docs/master/evidencias/SCRUM-1956/medir-nif-a-mano.mjs`
+
+**Skill UI:** cargada (yaqu-premium-ui) antes de tocar `public/`. 0 tokens nuevos y 0 `style=`: usa `.input`, `.btn-secondary`, `.imp-sugerencia` y `.imp-nota`; el CSS nuevo solo coloca (`.imp-nif*`).
+
+El error que hay detrás de la A9: el aviso «tampoco es válido» salía debajo del campo, y a 390 px quedaba fuera de la
+parte visible de la lista. Lo vi en la captura, no en la medida. Ahora va encima, y el banco comprueba que se ve.
+
+Lo pidió el fundador (SCRUM-1936 c.23340): «si no dar la opcion de ponerlo a mano o con la sugertencia». Hasta aquí la
+vista previa solo avisaba de que ese NIF se descartaba.
+
+## Cruce de carril declarado
+
+`src/modules/system/app/routes/customersAdmin.routes.ts` es de J2. Se tocan SOLO dos líneas, las dos llamadas a
+`planConMapeo` (analizar y ejecutar), para que pasen `nifs`: antes rehacían el mapeo campo a campo y la corrección se
+perdía ahí. Concedido por el orquestador (SCRUM-1656 c.24963), que avisó al equipo de Javier. Nada más de ese fichero.
+
+## Qué hace
+
+- **Sugerencia** (`sugerirNif`, `nifEspanol.ts`): solo si la forma es buena, falla el control y hay UNA respuesta. No la
+  hay con un CIF que admite cifra o letra, sin letra, ni con las cifras todas iguales (un relleno). Nunca se aplica sola.
+- **La corrección** viaja en el mapeo: `nifs: [{ fila, columna, de, nif }]`. El servidor la valida otra vez al analizar y al
+  ejecutar. `de` es lo que traía la celda: si hoy no dice eso, no se aplica, y así una corrección vieja no cae en otra
+  fila, otra columna ni otro fichero. Un NIF del archivo que ya vale no se puede cambiar por aquí.
+- **Una fila corregida no cambia ninguna otra.** El plan se hace sin correcciones y se aplican después. Si el NIF
+  escrito es el de otra fila que entra, cede la corregida («Repetida en el archivo»). Entre dos corregidas cede la última
+  que se tocó.
+- **Topes:** 1.000 correcciones por petición (más, `mapeo_no_valido`) y 20 caracteres por NIF (más, «tampoco es válido»).
+  Las que apuntan a filas que no existen, repiten celda o no tienen forma se ignoran.
+- **Pantalla:** campo, «Guardar NIF» y, si la hay, «Usar …». Lo que se escribe en otra fila no se pierde al repintar, el
+  foco no salta, y vaciar un NIF guardado deja la fila como venía. El nombre accesible acaba en el «Fila N» ya pintado.
+  Se pone con `setAttribute`, como en `jobDetailView`: `scrum446` solo sabe leer ids fijos escritos en el HTML, así que
+  que estos apunten a algo lo comprueba el caso «el campo y los botones dicen de qué fila son».
+
+## Límites, a sabiendas
+
+- La lista enseña las 200 primeras filas: las siguientes no se corrigen aquí. Aceptado por el orquestador el 24-dic-2026.
+- Si la errata está en una cifra, la sugerencia es un NIF válido de otro: por eso el texto pide comprobarlo.
+- Lo escrito sin pulsar «Guardar NIF» no se importa, y no hay aviso (sería un texto nuevo).
+- Si la fila corregida cede y otra ya se había descartado por repetirla (mismo teléfono), esa otra sigue descartada.
+- El importador de proveedores no cambia.
+
+## Rojo primero y mutaciones
+
+Con el código de `main`, 15 de los 16 casos caen. El que pasa es el que afirma que una corrección ajena no hace nada. Con
+el cambio, 16 de 16. Mutaciones: mueren 14 de 14.
+
+Mutaciones: catálogo → `tests/scrum1956u-nif-a-mano.test.mjs`
+
+## Medido
+
+- Navegador, 390 y 1280 px, tres pasos por ancho, 0 hallazgos: controles de 44 px o más, contraste mínimo 4,77, nada
+  desborda, el foco se queda y el aviso se ve. Control positivo: un botón de 20 px sale.
+- Textos: `docs/microcopy/2026-12-24-SCRUM-1956-nif-a-mano.md` (SCRUM-1656 c.24963).
+
+## Aceptación → dónde se ve
+
+| aceptación | dónde se ve |
+|---|---|
+| ponerlo a mano | `tests/scrum1956u-nif-a-mano.test.mjs`, «se acepta la sugerencia, o se escribe a mano, y se dice» |
+| o con la sugerencia | el mismo caso, y «la sugerencia sale solo si el número manda una única respuesta» |
+| el servidor vuelve a validar y no se fía de la pantalla | «analizar lo enseña, ejecutar lo guarda en el negocio de la sesión» |
+| visto en yaqu.app | NO HECHO → tras el merge, el orquestador, en la cuenta de pruebas |

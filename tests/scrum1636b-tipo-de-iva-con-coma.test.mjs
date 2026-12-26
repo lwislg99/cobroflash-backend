@@ -24,8 +24,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'public/dashboard/js/reportsView.js',
-    de: '<td style="font-weight:600">${fmtTipoIvaEs(r.rate / 100)}%</td>',
-    a: '<td style="font-weight:600">${r.rate}%</td>',
+    de: '<td class="inf-fuerte">${fmtTipoIvaEs(r.rate / 100)}%</td>',
+    a: '<td class="inf-fuerte">${r.rate}%</td>',
     cae: 'SCRUM-1636 ① · Informes',
   },
   {

@@ -32,7 +32,7 @@ import {
 import { allocateAlbaranNumber, AlbaranSerieSinAnioError } from '../../domain/albaranNumber.service'; // SCRUM-302: dentro de la tx
 import { siguienteNumeroDeAlbaran } from '../../domain/albaranSerie'; // SCRUM-1184: vista previa del número
 import { datosDuplicado } from '../../domain/albaranDuplicado'; // SCRUM-302: qué viaja al duplicado
-import { partesYaFacturados } from '../../domain/albaranDesdeParte'; // SCRUM-1986: el albarán mira si su parte ya se facturó
+import { partesYaFacturados, PARTE_FACTURADO_EN_LA_TX } from '../../domain/albaranDesdeParte'; // SCRUM-1986: el albarán mira si su parte ya se facturó
 // SCRUM-300 (C5): microcopy y normalización del firmante, en su fuente única.
 import { ERROR_ALBARAN_CAMBIADO, exigirNombreFirmante, normalizarLugarEntrega, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 // SCRUM-361 (H6 · fase 2): dos editores a la vez dejaban de existir el uno para el otro.
@@ -1375,9 +1375,8 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
     // SCRUM-1986 · también si el PARTE del que salió ya se facturó: el mismo trabajo, dos facturas.
     // Mismo código y mismo literal que «ya facturado entero»: para quien factura es el mismo hecho.
     const suParteFacturado = (await partesYaFacturados(prisma, { merchantId: req.merchantId, parteIds: [albaran.parteId] })).size > 0;
-    if (albaran.invoiceId != null || suParteFacturado) {
-      return res.status(409).json({ error: 'albaran_ya_facturado', message: `El parte ${albaran.numero} ya está facturado entero.` });
-    }
+    const yaFacturado = { error: 'albaran_ya_facturado', message: `El parte ${albaran.numero} ya está facturado entero.` };
+    if (albaran.invoiceId != null || suParteFacturado) return res.status(409).json(yaFacturado);
 
     const job = await prisma.job.findFirst({ where: { id: albaran.jobId, merchantId: req.merchantId } });
     if (!job) return res.status(404).json({ error: 'not_found' });
@@ -1455,6 +1454,12 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
       });
       if (isReceiptNumber(inv.number)) throw new Error('facturacion_no_disponible');
 
+      // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
+      // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
+      // transacción deshace esta factura y su número.
+      const parteEntreMedias = await partesYaFacturados(tx, { merchantId: req.merchantId!, parteIds: [albaran.parteId] });
+      if (parteEntreMedias.size > 0) throw new Error(PARTE_FACTURADO_EN_LA_TX);
+
       // El libro se escribe DENTRO de la misma transacción que la factura: si algo falla, no
       // queda ni factura sin apunte ni apunte sin factura. Es lo que sostiene la derivación.
       await tx.albaranLineaFacturada.createMany({
@@ -1464,7 +1469,11 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
         })),
       });
       return inv;
+    }).catch((e: any) => {
+      if (e?.message === PARTE_FACTURADO_EN_LA_TX) return null; // SCRUM-1986
+      throw e;
     });
+    if (!invoice) return res.status(409).json(yaFacturado);
 
     // Sellado FUERA de la transacción (SCRUM-173): dentro, las facturas de un lote no se ven
     // entre sí y todas encadenarían al mismo registro anterior. Un fallo aquí NO revierte la
@@ -1582,10 +1591,9 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
     // SCRUM-1986 · también si el PARTE del que salió ya se facturó (por `POST /admin/partes/:id/facturar`):
     // medido en banco, se emitía una segunda factura del mismo trabajo. Mismo código y mismo literal.
     const suParteFacturado = (await partesYaFacturados(prisma, { merchantId: req.merchantId, parteIds: [albaran.parteId] })).size > 0;
-    if (albaran.invoiceId != null || suParteFacturado) {
-      // SCRUM-895 · APROBADO por el fundador el 17-sep-2026 (comentario 15699). LITERAL.
-      return res.status(409).json({ error: 'albaran_ya_facturado', message: 'Este parte ya está facturado entero.' });
-    }
+    // SCRUM-895 · APROBADO por el fundador el 17-sep-2026 (comentario 15699). LITERAL.
+    const yaFacturado = { error: 'albaran_ya_facturado', message: 'Este parte ya está facturado entero.' };
+    if (albaran.invoiceId != null || suParteFacturado) return res.status(409).json(yaFacturado);
 
     const job = await prisma.job.findFirst({
       where: { id: albaran.jobId, merchantId: req.merchantId },
@@ -1748,6 +1756,12 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
       });
       if (isReceiptNumber(inv.number)) throw new Error('facturacion_no_disponible');
 
+      // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
+      // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
+      // transacción deshace esta factura y su número.
+      const parteEntreMedias = await partesYaFacturados(tx, { merchantId: req.merchantId!, parteIds: [albaran.parteId] });
+      if (parteEntreMedias.size > 0) throw new Error(PARTE_FACTURADO_EN_LA_TX);
+
       // El libro, DENTRO de la misma transacción que la factura: si algo falla no queda ni
       // factura sin apunte ni apunte sin factura. Es lo que sostiene el acumulado por fases.
       await tx.albaranLineaFacturada.createMany({
@@ -1757,7 +1771,11 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
         })),
       });
       return inv;
+    }).catch((e: any) => {
+      if (e?.message === PARTE_FACTURADO_EN_LA_TX) return null; // SCRUM-1986
+      throw e;
     });
+    if (!invoice) return res.status(409).json(yaFacturado);
 
     // Sellado FUERA de la transacción (SCRUM-173/205): dentro, las facturas de un lote no se ven
     // entre sí. Un fallo aquí NO revierte la emisión —deshacer va contra la regla 29—: se dice.

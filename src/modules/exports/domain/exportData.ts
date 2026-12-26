@@ -2,7 +2,6 @@
 // Builders PUROS de los CSV del paquete S4. Extraídos aquí para que las rutas sueltas
 // (/admin/exports/*.csv) y el paquete ZIP (/admin/exports/datos.zip) produzcan
 // EXACTAMENTE lo mismo: si el asesor cruza el CSV suelto con el del ZIP, cuadran.
-// ⚠️ UNA excepción (SCRUM-1595): el nombre del cliente en las facturas. Ver `buildFacturas`.
 //
 // Cada builder devuelve { header, rows } ya escapados; quien llama decide si lo envía
 // como respuesta (sendCsv) o lo mete en el ZIP (csvBody).
@@ -211,8 +210,8 @@ export async function buildClientesReferenciados(merchantId: number, ids: number
 // ── facturas.csv ──────────────────────────────────────────────────────────
 // Base e IVA desglosados con calcVatBreakdown sobre las líneas CONGELADAS de la
 // factura. Sin líneas → base = total e IVA = 0: no se inventa un tipo impositivo.
-// SCRUM-1595 · `clienteCongelado`: el nombre que se congeló al emitir (si no lo hay, el de la ficha). Lo pide
-// solo `invoices.csv`: el fundador decidió ese listado, y `datos.zip` (export fiscal, SCRUM-221) sigue como estaba.
+// SCRUM-1595 · `clienteCongelado`: el nombre que se congeló al emitir (si no lo hay, el de la ficha). Lo piden
+// `invoices.csv` y, desde SCRUM-1595e, el `facturas.csv` de `datos.zip`: los dos por decisión del fundador.
 export async function buildFacturas(
   merchantId: number, rango: Rango, status = 'all', opciones: { clienteCongelado?: boolean } = {},
 ): Promise<CsvData> {
@@ -674,7 +673,7 @@ export async function construirCsvsDelPaquete(
   // Solo se CONSULTA lo que se va a entregar: un export de "solo clientes" no debe leer las
   // facturas del merchant para luego tirarlas.
   const [facturas, cobros, trabajos, presupuestos, gastos] = await Promise.all([
-    quiere('facturas')     ? buildFacturas(merchantId, rango)     : null,
+    quiere('facturas')     ? buildFacturas(merchantId, rango, 'all', { clienteCongelado: true }) : null, // SCRUM-1595e
     quiere('cobros')       ? buildCobros(merchantId, rango)       : null,
     quiere('trabajos')     ? buildTrabajos(merchantId, rango)     : null,
     quiere('presupuestos') ? buildPresupuestos(merchantId, rango) : null,

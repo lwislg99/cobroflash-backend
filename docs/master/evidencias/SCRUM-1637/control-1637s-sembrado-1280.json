@@ -1,0 +1,115 @@
+{
+ "cuando": "2026-12-24T18:10:26.597Z",
+ "filas": [
+  {
+   "ancho": 1280,
+   "estado": "ficha-completa",
+   "elementos": 315,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x2344 → 1280x2348",
+   "estilosDistintos": 60,
+   "csp": "42 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "42 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-pierde-dinero",
+   "elementos": 298,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x2194 → 1280x2198",
+   "estilosDistintos": 58,
+   "csp": "30 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "30 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-sin-cliente",
+   "elementos": 272,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x1833 → 1280x1836",
+   "estilosDistintos": 48,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "ficha-margen-error",
+   "elementos": 282,
+   "esqueletos": 0,
+   "pixelesDistintos": "tamaño 1280x1944 → 1280x1947",
+   "estilosDistintos": 48,
+   "csp": "9 → 0",
+   "porFichero": {
+    "quotesDetailView.js": "9 → 0"
+   }
+  }
+ ],
+ "diferencias": [
+  "1280 ficha-completa div block-size: 2344.03px → 2348.12px",
+  "1280 ficha-completa div height: 2344.03px → 2348.12px",
+  "1280 ficha-completa div perspective-origin: 640px 1172.02px → 640px 1174.06px",
+  "1280 ficha-completa div transform-origin: 640px 1172.02px → 640px 1174.06px",
+  "1280 ficha-completa main block-size: 2344.03px → 2348.12px",
+  "1280 ficha-completa main height: 2344.03px → 2348.12px",
+  "1280 ficha-completa main perspective-origin: 516px 1172.02px → 516px 1174.06px",
+  "1280 ficha-completa main transform-origin: 516px 1172.02px → 516px 1174.06px",
+  "1280 ficha-completa section#view-container block-size: 2284.03px → 2288.12px",
+  "1280 ficha-completa section#view-container height: 2284.03px → 2288.12px",
+  "1280 ficha-completa section#view-container perspective-origin: 516px 1142.02px → 516px 1144.06px",
+  "1280 ficha-completa section#view-container transform-origin: 516px 1142.02px → 516px 1144.06px",
+  "1280 ficha-completa div block-size: 2180.03px → 2184.12px",
+  "1280 ficha-completa div height: 2180.03px → 2184.12px",
+  "1280 ficha-completa div perspective-origin: 492px 1090.02px → 492px 1092.06px",
+  "1280 ficha-completa div transform-origin: 492px 1090.02px → 492px 1092.06px",
+  "1280 ficha-completa div column-gap: 8px → 9px",
+  "1280 ficha-completa div row-gap: 8px → 9px",
+  "1280 ficha-completa div block-size: 242.719px → 244.266px",
+  "1280 ficha-completa div height: 242.719px → 244.266px",
+  "1280 ficha-completa div perspective-origin: 491px 121.359px → 491px 122.125px",
+  "1280 ficha-completa div transform-origin: 491px 121.359px → 491px 122.133px",
+  "1280 ficha-completa div block-size: 78.1719px → 79.7188px",
+  "1280 ficha-completa div height: 78.1719px → 79.7188px",
+  "1280 ficha-completa div perspective-origin: 469px 39.0781px → 469px 39.8594px",
+  "1280 ficha-completa div transform-origin: 469px 39.0859px → 469px 39.8594px",
+  "1280 ficha-completa div block-size: 27.8906px → 29.4375px",
+  "1280 ficha-completa div height: 27.8906px → 29.4375px",
+  "1280 ficha-completa div inline-size: 128.125px → 132.578px",
+  "1280 ficha-completa div perspective-origin: 64.0625px 13.9375px → 66.2812px 14.7188px",
+  "1280 ficha-completa div transform-origin: 64.0625px 13.9453px → 66.2891px 14.7188px",
+  "1280 ficha-completa div width: 128.125px → 132.578px",
+  "1280 ficha-completa span font-size: 18px → 19px",
+  "1280 ficha-completa span line-height: 27.9px → 29.45px",
+  "1280 ficha-completa div block-size: 184.297px → 185.844px",
+  "1280 ficha-completa div height: 184.297px → 185.844px",
+  "1280 ficha-completa div perspective-origin: 491px 92.1406px → 491px 92.9219px",
+  "1280 ficha-completa div transform-origin: 491px 92.1484px → 491px 92.9219px",
+  "1280 ficha-completa div block-size: 21.0469px → 22.5938px",
+  "1280 ficha-completa div height: 21.0469px → 22.5938px",
+  "1280 ficha-completa div perspective-origin: 469px 10.5156px → 469px 11.2969px",
+  "1280 ficha-completa div transform-origin: 469px 10.5234px → 469px 11.2969px",
+  "1280 ficha-completa span block-size: 21.0469px → 22.5938px",
+  "1280 ficha-completa span font-size: 11px → 12px",
+  "1280 ficha-completa span height: 21.0469px → 22.5938px",
+  "1280 ficha-completa span inline-size: 91.1406px → 97.9688px",
+  "1280 ficha-completa span line-height: 17.05px → 18.6px",
+  "1280 ficha-completa span perspective-origin: 45.5625px 10.5156px → 48.9844px 11.2969px",
+  "1280 ficha-completa span transform-origin: 45.5703px 10.5234px → 48.9844px 11.2969px",
+  "1280 ficha-completa span width: 91.1406px → 97.9688px",
+  "1280 ficha-completa div block-size: 314.438px → 315.438px",
+  "1280 ficha-completa div height: 314.438px → 315.438px",
+  "1280 ficha-completa div perspective-origin: 491px 157.219px → 491px 157.719px",
+  "1280 ficha-completa div transform-origin: 491px 157.219px → 491px 157.719px",
+  "1280 ficha-completa div block-size: 247.625px → 248.625px",
+  "1280 ficha-completa div height: 247.625px → 248.625px",
+  "1280 ficha-completa div perspective-origin: 469px 123.812px → 469px 124.312px",
+  "1280 ficha-completa div transform-origin: 469px 123.812px → 469px 124.312px",
+  "1280 ficha-completa button margin-block-start: 12px → 13px",
+  "1280 ficha-completa button margin-top: 12px → 13px"
+ ]
+}

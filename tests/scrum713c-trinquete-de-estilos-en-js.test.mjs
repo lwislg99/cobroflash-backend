@@ -153,7 +153,12 @@ function censo() {
 // `style.cssText` a la clase `.detail-head-acciones`. Lo dijo el propio guard («HAN BAJADO … 317»).
 // 317 → 316 · 23-dic-2026 (SCRUM-2154 ⑤). La fila de distintivos de la ficha de factura pasa de
 // `style.cssText` a la clase `.factura-distintivos`. Lo dijo el propio guard («HAN BAJADO … 316»).
-const TECHO = 316;
+//
+// 316 → 305 · 24-dic-2026 (SCRUM-1762p). La lista de Presupuestos pasa sus once `style.cssText` a clases.
+// 305 → 303 · 24-dic-2026 (SCRUM-1762t). El aviso de «Hay una versión nueva» pasa sus dos `style.cssText` a clases.
+// 303 → 299 · 24-dic-2026 (SCRUM-1762w). La lista de Solicitudes pasa sus cuatro `style.cssText` a clases.
+// 299 → 292 · 24-dic-2026 (SCRUM-1762w). La lista de Productos pasa sus siete `style.cssText` a clases.
+const TECHO = 292;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

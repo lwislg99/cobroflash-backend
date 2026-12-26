@@ -1,0 +1,73 @@
+name: Web de consultoría (no obligatorio)
+
+# SCRUM-2004 · Los cuatro guards de /consultoria y sus 18 mutaciones. Corre SÓLO cuando cambia la web
+# de consultoría o lo que la vigila; si no aparece en un PR es que no aplica, y eso no es un verde.
+#
+# Va en su propio fichero y no en `ci.yml`: allí, un job informativo más rompe el censo de informativos
+# (SCRUM-1643, son dos), y uno que no lo sea pondría en rojo el run entero del que leen los vigías.
+# NO es obligatorio hasta medir cuánto tarda en GitHub (orquestador, SCRUM-2004 c.24651).
+# La suite normal exige que siga llamando a todo: `tests/scrum2004-vigilantes-de-consultoria.test.mjs`.
+
+on:
+  pull_request:
+    paths: &web
+      - 'public/consultoria/**'
+      - 'public/webs-publicas.css'
+      - 'public/fonts/**'
+      - 'docs/microcopy/*consultoria*'
+      - 'scripts/guard-consultoria-*.mjs'
+      - 'scripts/_banco-consultoria.mjs'
+      - 'scripts/_mutaciones-consultoria.mjs'
+      - 'scripts/mutar-consultoria.mjs'
+      - 'scripts/_contraste-en-pagina.mjs'
+      - 'scripts/guard-contraste.mjs'
+      - 'scripts/_navegador.mjs'
+      - 'scripts/_hallazgos-y-ciegos.mjs'
+      - 'tests/_microcopy-aprobada.mjs'
+      - '.github/workflows/consultoria.yml'
+  push:
+    branches: [main]
+    paths: *web
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: consultoria-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  consultoria:
+    name: consultoría · ${{ matrix.guard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        guard: [texto, pantalla, sin-movimiento, peso]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # la copia firmada se lee de su commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+
+      - name: Texto firmado
+        if: matrix.guard == 'texto'
+        run: npm run consultoria:texto
+      - name: Pantalla a 390 y 1440 px
+        if: matrix.guard == 'pantalla'
+        run: npm run consultoria:pantalla
+      - name: Sin movimiento
+        if: matrix.guard == 'sin-movimiento'
+        run: npm run consultoria:sin-movimiento
+      - name: Peso
+        if: matrix.guard == 'peso'
+        run: npm run consultoria:peso
+
+      - name: Sus mutaciones (el guard cae cuando debe)
+        if: ${{ !cancelled() }}
+        run: npm run consultoria:mutaciones -- ${{ matrix.guard }}

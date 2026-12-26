@@ -273,6 +273,13 @@
       "dueno": "**S4**"
     },
     {
+      "patron": "scripts/guard-consultoria-sin-movimiento.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "src/modules/system/customerEvents.service.ts",
       "puesto": "J2",
       "tipo": "puesto",
@@ -560,6 +567,13 @@
       "dueno": "**S5**"
     },
     {
+      "patron": "scripts/guard-consultoria-pantalla.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/guard-hojas-del-trabajo-44.mjs",
       "puesto": "S4",
       "tipo": "puesto",
@@ -728,6 +742,13 @@
       "dueno": "**S3**"
     },
     {
+      "patron": "scripts/_mutaciones-consultoria.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/_trinquete-de-zona-hijo.mjs",
       "puesto": "S5",
       "tipo": "puesto",
@@ -742,6 +763,13 @@
       "dueno": "**S4**"
     },
     {
+      "patron": "scripts/guard-consultoria-texto.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/guard-pad-de-firma-cabe.mjs",
       "puesto": "S4",
       "tipo": "puesto",
@@ -750,6 +778,13 @@
     },
     {
       "patron": "scripts/recalcular-cobrado-2016.mjs",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S1**"
+    },
+    {
+      "patron": "scripts/remision-pruebas-un-nif.mjs",
       "puesto": "S1",
       "tipo": "puesto",
       "linea": "§3.3",
@@ -819,6 +854,13 @@
       "dueno": "**S2**"
     },
     {
+      "patron": "scripts/guard-consultoria-peso.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/vigia-despliegue-aviso.mjs",
       "puesto": "S5",
       "tipo": "puesto",
@@ -852,6 +894,13 @@
       "tipo": "puesto",
       "linea": "§3.2",
       "dueno": "**J2**"
+    },
+    {
+      "patron": "scripts/_pesos-del-meta-guard.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
     },
     {
       "patron": "scripts/_sin-fila-declarados.json",
@@ -936,6 +985,13 @@
       "tipo": "puesto",
       "linea": "§3.3",
       "dueno": "**S5**"
+    },
+    {
+      "patron": "scripts/_contraste-en-pagina.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
     },
     {
       "patron": "scripts/_ritmo-de-despliegue.mjs",
@@ -1100,6 +1156,13 @@
       "dueno": "orquestador de Luis / **orquestador de Javier**"
     },
     {
+      "patron": "scripts/_banco-consultoria.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/_estados-del-censo.mjs",
       "puesto": "S3",
       "tipo": "puesto",
@@ -1175,6 +1238,13 @@
       "tipo": "puesto",
       "linea": "§3.3",
       "dueno": "**S0**"
+    },
+    {
+      "patron": "scripts/mutar-consultoria.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
     },
     {
       "patron": "scripts/suelo-de-la-tanda.mjs",
