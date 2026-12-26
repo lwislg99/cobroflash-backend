@@ -679,6 +679,10 @@ Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. 
 `scrum1762s` ⑤, `scrum1762u` ③, `scrum1155-alta-rediseno`, `scrum2184-lista-por-codigo`, `scrum1762x-busqueda-de-productos` y
 `scrum1762x-accion-hecha-lista-caida` ⑧.
 
+`scrum1762y2` ⑥ también: busca el error de «Editar» dentro de la ventana. Luis, 2026-12-26 a las 22:44:13Z
+(2b742986-cfb3-46aa-b049-2c265bae1b3f): «sí, cambia la prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de
+acceso, y sube las dos cosas».
+
 Mutaciones: catálogo → tests/scrum1762ac-foto-elegida.test.mjs y tests/scrum1762s-informes-del-anio-elegido.test.mjs
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs
 
