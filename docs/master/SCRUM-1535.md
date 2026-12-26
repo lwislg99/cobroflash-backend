@@ -115,3 +115,22 @@ un 500. Condicionar por el `invoiceId` que se leyó cierra el mismo hueco sin es
 
 **Construido el 26-dic-2026** condicionando por el `invoiceId` que se leyó. El registro, con lo medido y lo que sigue abierto, está al
 final de `docs/master/SCRUM-1986.md`.
+
+## 27-dic-2026 · SCRUM-1535c · «Ya está facturado» se ve, y si se factura mientras se ponen los precios la pantalla lo dice
+
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:53:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-aviso-de-ya-facturado.test.mjs`
+
+- **El aviso no se veía.** En «Partes por valorar», «Este parte ya está facturado: sus precios no se tocan.» llevaba la clase `alert` sin
+  tono, y `styles.css` la oculta: `display: none` a 390 y 1280. Ahora se ve, con los colores de Aviso. Detrás iba el motivo del servidor,
+  que repetía lo mismo: se quita.
+- **Facturado mientras se ponían los precios.** El servidor contesta 409 `parte_locked` y la pantalla ofrecía «Reintentar», que no guardaba.
+  Ahora vuelve a leer el parte y lo pinta bloqueado, con lo guardado y no lo escrito, y arriba: «No se han podido guardar los precios.
+  Este parte ya está facturado: sus precios no se tocan.». Son dos textos que ya existían, juntos.
+- El mismo 409 sale si el parte está en un albarán. Ése, y los demás errores, como antes.
+
+El aviso conserva la clase `alert` a secas porque `scrum2141` ④ lo busca así; se enseña por el atributo `data-ya-facturado`.
+Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs
