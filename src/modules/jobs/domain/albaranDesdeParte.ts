@@ -133,6 +133,8 @@ export async function partesYaFacturados(
  * de la primera comprobación: deshace la factura y su número. La ruta lo traduce a `albaran_ya_facturado`.
  */
 export const PARTE_FACTURADO_EN_LA_TX = 'parte_facturado_en_la_tx';
+/** Ídem, cuando lo que se facturó entre medias es el PROPIO albarán (recapitulativa o libro). */
+export const ALBARAN_FACTURADO_EN_LA_TX = 'albaran_facturado_en_la_tx';
 
 export interface PrecargaDelParte {
   parteId: number;
