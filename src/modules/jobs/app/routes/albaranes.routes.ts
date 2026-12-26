@@ -603,6 +603,7 @@ router.post('/consolidar', requireRole('admin'), async (req, res) => {
     if (err?.message === 'consolidacion_no_disponible') {
       return res.status(409).json({ error: 'consolidacion_no_disponible', message: 'La factura recapitulativa no está disponible en este modo.' });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/albaranes/consolidar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -1529,6 +1530,7 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
     if (err?.message === 'facturacion_no_disponible') {
       return res.status(409).json({ error: 'facturacion_no_disponible', message: 'La facturación por partes no está disponible en este modo.' });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/albaranes/:id/facturar-parcial]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -1881,6 +1883,7 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
     if (err?.message === 'facturacion_no_disponible') {
       return res.status(409).json({ error: 'facturacion_no_disponible', message: MICROCOPY_PENDIENTE_290 });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/albaranes/:id/convertir-en-factura]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }

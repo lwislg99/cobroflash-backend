@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { Prisma } from '@prisma/client';
 import { banco, reiniciar, requiere, rutaDe, M_ES, M_PT, asentar, prisma as prismaDelBanco } from './_banco-emision-con-estado.mjs';
 import { casa } from './_where-como-prisma.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
@@ -99,6 +100,30 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: 'if (apuntes.length > 0) throw',
     a: 'if (false) throw',
     cae: 'SCRUM-1986f · consolidar: una línea suya se factura entre medias → 409 consolidacion_concurrente',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());\n    console.error(\'[POST /admin/albaranes/consolidar]\'',
+    a: '    console.error(\'[POST /admin/albaranes/consolidar]\'',
+    cae: 'SCRUM-1986f · consolidar: la serie ocupada contesta 503 y no emite nada',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());\n    console.error(\'[POST /admin/albaranes/:id/facturar-parcial]\'',
+    a: '    console.error(\'[POST /admin/albaranes/:id/facturar-parcial]\'',
+    cae: 'SCRUM-1986f · facturar-parcial: la serie ocupada contesta 503 y no emite nada',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());\n    console.error(\'[POST /admin/albaranes/:id/convertir-en-factura]\', err',
+    a: '    console.error(\'[POST /admin/albaranes/:id/convertir-en-factura]\', err',
+    cae: 'SCRUM-1986f · convertir-en-factura: la serie ocupada contesta 503 y no emite nada',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    de: 'if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());\n    console.error(\'[POST /admin/jobs/:id/consolidar-albaranes]\'',
+    a: '    console.error(\'[POST /admin/jobs/:id/consolidar-albaranes]\'',
+    cae: 'SCRUM-1986f · consolidar-albaranes: la serie ocupada contesta 503 y no emite nada',
   },
 ];
 
@@ -317,3 +342,18 @@ test('SCRUM-1986f · facturar-parcial: control, dos parciales a la vez que caben
 
 test('SCRUM-1986f · consolidar: una línea suya se factura entre medias → 409 consolidacion_concurrente', () => alaVez(CONSOLIDAR, () => { tablas.libro.push(apunte(1)); }, CONCURRENTE));
 test('SCRUM-1986f · consolidar-albaranes: una línea suya se factura entre medias → 409 consolidacion_concurrente', () => alaVez(CONSOLIDAR_TRABAJO, () => { tablas.libro.push(apunte(1)); }, CONCURRENTE));
+
+// La espera del número no cupo en la transacción: el mismo 503, con su texto, que ya dan las demás rutas que numeran.
+async function serieOcupada({ modo, ir }) {
+  sembrar(modo);
+  alAbrirLaTx = () => { throw new Prisma.PrismaClientKnownRequestError('Transaction already closed', { code: 'P2028', clientVersion: 'x' }); };
+  const r = await ir();
+  assert.equal(r.code, 503, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { error: 'serie_ocupada', message: 'No hemos podido crear el documento. Inténtalo otra vez en unos segundos.' });
+  assert.equal(facturas().length, 0);
+  assert.deepEqual(tablas.libro, []);
+}
+test('SCRUM-1986f · consolidar: la serie ocupada contesta 503 y no emite nada', () => serieOcupada(CONSOLIDAR));
+test('SCRUM-1986f · facturar-parcial: la serie ocupada contesta 503 y no emite nada', () => serieOcupada(PARCIAL));
+test('SCRUM-1986f · convertir-en-factura: la serie ocupada contesta 503 y no emite nada', () => serieOcupada(CONVERTIR));
+test('SCRUM-1986f · consolidar-albaranes: la serie ocupada contesta 503 y no emite nada', () => serieOcupada(CONSOLIDAR_TRABAJO));
