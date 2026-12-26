@@ -1931,7 +1931,7 @@ function openHomePrefsPanel() {
       showToast('✓ Home actualizada');
     } catch (err) {
       btn.disabled = false; btn.textContent = 'Guardar';
-      showToast('No se pudo guardar: ' + (err && err.message ? err.message : 'inténtalo de nuevo'), 'error');
+      showToast('No se pudo guardar: ' + mensajeParaPersona(err, 'inténtalo de nuevo'), 'error'); // SCRUM-1762ab
     }
   });
 }

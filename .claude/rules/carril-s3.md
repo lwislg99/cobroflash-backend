@@ -10,6 +10,7 @@ paths:
   - "scripts/_mutaciones-consultoria.mjs"
   - "scripts/guard-consultoria-texto.mjs"
   - "scripts/guard-consultoria-peso.mjs"
+  - "scripts/_pesos-del-meta-guard.mjs"
   - "scripts/meta-guard-mutaciones.mjs"
   - "scripts/_contraste-en-pagina.mjs"
   - "scripts/_censo-gemelo-crudo.mjs"

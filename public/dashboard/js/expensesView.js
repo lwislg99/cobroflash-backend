@@ -495,7 +495,7 @@ async function deleteExpenseItem(id, despues) {
     if (despues) despues();
     else await Promise.all([loadSummary(), loadExpenses()]);
   } catch (err) {
-    showToast('No se pudo eliminar: ' + err.message, 'error');
+    showToast('No se pudo eliminar: ' + mensajeParaPersona(err, 'inténtalo de nuevo'), 'error'); // SCRUM-1762ab
   }
 }
 
@@ -1059,9 +1059,17 @@ function openExpenseModal(expense, opts) {
     });
   }
   if (btnVerla) {
-    // La foto YA guardada se abre por su URL de servidor (misma que la preview, en ese caso); la
-    // recién elegida se abre por su `src` en data-URI, que `mostrarFotoElegida` ya dejó puesto.
-    btnVerla.addEventListener('click', () => { if (preview.src) window.open(preview.src, '_blank', 'noopener'); });
+    // La foto YA guardada se abre en otra pestaña por su URL de servidor (la misma de la preview). La recién
+    // elegida es un `data:`, y los navegadores no abren un `data:` como página (SCRUM-1762v): va al visor de
+    // las fotos del parte, que la pinta en un <img>.
+    btnVerla.addEventListener('click', () => {
+      if (!preview.src) return;
+      if (previewEsDeUnaFotoNueva) window.abrirVisorDeFotos([{ id: 'nueva', url: preview.src }], 0, btnVerla);
+      else window.open(preview.src, '_blank', 'noopener');
+    });
+    // Lo recién elegido que este navegador no sabe pintar (un HEIC en Chrome, un PDF) no se puede ver aquí:
+    // sin miniatura tampoco queda «Verla».
+    preview.addEventListener('error', () => { if (previewEsDeUnaFotoNueva) btnVerla.style.display = 'none'; });
   }
   if (btnQuitarla && cajaElegir && cajaElegida) {
     btnQuitarla.addEventListener('click', () => {

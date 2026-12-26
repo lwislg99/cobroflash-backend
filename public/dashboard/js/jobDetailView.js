@@ -2898,7 +2898,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
     buildAlbEditor(bodyEl, enBlanco, {
       onClose: close,
-      onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
+      onError: (msg) => decirEnLaHoja(errEl, msg),
       textoGuardar: ALB_CREAR_COPY.guardar,
       sinCasillaPrecios: !!decision.parteId, // SCRUM-1695: con un parte elegido, los precios los decide el parte
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
@@ -4243,6 +4243,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     // `firmado` responderia 409 aunque el valor no cambiara, asi que ni se ofrece ni se manda.
     if (ocultarEditable) body.ocultarPreciosEnDocumento = ocultarPrecios;
     save.disabled = true;
+    if (onError) onError(''); // SCRUM-1762ab · el fallo de antes no se queda puesto mientras se reintenta
     try {
       // SCRUM-303: en creación, ÉSTE es el único sitio del que sale el POST — y por eso no hay
       // albarán ni número hasta aquí. En edición no cambia nada: sigue siendo el PATCH de antes.
@@ -4371,6 +4372,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     confirmContinuar.addEventListener('click', async () => {
       confirmContinuar.disabled = true;
       confirmCancelar.disabled = true;
+      if (onError) onError(''); // SCRUM-1762ab
       try {
         await onEntregarYFirmar(leerDatosDeCreacion());
         if (onClose) onClose();
@@ -4392,6 +4394,14 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
   saveRow.appendChild(cancelEd);
   box.appendChild(saveRow);
   if (confirmBox) box.appendChild(confirmBox);
+}
+
+// SCRUM-1762z · la caja va arriba de la hoja y «Guardar», al final: con varias líneas el fallo quedaba fuera de la vista.
+function decirEnLaHoja(caja, msg) {
+  caja.textContent = msg;
+  caja.style.display = msg ? 'block' : 'none';
+  if (!msg) return;
+  if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
 }
 
 function openAlbEditorSheet(alb, ctx) {
@@ -4426,7 +4436,7 @@ function openAlbEditorSheet(alb, ctx) {
 
   buildAlbEditor(bodyEl, alb, {
     onClose: close,
-    onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
+    onError: (msg) => decirEnLaHoja(errEl, msg),
   }, ctx);
   // Foco al primer campo (Concepto) para teclear directo; si no hay, al botón de cerrar.
   (bodyEl.querySelector('.input') || closeBtn).focus();

@@ -319,7 +319,7 @@ async function renderExportView(container) {
       }
     } catch (err) {
       if (err && err.code === ERROR_NO_ES_FICHERO) { showToast(mensajeDescargaFallida(err), 'error'); return; }
-      showToast('No se pudo preparar el archivo: ' + (err && err.message ? err.message : 'inténtalo de nuevo'), 'error');
+      showToast('No se pudo preparar el archivo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'), 'error'); // SCRUM-1762ab
     } finally {
       clearInterval(tick);
       btn.textContent = txt;
