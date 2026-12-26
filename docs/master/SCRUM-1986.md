@@ -129,7 +129,7 @@ Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.te
 
 ## SCRUM-1986f · Un mismo albarán, una sola factura por cada cosa servida (rama `scrum-1986f-el-albaran-una-sola-vez`)
 
-**Medido contra:** `origin/main` = `75c7fb35c26326e65d0f9e2bba8e5bfcf667988c` · 2026-12-26T18:31:15Z
+**Medido contra:** `origin/main` = `9ed8ec187b8ac8e35b200a5d66a381500a4600a5` · 2026-12-26T18:42:02Z
 A9: sin fallo que generalice — es la misma comprobación del tramo anterior, aplicada al propio albarán
 
 **Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 26-dic-2026, 17:58:38Z, uuid `8d1ae0d9-8104-437c-b3db-8de47f9edd32`: «sí, arregla que un mismo albarán no se pueda facturar dos veces a la vez, y súbelo con sus pruebas». Alcance: solo eso. No cambia el esquema, ni facturas ya emitidas, ni su numeración, ni el sellado.
@@ -153,6 +153,8 @@ Sin texto nuevo.
 | CONTROL, las 7 casillas entre rutas que consolidan (ya protegidas) | 70 | 70 | 0 |
 
 En cada cruce se comprueba también: un 409 con código conocido, serie sin huecos, contador y registro +1, y que lo facturado es justo lo servido. Lo legítimo sigue, a la vez: dos parciales que caben (20 de 20) y dos albaranes de obras distintas (80 de 80).
+
+Después de medir se cambió el orden de dos comprobaciones y se trajo `main`. Repetido con lo que se entrega, más corto: 26 casillas de 3, 78 de 78 con una factura; y el recorrido del tramo anterior (parte y albarán), 36 de 36, con lo legítimo saliendo.
 
 La mitad sin banco son los 10 casos «SCRUM-1986f» de `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs`; los 17 anteriores no se tocan.
 Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs`
