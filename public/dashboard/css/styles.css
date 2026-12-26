@@ -2497,6 +2497,12 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .preview-total-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
 .preview-total-row-main strong { font-size: 15px; }
 .preview-footer { margin-top: 12px; font-size: 11px; color: var(--neutral-400); }
+/* SCRUM-1804c · la nota del IVA al 10 % que verá el cliente, con los colores de su página, y la frase que
+   se lo dice al profesional debajo de su aviso. */
+.preview-nota-iva10 { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--amber-50); font-size: 12px; line-height: 1.5; color: var(--body); overflow-wrap: anywhere; }
+.preview-nota-iva10 strong { color: #b45309; }
+.preview-nota-iva10 p { margin: 2px 0 0; }
+.aviso-iva10-cliente { margin: 6px 0 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--ink); }
 .quote-preview-title { font-size: 14px; font-weight: 700; color: var(--neutral-800); margin-bottom: 2px; }
 /* SCRUM-915e1 · la segunda línea del rótulo del documento. Tokens ya existentes (`--neutral-400`,
    el mismo gris del pie del documento) y el tamaño de nota que ya usa `.preview-footer`: no entra

@@ -39,6 +39,7 @@ import { tieneVersionMasReciente, fraseDeLaVersionAntigua, ERROR_VERSION_NO_VIGE
 import { capitulos, esAgrupado } from '../../../quotes/domain/apartados'; // SCRUM-1807g
 // SCRUM-2062 · «Recomendar a {Negocio}» tras firmar: la preferencia del merchant y el enlace.
 import { recomendacionDelMerchant, type Recomendacion } from '../../domain/recomendarTrasFirmar';
+import { llevaLineaAlDiez } from '../../invoiceAdmin'; // SCRUM-1804c · la misma regla que la ficha de factura (solo lectura)
 import { isFlagEnabled } from '../../../../core/flags';
 import { BASE_URL } from '../../../../core/config/env';
 
@@ -354,12 +355,41 @@ function lineIcon(concept: string): string {
   return '•';
 }
 
+/**
+ * SCRUM-1804c · «EL IVA DEL 10 % DEPENDE DE CÓMO PAGUES»: los textos que lee el cliente antes de firmar.
+ * Permiso de Luis del 26-dic-2026, con su cita en la ficha:
+ * docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md. La vista previa del editor lleva los
+ * mismos en `public/dashboard/js/tiposDeIva.js`, y la prueba de este ticket los compara letra a letra.
+ */
+export const TEXTOS_IVA_10_CLIENTE = {
+  titulo: 'El IVA del 10 % depende de cómo pagues',
+  texto: (negocio: string) =>
+    `En reformas y reparaciones de vivienda, el 10 % solo se aplica si pagas con tarjeta, transferencia bancaria, cheque nominativo o ingreso en cuenta. Si piensas pagar en efectivo, háblalo antes con ${negocio}.`,
+};
+
+/**
+ * La nota, o `''`. Solo negocios de España y solo con una línea al 10 % (RDL 29/2026, desde el 1-dic-2026).
+ * Con opciones a elegir se miran las líneas de CADA opción, que son las que el cliente firma. No cambia
+ * ningún importe ni impide firmar. Sin nombre de negocio, «el profesional», como el resto de la página.
+ */
+function notaIvaAlDiez(quote: NonNullable<Awaited<ReturnType<typeof loadQuote>>>): string {
+  if (quote.merchant?.country !== 'ES') return '';
+  const opciones = (quote as any).tiers;
+  const conOpciones = Array.isArray(opciones) && opciones.length > 0;
+  const alDiez = conOpciones ? opciones.some((o: any) => llevaLineaAlDiez(o?.lines)) : llevaLineaAlDiez(quote.lines);
+  if (!alDiez) return '';
+  const negocio = quote.merchant.legalName || quote.merchant.name || 'el profesional';
+  return `<div class="nota-iva10" role="note"><strong>${esc(TEXTOS_IVA_10_CLIENTE.titulo)}</strong>${esc(TEXTOS_IVA_10_CLIENTE.texto(negocio))}</div>`;
+}
+
 function renderQuoteDetail(
   quote: Awaited<ReturnType<typeof loadQuote>>,
   token: string,
   // A20.1: con tiers, el héroe no puede enseñar el total del "recomendado" sin
   // contexto (números que no cuadran con las tarjetas) → "Desde X €" + guía.
   tiersInfo?: { min: number } | null,
+  // SCRUM-1804c: solo la cara de FIRMAR lleva la nota del 10 %; la de rechazar, no.
+  conNotaIva = false,
 ): string {
   if (!quote) return `<h1>Cotización #${esc(token)}</h1>`;
 
@@ -447,7 +477,7 @@ function renderQuoteDetail(
       <div class="amount-hero-label">${tiersInfo ? 'Elige tu opción abajo 👇' : (hasVat ? 'Total · IVA incluido' : 'Total del presupuesto')}</div>
       <div class="amount-hero-value">${tiersInfo ? `Desde ${money(tiersInfo.min)}` : money(Number(quote.total))}</div>
     </div>
-    ${condiciones ? `<div class="condiciones-wrap"><span class="terms-badge">${esc(condiciones)}</span></div>${terms === 'FIFTY_FIFTY' ? `<div class="senal-policy">🔒 La señal no es reembolsable.</div>` : ''}` : ''}${observacionesHtml}${clausulasHtml}
+    ${condiciones ? `<div class="condiciones-wrap"><span class="terms-badge">${esc(condiciones)}</span></div>${terms === 'FIFTY_FIFTY' ? `<div class="senal-policy">🔒 La señal no es reembolsable.</div>` : ''}` : ''}${conNotaIva ? notaIvaAlDiez(quote) : ''}${observacionesHtml}${clausulasHtml}
   `;
 }
 
@@ -596,9 +626,9 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
           tierCards = renderTierCards(tiersWithCurrency, token, locale);
           // A20.1: héroe honesto — "Desde {mínimo}" hasta que el cliente elija
           const minTotal = Math.min(...tiers.map((t: any) => Number(t.total) || 0));
-          quoteDetail = renderQuoteDetail(quote, token, { min: minTotal });
+          quoteDetail = renderQuoteDetail(quote, token, { min: minTotal }, true);
         } else {
-          quoteDetail = renderQuoteDetail(quote, token);
+          quoteDetail = renderQuoteDetail(quote, token, null, true);
         }
       } else if (quote.status === 'accepted') {
         // PC-C (N3): estado aceptado digno con FECHA + siguiente paso (igual que rejected).
