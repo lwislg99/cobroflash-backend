@@ -129,7 +129,7 @@ Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.te
 
 ## SCRUM-1986f · Un mismo albarán, una sola factura por cada cosa servida (rama `scrum-1986f-el-albaran-una-sola-vez`)
 
-**Medido contra:** `origin/main` = `9ed8ec187b8ac8e35b200a5d66a381500a4600a5` · 2026-12-26T18:42:02Z
+**Medido contra:** `origin/main` = `3323530c021907e9037c3809a51304822edb2200` · 2026-12-26T19:15:00Z
 A9: sin fallo que generalice — es la misma comprobación del tramo anterior, aplicada al propio albarán
 
 **Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 26-dic-2026, 17:58:38Z, uuid `8d1ae0d9-8104-437c-b3db-8de47f9edd32`: «sí, arregla que un mismo albarán no se pueda facturar dos veces a la vez, y súbelo con sus pruebas». Alcance: solo eso. No cambia el esquema, ni facturas ya emitidas, ni su numeración, ni el sellado.
