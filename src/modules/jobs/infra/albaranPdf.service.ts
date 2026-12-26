@@ -184,7 +184,8 @@ export async function generateAlbaranPdf(params: {
   }
   const wTexto = M + W - deLogo.xTexto;
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
-    .text('ALBARÁN / PARTE DE TRABAJO', deLogo.xTexto, hY, { width: wTexto, align: 'right' });
+    .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
+  doc.x = deLogo.xTexto; // SCRUM-1921 · el título cabe siempre; las dos líneas de abajo pueden ser largas
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
     .text(`Albarán ${params.numero} · Versión ${params.version}`, { width: wTexto, align: 'right' })
     // SCRUM-67: fecha de EMISIÓN del documento y fecha de ENTREGA/EJECUCIÓN por separado

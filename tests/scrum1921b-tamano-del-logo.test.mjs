@@ -35,6 +35,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + img.width * k + SEPARACION', a: 'xTexto: x', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: "desde && desde.getTime() <= cerradoEl.getTime() ? elegido : 'normal'", a: 'elegido', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '    exigirImagenLegible(logo); // SCRUM-2196\n', a: '', cae: 'SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí' },
+  { fichero: 'src/modules/jobs/infra/albaranPdf.service.ts', de: '  doc.x = deLogo.xTexto; //', a: '  //', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
   { fichero: 'src/lib/invoicing.ts', de: ', logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt)', a: '', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca' },
   { fichero: 'src/modules/system/merchantAdmin.ts', de: 'if (leerTamanoDelLogo(actual?.logoTamano) === data.logoTamano) delete data.logoTamano;', a: 'if (!actual) delete data.logoTamano;', cae: 'SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño cambia' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 70] };', a: 'const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 60] };', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
@@ -58,8 +59,8 @@ const DOCUMENTOS = {
     number: `EJEMPLO-${++n}`, invoiceId: n, merchantId: n, merchant: { ...NEGOCIO, ...extra }, customer: { name: 'Cliente de ejemplo' }, currency: 'EUR',
     total: '181.50', qrData: '', createdAt: AT, type: 'F1', zona: 'Europe/Madrid', lines: LINEAS, docFooterText: null, dueDate: null, payMethods: null,
   }),
-  albaran: (extra) => generateAlbaranPdf({
-    merchantId: n, numero: `ALB-${++n}`, fecha: AT, emisionAt: AT, version: 1, modoValoracion: 'SIN_VALORAR', signatureData: null, firmadoAt: null,
+  albaran: ({ numeroLargo, ...extra }) => generateAlbaranPdf({
+    merchantId: n, numero: numeroLargo ?? `ALB-${++n}`, fecha: AT, emisionAt: AT, version: 1, modoValoracion: 'SIN_VALORAR', signatureData: null, firmadoAt: null,
     merchant: { address: 'Calle de Ejemplo, 1', whatsappPhone: null, ...extra }, customer: { taxId: null }, emisor: 'Tu empresa', emisorNif: 'B00000000',
     cliente: 'Cliente de ejemplo', obra: null, referenciaTrabajo: null, lineas: [{ concepto: 'Revisión', cantidad: 1, unidad: 'ud' }], totales: null,
     notas: null, firmadoPorNombre: null, firmadoPorCalidad: null, evidencia: null,
@@ -128,9 +129,9 @@ test('SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meter
     quoteId: ++n, quoteNumber: 1, merchant: { ...NEGOCIO, logoUrl: pngLiso(900, 300), logoTamano: 'grande' }, customer: { name: 'Cliente de ejemplo' },
     currency: 'EUR', total: '181.50', lines: LINEAS, country: 'ES', validez,
   }));
-  const [i] = r.imagenes;
   assert.ok(palabras(r).includes(validez), '🔴 la línea larga no sale entera');
-  for (const t of r.textos) assert.ok(!(t.x < i.x + i.ancho && t.arriba < i.y + i.alto && t.abajo > i.y), `🔴 «${t.texto}» se mete debajo del logo`);
+  const largo = await pintar('albaran', { logoUrl: pngLiso(900, 300), logoTamano: 'grande', numeroLargo: 'ALB-2026-0001-REFORMA-DEL-LOCAL-DE-LA-PLAZA-MAYOR-NUMERO-CUATRO' });
+  for (const { imagenes: [i], textos } of [r, largo]) for (const t of textos) assert.ok(!(t.x < i.x + i.ancho && t.arriba < i.y + i.alto && t.abajo > i.y), `🔴 «${t.texto}» se mete debajo del logo`);
 });
 
 test('SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí', async () => {
