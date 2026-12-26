@@ -109,7 +109,7 @@ test('SCRUM-967b · el portal viaja en el correo del presupuesto y en la firma d
       assert.ok(tokCorreo, '① el envío del correo debía dejarle al cliente su token de portal');
       assert.ok(correo.includes(`${BASE_URL}/cliente/${tokCorreo}`),
         '① 🔴 el correo del presupuesto NO lleva el enlace del portal del cliente');
-      assert.ok(correo.includes('Todos tus presupuestos y pagos con'), '① falta la frase firmada (L1)');
+      assert.ok(correo.includes('Todos tus presupuestos con'), '① falta la frase firmada (L1)');
       assert.ok(correo.includes('>tu portal de cliente</a>'), '① «tu portal de cliente» tiene que ser el enlace (L1)');
 
       // ── ② / ③ LA FIRMA DEL PARTE ────────────────────────────────────────────────────────────
