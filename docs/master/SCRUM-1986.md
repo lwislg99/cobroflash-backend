@@ -127,29 +127,6 @@ Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.te
 
 - La primera tanda de cruces se tiró entera: otro proceso escribió en la misma base, y además la sonda contaba cualquier cerrojo en espera y no solo el de la serie de ese comercio. Se repitió en bases nuevas con la sonda corregida.
 
-## SCRUM-1535b · El parte facturado no se edita, tampoco si se factura mientras se guarda (rama `scrum-1535b-editar-parte-facturado`)
-
-**Medido contra:** `origin/main` = `6d091ce5d5f0eff1a56361943dba646424aa2a9f` · 2026-12-26T22:39:02Z
-A9: sin fallo que generalice — es el hueco que dejó apuntado `docs/master/SCRUM-1535.md`, apartado 1535b
-
-**Qué cambia:** el `PATCH /admin/partes/:id` escribe solo si el parte sigue con el `invoiceId` que leyó, además del estado. Si no casa, vuelve a leer (el reintento que ya había) y contesta el 409 `parte_locked` de siempre, con su texto. No toca la emisión, el esquema ni ningún texto.
-
-**Medido en Postgres desechable, por la ruta** (26-dic-2026): el parte se factura antes de que entre el guardado, 20 de 20 contestan 409 y el precio no cambia. CONTROL, la misma compilación sin la condición: 20 de 20 contestan 200 y el precio cambia. Dos guardados a la vez sin factura: 20 de 20, los dos 200.
-
-**Los demás sitios que escriben en el parte** (leídos, no ejecutados):
-
-| sitio | ¿mismo hueco? |
-|---|---|
-| las dos firmas | no: escriben solo si su hueco de firma sigue vacío, y firmar un parte ya facturado está permitido |
-| líneas, materiales y el resto del contenido | no: van por este mismo `PATCH`, que solo los admite en borrador, y un borrador no se factura |
-| fotos y tramos de tiempo | otro parecido: comprueban «borrador» antes de escribir en su tabla, así que uno puede entrar justo cuando se firma. No tocan importes. Su remedio no es una condición más: la tabla que escriben no conoce el estado del parte |
-| hacer un albarán con el parte | otro parecido: un cambio de precio a la vez puede dejar distintos el parte y su albarán. Pide un código de respuesta propio |
-| quitar un equipo y fusionar clientes | no editan el contenido del parte (carril J2) |
-
-**Lo que sigue abierto, y es de la emisión:** si el precio se guarda mientras la factura se está haciendo, antes de que el parte quede enlazado, el guardado es legítimo y entra, pero la factura sale con el precio que ya había leído. El parte y la factura no cuadran. Se arregla en `facturaDesdeParte.ts`, no aquí.
-
-La mitad sin banco es `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs` (4 casos).
-Mutaciones: catálogo → `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs`
 ## SCRUM-1986f · Un mismo albarán, una sola factura por cada cosa servida (rama `scrum-1986f-el-albaran-una-sola-vez`)
 
 **Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T22:07:55Z
@@ -187,3 +164,27 @@ La mitad sin banco son los 14 casos «SCRUM-1986f» de `tests/scrum1986d-el-alba
 Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs`
 
 **Límite:** dos parciales idénticas que caben las dos en lo pendiente son dos facturas válidas: el servidor no distingue si fue un envío repetido.
+
+## SCRUM-1535b · El parte facturado no se edita, tampoco si se factura mientras se guarda (rama `scrum-1535b-editar-parte-facturado`)
+
+**Medido contra:** `origin/main` = `6d091ce5d5f0eff1a56361943dba646424aa2a9f` · 2026-12-26T22:39:02Z
+A9: sin fallo que generalice — es el hueco que dejó apuntado `docs/master/SCRUM-1535.md`, apartado 1535b
+
+**Qué cambia:** el `PATCH /admin/partes/:id` escribe solo si el parte sigue con el `invoiceId` que leyó, además del estado. Si no casa, vuelve a leer (el reintento que ya había) y contesta el 409 `parte_locked` de siempre, con su texto. No toca la emisión, el esquema ni ningún texto.
+
+**Medido en Postgres desechable, por la ruta** (26-dic-2026): el parte se factura antes de que entre el guardado, 20 de 20 contestan 409 y el precio no cambia. CONTROL, la misma compilación sin la condición: 20 de 20 contestan 200 y el precio cambia. Dos guardados a la vez sin factura: 20 de 20, los dos 200.
+
+**Los demás sitios que escriben en el parte** (leídos, no ejecutados):
+
+| sitio | ¿mismo hueco? |
+|---|---|
+| las dos firmas | no: escriben solo si su hueco de firma sigue vacío, y firmar un parte ya facturado está permitido |
+| líneas, materiales y el resto del contenido | no: van por este mismo `PATCH`, que solo los admite en borrador, y un borrador no se factura |
+| fotos y tramos de tiempo | otro parecido: comprueban «borrador» antes de escribir en su tabla, así que uno puede entrar justo cuando se firma. No tocan importes. Su remedio no es una condición más: la tabla que escriben no conoce el estado del parte |
+| hacer un albarán con el parte | otro parecido: un cambio de precio a la vez puede dejar distintos el parte y su albarán. Pide un código de respuesta propio |
+| quitar un equipo y fusionar clientes | no editan el contenido del parte (carril J2) |
+
+**Lo que sigue abierto, y es de la emisión:** si el precio se guarda mientras la factura se está haciendo, antes de que el parte quede enlazado, el guardado es legítimo y entra, pero la factura sale con el precio que ya había leído. El parte y la factura no cuadran. Se arregla en `facturaDesdeParte.ts`, no aquí.
+
+La mitad sin banco es `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs` (4 casos).
+Mutaciones: catálogo → `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs`
