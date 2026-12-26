@@ -92,7 +92,7 @@ test('SCRUM-2196 ③ en el parte y el albarán no entra un PNG completo que no s
   const { firmaAdmisible } = await imp('core/imagenes/imagenLegible.js');
   assert.equal(firmaAdmisible(uri(png({ alfa: true }))), true);
   assert.equal(firmaAdmisible(uri(jpeg(), 'jpeg')), true);
-  assert.equal(firmaAdmisible(uri(Buffer.from('no es una imagen'))), true, 'control: esto ya entraba, y el papel sale sin trazo');
+  assert.equal(firmaAdmisible(uri(Buffer.from('no es una imagen'))), false, 'lo que no es una imagen tampoco entra');
   for (const [nombre, b] of Object.entries(imagenes.ilegibles)) assert.equal(firmaAdmisible(uri(b)), false, `🔴 entra «${nombre}»`);
 });
 

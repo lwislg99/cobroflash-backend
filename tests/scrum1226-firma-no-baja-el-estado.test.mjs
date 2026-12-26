@@ -17,6 +17,7 @@
 // parte conserve su `invoiceId` es la mitad; que el `PATCH` de precios siga dando 409 es el daño.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
 import { casosEscritos } from './_casos-escritos.mjs';
 
@@ -27,7 +28,7 @@ const PARTE_ID = 1226;
 const JOB_ID = 12260;
 const TECNICO = 12261;
 const FACTURA = 12262;
-const TRAZO = 'data:image/png;base64,' + 'iVBORw0KGgo'.repeat(20);
+const TRAZO = firmaDePrueba('Ana');
 const YA = '2026-09-20T10:00:00.000Z';
 
 /** Un parte con líneas valoradas, en `estado`, con las firmas que se digan ya puestas. */
