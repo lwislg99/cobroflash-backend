@@ -126,3 +126,65 @@ Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.te
 ### Errores de este tramo
 
 - La primera tanda de cruces se tiró entera: otro proceso escribió en la misma base, y además la sonda contaba cualquier cerrojo en espera y no solo el de la serie de ese comercio. Se repitió en bases nuevas con la sonda corregida.
+
+## SCRUM-1986f · Un mismo albarán, una sola factura por cada cosa servida (rama `scrum-1986f-el-albaran-una-sola-vez`)
+
+**Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T22:07:55Z
+A9: sin fallo que generalice — es la misma comprobación del tramo anterior, aplicada al propio albarán
+
+**Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 26-dic-2026, 17:58:38Z, uuid `8d1ae0d9-8104-437c-b3db-8de47f9edd32`: «sí, arregla que un mismo albarán no se pueda facturar dos veces a la vez, y súbelo con sus pruebas». Alcance: solo eso. No cambia el esquema, ni facturas ya emitidas, ni su numeración, ni el sellado.
+
+**Qué cambia:** cada ruta que factura albaranes repite dentro de su transacción, ya con el cerrojo de serie, la misma cuenta que hizo antes de emitir. Si ya no sale, 409 y se deshacen la factura, su número y su apunte.
+
+| ruta | qué vuelve a mirar | qué contesta |
+|---|---|---|
+| `facturar-parcial` | `Albaran.invoiceId` y su libro, con `validarPeticionParcial` | `albaran_ya_facturado`, o el código y el mensaje que ya daba esa validación |
+| `convertir-en-factura` | `Albaran.invoiceId`, sus apuntes y el reparto entero del trabajo (la misma función, llamada dos veces) | `albaran_ya_facturado`; si aún queda algo por facturar, `consolidacion_concurrente` con su texto de siempre |
+| las dos que consolidan (`emitirRecapitulativas`) | que ningún albarán del grupo tenga apuntes en el libro | `consolidacion_concurrente` |
+
+Y si la espera del número no cabe en el tiempo de la transacción, las cuatro contestan el 503 `serie_ocupada` de SCRUM-728, con su texto firmado, en vez de `500 internal_error`. No se emite nada. No se toca el tiempo máximo.
+
+Sin texto nuevo.
+
+**Medido en Postgres desechable, por las rutas** (`docs/master/evidencias/SCRUM-1986/cruces.mjs --mismo`, 26-dic-2026), con todas las combinaciones de las cuatro rutas, en los dos órdenes y sin forzarlo:
+
+| | cruces | una factura | dos |
+|---|---|---|---|
+| con el arreglo, 26 casillas de 20 | 520 | 520 | 0 |
+| CONTROL, la compilación de `main` de antes, 19 casillas de 10 en las que participa una ruta que no consolida | 190 | 0 | 190 |
+| CONTROL, las 7 casillas entre rutas que consolidan (ya protegidas) | 70 | 70 | 0 |
+
+En cada cruce se comprueba también: un 409 con código conocido, serie sin huecos, contador y registro +1, y que lo facturado es justo lo servido. Lo legítimo sigue, a la vez: dos parciales que caben (20 de 20) y dos albaranes de obras distintas (80 de 80).
+
+Con el código que se entrega, repetido el 26-dic-2026 sobre el `main` del ancla: 26 casillas de 3, 78 de 78 con una factura y ninguna con dos.
+
+Antes de eso, después de la medida grande, se cambió el orden de dos comprobaciones y se trajo `main`. Repetido, más corto: 26 casillas de 3, 78 de 78 con una factura; y el recorrido del tramo anterior (parte y albarán), 36 de 36, con lo legítimo saliendo.
+
+La mitad sin banco son los 14 casos «SCRUM-1986f» de `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs`; los 17 anteriores no se tocan.
+Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs`
+
+**Límite:** dos parciales idénticas que caben las dos en lo pendiente son dos facturas válidas: el servidor no distingue si fue un envío repetido.
+
+## SCRUM-1535b · El parte facturado no se edita, tampoco si se factura mientras se guarda (rama `scrum-1535b-editar-parte-facturado`)
+
+**Medido contra:** `origin/main` = `6d091ce5d5f0eff1a56361943dba646424aa2a9f` · 2026-12-26T22:39:02Z
+A9: sin fallo que generalice — es el hueco que dejó apuntado `docs/master/SCRUM-1535.md`, apartado 1535b
+
+**Qué cambia:** el `PATCH /admin/partes/:id` escribe solo si el parte sigue con el `invoiceId` que leyó, además del estado. Si no casa, vuelve a leer (el reintento que ya había) y contesta el 409 `parte_locked` de siempre, con su texto. No toca la emisión, el esquema ni ningún texto.
+
+**Medido en Postgres desechable, por la ruta** (26-dic-2026): el parte se factura antes de que entre el guardado, 20 de 20 contestan 409 y el precio no cambia. CONTROL, la misma compilación sin la condición: 20 de 20 contestan 200 y el precio cambia. Dos guardados a la vez sin factura: 20 de 20, los dos 200.
+
+**Los demás sitios que escriben en el parte** (leídos, no ejecutados):
+
+| sitio | ¿mismo hueco? |
+|---|---|
+| las dos firmas | no: escriben solo si su hueco de firma sigue vacío, y firmar un parte ya facturado está permitido |
+| líneas, materiales y el resto del contenido | no: van por este mismo `PATCH`, que solo los admite en borrador, y un borrador no se factura |
+| fotos y tramos de tiempo | otro parecido: comprueban «borrador» antes de escribir en su tabla, así que uno puede entrar justo cuando se firma. No tocan importes. Su remedio no es una condición más: la tabla que escriben no conoce el estado del parte |
+| hacer un albarán con el parte | otro parecido: un cambio de precio a la vez puede dejar distintos el parte y su albarán. Pide un código de respuesta propio |
+| quitar un equipo y fusionar clientes | no editan el contenido del parte (carril J2) |
+
+**Lo que sigue abierto, y es de la emisión:** si el precio se guarda mientras la factura se está haciendo, antes de que el parte quede enlazado, el guardado es legítimo y entra, pero la factura sale con el precio que ya había leído. El parte y la factura no cuadran. Se arregla en `facturaDesdeParte.ts`, no aquí.
+
+La mitad sin banco es `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs` (4 casos).
+Mutaciones: catálogo → `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs`

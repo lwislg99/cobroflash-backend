@@ -112,3 +112,6 @@ nuevo se guarda en un parte ya facturado. La factura no cambia: lo que deja de c
 
 **A mirar al construirlo:** si alguna escritura legítima llega ahí con el parte ya facturado, con `null` agotaría los reintentos y daría
 un 500. Condicionar por el `invoiceId` que se leyó cierra el mismo hueco sin ese riesgo.
+
+**Construido el 26-dic-2026** condicionando por el `invoiceId` que se leyó. El registro, con lo medido y lo que sigue abierto, está al
+final de `docs/master/SCRUM-1986.md`.

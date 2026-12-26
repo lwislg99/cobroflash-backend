@@ -38,10 +38,22 @@
 // ⚠️ SIN DESTINO POR DEFECTO. `--staging` o `--prod-ro`, y nada si no se pide: apuntar a
 // producción es una decisión que se declara en la línea de comando, nunca un olvido.
 //
-// TRES VEREDICTOS, no dos: `0` limpio (medido, cero acreditados) · `1` HALLAZGO (medido, ≥1
-// acreditado — la acreditación se rompió) · `2` CIEGO (no se pudo medir; nunca se confunde con
+// TRES VEREDICTOS, no dos: `0` limpio (medido, cero acreditados NUEVOS) · `1` HALLAZGO (medido, ≥1
+// acreditado que no estaba — ver §CONOCIDOS) · `2` CIEGO (no se pudo medir; nunca se confunde con
 // limpio). Un cero sin suelo delante no se puede juzgar: si NO hay ni un merchant ES no-demo en
 // la base, el guard se declara CIEGO en vez de dar un «cero» vacío de significado.
+//
+// ── CONOCIDOS Y NUEVOS (SCRUM-1814) ─────────────────────────────────────────────────────────
+// La regla 24 tiene una excepción firmada (21-nov-2026, SCRUM-1779 c.22289): los comercios ES
+// facturan antes de SIF-1. Una factura emitida no se borra (regla 29), así que el rojo diario ya
+// no decía nada. Desde SCRUM-1814 el rojo es solo para el que NO ESTABA. «Conocido» = su PRIMERA
+// factura fiscal es anterior a `CORTE_CONOCIDOS`. No hay lista de números: la fecha ya está en la
+// base, y no se puede ganar después. Todo lo demás es NUEVO y sale rojo: el que emite por primera
+// vez tras el corte, el que solo tiene el flag (no hay fecha que lo pruebe) y, sin corte válido,
+// TODOS. El recuento se sigue imprimiendo entero. Mover la fecha es dar por conocidos a más
+// comercios: lleva la firma del fundador (regla 41).
+// Hueco declarado: un comercio de otro país con facturas anteriores al corte que pase a ES saldría
+// como conocido. Se ve en el recuento y en los números, que siguen saliendo; no en el color.
 //
 // ── CONFIRMACIÓN DEL HOST Y RASTRO DE CADA EJECUCIÓN (SCRUM-1101) ──────────────────────────
 // Que la URL apunte al host esperado no basta: hay que NOMBRARLO en `ACREDITACION_CONFIRM`, el
@@ -70,6 +82,12 @@ import { ejecutadoDirectamente } from './_puerta-de-entrada.mjs';
 export const MERCHANT_DEMO_ID = 1; // regla 8 — exclusión explícita y nombrada
 export const FLAG_INVOICING_ES = 'INVOICING_ES_ENABLED';
 export const TIPOS_FISCALES = Object.freeze(['F1', 'F2', 'F3', 'R1', 'R2', 'R3', 'R4', 'R5']);
+/**
+ * SCRUM-1814 · hora de la pasada diaria del 23-dic-2026, la que midió los 3 comercios que ya
+ * facturaban (SCRUM-2076 c.24644). Es la hora del cron y no la de la medición (07:04Z): lo que
+ * hubiera antes de las 07:00 seguro que esa pasada lo vio.
+ */
+export const CORTE_CONOCIDOS = '2026-12-23T07:00:00.000Z';
 export const CONSULTA_TEXTO =
   `merchants WHERE country='ES' AND id<>${MERCHANT_DEMO_ID} AND ` +
   `(flags.${FLAG_INVOICING_ES}=true OR EXISTS invoice.type IN (${TIPOS_FISCALES.join(',')}))`;
@@ -124,7 +142,7 @@ export function verificarSoloLecturaEstructural(rutaAbs) {
  * para no depender de la sintaxis de filtrado JSON de Prisma —no usada hoy en ningún otro sitio
  * de este árbol— siendo la primera vez que se ejercitaría contra una base real.
  */
-export async function medirAcreditacion(prisma) {
+export async function medirAcreditacion(prisma, corte = CORTE_CONOCIDOS) {
   let candidatos;
   try {
     candidatos = await prisma.merchant.findMany({
@@ -134,7 +152,13 @@ export async function medirAcreditacion(prisma) {
         flags: true,
         llevaLibrosPorSii: true,
         domicilioFiscalForal: true,
-        Invoice: { where: { type: { in: [...TIPOS_FISCALES] } }, select: { id: true }, take: 1 },
+        // La PRIMERA factura fiscal, no una cualquiera: es la que dice si ya estaba (SCRUM-1814).
+        Invoice: {
+          where: { type: { in: [...TIPOS_FISCALES] } },
+          select: { id: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+        },
       },
     });
   } catch {
@@ -158,8 +182,27 @@ export async function medirAcreditacion(prisma) {
   });
   const acreditados = acreditadosCompletos.map((m) => ({ id: m.id }));
 
-  return { ciego: false, floor: candidatos.length, filas: acreditados, ...declaradoPorAcreditados(acreditadosCompletos) };
+  return {
+    ciego: false,
+    floor: candidatos.length,
+    filas: acreditados,
+    nuevos: acreditadosCompletos.filter((m) => !esConocido(m, corte)).map((m) => ({ id: m.id })),
+    ...declaradoPorAcreditados(acreditadosCompletos),
+  };
 }
+
+/**
+ * SCRUM-1814 · ¿ya facturaba antes del corte? Solo un «sí» probado cuenta: sin factura, sin fecha
+ * legible o sin corte válido la comparación es con NaN, da `false`, y el comercio sale como NUEVO.
+ */
+export function esConocido(merchant, corte = CORTE_CONOCIDOS) {
+  const fecha = merchant.Invoice?.[0]?.createdAt;
+  const primera = fecha instanceof Date ? fecha.getTime() : NaN;
+  return primera < Date.parse(corte);
+}
+
+/** Los que ponen la pasada en rojo. Un resultado que no separa los nuevos los da a TODOS por nuevos. */
+export const nuevosDe = (resultado) => resultado.nuevos ?? resultado.filas;
 
 /**
  * SCRUM-1102h · V: de los acreditados, quién tiene declarado el SII distinto de «No» — la
@@ -219,7 +262,7 @@ export function abrirRastro(dir) {
 /**
  * La ejecución entera, con lo que toca el mundo inyectado (`env`, `crearPrisma`, `hosts`) para
  * poder probar cada salida sin base real. `principal()` la llama con los valores de verdad.
- * `hosts` existe SOLO para los tests: la CLI no lo expone.
+ * `hosts` y `corte` existen SOLO para los tests: la CLI no los expone.
  */
 export async function ejecutar({
   argv,
@@ -227,6 +270,7 @@ export async function ejecutar({
   raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
   crearPrisma = (url) => new PrismaClient({ datasourceUrl: url.trim().replace(/^['"]|['"]$/g, '') }),
   hosts = { staging: STAGING_HOST, prod: PROD_HOST },
+  corte = CORTE_CONOCIDOS,
 }) {
   const dirRastro = env[CLAVE_DIR_REGISTRO] || DIR_REGISTRO_POR_DEFECTO;
   let rastro;
@@ -295,7 +339,7 @@ export async function ejecutar({
   const prisma = crearPrisma(url);
   let resultado;
   try {
-    resultado = await medirAcreditacion(prisma);
+    resultado = await medirAcreditacion(prisma, corte);
   } finally {
     await prisma.$disconnect().catch(() => {});
   }
@@ -307,17 +351,30 @@ export async function ejecutar({
 
   console.log(`suelo: ${resultado.floor} merchant(s) ES no-demo vistos — control positivo de que la búsqueda SÍ ve la base`);
   console.log(`recuento acreditados: ${resultado.filas.length}`);
+  const nuevos = nuevosDe(resultado);
   const medido = { suelo: resultado.floor, recuento: resultado.filas.length, acreditados: resultado.filas.map((f) => f.id) };
   if (resultado.filas.length > 0) {
-    console.log('\n🔴 HALLAZGO — estos merchants NO deberían poder facturar con efectos fiscales hoy:');
-    for (const f of resultado.filas) console.log(`   merchant id=${f.id}`);
-    for (const l of lineasDeclarado(resultado)) console.log(`   🔴 ${l}`);
-    return cerrar(1, 'HALLAZGO', {
+    const detalle = {
       ...medido,
+      corte,
+      nuevos: nuevos.map((f) => f.id),
       siiDeclarado: resultado.siiDeclarado.map((f) => f.id),
       siiNoConsta: resultado.siiNoConsta.map((f) => f.id),
       foralPendienteAsesor: resultado.foralPendienteAsesor.map((f) => f.id),
-    });
+    };
+    console.log(`nuevos (sin factura fiscal anterior a ${corte}): ${nuevos.length}`);
+    if (nuevos.length > 0) {
+      console.log('\n🔴 HALLAZGO — hay merchants acreditados para facturar que NO estaban:');
+      for (const f of resultado.filas) {
+        console.log(`   merchant id=${f.id} · ${nuevos.some((n) => n.id === f.id) ? 'NUEVO' : 'ya estaba'}`);
+      }
+      for (const l of lineasDeclarado(resultado)) console.log(`   🔴 ${l}`);
+      return cerrar(1, 'HALLAZGO', detalle);
+    }
+    console.log('\n✔ SIN NUEVOS — todos los acreditados ya facturaban antes del corte (excepción de la regla 24):');
+    for (const f of resultado.filas) console.log(`   merchant id=${f.id}`);
+    for (const l of lineasDeclarado(resultado)) console.log(`   ⚠️ ${l}`);
+    return cerrar(0, 'SIN NUEVOS', detalle);
   }
   console.log('\n✔ CERO — ningún merchant ES no-demo acreditado para facturación fiscal hoy.');
   return cerrar(0, 'LIMPIO', medido);
