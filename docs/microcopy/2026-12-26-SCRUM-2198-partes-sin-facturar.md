@@ -1,6 +1,8 @@
 # Partes firmados, con precio y sin factura
 
-**Propuesta, pendiente de firma.** Se pinta en `public/dashboard/js/parteOficinaView.js`, la pantalla «Partes por valorar» de la oficina.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-26 — SCRUM-2198 comentario 25076.
+
+Se pinta en `public/dashboard/js/parteOficinaView.js`, la pantalla «Partes por valorar» de la oficina.
 Solo la ve el administrador de un negocio que puede facturar.
 
 ## 1 · Las dos pestañas
