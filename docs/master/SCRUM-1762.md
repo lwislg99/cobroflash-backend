@@ -673,6 +673,7 @@ A9: comprobación → `tests/scrum1762ad-dos-fallos-al-editar.test.mjs`
 Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1762ad-dos-fallos-al-editar.test.mjs
+
 ## 26-dic-2026 · SCRUM-1762ac · Informes, la foto elegida y el buscador de Productos
 
 **Medido contra:** `origin/main` = `75c7fb35c26326e65d0f9e2bba8e5bfcf667988c` · 2026-12-26T18:36:01Z
@@ -692,3 +693,17 @@ Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. 
 
 Mutaciones: catálogo → tests/scrum1762ac-foto-elegida.test.mjs y tests/scrum1762s-informes-del-anio-elegido.test.mjs
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ae · «Quitarla» quita la foto que se ve, y la ventana del segundo proveedor
+
+**Medido contra:** `origin/main` = `4f0d375ee30c52c20ce2b961b2be753292c75a9c` · 2026-12-26T22:24:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs`
+
+- **Gasto con foto:** al elegir otra y pulsar «Quitarla» la pantalla se quedaba sin foto, pero al guardar seguía la de antes, y pulsándola
+  no había forma de quitarla. Ahora se descarta la nueva y vuelve la guardada; pulsada otra vez, se quita y se borra al guardar.
+- **Proveedores:** guardar uno ya no cierra la ventana de otro abierto mientras tanto, como en Productos (SCRUM-1762ad).
+
+Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs
