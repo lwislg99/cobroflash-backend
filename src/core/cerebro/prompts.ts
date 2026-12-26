@@ -10,8 +10,7 @@
 //   · el script de medida se niega a medir la MISMA versión con otro prompt: hay que subir la
 //     `version` de la tarea en el registro y volver a medir (lo ata también el test de SCRUM-1950).
 //
-// Nadie lee esto en producción todavía: el único adaptador con red que lo usaría (`ollama-local`)
-// no existe en el repo. Pero la medida ya se ata a él, y el día que exista lo leerá de aquí.
+// En producción nadie lee esto: el único adaptador con red (`ollama-local`, SCRUM-1930) es de desarrollo.
 
 import type { TareaId } from './cerebro';
 

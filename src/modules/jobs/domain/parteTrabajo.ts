@@ -69,13 +69,15 @@ export const TIPOS_PARTE = ['reparacion_asistencia', 'mantenimiento', 'instalaci
 export type TipoParte = (typeof TIPOS_PARTE)[number];
 
 /**
- * LOS ESTADOS. `facturado` es el que cierra los precios — ver `puedeEditarPrecios`.
+ * LOS ESTADOS, los dos que fija la Parte L del máster. «Facturado» NO es un estado: un parte está
+ * facturado cuando tiene `invoiceId`, y eso es lo que cierra los precios — ver `puedeEditarPrecios`
+ * (SCRUM-1535: aquí se declaraba un tercero, `facturado`, que ningún camino escribía).
  *
  * ⚠️ NO se copian los del albarán (`borrador | emitido | firmado`): el parte no tiene «emitido»
  * porque no se emite, se firma en mano. Copiar un estado que no significa nada aquí obligaría a
  * mirar dos veces cada `if` para acordarse de cuál no se usa.
  */
-export const ESTADOS_PARTE = ['borrador', 'firmado', 'facturado'] as const;
+export const ESTADOS_PARTE = ['borrador', 'firmado'] as const;
 export type EstadoParte = (typeof ESTADOS_PARTE)[number];
 
 /**
@@ -435,19 +437,21 @@ export function lineasSinValorar(lineas: readonly any[]): boolean {
   return lineas.some((l) => falta(l?.precioUnitario) || falta(l?.tipoIva));
 }
 
-// SCRUM-1780i · desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `invoiceId` y ya NO pone el
-// estado `facturado`: sin mirar `invoiceId`, un parte YA facturado seguía con los precios editables.
-// `invoiceId` es opcional para que quien no lo pase decida exactamente igual que antes.
+// SCRUM-1780i · «facturado» es `invoiceId`, no un estado (SCRUM-1780c, B1, c.22252): sin mirarlo, un parte
+// YA facturado seguía con los precios editables. Es opcional: quien no lo pasa no pregunta por la factura.
+//
+// SCRUM-1535 · el estado ya no decide nada aquí: los precios están abiertos en los dos (`borrador` y
+// `firmado`). El parámetro se queda para no cambiar la firma de la función ni a quienes la llaman.
 //
 // SCRUM-2141 · y los cierra también estar YA EN UN ALBARÁN: el albarán copió las líneas al nacer, y la
 // factura sale de él (SCRUM-1695), así que un precio cambiado después aquí no llega a ningún documento. El
 // motivo es un CÓDIGO, el mismo que da `puedeHacerAlbaran`: el texto, si algún día lo hay, es de la pantalla.
 export function puedeEditarPrecios(
-  estado: EstadoParte,
+  _estado: EstadoParte,
   invoiceId?: number | null,
   enAlbaran = false,
 ): { ok: boolean; motivo: string | null } {
-  if (estado === 'facturado' || (invoiceId !== null && invoiceId !== undefined)) {
+  if (invoiceId !== null && invoiceId !== undefined) {
     return {
       ok: false,
       motivo: 'el parte ya está facturado: los importes los fija la factura, y una factura emitida no se edita',
@@ -493,7 +497,7 @@ const yaFirmo = (v: Date | string | null | undefined) => v !== null && v !== und
  *
  * Se DERIVA de las dos fechas, y no es una bandera nueva: una bandera puede contradecir a los
  * datos —decir «completo» con una firma sin poner— y entonces hay dos verdades. Además
- * `ESTADOS_PARTE` es vocabulario CERRADO (Parte L): añadirle un cuarto estado es cambio de
+ * `ESTADOS_PARTE` es vocabulario CERRADO (Parte L): añadirle un estado más es cambio de
  * máster, no una línea aquí.
  */
 export function firmasCompletas(parte: FirmasDelParte): boolean {
@@ -536,20 +540,18 @@ export function ordenDeFirmaExigido(): null {
 /**
  * 🔴 SCRUM-1226 · UNA FIRMA SUBE EL ESTADO, NUNCA LO BAJA.
  *
- * Las dos rutas de firma escribían `estado: 'firmado'` a pelo. Como los candados son por RANURA
- * (arriba), la segunda firma se acepta después de la primera, y sobre un parte en `facturado` con
- * una ranura libre lo devolvía a `firmado` — que NO cierra los precios (`puedeEditarPrecios`). O
- * sea: firmar reabría los precios de un parte facturado.
+ * Las dos rutas de firma escribían `estado: 'firmado'` a pelo, sin mirar el que había. Los candados
+ * son por RANURA (arriba), así que la segunda firma se acepta después de la primera, también sobre un
+ * parte ya facturado con una ranura libre.
  *
  * Firmar solo mueve `borrador` → `firmado`. Cualquier otro estado se queda como está, y la firma
  * se guarda igual: una segunda firma sobre un parte facturado es un dato válido.
  *
- * `puedeEditarPrecios` en este camino: NO se toca. Sigue decidiendo por el estado, y como el
- * estado ya no baja, un parte facturado sigue con los precios cerrados después de la firma.
+ * Los precios no dependen de esto: los cierra `invoiceId` (`puedeEditarPrecios`), y una firma no lo
+ * escribe. Por eso un parte facturado sigue con los precios cerrados después de cualquier firma.
  *
- * ⚠️ Decide sobre el estado LEÍDO. Quien construya «facturar el parte» y quiera cerrar también la
- * carrera (facturar entre la lectura y la escritura de una firma) necesita una escritura
- * condicional o un cerrojo; hoy no hay nada que facture un parte, así que no hay carrera.
+ * Decide sobre el estado LEÍDO, y con facturar a la vez no hay carrera que reabra nada: la factura
+ * escribe `invoiceId` sin tocar el estado, y la firma escribe el estado sin tocar `invoiceId`.
  */
 export function estadoTrasFirmar(actual: EstadoParte): EstadoParte {
   return actual === 'borrador' ? 'firmado' : actual;

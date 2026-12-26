@@ -19,10 +19,10 @@
 //
 // LOS PARADOS. Eran tres (`QuoteRequest.status`, `ParteTrabajo.estado`, `TeamMember.status`) y
 // esperaban al fundador (regla 27). SCRUM-1529c (13-oct-2026) aplicó sus decisiones a la Parte L:
-// dos ya coinciden con el máster y su excepción se borró. Queda UNO, `ParteTrabajo.estado`, y por
-// otro motivo: el máster lo fija sin `facturado` y el código lo sigue declarando. Su excepción es
-// un puente hasta SCRUM-1535 y vive en `PARADOS`, dentro del instrumento, con motivo, quién la
-// retira y dónde consta. Aquí se prueba que no es un agujero, y que los dos que salieron se miran.
+// dos ya coincidían con el máster y su excepción se borró. El tercero, `ParteTrabajo.estado`, tuvo
+// una excepción puente mientras el código declaró `facturado`; SCRUM-1535 lo quitó del código y la
+// borró. Hoy no hay ninguno: los tres se miran, y el mecanismo de la excepción se prueba PLANTANDO
+// aquí el caso de entonces (`conElParado` y `EXCEPCION_PLANTADA`), no con un defecto vivo del árbol.
 //
 // QUÉ NO HACE: no coteja los campos del esquema que no están en la tabla del instrumento (los
 // cuenta y los nombra en su salida), ni las transiciones, ni nada contra una base.
@@ -58,7 +58,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'docs/master/evidencias/scrum1500/cotejo.cjs',
     de: "const SE_PARA = new Set(['NO_EXISTE', 'CIEGO', 'CODIGO_FUERA_DEL_MASTER',",
     a: "const SE_PARA = new Set(['NO_EXISTE', 'CIEGO',",
-    cae: 'EL ÁRBOL: ningún comentario de la tabla se sale del máster' },
+    cae: 'EL PARADO no es un agujero: sin su excepción cae' }, // SCRUM-1535: el árbol ya no tiene ese veredicto; lo tiene el plantado
   { // la excepción ampara cualquier veredicto que pare
     fichero: 'docs/master/evidencias/scrum1500/cotejo.cjs',
     de: 'if (f.veredicto !== e.veredicto) rota(',
@@ -211,6 +211,25 @@ const nombrados = (j) => [...new Set(j.hallazgos.map((h) => h.campo))].sort();
 const clases = (j) => [...new Set(j.hallazgos.map((h) => h.clase))].sort();
 const fila = (r, id) => r.filas.find((f) => f.id === id && !f.control);
 
+// SCRUM-1535 · EL PARADO PLANTADO: el caso que vivió en el árbol hasta que se quitó `facturado`.
+const PARADO = 'ParteTrabajo.estado';
+const EXCEPCION_PLANTADA = {
+  campo: PARADO, veredicto: 'CODIGO_FUERA_DEL_MASTER',
+  D: ['borrador', 'facturado', 'firmado'], M: ['borrador', 'firmado'], leidas: [],
+  motivo: 'plantada por el test: el código declara un estado que el máster no tiene',
+  retira: 'nadie: sólo existe en este test (SCRUM-1535)', consta: 'SCRUM-1535', desde: '2026-10-13',
+};
+/** Una copia de la pasada en la que el código (y su comentario) vuelven a declarar `facturado`. El
+ *  veredicto NO se escribe a mano: lo saca `veredicto()` del propio instrumento. */
+function conElParado(r) {
+  const copia = structuredClone(r);
+  const f = fila(copia, PARADO);
+  const D = [...EXCEPCION_PLANTADA.D];
+  const v = veredicto({ existe: true, C: new Set(D), D: new Set(D), M: new Set(f.M), masterDeclarado: true, masterMotivo: null, campo: PARADO });
+  Object.assign(f, { C: D, D, cierre: D, sobran: [], faltan: [] }, v);
+  return copia;
+}
+
 /** El máster con UNA línea cambiada: a la lista del campo se le quita su último valor. */
 function masterSinElUltimoValor(id) {
   const spec = CAMPOS.find((c) => c.campo === id).master;
@@ -249,9 +268,12 @@ test('SCRUM-1500b · CAE: un comentario que coincide con el CÓDIGO y no con el 
   const j0 = juzgar(ARBOL);
   const coinciden = ARBOL.filas.filter((f) => !f.control && f.veredicto === 'COINCIDE_CON_EL_MASTER');
   const porLinea = new Map();
-  for (const f of coinciden) porLinea.set(f.lineaMaster, [...(porLinea.get(f.lineaMaster) || []), f.id]);
+  // SCRUM-1535 · por línea Y lista: `TeamMember.status` y `ParteTrabajo.estado` viven en la misma línea
+  // del máster, cada uno con la suya, y mover una no mueve la otra.
+  const listaDe = (f) => `${f.lineaMaster} (${f.M.join('|')})`;
+  for (const f of coinciden) porLinea.set(listaDe(f), [...(porLinea.get(listaDe(f)) || []), f.id]);
   assert.ok(porLinea.size > 0, 'no hay ninguna línea del máster que mover');
-  t.diagnostic(`líneas del máster movidas, una cada vez: ${porLinea.size} (${[...porLinea.keys()].join(', ')}), que sujetan ${coinciden.length} comentarios`);
+  t.diagnostic(`listas del máster movidas, una cada vez: ${porLinea.size} (${[...porLinea.keys()].join(', ')}), que sujetan ${coinciden.length} comentarios`);
   for (const [linea, ids] of porLinea) {
     const r = cotejar({ textoMaster: masterSinElUltimoValor(ids[0]) });
     const j = juzgar(r);
@@ -269,21 +291,23 @@ test('SCRUM-1500b · CAE: un comentario que coincide con el CÓDIGO y no con el 
 });
 
 test('SCRUM-1500b · EL PARADO no es un agujero: sin su excepción cae, y sólo él (SCRUM-1529c: eran tres)', () => {
-  const sin = juzgar(ARBOL, []);
+  // SCRUM-1535 · en el árbol ya no hay ninguno, y el código no declara `facturado`.
+  assert.deepEqual(PARADOS, [], 'PARADOS no se ensancha a mano: una entrada nueva pide su decisión, por número');
+  assert.deepEqual(fila(ARBOL, PARADO).D, ['borrador', 'firmado'], 'ESTADOS_PARTE ha vuelto a salirse de la Parte L');
+  const plantado = conElParado(ARBOL);
+  const sin = juzgar(plantado, []);
   assert.deepEqual(
     sin.hallazgos.map((h) => `${h.campo} · ${h.clase}`).sort(),
     ['ParteTrabajo.estado · CODIGO_FUERA_DEL_MASTER'],
   );
-  // Lo que ve es lo que se decidió: el código declara `facturado` y la Parte L, por decisión, no.
-  assert.deepEqual(fila(ARBOL, 'ParteTrabajo.estado').sobran, ['facturado']);
-  // Este instrumento sólo ve escrituras con literal (tampoco ve la de `firmado`, que entra por una
-  // variable), así que no puede afirmar «nadie lo escribe». Lo que sí sujeta: el día que una
-  // escritura literal de `facturado` aparezca en src/, el motivo de la excepción deja de ser verdad.
-  assert.ok(fila(ARBOL, 'ParteTrabajo.estado').declaradoSinEscribir.includes('facturado'), 'hay una escritura literal de `facturado` en src/: el motivo de la excepción ya no es verdad');
-  const con = juzgar(ARBOL);
-  assert.deepEqual(con.esperan.map((e) => e.campo).sort(), PARADOS.map((e) => e.campo).sort());
-  assert.deepEqual(PARADOS.map((e) => e.campo), ['ParteTrabajo.estado'], 'PARADOS no se ensancha a mano: una entrada nueva pide su decisión, por número');
-  for (const e of PARADOS) {
+  assert.deepEqual(fila(plantado, PARADO).sobran, ['facturado']);
+  // Este instrumento sólo ve escrituras con literal, así que no puede afirmar «nadie lo escribe». Lo
+  // que sí sujeta: una escritura literal de `facturado` en src/ no puede aparecer sin que se vea aquí.
+  assert.ok(!fila(ARBOL, PARADO).escritos.includes('facturado'), 'hay una escritura literal de `facturado` en src/: la Parte L no lo tiene');
+  const con = juzgar(plantado, [EXCEPCION_PLANTADA]);
+  assert.deepEqual(con.hallazgos, []);
+  assert.deepEqual(con.esperan.map((e) => e.campo), [PARADO]);
+  for (const e of [EXCEPCION_PLANTADA, ...PARADOS]) {
     for (const k of ['motivo', 'retira', 'consta', 'desde']) assert.ok(String(e[k] || '').trim().length > 0, `${e.campo}: la excepción no dice «${k}»`);
     assert.match(e.desde, /^\d{4}-\d{2}-\d{2}$/);
     // Es un puente: dice qué ticket la retira, y dónde consta la decisión que la permitió.
@@ -294,24 +318,25 @@ test('SCRUM-1500b · EL PARADO no es un agujero: sin su excepción cae, y sólo 
   for (const e of con.esperan) assert.ok(e.montadaEn.length > 0, `${e.campo}: no encuentro dónde sigue montado`);
 });
 
-test('SCRUM-1529c · LOS DOS QUE DEJARON DE ESTAR PARADOS ahora se cotejan: coinciden, y si el máster pierde un valor caen', () => {
-  for (const id of ['QuoteRequest.status', 'TeamMember.status']) {
+test('SCRUM-1529c · LOS QUE DEJARON DE ESTAR PARADOS ahora se cotejan: coinciden, y si el máster pierde un valor caen (SCRUM-1535: ya son los tres)', () => {
+  for (const id of ['QuoteRequest.status', 'TeamMember.status', PARADO]) {
     assert.equal(fila(ARBOL, id).veredicto, 'COINCIDE_CON_EL_MASTER', id);
     assert.ok(fila(ARBOL, id).lineaMaster > 0, `${id}: no tiene línea en el máster`);
     // Sin excepción que lo tape: quitarle a su lista del máster el último valor lo nombra, a él solo.
     const j = juzgar(cotejar({ textoMaster: masterSinElUltimoValor(id) }));
     assert.deepEqual(j.hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${id} · CODIGO_FUERA_DEL_MASTER`]);
   }
-  // El parado comparte línea del máster con `TeamMember.status` y cada uno lee SU lista, no la del otro.
+  // `ParteTrabajo.estado` comparte línea del máster con `TeamMember.status` y cada uno lee SU lista, no la del otro.
   assert.equal(fila(ARBOL, 'ParteTrabajo.estado').lineaMaster, fila(ARBOL, 'TeamMember.status').lineaMaster);
   assert.deepEqual(fila(ARBOL, 'TeamMember.status').M, ['active', 'invited', 'suspended']);
   assert.deepEqual(fila(ARBOL, 'ParteTrabajo.estado').M, ['borrador', 'firmado']);
 });
 
 test('SCRUM-1500b · la excepción cubre lo que se decidió y nada más: si cambia, cae', () => {
-  const copia = () => structuredClone(ARBOL);
-  const tras = (toca, parados = PARADOS) => { const r = copia(); toca(r); return juzgar(r, parados); };
-  const P = 'ParteTrabajo.estado';
+  const EXCEPCIONES = [EXCEPCION_PLANTADA];
+  const copia = () => conElParado(ARBOL);
+  const tras = (toca, parados = EXCEPCIONES) => { const r = copia(); toca(r); return juzgar(r, parados); };
+  const P = PARADO;
   // El control de la copia: sin tocar nada, la copia juzga igual que el original.
   assert.deepEqual(tras(() => {}).hallazgos, []);
   // ① el código gana un estado más: la excepción no lo ampara.
@@ -324,23 +349,23 @@ test('SCRUM-1500b · la excepción cubre lo que se decidió y nada más: si camb
   // …y de verdad, no sólo sobre la copia: con `facturado` escrito en la lista del máster, cae.
   const conFacturado = MASTER.replace('**ParteTrabajo.estado:** `borrador | firmado`', '**ParteTrabajo.estado:** `borrador | firmado | facturado`');
   assert.notEqual(conFacturado, MASTER, 'la mutación del máster no se aplicó');
-  assert.deepEqual(juzgar(cotejar({ textoMaster: conFacturado })).hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${P} · EXCEPCION_SOBRANTE`]);
+  assert.deepEqual(juzgar(conElParado(cotejar({ textoMaster: conFacturado })), EXCEPCIONES).hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${P} · EXCEPCION_SOBRANTE`]);
   // ②bis sigue parado, pero por OTRA cosa que la que se decidió.
   const otroVeredicto = tras((r) => { Object.assign(fila(r, P), { veredicto: 'MASTER_SIN_ESCRIBIR' }); });
   assert.deepEqual(otroVeredicto.hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${P} · EXCEPCION_QUE_YA_NO_DESCRIBE`]);
-  // ③ el campo deja de estar parado (SCRUM-1535 hecho): la excepción sobra, y se dice.
+  // ③ el campo deja de estar parado (lo que hizo SCRUM-1535): la excepción sobra, y se dice.
   const resuelto = tras((r) => { Object.assign(fila(r, P), { veredicto: 'COINCIDE_CON_EL_MASTER' }); });
   assert.deepEqual(resuelto.hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${P} · EXCEPCION_SOBRANTE`]);
   // ④ ya no queda en src/ ni el cierre ni una escritura: sólo el @default.
   const desmontado = tras((r) => { Object.assign(fila(r, P), { cierre: [], sitios: [] }); });
   assert.deepEqual(desmontado.hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${P} · EXCEPCION_QUE_YA_NO_DESCRIBE`]);
   // ⑤ una excepción de un campo que no está en la tabla, y una a la que le falta quién la retira.
-  const huerfana = juzgar(ARBOL, [...PARADOS, { ...PARADOS[0], campo: 'Modelo.queNoEsta' }]);
+  const huerfana = juzgar(copia(), [...EXCEPCIONES, { ...EXCEPCION_PLANTADA, campo: 'Modelo.queNoEsta' }]);
   assert.deepEqual(huerfana.hallazgos.map((h) => `${h.campo} · ${h.clase}`), ['Modelo.queNoEsta · EXCEPCION_HUERFANA']);
-  const sinPapeles = juzgar(ARBOL, PARADOS.map((e, i) => (i === 0 ? { ...e, retira: ' ' } : e)));
+  const sinPapeles = juzgar(copia(), [{ ...EXCEPCION_PLANTADA, retira: ' ' }]);
   assert.deepEqual(sinPapeles.hallazgos.map((h) => `${h.campo} · ${h.clase}`), [`${P} · EXCEPCION_SIN_PAPELES`]);
   // ⑤bis una excepción puesta a un campo que hoy coincide (la que se borró el 13-oct): sobra, y se dice.
-  const vieja = juzgar(ARBOL, [...PARADOS, { ...PARADOS[0], campo: 'QuoteRequest.status' }]);
+  const vieja = juzgar(copia(), [...EXCEPCIONES, { ...EXCEPCION_PLANTADA, campo: 'QuoteRequest.status' }]);
   assert.deepEqual(vieja.hallazgos.map((h) => `${h.campo} · ${h.clase}`), ['QuoteRequest.status · EXCEPCION_SOBRANTE']);
   // ⑥ un control que deja de salir como tiene que salir: el instrumento ya no es fiable.
   const controlRoto = tras((r) => { r.filas.find((f) => f.control).veredicto = 'COINCIDE_CON_EL_MASTER'; });
@@ -353,10 +378,10 @@ test('SCRUM-1500b · «el máster no lo fija» lo declara la tabla, y no se cree
   // el máster sin tocar la tabla ni la excepción cae. Hoy ningún parado real está sin ancla, así que
   // el caso se fabrica con la tabla y la excepción de entonces; el mecanismo es el del árbol.
   const sinAncla = CAMPOS.map((c) => (c.campo === 'ParteTrabajo.estado' ? { ...c, master: null } : c));
-  const deEntonces = [{ ...PARADOS[0], veredicto: 'ESTADO_SIN_MAQUINA_EN_EL_MASTER', M: null, leidas: ['Estado de COBRO del albarán — VOCABULARIO DERIVADO', 'SCRUM-170 (FACT-2c) · facturación PARCIAL por cantidad servida', '**ParteTrabajo.estado:**'] }];
+  const deEntonces = [{ ...EXCEPCION_PLANTADA, D: ['borrador', 'firmado'], veredicto: 'ESTADO_SIN_MAQUINA_EN_EL_MASTER', M: null, leidas: ['Estado de COBRO del albarán — VOCABULARIO DERIVADO', 'SCRUM-170 (FACT-2c) · facturación PARCIAL por cantidad servida', '**ParteTrabajo.estado:**', '**Albaran (NO fiscal)'] }];
   // El control: con las líneas de hoy ya leídas, esa excepción de entonces no nombra a nadie…
   assert.deepEqual(juzgar(cotejar({ campos: sinAncla }), deEntonces).hallazgos, []);
-  // …y con una línea NUEVA que junta sus tres valores, cae.
+  // …y con una línea NUEVA que junta sus valores, cae.
   const conMaquina = juzgar(cotejar({ campos: sinAncla, textoMaster: `${MASTER}\n**Parte de trabajo:** \`borrador → firmado → facturado\`.\n` }), deEntonces);
   assert.deepEqual(conMaquina.hallazgos.map((h) => `${h.campo} · ${h.clase}`), ['ParteTrabajo.estado · EXCEPCION_QUE_YA_NO_DESCRIBE']);
   assert.match(conMaquina.hallazgos[0].texto, /puede ser su máquina/);
