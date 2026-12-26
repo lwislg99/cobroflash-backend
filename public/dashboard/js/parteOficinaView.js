@@ -78,23 +78,177 @@ function parteOficinaSelectorIva(lineas, editable) {
   return { fila: fila, select: select };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-2198 · «SIN FACTURAR»: la segunda pestaña. Un parte firmado y con precios salía de «Partes por
+// valorar» y no entraba en ninguna otra lista. Qué partes son lo decide el servidor (`partesSinFacturar.ts`).
+//
+// · La fila ABRE el parte, aquí debajo y con sus precios. La lista no emite: la factura se hace con la
+//   «+ Nueva factura» que ese parte ya lleva (`parteSalidaFactura`), con su confirmación.
+// · Se ofrece con la misma puerta que ese botón (`puedeFacturarse`): sólo admin y sólo con
+//   `appDocumentoSuelto === 'factura'` ESTRICTO. Si no, la pantalla queda como siempre, sin pestañas.
+// ═══════════════════════════════════════════════════════════════════════════════════════
+const PARTE_OFICINA_CABECERAS = {
+  valorar: ['Partes por valorar', 'Los partes que tu equipo ya ha firmado y todavía no tienen precios.'],
+  facturar: ['Partes sin facturar', 'Firmados, con precio y todavía sin factura. Abre uno para hacerla.'],
+};
+
+function parteOficinaOfreceFacturar() {
+  return typeof window !== 'undefined' && window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura';
+}
+
+/** «3 partes · 1.234,56 € sin IVA». Se suma en céntimos. */
+function parteOficinaSuma(partes) {
+  const centimos = partes.reduce(function (t, p) { return t + Math.round(Number(p.total) * 100); }, 0);
+  return (partes.length === 1 ? '1 parte' : partes.length + ' partes') + ' · ' + parteOficinaEuros(centimos / 100) + ' sin IVA';
+}
+
+/** Los que no están en la lista porque su trabajo tiene presupuesto: se dicen, no se callan. */
+function parteOficinaConPresupuesto(n) {
+  return n === 1
+    ? 'Hay 1 parte más de un trabajo con presupuesto. Míralo en el trabajo.'
+    : 'Hay ' + n + ' partes más de trabajos con presupuesto. Míralos en cada trabajo.';
+}
+
+/** `aria-current` en la fila de ese parte, y sólo en ella (SCRUM-1692). */
+function parteOficinaMarcarFila(lista, id) {
+  Array.prototype.forEach.call(lista.children, function (fila) {
+    if (fila.getAttribute('data-po-parte') === String(id)) fila.setAttribute('aria-current', 'true');
+    else fila.removeAttribute('aria-current');
+  });
+}
+
+/** Pinta la lista en `lista` y devuelve cuántos hay (`null` = no se ha podido leer). `alAbrir` recibe el id. */
+async function pintarPartesSinFacturar(lista, alAbrir, reintentar) {
+  uiSkeletonCards(lista, 3);
+  let datos = null;
+  try {
+    datos = await apiRequest('/admin/partes/oficina/pendientes?vista=sin-facturar');
+  } catch (_e) { /* se dice abajo, igual que una respuesta con otra forma */ }
+  if (!datos || !Array.isArray(datos.partes)) {
+    uiErrorState(lista, 'No se han podido cargar los partes', reintentar);
+    return null;
+  }
+  const partes = datos.partes;
+  lista.innerHTML = '';
+  if (!partes.length) {
+    const vacio = document.createElement('div');
+    vacio.className = 'customers-card';
+    vacio.innerHTML = '<div class="empty-state"><div class="empty-state-icon">✅</div>'
+      + '<div class="empty-state-title">No te queda ningún parte por facturar.</div></div>';
+    lista.appendChild(vacio);
+  } else {
+    const suma = document.createElement('p');
+    suma.className = 'pov-suma';
+    suma.textContent = parteOficinaSuma(partes);
+    lista.appendChild(suma);
+  }
+  partes.forEach(function (p) {
+    // La misma fila que en «Por valorar» (SCRUM-1562c): un botón nativo.
+    const fila = document.createElement('button');
+    fila.type = 'button';
+    fila.className = 'customers-card';
+    fila.setAttribute('data-po-parte', String(p.id));
+    const dia = p.firmadoDia ? p.firmadoDia.split('-').reverse().join('/') : '';
+    fila.innerHTML =
+      '<span><span class="pov-fila-numero">' + escHtml(p.numero || ('#' + p.id)) + '</span>'
+      + '<span class="pov-fila-obra">'
+      + escHtml([p.clienteNombre, p.obra].filter(Boolean).join(' · ') || '—') + '</span>'
+      + (dia ? '<span class="pov-fila-obra">' + escHtml('Firmado el ' + dia) + '</span>' : '') + '</span>'
+      + '<span class="pov-fila-importe">' + escHtml(parteOficinaEuros(p.total)) + '</span>';
+    fila.addEventListener('click', function () { alAbrir(p.id); });
+    lista.appendChild(fila);
+  });
+  if (datos.conPresupuesto > 0) {
+    const nota = document.createElement('p');
+    nota.className = 'pov-nota';
+    nota.textContent = parteOficinaConPresupuesto(datos.conPresupuesto);
+    lista.appendChild(nota);
+  }
+  return partes.length;
+}
+
+/** Las dos pestañas. `lugares`: los nodos de la pantalla. Abre siempre en «Por valorar». */
+function montarPestanasDeOficina(tira, lugares, container, opts) {
+  function abrir(id) {
+    parteOficinaMarcarFila(lugares.sinFacturar, id);
+    pintarParte(id, lugares.detalle, container, opts).then(function () {
+      // El parte sale debajo de la lista: con el móvil, pulsar una fila de arriba no enseñaba nada.
+      if (lugares.detalle.scrollIntoView) lugares.detalle.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  const contador = document.createElement('span');
+  contador.className = 'badge badge-amber';
+  contador.hidden = true;
+  function cargar() {
+    return pintarPartesSinFacturar(lugares.sinFacturar, abrir, cargar).then(function (n) {
+      contador.hidden = !n;
+      contador.textContent = n ? String(n) : '';
+    });
+  }
+  const botones = [['valorar', 'Por valorar'], ['facturar', 'Sin facturar']].map(function (par) {
+    const clave = par[0];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = clave === 'valorar' ? 'data-card-tab active' : 'data-card-tab';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(clave === 'valorar'));
+    b.setAttribute('data-po-pestana', clave);
+    b.textContent = par[1];
+    b.addEventListener('click', function () {
+      if (b.getAttribute('aria-selected') === 'true') return;
+      botones.forEach(function (otro) {
+        otro.classList.toggle('active', otro === b);
+        otro.setAttribute('aria-selected', String(otro === b));
+      });
+      lugares.titulo.textContent = PARTE_OFICINA_CABECERAS[clave][0];
+      lugares.subtitulo.textContent = PARTE_OFICINA_CABECERAS[clave][1];
+      lugares.lista.hidden = clave !== 'valorar';
+      lugares.sinFacturar.hidden = clave !== 'facturar';
+      lugares.detalle.innerHTML = '';
+      parteOficinaMarcarFila(lugares.lista, null);
+      // Se vuelve a pedir: el parte que se acaba de valorar en la otra pestaña ya tiene que estar aquí.
+      if (clave === 'facturar') cargar();
+    });
+    tira.appendChild(b);
+    return b;
+  });
+  botones[1].appendChild(contador);
+  tira.className = 'data-card-tabs pov-pestanas';
+  tira.setAttribute('role', 'tablist');
+  tira.setAttribute('aria-label', 'Partes');
+  tira.hidden = false;
+  cargar();
+}
+
 /** La pantalla: la lista de lo que falta por valorar, y el parte elegido al lado. */
 async function renderPartesOficinaView(container, opts) {
   container.innerHTML =
     '<div class="pov-pantalla">'
-    + '<div class="customers-card">'
+    + '<div id="po-pestanas" hidden></div>'
+    + '<div class="customers-card" id="po-cabecera">'
     + '<h2 class="pov-titulo">'
     + 'Partes por valorar</h2>'
     + '<p class="pov-subtitulo">'
     + 'Los partes que tu equipo ya ha firmado y todavía no tienen precios.</p>'
     + '</div>'
     + '<div id="po-lista"></div>'
+    + '<div id="po-sin-facturar" hidden></div>'
     + '<div id="po-detalle" class="pov-detalle"></div>'
     + '</div>';
 
   const lista = document.getElementById('po-lista');
   const detalle = document.getElementById('po-detalle');
   uiSkeletonCards(lista, 3);
+  if (parteOficinaOfreceFacturar()) {
+    const cabecera = document.getElementById('po-cabecera').children;
+    montarPestanasDeOficina(document.getElementById('po-pestanas'), {
+      titulo: cabecera[0],
+      subtitulo: cabecera[1],
+      lista: lista,
+      sinFacturar: document.getElementById('po-sin-facturar'),
+      detalle: detalle,
+    }, container, opts);
+  }
 
   let datos;
   try {
@@ -114,10 +268,7 @@ async function renderPartesOficinaView(container, opts) {
   const pedido = opts && Number(opts.parteId);
   const abrirAlEntrar = Number.isInteger(pedido) && pedido > 0 ? pedido : null;
   function abrirFila(id) {
-    Array.prototype.forEach.call(lista.children, function (fila) {
-      if (fila.getAttribute('data-po-parte') === String(id)) fila.setAttribute('aria-current', 'true');
-      else fila.removeAttribute('aria-current');
-    });
+    parteOficinaMarcarFila(lista, id);
     pintarParte(id, detalle, container, opts);
   }
 
