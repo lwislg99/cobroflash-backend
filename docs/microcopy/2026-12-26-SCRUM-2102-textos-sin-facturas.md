@@ -2,9 +2,8 @@
 
 **Aprobado por el orquestador por delegación del fundador** el 2026-12-26 — SCRUM-1656 comentario 24917.
 
-Salen sólo en modo `receipt`. Con las facturas encendidas siguen los de siempre: la ficha
-`2026-09-21-SCRUM-967-enlace-del-portal.md` vale para ese modo. El del aviso de privacidad del parte lleva ficha propia,
-`2026-12-26-SCRUM-2102-privacidad-del-parte.md`.
+Salen sólo en modo `receipt`. Con las facturas encendidas siguen los de siempre: lo firmado en SCRUM-967 vale para ese modo. El
+del aviso de privacidad del parte lleva ficha propia, con la firma del fundador.
 
 El fundador dio además su permiso para subirlos, en la ventana del orquestador, el 2026-12-26T17:58:46Z, uuid
 `1f05c061-a1b5-48bf-8278-3c6ab75dc380`: «sí, sube los textos para negocios sin facturas, también el del aviso de
