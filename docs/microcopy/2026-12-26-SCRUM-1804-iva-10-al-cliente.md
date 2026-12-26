@@ -1,10 +1,11 @@
 # El cliente lee que el IVA del 10 % depende de cómo pague
 
 **Aprobado por el fundador** el 26-dic-2026 (17:59:39Z, ventana del orquestador, uuid
-`cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0`) — SCRUM-1804, firma transcrita, sin comentario propio. Su frase: «sí, avisa al cliente del IVA
+`cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0`) — SCRUM-1804, registrada en SCRUM-1656 comentario 25024. Su frase: «sí, avisa al cliente del IVA
 del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas».
 
-La frase la transmite el orquestador, con los tres textos. El comentario 24939 de SCRUM-1804 es la propuesta del 24-dic y no la firma:
+El comentario 25024 lo escribe el orquestador y transcribe la frase con su hora y su uuid (leído en Jira el 26-dic); los tres textos
+los transmitió con el encargo. El comentario 24939 de SCRUM-1804 es la propuesta del 24-dic y no la firma:
 lo escribe el orquestador, espera la frase de Luis y no lleva los textos.
 
 **Dónde se pintan:**

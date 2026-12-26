@@ -131,7 +131,7 @@ async function pagina(extra = {}, negocio = {}, ruta = '/quote/:token') {
   assert.match(html, ruta.endsWith('reject') ? /name="reason"/ : /id="btn-accept"/, 'SUELO: no es la página que se pedía');
   return html;
 }
-const NOTA = /<div class="nota-iva10" role="note"><strong>([^<]*)<\/strong>([^<]*)<\/div>/g;
+const NOTA = /<div[^>]*class="nota-iva10"[^>]*role="note"[^>]*><strong[^>]*>([^<]*)<\/strong>([^<]*)<\/div>/g;
 const notas = (html) => [...html.matchAll(NOTA)].map((m) => [m[1], m[2]]);
 
 test('SCRUM-1804c · 🔴 con una línea al 10 %, el cliente lee la nota firmada, letra a letra, antes de firmar', async () => {

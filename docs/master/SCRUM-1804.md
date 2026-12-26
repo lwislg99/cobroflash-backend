@@ -239,7 +239,8 @@ ajustes de la línea, se le dice que el cliente también lo leerá. No cambia ni
 convalidado el 12-nov (BOE-A-2026-23755). Leído en el BOE el 24-dic. No nombra el Bizum: la pregunta A2 sigue sin asesor.
 
 **Permiso.** Luis, en la ventana del orquestador, 2026-12-26T17:59:39Z (uuid cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0), transmitida
-por el orquestador: «sí, avisa al cliente del IVA del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas». Ficha:
+por el orquestador: «sí, avisa al cliente del IVA del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas». Registrada en
+SCRUM-1656 c.25024. Ficha:
 `docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md`. La propuesta está en SCRUM-1804 c.24939, que no es la firma.
 
 | aceptación | dónde se ve |
