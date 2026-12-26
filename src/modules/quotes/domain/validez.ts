@@ -62,6 +62,10 @@ function instanteDeValidez(f: FuentesDeValidez): Date | null {
  * nadie la fija en el despliegue: la fecha que lee el cliente saldría de con qué zona arrancara el
  * contenedor. Es de quien es la validez —el negocio—, no del dispositivo que la mira ni de la
  * máquina que la sirve.
+ *
+ * SCRUM-2200 · con `zonaDelMerchant` y NO con `zonaAlPintar`: el panel guarda las 23:59:59 del reloj de
+ * quien lo escribe, y sin zona guardada UTC da el día elegido en la península y en Canarias. Con Madrid,
+ * un negocio canario sin zona prometería un día de más.
  */
 function fechaLargaDeValidez(f: FuentesDeValidez): string | null {
   const instante = instanteDeValidez(f);
