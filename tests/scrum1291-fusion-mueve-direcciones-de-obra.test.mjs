@@ -13,10 +13,10 @@
 // que no se enteró de que el esquema había ganado una tabla. Un test con su propia lista de diez
 // repetiría la forma del fallo con la tabla once. Así que aquí:
 //   · las tablas que la fusión tiene que mover son TODOS los modelos de `prisma/schema.prisma` con
-//     un campo `customerId`, menos una excepción declarada (`Invoice`, con su motivo y su caso);
+//     un campo `customerId`, sin excepciones (`Invoice` lo fue hasta SCRUM-1058d);
 //   · las FK a `customers` salen de las relaciones `Customer` del mismo esquema, con la regla de
 //     Prisma para `onDelete` ausente: relación obligatoria → RESTRICT, opcional → SET NULL.
-// Si mañana aparece un duodécimo modelo con `customerId` y la fusión no lo mueve, el caso ① cae.
+// Si mañana aparece otro modelo con `customerId` y la fusión no lo mueve, el caso ① cae.
 //
 // El banco HACE CUMPLIR el `where` entero (patrón SCRUM-1292), el `RESTRICT` al borrar, y deshace
 // la transacción si el callback lanza: sin eso no se vería que el reintento vuelve a fallar.
@@ -73,10 +73,10 @@ const FK_A_CUSTOMERS = new Map(MODELOS.flatMap((m) => {
   return [[delegado(m.nombre), accion]];
 }));
 
-// La ÚNICA excepción: una factura emitida no se reasigna nunca (regla 29). No se mueve porque la
-// fusión se RECHAZA antes si existe — lo demuestra el caso ⑤, no esta línea.
-const EXCEPCIONES = { invoice: 'regla 29: con una factura emitida la fusión se rechaza (409 factura_emitida), caso ⑤' };
-const A_MOVER = CON_CUSTOMER_ID.filter((d) => !(d in EXCEPCIONES));
+// Sin excepciones. Hasta SCRUM-1058d `Invoice` era la única: la fusión se rechazaba antes si existía.
+// Desde la decisión del fundador (SCRUM-1058 c.20474) se mueve como las demás, y sólo bloquea la que
+// no tiene guardado el nombre de su cliente: caso ⑤.
+const A_MOVER = CON_CUSTOMER_ID;
 
 test('SCRUM-1291 · SUELO del instrumento: el esquema se lee y la población no está vacía', () => {
   // Una regex que no casara devolvería [] y todos los casos de abajo pasarían sin mover nada.
@@ -84,7 +84,6 @@ test('SCRUM-1291 · SUELO del instrumento: el esquema se lee y la población no 
   for (const d of ['quote', 'job', 'customerEvent', 'charge', 'customerSite', 'emailMessage', 'invoice']) {
     assert.ok(CON_CUSTOMER_ID.includes(d), `🔴 ${d} no aparece en la población leída del esquema`);
   }
-  for (const d of Object.keys(EXCEPCIONES)) assert.ok(CON_CUSTOMER_ID.includes(d), `🔴 la excepción «${d}» ya no existe en el esquema`);
   assert.equal(FK_A_CUSTOMERS.get('customerSite'), 'restrict', '🔴 la FK de customer_sites ya no es RESTRICT: re-mide el ticket');
   assert.equal(FK_A_CUSTOMERS.get('quote'), 'restrict');
   assert.equal(FK_A_CUSTOMERS.get('charge'), 'setnull', 'Charge.customer es opcional → SET NULL (DDL real)');
@@ -167,7 +166,7 @@ function sembrar(tablasConFila, { facturaDe = null, sitioDelPrincipal = false } 
   // Una fila de un TERCER cliente del mismo merchant y otra de OTRO merchant: la fusión no puede tocarlas.
   t.customerSite.push({ id: id++, merchantId: M, customerId: 40, name: 'Del tercero', address: null });
   t.customerSite.push({ id: id++, merchantId: OTRO_M, customerId: 30, name: 'Ajena', address: null });
-  if (facturaDe) t.invoice.push({ id: id++, merchantId: M, customerId: facturaDe });
+  if (facturaDe) t.invoice.push({ id: id++, merchantId: M, customerId: facturaDe, customerName: null });
   return t;
 }
 
@@ -242,15 +241,16 @@ test('SCRUM-1291 · ④ una fusión que falla deja TODO como estaba (el banco de
   assert.deepEqual(banco.leer(), antes, '🔴 el banco no deshizo la transacción');
 });
 
-test('SCRUM-1291 · ⑤ con una factura emitida sigue saliendo 409 factura_emitida y no se mueve nada', async () => {
-  for (const facturaDe of [10, 20]) {
-    const banco = montarBanco(sembrar(A_MOVER, { facturaDe }));
-    const antes = structuredClone(banco.leer());
-    const r = await fusionarPorLaRuta(banco);
-    assert.equal(r.status, 409, `🔴 factura en el cliente ${facturaDe}: responde ${r.status}`);
-    assert.deepEqual(r.cuerpo, { error: 'factura_emitida' });
-    assert.deepEqual(banco.leer(), antes, '🔴 se movió algo pese al rechazo');
-  }
+test('SCRUM-1291 · ⑤ con una factura sin congelar del que desaparece sale 409 factura_sin_congelar y no se mueve nada', async () => {
+  const banco = montarBanco(sembrar(A_MOVER, { facturaDe: 20 }));
+  const antes = structuredClone(banco.leer());
+  const r = await fusionarPorLaRuta(banco);
+  assert.equal(r.status, 409, `🔴 factura sin congelar en el que desaparece: responde ${r.status}`);
+  assert.deepEqual(r.cuerpo, { error: 'factura_sin_congelar' });
+  assert.deepEqual(banco.leer(), antes, '🔴 se movió algo pese al rechazo');
+  // La misma factura en el que se QUEDA no bloquea (SCRUM-1058 c.20493): no se mueve.
+  const delQueQueda = montarBanco(sembrar(A_MOVER, { facturaDe: 10 }));
+  assert.equal((await fusionarPorLaRuta(delQueQueda)).status, 200, '🔴 bloquea una factura del que se queda');
 });
 
 // SCRUM-1775 · los documentos del cliente (SCRUM-1005b) viven en `attachments` con `entityType: 'customer'` y
@@ -274,11 +274,15 @@ test('SCRUM-1775 · ⑥ 🔴 los documentos del fusionado pasan al principal, y 
   '🔴 un documento se quedó en el cliente borrado, se perdió, o se movió un adjunto que no era suyo');
 });
 
+// SCRUM-1058d: una factura del que SE QUEDA ya no bloquea (⑤, c.20493); la que rechaza la fusión es la del que
+// desaparece sin congelar. El caso sigue midiendo lo de SCRUM-1775: si la fusión se rechaza, ningún documento se mueve.
 test('SCRUM-1775 · ⑦ con una factura emitida los documentos no se mueven', async () => {
-  const t = sembrar([], { facturaDe: 10 });
+  const t = sembrar([], { facturaDe: 20 });
   t.attachment.push({ id: 1, merchantId: M, entityType: 'customer', entityId: 20, kind: 'document', url: '/admin/customers/20/documentos/1' });
   const banco = montarBanco(t);
   const antes = structuredClone(banco.leer());
-  assert.equal((await fusionarPorLaRuta(banco)).status, 409);
-  assert.deepEqual(banco.leer(), antes);
+  const r = await fusionarPorLaRuta(banco);
+  assert.equal(r.status, 409, `🔴 la fusión no se rechazó: ${r.status} ${JSON.stringify(r.cuerpo)}`);
+  assert.deepEqual(r.cuerpo, { error: 'factura_sin_congelar' });
+  assert.deepEqual(banco.leer(), antes, '🔴 se movió un documento pese al rechazo');
 });
