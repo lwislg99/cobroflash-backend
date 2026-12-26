@@ -55,7 +55,7 @@ revisión es un trabajo; la visita, su parte. Por eso no hace falta tabla de rev
 ## 2198d · El esquema en el código, lo que cuelga de él, y el cron que ya no propone lo que es una revisión
 
 **Puesto:** S1, con J2 y J3 en su propio commit · **Rama:** `scrum-2198d-esquema-mantenimientos` · 27-dic-2026
-**Medido contra:** `origin/main` = `009038e9ce9ff2b37a1a7e8c2736cdc355f1e9a8` · 2026-12-26T23:32:35Z
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:52:41Z
 A9: sin fallo que generalice — son columnas nuevas, y los guards de la casa ya nombraban cada sitio que había que tocar.
 Mutaciones: catálogo → `tests/scrum2198d-revision-sin-presupuesto.test.mjs`, `tests/scrum2198d-dni-del-tecnico.test.mjs` y `tests/scrum2198d-borrar-tapar-exportar.test.mjs`
 
