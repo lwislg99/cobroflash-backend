@@ -63,7 +63,13 @@ otro correo, y las invitaciones pendientes se reenvían. Lo anterior al cambio n
 
 ## Pendiente
 
-- Tres pruebas existentes toman de la base el token con el que entran, y ese valor ya no es el token: `scrum1555b` (2 casos),
-  `scrum2042` (1) y `scrum92` (1). No se han tocado; hace falta el visto bueno para que lo tomen de la cookie o del correo.
 - Retirar la búsqueda del formato de antes, a partir de 30 días después del despliegue.
 - El origen de la dirección IP va aparte: falta medirlo.
+
+## Permiso y ajuste de tres pruebas (26-dic-2026)
+
+Permiso del fundador, en la ventana del orquestador, 2026-12-26T18:01:05Z (`f09b551c-618f-4954-a529-4d79f7a738c1`): «sí, sube el
+refuerzo de las llaves de acceso y ajusta esas tres pruebas».
+
+`scrum1555b`, `scrum2042` y `scrum92` leían de la fila el token con el que entran. Ahora lo toman de donde lo recibe la persona:
+la cookie o el correo. Lo que exigen no cambia. Para eso `tests/_banco-camino-real.mjs` devuelve además las cookies de la respuesta.
