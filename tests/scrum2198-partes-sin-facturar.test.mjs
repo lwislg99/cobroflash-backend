@@ -25,25 +25,30 @@ const casa = (fila, where) => Object.entries(where).every(([k, v]) => {
   return v && typeof v === 'object' ? v.in.includes(fila[k]) : fila[k] === v;
 });
 
-async function pedir({ partes = [], jobs = [], quotes = [], facturas = [], albaranes = [], merchant = ESPANOL, rol = 'admin' } = {}) {
+async function pedir({ vista = 'sin-facturar', abrir = null, partes = [], jobs = [], quotes = [], facturas = [], albaranes = [], merchant = ESPANOL, rol = 'admin' } = {}) {
   const tabla = (filas) => ({ where }) => {
     assert.ok('merchantId' in where, '🔴 regla 2: una consulta sin negocio');
     return structuredClone(filas.filter((f) => casa(f, where)));
   };
-  inyectarBase({
+  const leidas = [];
+  const base = {
     'merchant.findUnique': () => merchant,
     'parteTrabajo.findMany': tabla(partes),
+    'parteTrabajo.findFirst': (a) => tabla(partes)(a)[0] ?? null,
     'albaran.findMany': typeof albaranes === 'function' ? albaranes : tabla(albaranes),
     'job.findMany': tabla(jobs.length ? jobs : partes.flatMap((p) => (p.jobId == null ? [] : [trabajo(p.jobId)]))),
     'quote.findMany': tabla(quotes),
     'invoice.findMany': tabla(facturas),
     'customer.findMany': tabla([{ id: 7, merchantId: MERCHANT, name: 'Comunidad Los Olivos' }, { id: 8, merchantId: OTRO, name: 'AJENO' }]),
-  }, [RUTAS]);
-  const capa = moduloDeDist(RUTAS).default.stack.find((l) => l.route?.path === '/oficina/sin-facturar' && l.route.methods.get);
-  assert.ok(capa, '🔴 no existe GET /admin/partes/oficina/sin-facturar');
-  const r = { status: 200, data: undefined };
+    'customer.findFirst': () => null,
+  };
+  inyectarBase(Object.fromEntries(Object.entries(base).map(([k, f]) => [k, (a) => { leidas.push(k); return f(a); }])), [RUTAS]);
+  const ruta = abrir ? '/:id/oficina' : '/oficina/pendientes';
+  const capa = moduloDeDist(RUTAS).default.stack.find((l) => l.route?.path === ruta && l.route.methods.get);
+  assert.ok(capa, '🔴 CIEGO: no existe GET /admin/partes' + ruta);
+  const r = { status: 200, data: undefined, leidas };
   const res = { status(s) { r.status = s; return res; }, json(j) { r.data = JSON.parse(JSON.stringify(j)); return res; } };
-  const req = reqDeSesion({ rol, merchantId: MERCHANT, query: {}, params: {} });
+  const req = reqDeSesion({ rol, merchantId: MERCHANT, query: vista ? { vista } : {}, params: abrir ? { id: String(abrir) } : {} });
   // La pila ENTERA de la ruta: sacar solo el último manejador se saltaría `requireRole`.
   for (const { handle } of capa.route.stack) {
     let sigue = false;
@@ -54,14 +59,30 @@ async function pedir({ partes = [], jobs = [], quotes = [], facturas = [], albar
 }
 const ids = (r) => r.data.partes.map((p) => p.id);
 
-test('SCRUM-2198 · 🔴 el parte firmado, con precio y sin factura sale, con su total con IVA y el día del negocio', async () => {
+test('SCRUM-2198 · 🔴 el parte firmado, con precio y sin factura sale, con el total de su ficha y el día del negocio', async () => {
   const r = await pedir({ partes: [parte(3, { lineas: [linea(100), linea(10, 10, 2)] })] });
   assert.equal(r.status, 200);
   assert.deepEqual(r.data, {
-    // 100 + 21 % y 20 + 10 %. Firmado a las 23:30 UTC del 3: en Madrid ya es el 4.
-    partes: [{ id: 3, numero: 'PT-2026-3', clienteNombre: 'Comunidad Los Olivos', obra: 'Garaje', firmadoDia: '2026-12-04', total: 143 }],
+    // Sin IVA, como al abrirlo. Firmado a las 23:30 UTC del 3: en Madrid ya es el 4.
+    partes: [{ id: 3, numero: 'PT-2026-3', clienteNombre: 'Comunidad Los Olivos', obra: 'Garaje', firmadoDia: '2026-12-04', total: 120 }],
     conPresupuesto: 0,
   });
+});
+
+test('SCRUM-2198 · 🔴 el total de la fila es, al céntimo, el que enseña el parte al abrirlo', async () => {
+  // Tres líneas que se redondean por separado: 0,335 → 0,34 cada una. Sumar antes de redondear daría 1,01.
+  const p = parte(1, { lineas: [linea(0.335), linea(0.335), linea(0.335)] });
+  const lista = await pedir({ partes: [p] });
+  const abierto = await pedir({ partes: [p], abrir: 1 });
+  assert.equal(abierto.status, 200, '🔴 CIEGO: el parte no se abre');
+  assert.equal(abierto.data.totalBase, 1.02, '🔴 CIEGO: el caso ya no distingue los dos redondeos');
+  assert.equal(lista.data.partes[0].total, abierto.data.totalBase);
+});
+
+test('SCRUM-2198 · 🔴 sin el parámetro, la ruta responde lo de siempre y no lee facturas ni presupuestos', async () => {
+  const r = await pedir({ partes: [parte(1), parte(2, { lineas: [linea(null, null)] })], vista: null });
+  assert.deepEqual([Object.keys(r.data).sort(), r.data.pendientes.map((p) => p.id), r.data.firmadosLeidos], [['firmadosLeidos', 'pendientes'], [2], 2]);
+  assert.deepEqual(r.leidas.filter((q) => /merchant|quote|invoice|job/.test(q)), [], '🔴 el recuento del menú hace consultas de más');
 });
 
 test('SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios', async () => {
@@ -144,6 +165,8 @@ test('SCRUM-2198 · si los albaranes no se pueden leer, la lista falla: ni vací
 const DOMINIO = 'src/modules/jobs/domain/partesSinFacturar.ts';
 const RUTA = 'src/modules/jobs/app/routes/partes.routes.ts';
 const FUERA = 'SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios';
+const IGUAL = 'SCRUM-2198 · 🔴 el total de la fila es, al céntimo, el que enseña el parte al abrirlo';
+const MENU = 'SCRUM-2198 · 🔴 sin el parámetro, la ruta responde lo de siempre y no lee facturas ni presupuestos';
 const ROL = 'SCRUM-2198 · 🔴 al operario, 403; con las facturas del negocio apagadas, 409 y ninguna lista';
 const ACEPTADO = 'SCRUM-2198 · 🔴 el de un trabajo con presupuesto aceptado no se ofrece, y se cuenta; con uno sin aceptar, sale';
 const CUBRE = 'SCRUM-2198 · 🔴 cubre la factura del presupuesto que sigue valiendo; anulada o rectificada entera, el parte vuelve';
@@ -151,8 +174,10 @@ const REGLA2 = 'SCRUM-2198 · 🔴 regla 2: ni partes de otro negocio, ni sus al
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: DOMINIO, de: "estado: 'firmado', invoiceId: null }", a: "estado: 'firmado' }", cae: FUERA },
   { fichero: DOMINIO, de: "{ merchantId, estado: 'firmado', invoiceId: null }", a: '{ merchantId, invoiceId: null }', cae: FUERA },
-  { fichero: DOMINIO, de: 'total !== null && total > 0', a: 'total !== null', cae: FUERA },
-  { fichero: DOMINIO, de: '(base + cuota) * 100', a: 'base * 100', cae: 'SCRUM-2198 · 🔴 el parte firmado, con precio y sin factura sale, con su total con IVA y el día del negocio' },
+  { fichero: DOMINIO, de: 'return total > 0 ?', a: 'return total >= 0 ?', cae: FUERA },
+  { fichero: DOMINIO, de: 'if (!lineasDelParteParaFactura(lineas)) return [];', a: '', cae: FUERA },
+  { fichero: RUTA, de: 'serializeParteParaLaOficina(p).totalBase,', a: 'serializeParteParaLaOficina(p).totalBase * 1.21,', cae: IGUAL },
+  { fichero: RUTA, de: "if (req.query?.vista === 'sin-facturar')", a: 'if (req.query)', cae: MENU },
   { fichero: DOMINIO, de: 'conImporte.filter((p) => !enAlbaran.has(p.id))', a: 'conImporte', cae: 'SCRUM-2198 · 🔴 el que ya está en un albarán no sale: se cobra por él' },
   { fichero: DOMINIO, de: "quotes.filter((q) => q.status === 'accepted')", a: 'quotes', cae: ACEPTADO },
   { fichero: DOMINIO, de: ', { jobId: { in: jobIds } }]', a: ']', cae: ACEPTADO },
@@ -161,6 +186,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: DOMINIO, de: 'if (f.quoteId != null) cobran.add(f.quoteId);', a: '', cae: CUBRE },
   { fichero: DOMINIO, de: "where: { merchantId, estado: 'firmado'", a: "where: { estado: 'firmado'", cae: REGLA2 },
   { fichero: DOMINIO, de: 'merchantId, // regla 2\n      OR', a: 'OR', cae: REGLA2 },
-  { fichero: RUTA, de: "'/oficina/sin-facturar', requireRole('admin'), ", a: "'/oficina/sin-facturar', ", cae: ROL },
+  { fichero: RUTA, de: "'/oficina/pendientes', requireRole('admin'), ", a: "'/oficina/pendientes', ", cae: ROL },
   { fichero: RUTA, de: "if (!merchant || getEmissionMode(merchant) === 'receipt')", a: 'if (!merchant)', cae: ROL },
 ];

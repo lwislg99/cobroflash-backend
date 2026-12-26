@@ -8,8 +8,10 @@
 //   · Sin factura = `ParteTrabajo.invoiceId` nulo. Anular o rectificar entera la suelta (`soltarLoFacturado`,
 //     SCRUM-2195), así que el parte vuelve solo.
 //   · Ya en un albarán, facturado o no: se cobra por él (SCRUM-1695) → fuera.
-//   · Importe: `lineasDelParteParaFactura` + `calcVatBreakdown`, el total que llevaría su factura. Si falta algún
-//     precio o IVA es `null`, y ese parte ya está en «Partes por valorar»: las dos listas no se pisan.
+//   · Falta algún precio o IVA: `lineasDelParteParaFactura` da `null`, su factura no saldría y el parte ya está en
+//     «Partes por valorar»: las dos listas no se pisan.
+//   · El importe lo da quien llama, con la función que pinta el total de la ficha del parte (sin IVA). Aquí no se
+//     calcula ninguno: la fila y el parte que abre no pueden decir cifras distintas.
 //
 // EL PRESUPUESTO. Un parte de un trabajo con presupuesto aceptado, o ya facturado, puede ser trabajo que ese
 // presupuesto cobra. La emisión lo permite (SCRUM-1780 c.22244 ③); esta lista no invita a ello: lo deja fuera y
@@ -19,7 +21,6 @@
 // ⛔ SOLO LECTURA.
 import type { PrismaClient } from '@prisma/client';
 import { lineasDelParteParaFactura } from '../../invoicing/domain/facturaDesdeParte';
-import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import { facturasQueValen, SELECT_FACTURA_DEL_PLAN } from '../../quotes/domain/facturasQueValen';
 import { rectificadasEntre } from '../../quotes/domain/facturasQueValen.repo';
 import { partesEnAlbaran } from './albaranDeEsteParte';
@@ -33,16 +34,8 @@ export interface ParteSinFacturar {
   customerId: number | null;
   obra: string | null;
   firmadoAt: Date | null;
-  /** Con IVA: lo que sumaría su factura. */
+  /** Sin IVA: el mismo total que enseña el parte al abrirlo. */
   total: number;
-}
-
-/** El total que llevaría la factura del parte. `null` si a alguna línea le falta el precio o el IVA. */
-function totalDelParte(lineas: unknown): number | null {
-  const paraFactura = lineasDelParteParaFactura(lineas);
-  if (!paraFactura) return null;
-  const { base, cuota } = calcVatBreakdown(paraFactura);
-  return Math.round((base + cuota) * 100) / 100;
 }
 
 /** De estos trabajos, los que cobra un presupuesto: aceptado, o con alguna factura que sigue valiendo. */
@@ -71,9 +64,9 @@ async function trabajosConPresupuesto(db: Lector, merchantId: number, jobIds: nu
   ]);
 }
 
-/** Los partes por facturar del negocio, el que más tiempo lleva firmado primero. */
+/** Los partes por facturar del negocio, el que más tiempo lleva firmado primero. `totalDelParte`: el de su ficha. */
 export async function partesSinFacturar(
-  db: Lector, merchantId: number,
+  db: Lector, merchantId: number, totalDelParte: (parte: { id: number; lineas: unknown }) => number,
 ): Promise<{ partes: ParteSinFacturar[]; conPresupuesto: number }> {
   const firmados = await db.parteTrabajo.findMany({
     where: { merchantId, estado: 'firmado', invoiceId: null }, // regla 2
@@ -81,8 +74,9 @@ export async function partesSinFacturar(
     orderBy: [{ firmadoAt: 'asc' }, { id: 'asc' }],
   });
   const conImporte = firmados.flatMap(({ lineas, ...p }) => {
-    const total = totalDelParte(lineas);
-    return total !== null && total > 0 ? [{ ...p, total }] : [];
+    if (!lineasDelParteParaFactura(lineas)) return [];
+    const total = totalDelParte({ ...p, lineas });
+    return total > 0 ? [{ ...p, total }] : [];
   });
   if (conImporte.length === 0) return { partes: [], conPresupuesto: 0 };
 

@@ -17,9 +17,9 @@ Solo la ve el administrador de un negocio que puede facturar.
 
 ## 3 · La suma y cada fila
 
-> 1 parte · {importe} con IVA
+> 1 parte · {importe} sin IVA
 
-> {n} partes · {importe} con IVA
+> {n} partes · {importe} sin IVA
 
 > Firmado el {fecha}
 

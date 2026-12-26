@@ -32,7 +32,7 @@ async function montar({ sinFacturar = { partes: [fila(21, 121), fila(22, 0.1)], 
     const u = String(url);
     pedidas.push(`${String(o.method || 'GET').toUpperCase()} ${u}`);
     if (/\/oficina\/pendientes$/.test(u)) return responder(200, { pendientes: [{ id: 13, numero: 'PT-2026-013', lineas: [{}] }], firmadosLeidos: 3 });
-    if (/\/oficina\/sin-facturar$/.test(u)) return responder(respuesta.status, respuesta.sinFacturar);
+    if (/\/oficina\/pendientes\?vista=sin-facturar$/.test(u)) return responder(respuesta.status, respuesta.sinFacturar);
     if (/\/admin\/partes\/21\/oficina$/.test(u)) return responder(200, DE_OFICINA);
     return responder(200, {});
   };
@@ -57,7 +57,7 @@ test('SCRUM-2198 · 🔴 la pestaña «Sin facturar» dice cuántos hay sin abri
   await p.pulsar(p.pestana('facturar'));
   assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-sin-facturar').hidden], [true, false]);
   assert.equal(plano(p.porId('po-titulo')), 'Partes sin facturar');
-  assert.match(plano(p.porId('po-sin-facturar')), /2 partes · 121,10 € con IVA/);
+  assert.match(plano(p.porId('po-sin-facturar')), /2 partes · 121,10 € sin IVA/);
   const [primera] = p.filas();
   assert.equal(primera.tagName, 'BUTTON', '🔴 la fila no se abre con teclado');
   assert.match(plano(primera), /PT-2026-021.*Los Olivos · Garaje.*Firmado el 03\/12\/2026.*121,00 €/);
@@ -91,10 +91,10 @@ test('SCRUM-2198 · 🔴 operario, facturas apagadas o modo desconocido: ni pest
 test('SCRUM-2198 · 🔴 los de trabajos con presupuesto se dicen, también con la lista vacía', async () => {
   const uno = await montar({ sinFacturar: { partes: [], conPresupuesto: 1 } });
   await uno.pulsar(uno.pestana('facturar'));
-  assert.match(plano(uno.porId('po-sin-facturar')), /No te queda ningún parte por facturar\..*Hay 1 parte más de un trabajo con presupuesto\. Se factura desde el trabajo\./);
+  assert.match(plano(uno.porId('po-sin-facturar')), /No te queda ningún parte por facturar\..*Hay 1 parte más de un trabajo con presupuesto\. Míralo en el trabajo\./);
   const tres = await montar({ sinFacturar: { partes: [fila(21, 121)], conPresupuesto: 3 } });
   await tres.pulsar(tres.pestana('facturar'));
-  assert.match(plano(tres.porId('po-sin-facturar')), /Hay 3 partes más de trabajos con presupuesto\. Se facturan desde cada trabajo\./);
+  assert.match(plano(tres.porId('po-sin-facturar')), /Hay 3 partes más de trabajos con presupuesto\. Míralos en cada trabajo\./);
 });
 
 test('SCRUM-2198 · 🔴 si no se puede leer se dice, nunca «no te queda ninguno»; y al volver a entrar se pide otra vez', async () => {

@@ -96,17 +96,17 @@ function parteOficinaOfreceFacturar() {
   return typeof window !== 'undefined' && window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura';
 }
 
-/** «3 partes · 1.234,56 € con IVA». Se suma en céntimos. */
+/** «3 partes · 1.234,56 € sin IVA». Se suma en céntimos. */
 function parteOficinaSuma(partes) {
   const centimos = partes.reduce(function (t, p) { return t + Math.round(Number(p.total) * 100); }, 0);
-  return (partes.length === 1 ? '1 parte' : partes.length + ' partes') + ' · ' + parteOficinaEuros(centimos / 100) + ' con IVA';
+  return (partes.length === 1 ? '1 parte' : partes.length + ' partes') + ' · ' + parteOficinaEuros(centimos / 100) + ' sin IVA';
 }
 
 /** Los que no están en la lista porque su trabajo tiene presupuesto: se dicen, no se callan. */
 function parteOficinaConPresupuesto(n) {
   return n === 1
-    ? 'Hay 1 parte más de un trabajo con presupuesto. Se factura desde el trabajo.'
-    : 'Hay ' + n + ' partes más de trabajos con presupuesto. Se facturan desde cada trabajo.';
+    ? 'Hay 1 parte más de un trabajo con presupuesto. Míralo en el trabajo.'
+    : 'Hay ' + n + ' partes más de trabajos con presupuesto. Míralos en cada trabajo.';
 }
 
 /** `aria-current` en la fila de ese parte, y sólo en ella (SCRUM-1692). */
@@ -122,7 +122,7 @@ async function pintarPartesSinFacturar(lista, alAbrir, reintentar) {
   uiSkeletonCards(lista, 3);
   let datos = null;
   try {
-    datos = await apiRequest('/admin/partes/oficina/sin-facturar');
+    datos = await apiRequest('/admin/partes/oficina/pendientes?vista=sin-facturar');
   } catch (_e) { /* se dice abajo, igual que una respuesta con otra forma */ }
   if (!datos || !Array.isArray(datos.partes)) {
     uiErrorState(lista, 'No se han podido cargar los partes', reintentar);
