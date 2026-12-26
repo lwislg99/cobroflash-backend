@@ -7,7 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
-import { conFacturas, original, pedir, MODULOS } from './_banco-rectificada.mjs';
+import { conFacturas, moduloDeDist, original, MERCHANT, MODULOS } from './_banco-rectificada.mjs';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 
@@ -43,7 +44,11 @@ const GASTOS = [
 
 async function pl(ademas = {}) {
   conFacturas(FACTURAS, { ademas: { 'expense.findMany': () => GASTOS, ...ademas } });
-  const { estado, cuerpo } = await pedir(MODULOS.informes, 'get', '/pl', { query: { year: String(ANIO) } });
+  const capa = moduloDeDist(MODULOS.informes).default.stack.find((l) => l.route?.path === '/pl' && l.route.methods.get);
+  assert.ok(capa, 'CIEGO: no existe GET /pl');
+  let estado = 200; let cuerpo;
+  const res = { status(n) { estado = n; return res; }, json(j) { cuerpo = j; return res; } };
+  await capa.route.stack.at(-1).handle(reqDeSesion({ rol: 'admin', merchantId: MERCHANT, query: { year: String(ANIO) } }), res);
   assert.equal(estado, 200, 'SUELO: la ruta no contesta');
   return JSON.parse(JSON.stringify(cuerpo));
 }
@@ -66,7 +71,7 @@ async function informes(respuesta) {
     pulsa: async (rotulo) => { const n = boton(rotulo); assert.ok(n, `SUELO: no está el botón «${rotulo}»`); n.click(); await espera(); },
     fila: (principio) => filas().find((f) => f.startsWith(principio)),
     totales: () => filas().filter((f) => f.startsWith('TOTAL')),
-    cabecera: () => limpio((todos(c).map((n) => n._html || '').find((h) => h.includes('<th>Mes</th>')) || '').replace(/<\/th>/g, ' |')),
+    cabecera: () => limpio((todos(c).map((n) => n._html || '').find((h) => /<th[^>]*>Mes</.test(h)) || '').replace(/<\/th>/g, ' |')),
     leyenda: () => limpio(todos(c).map((n) => n._html || '').find((h) => h.includes('inf-punto--ingresos')) || ''),
     // Por su texto: el banco no guarda la etiqueta de un nodo de SVG.
     barras: () => todos(c).map((n) => String(n.textContent || '')).filter((t) => /^\p{L}{3}: \S+ EUR$/u.test(t)),
@@ -145,8 +150,8 @@ test('SCRUM-1438 ⑦ · el desglose por empleado dice la misma base, y recuerda 
 // ── Cara 4: el «Beneficio» de Inicio y el de la ficha del cliente son cobrado con IVA menos gastos con IVA, y lo dicen.
 
 /** Rótulo, cifra y nota de cada tarjeta de cifras que se ve en esa pantalla. */
-const tarjetas = (c) => todos(c).map((n) => String(n._html || '')).join('\n').split('<div class="kpi-label">').slice(1).map((t) => {
-  const campo = (clase) => ((t.match(new RegExp(`<div class="${clase}[^"]*">([\\s\\S]*?)</div>`)) || [])[1] || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const tarjetas = (c) => todos(c).map((n) => String(n._html || '')).join('\n').split(/<div[^>]*class="kpi-label"[^>]*>/).slice(1).map((t) => {
+  const campo = (clase) => ((t.match(new RegExp(`<div[^>]*class="${clase}[^"]*"[^>]*>([\\s\\S]*?)</div>`)) || [])[1] || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   return { rotulo: t.slice(0, t.indexOf('</div>')), valor: campo('kpi-value'), nota: campo('kpi-sub') };
 });
 
