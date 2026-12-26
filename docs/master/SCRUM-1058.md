@@ -713,6 +713,10 @@ mueve ningún documento. El nombre del caso no cambia (ningún catálogo lo cita
 (1058d ×2, 878, 1057 ×2, 1126, 1291, 1306, 1294, 267, 189, 742, 237, 976, 700, 419, 719): 152 casos, 146 pasan, 0 fallan,
 6 saltados (los 6 piden Postgres: `scrum1057b`).
 
+**jv-j2he: el suelo de `tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs` sube de 58 a 59** (medido contra `origin/main` = `58a354ed675862182de4a34daa9df2f4272eaf6c` · 2026-12-26T20:32:21Z, Date de GitHub). Es el trinquete que solo sube: entra `tests/scrum878-poblacion-del-guard-29.test.mjs`, que con `fce536ac0` pasa a declarar sus mutaciones (0 en main, 2 en la rama); era el único fichero de esta rama en la lista de 59. Antes 5 de 6 («LA COBERTURA HA SUBIDO a 59 (el suelo decía 58)»), después 6 de 6. Cambian a la vez la constante, su entrada fechada en el comentario y el `de:`/`a:` de la mutación ④ (59→58); con esa mutación aplicada a mano cae solo «EL TRINQUETE del GUARD» (5 de 6), y se deshizo con el árbol limpio.
+
+Mutaciones: catálogo → `tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs`
+
 **No hecho:** la suite entera en local (la mide el CI); Postgres local, navegador y yaqu.app.
 
 A9: comprobación → `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs`
