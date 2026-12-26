@@ -56,13 +56,13 @@ test('SCRUM-2198 · 🔴 la pestaña «Sin facturar» dice cuántos hay sin abri
   assert.equal(p.porId('po-sin-facturar').hidden, true, '🔴 la pantalla ya no abre por «Por valorar»');
   await p.pulsar(p.pestana('facturar'));
   assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-sin-facturar').hidden], [true, false]);
-  assert.equal(plano(p.porId('po-titulo')), 'Partes sin facturar');
+  assert.equal(plano(p.porId('po-cabecera').children[0]), 'Partes sin facturar');
   assert.match(plano(p.porId('po-sin-facturar')), /2 partes · 121,10 € sin IVA/);
   const [primera] = p.filas();
   assert.equal(primera.tagName, 'BUTTON', '🔴 la fila no se abre con teclado');
   assert.match(plano(primera), /PT-2026-021.*Los Olivos · Garaje.*Firmado el 03\/12\/2026.*121,00 €/);
   await p.pulsar(p.pestana('valorar'));
-  assert.equal(plano(p.porId('po-titulo')), 'Partes por valorar');
+  assert.equal(plano(p.porId('po-cabecera').children[0]), 'Partes por valorar');
   assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-sin-facturar').hidden], [false, true]);
 });
 
@@ -112,13 +112,11 @@ test('SCRUM-2198 · 🔴 si no se puede leer se dice, nunca «no te queda ningun
   }
 });
 
-const VISTA = 'public/dashboard/js/parteOficinaView.js';
-const NADIE_MAS = 'SCRUM-2198 · 🔴 operario, facturas apagadas o modo desconocido: ni pestañas ni petición';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura'", a: "window.appDocumentoSuelto === 'factura'", cae: NADIE_MAS },
-  { fichero: VISTA, de: "&& window.appDocumentoSuelto === 'factura';", a: "&& window.appDocumentoSuelto !== 'no';", cae: NADIE_MAS },
-  { fichero: VISTA, de: "contador.textContent = n ? String(n) : '';", a: '', cae: 'SCRUM-2198 · 🔴 la pestaña «Sin facturar» dice cuántos hay sin abrirla, y al abrirla enseña los partes y lo que suman' },
-  { fichero: VISTA, de: "fila.addEventListener('click', function () { alAbrir(p.id); });", a: "fila.addEventListener('click', function () { apiRequest('/admin/partes/' + p.id + '/facturar', { method: 'POST' }); });", cae: 'SCRUM-2198 · 🔴 pulsar una fila ABRE ese parte y no escribe nada; la factura, con el botón que el parte ya lleva' },
-  { fichero: VISTA, de: 'if (datos.conPresupuesto > 0)', a: 'if (partes.length && datos.conPresupuesto > 0)', cae: 'SCRUM-2198 · 🔴 los de trabajos con presupuesto se dicen, también con la lista vacía' },
-  { fichero: VISTA, de: "if (clave === 'facturar') cargar();", a: '', cae: 'SCRUM-2198 · 🔴 si no se puede leer se dice, nunca «no te queda ninguno»; y al volver a entrar se pide otra vez' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura'", a: "window.appDocumentoSuelto === 'factura'", cae: 'SCRUM-2198 · 🔴 operario, facturas apagadas o modo desconocido: ni pestañas ni petición' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "&& window.appDocumentoSuelto === 'factura';", a: "&& window.appDocumentoSuelto !== 'no';", cae: 'SCRUM-2198 · 🔴 operario, facturas apagadas o modo desconocido: ni pestañas ni petición' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "contador.textContent = n ? String(n) : '';", a: '', cae: 'SCRUM-2198 · 🔴 la pestaña «Sin facturar» dice cuántos hay sin abrirla, y al abrirla enseña los partes y lo que suman' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "fila.addEventListener('click', function () { alAbrir(p.id); });", a: "fila.addEventListener('click', function () { apiRequest('/admin/partes/' + p.id + '/facturar', { method: 'POST' }); });", cae: 'SCRUM-2198 · 🔴 pulsar una fila ABRE ese parte y no escribe nada; la factura, con el botón que el parte ya lleva' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'if (datos.conPresupuesto > 0)', a: 'if (partes.length && datos.conPresupuesto > 0)', cae: 'SCRUM-2198 · 🔴 los de trabajos con presupuesto se dicen, también con la lista vacía' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "if (clave === 'facturar') cargar();", a: '', cae: 'SCRUM-2198 · 🔴 si no se puede leer se dice, nunca «no te queda ninguno»; y al volver a entrar se pide otra vez' },
 ];

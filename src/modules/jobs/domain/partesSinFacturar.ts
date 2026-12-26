@@ -21,8 +21,8 @@
 // ⛔ SOLO LECTURA.
 import type { PrismaClient } from '@prisma/client';
 import { lineasDelParteParaFactura } from '../../invoicing/domain/facturaDesdeParte';
-import { facturasQueValen, SELECT_FACTURA_DEL_PLAN } from '../../quotes/domain/facturasQueValen';
-import { rectificadasEntre } from '../../quotes/domain/facturasQueValen.repo';
+import { facturasQueValen } from '../../quotes/domain/facturasQueValen';
+import { facturasDelPresupuesto, rectificadasEntre } from '../../quotes/domain/facturasQueValen.repo';
 import { partesEnAlbaran } from './albaranDeEsteParte';
 
 type Lector = Pick<PrismaClient, 'parteTrabajo' | 'albaran' | 'job' | 'quote' | 'invoice'>;
@@ -51,12 +51,11 @@ async function trabajosConPresupuesto(db: Lector, merchantId: number, jobIds: nu
     select: { id: true, jobId: true, status: true },
   });
   const cobran = new Set(quotes.filter((q) => q.status === 'accepted').map((q) => q.id));
-  const facturas = await db.invoice.findMany({
-    where: { merchantId, quoteId: { in: quotes.map((q) => q.id) } },
-    select: { ...SELECT_FACTURA_DEL_PLAN, quoteId: true },
-  });
-  for (const f of facturasQueValen(facturas, await rectificadasEntre(merchantId, facturas))) {
-    if (f.quoteId != null) cobran.add(f.quoteId);
+  // Uno a uno, con la lectura que ya usa el plan de cobro: solo quedan los que no se han aceptado, y son pocos.
+  for (const q of quotes) {
+    if (cobran.has(q.id)) continue;
+    const facturas = await facturasDelPresupuesto(db, merchantId, q.id);
+    if (facturasQueValen(facturas, await rectificadasEntre(merchantId, facturas)).length > 0) cobran.add(q.id);
   }
   return new Set([
     ...jobs.filter((j) => j.quoteId != null && cobran.has(j.quoteId)).map((j) => j.id),

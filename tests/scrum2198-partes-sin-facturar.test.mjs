@@ -162,30 +162,21 @@ test('SCRUM-2198 · si los albaranes no se pueden leer, la lista falla: ni vací
   }
 });
 
-const DOMINIO = 'src/modules/jobs/domain/partesSinFacturar.ts';
-const RUTA = 'src/modules/jobs/app/routes/partes.routes.ts';
-const FUERA = 'SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios';
-const IGUAL = 'SCRUM-2198 · 🔴 el total de la fila es, al céntimo, el que enseña el parte al abrirlo';
-const MENU = 'SCRUM-2198 · 🔴 sin el parámetro, la ruta responde lo de siempre y no lee facturas ni presupuestos';
-const ROL = 'SCRUM-2198 · 🔴 al operario, 403; con las facturas del negocio apagadas, 409 y ninguna lista';
-const ACEPTADO = 'SCRUM-2198 · 🔴 el de un trabajo con presupuesto aceptado no se ofrece, y se cuenta; con uno sin aceptar, sale';
-const CUBRE = 'SCRUM-2198 · 🔴 cubre la factura del presupuesto que sigue valiendo; anulada o rectificada entera, el parte vuelve';
-const REGLA2 = 'SCRUM-2198 · 🔴 regla 2: ni partes de otro negocio, ni sus albaranes, presupuestos o clientes deciden aquí';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: DOMINIO, de: "estado: 'firmado', invoiceId: null }", a: "estado: 'firmado' }", cae: FUERA },
-  { fichero: DOMINIO, de: "{ merchantId, estado: 'firmado', invoiceId: null }", a: '{ merchantId, invoiceId: null }', cae: FUERA },
-  { fichero: DOMINIO, de: 'return total > 0 ?', a: 'return total >= 0 ?', cae: FUERA },
-  { fichero: DOMINIO, de: 'if (!lineasDelParteParaFactura(lineas)) return [];', a: '', cae: FUERA },
-  { fichero: RUTA, de: 'serializeParteParaLaOficina(p).totalBase,', a: 'serializeParteParaLaOficina(p).totalBase * 1.21,', cae: IGUAL },
-  { fichero: RUTA, de: "if (req.query?.vista === 'sin-facturar')", a: 'if (req.query)', cae: MENU },
-  { fichero: DOMINIO, de: 'conImporte.filter((p) => !enAlbaran.has(p.id))', a: 'conImporte', cae: 'SCRUM-2198 · 🔴 el que ya está en un albarán no sale: se cobra por él' },
-  { fichero: DOMINIO, de: "quotes.filter((q) => q.status === 'accepted')", a: 'quotes', cae: ACEPTADO },
-  { fichero: DOMINIO, de: ', { jobId: { in: jobIds } }]', a: ']', cae: ACEPTADO },
-  { fichero: DOMINIO, de: 'conPresupuesto: sueltos.length - partes.length', a: 'conPresupuesto: 0', cae: ACEPTADO },
-  { fichero: DOMINIO, de: 'facturasQueValen(facturas, await rectificadasEntre(merchantId, facturas))', a: 'facturas', cae: CUBRE },
-  { fichero: DOMINIO, de: 'if (f.quoteId != null) cobran.add(f.quoteId);', a: '', cae: CUBRE },
-  { fichero: DOMINIO, de: "where: { merchantId, estado: 'firmado'", a: "where: { estado: 'firmado'", cae: REGLA2 },
-  { fichero: DOMINIO, de: 'merchantId, // regla 2\n      OR', a: 'OR', cae: REGLA2 },
-  { fichero: RUTA, de: "'/oficina/pendientes', requireRole('admin'), ", a: "'/oficina/pendientes', ", cae: ROL },
-  { fichero: RUTA, de: "if (!merchant || getEmissionMode(merchant) === 'receipt')", a: 'if (!merchant)', cae: ROL },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: "estado: 'firmado', invoiceId: null }", a: "estado: 'firmado' }", cae: 'SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: "{ merchantId, estado: 'firmado', invoiceId: null }", a: '{ merchantId, invoiceId: null }', cae: 'SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'return total > 0 ?', a: 'return total >= 0 ?', cae: 'SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'if (!lineasDelParteParaFactura(lineas)) return [];', a: '', cae: 'SCRUM-2198 · 🔴 fuera: el facturado, el borrador, el de importe 0 y el que aún no tiene todos los precios' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'serializeParteParaLaOficina(p).totalBase,', a: 'serializeParteParaLaOficina(p).totalBase * 1.21,', cae: 'SCRUM-2198 · 🔴 el total de la fila es, al céntimo, el que enseña el parte al abrirlo' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "if (req.query?.vista === 'sin-facturar')", a: 'if (req.query)', cae: 'SCRUM-2198 · 🔴 sin el parámetro, la ruta responde lo de siempre y no lee facturas ni presupuestos' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'conImporte.filter((p) => !enAlbaran.has(p.id))', a: 'conImporte', cae: 'SCRUM-2198 · 🔴 el que ya está en un albarán no sale: se cobra por él' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: "quotes.filter((q) => q.status === 'accepted')", a: 'quotes', cae: 'SCRUM-2198 · 🔴 el de un trabajo con presupuesto aceptado no se ofrece, y se cuenta; con uno sin aceptar, sale' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: ', { jobId: { in: jobIds } }]', a: ']', cae: 'SCRUM-2198 · 🔴 el de un trabajo con presupuesto aceptado no se ofrece, y se cuenta; con uno sin aceptar, sale' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'conPresupuesto: sueltos.length - partes.length', a: 'conPresupuesto: 0', cae: 'SCRUM-2198 · 🔴 el de un trabajo con presupuesto aceptado no se ofrece, y se cuenta; con uno sin aceptar, sale' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'facturasQueValen(facturas, await rectificadasEntre(merchantId, facturas)).length > 0', a: 'false', cae: 'SCRUM-2198 · 🔴 cubre la factura del presupuesto que sigue valiendo; anulada o rectificada entera, el parte vuelve' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'await rectificadasEntre(merchantId, facturas)', a: 'new Set()', cae: 'SCRUM-2198 · 🔴 cubre la factura del presupuesto que sigue valiendo; anulada o rectificada entera, el parte vuelve' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: "where: { merchantId, estado: 'firmado'", a: "where: { estado: 'firmado'", cae: 'SCRUM-2198 · 🔴 regla 2: ni partes de otro negocio, ni sus albaranes, presupuestos o clientes deciden aquí' },
+  { fichero: 'src/modules/jobs/domain/partesSinFacturar.ts', de: 'merchantId, // regla 2\n      OR', a: 'OR', cae: 'SCRUM-2198 · 🔴 regla 2: ni partes de otro negocio, ni sus albaranes, presupuestos o clientes deciden aquí' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "'/oficina/pendientes', requireRole('admin'), ", a: "'/oficina/pendientes', ", cae: 'SCRUM-2198 · 🔴 al operario, 403; con las facturas del negocio apagadas, 409 y ninguna lista' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "if (!merchant || getEmissionMode(merchant) === 'receipt')", a: 'if (!merchant)', cae: 'SCRUM-2198 · 🔴 al operario, 403; con las facturas del negocio apagadas, 409 y ninguna lista' },
 ];

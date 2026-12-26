@@ -225,10 +225,10 @@ async function renderPartesOficinaView(container, opts) {
   container.innerHTML =
     '<div class="pov-pantalla">'
     + '<div id="po-pestanas" hidden></div>'
-    + '<div class="customers-card">'
-    + '<h2 class="pov-titulo" id="po-titulo">'
+    + '<div class="customers-card" id="po-cabecera">'
+    + '<h2 class="pov-titulo">'
     + 'Partes por valorar</h2>'
-    + '<p class="pov-subtitulo" id="po-subtitulo">'
+    + '<p class="pov-subtitulo">'
     + 'Los partes que tu equipo ya ha firmado y todavía no tienen precios.</p>'
     + '</div>'
     + '<div id="po-lista"></div>'
@@ -240,9 +240,10 @@ async function renderPartesOficinaView(container, opts) {
   const detalle = document.getElementById('po-detalle');
   uiSkeletonCards(lista, 3);
   if (parteOficinaOfreceFacturar()) {
+    const cabecera = document.getElementById('po-cabecera').children;
     montarPestanasDeOficina(document.getElementById('po-pestanas'), {
-      titulo: document.getElementById('po-titulo'),
-      subtitulo: document.getElementById('po-subtitulo'),
+      titulo: cabecera[0],
+      subtitulo: cabecera[1],
       lista: lista,
       sinFacturar: document.getElementById('po-sin-facturar'),
       detalle: detalle,
