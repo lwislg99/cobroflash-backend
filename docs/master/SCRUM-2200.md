@@ -25,10 +25,15 @@ Con zona guardada, o fuera de España, todo sale como antes. No cambia lo guarda
 - **El recibo y el portal:** son de J2. Hay parche propuesto, sin aplicar. Lo que más se nota es «Tu visita» del portal: hoy sale
   1 hora antes en invierno y 2 en verano.
 
-## Pruebas de main que caen con este cambio (sin tocar: se enseñan antes)
+## Permiso y pruebas de main cambiadas
 
-- `scrum1470`, dos casos: exigen UTC a un negocio de España sin zona, en la firma y en el sello.
-- `scrum633`, un caso: exige el nombre `zonaDelMerchant` en las tres fechas de la página.
+Autorizado por el fundador, en la ventana del orquestador, el 26-dic-2026 a las 22:43:56Z (cd6da596-dfe5-4543-b7c6-0a4e758b6b85):
+«sí, pon la hora de Madrid en los presupuestos firmados y cambia esas tres pruebas, corrige las dos frases del documento maestro, y
+súbelo».
+
+- `scrum1470`, dos casos: España sin zona pasa a exigir la hora de Madrid en la firma y el sello. Se añade Portugal, que sigue en UTC.
+- `scrum633`, un caso: la caducidad exige `zonaDelMerchant`; la aceptación y el rechazo, `zonaAlPintar`.
+- `tests/_sonda-fecha-impresa.mjs` admite el país del negocio de prueba.
 
 ## Facturas anuladas y Mercado Pago: medido, sin aplicar
 
@@ -46,5 +51,5 @@ verlo en su entorno de pruebas.
 | Recibo y portal | NO HECHO → J2 |
 | Mercado Pago no deja pagar una anulada | NO HECHO → J2 y J1, y antes el entorno de pruebas de Mercado Pago |
 | Contar los cobros caducados | NO HECHO → consulta de solo lectura propuesta; pide permiso para leer producción |
-| Máster, Parte L (`expired`) | NO HECHO → frase propuesta a Luis |
+| Máster, Parte L (`expired` y `cancelled`) | la línea de **Charge** de `docs/YAQU_MASTER.md` |
 | Visto en yaqu.app | NO HECHO → al servirse |

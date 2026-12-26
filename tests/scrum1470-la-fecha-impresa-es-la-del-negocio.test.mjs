@@ -80,6 +80,8 @@ const PAPELES = {
   // El mismo instante del caso de verano, con un negocio SIN zona declarada y con una zona rota.
   sinZona: { zona: '', instante: alas(MADRID, [2026, 10, 3], [0, 30]), largo: '02 de octubre de 2026', corto: '02 oct 2026' },
   zonaRota: { zona: 'No/Existe', instante: alas(MADRID, [2026, 10, 3], [0, 30]), largo: '02 de octubre de 2026', corto: '02 oct 2026' },
+  // SCRUM-2200 · el mismo instante, sin zona y FUERA de España: sigue en UTC.
+  portugal: { zona: '', pais: 'PT', instante: alas(MADRID, [2026, 10, 3], [0, 30]), largo: '02 de octubre de 2026', corto: '02 oct 2026' },
   // El BORDE, derivado: el primer segundo del día del negocio y el último del anterior.
   bordeDentro: { zona: MADRID, instante: alas(MADRID, [2026, 10, 3], [0, 0, 0]), largo: '03 de octubre de 2026', corto: '03 oct 2026' },
   bordeFuera: { zona: MADRID, instante: alas(MADRID, [2026, 10, 2], [23, 59, 59]), largo: '02 de octubre de 2026', corto: '02 oct 2026' },
@@ -95,7 +97,7 @@ const ZONAS_DEL_LUNES = [MADRID, CANARIAS, ''];
 const LUNES_DE_MADRUGADA = alas(MADRID, [2026, 10, 5], [0, 30]);
 
 const ENCARGO = {
-  papeles: Object.values(PAPELES).map(({ zona, instante }) => ({ zona, instante })),
+  papeles: Object.values(PAPELES).map(({ zona, instante, pais }) => ({ zona, instante, pais })),
   lunes: [
     ...LUNES_DEL_CRON.flatMap((ahora) => ZONAS_DEL_LUNES.map((zona) => ({ zona, ahora }))),
     { zona: MADRID, ahora: LUNES_DE_MADRUGADA },
@@ -173,14 +175,19 @@ test('SCRUM-1470 · 🔴 aceptado a las 00:30 del negocio, el PDF dice bajo la f
   }
 });
 
-test('SCRUM-1470 · 🔴 CONTROL: una firma de mediodía NO cambia de día, y sin zona declarada (o con una rota) el papel dice lo que decía', () => {
-  for (const nombre of ['mediodia', 'mediodiaInvierno', 'sinZona', 'zonaRota']) {
+test('SCRUM-1470 · 🔴 CONTROL: una firma de mediodía NO cambia de día, y sin zona declarada el papel dice lo que decía fuera de España y el día de Madrid en España', () => {
+  for (const nombre of ['mediodia', 'mediodiaInvierno', 'portugal']) {
     const p = papel(nombre);
     assert.equal(p.pdfFirma, PAPELES[nombre].largo, `🔴 ${nombre}: el arreglo ha movido una fecha que estaba bien`);
     assert.equal(p.pagina, PAPELES[nombre].largo, `🔴 ${nombre}: la página y el PDF dejan de coincidir`);
   }
+  // SCRUM-2200 · de España y sin zona (o con una rota): el día de Madrid, en el PDF y en su página.
+  for (const nombre of ['sinZona', 'zonaRota']) {
+    assert.equal(papel(nombre).pdfFirma, PAPELES.verano.largo, `🔴 ${nombre}: el PDF no dice el día de Madrid`);
+    assert.equal(papel(nombre).pagina, PAPELES.verano.largo, `🔴 ${nombre}: la página no dice el día de Madrid`);
+  }
   // El mismo instante da dos días según la zona del negocio: el control no es una función muda.
-  assert.notEqual(papel('sinZona').pdfFirma, papel('verano').pdfFirma, '🔴 SUELO: la zona del negocio no cambia nada');
+  assert.notEqual(papel('portugal').pdfFirma, papel('verano').pdfFirma, '🔴 SUELO: la zona del negocio no cambia nada');
 });
 
 test('SCRUM-1470 · el BORDE sale del desplazamiento de la zona: el primer segundo del día es ese día y el último del anterior no (verano e invierno)', () => {
@@ -204,6 +211,8 @@ const SELLO_ESPERADO = {
   verano: ['03/10/2026, 00:30:00', 'hora peninsular'],
   invierno: ['15/01/2026, 00:30:00', 'hora peninsular'],
   mediodia: ['02/10/2026, 14:00:00', 'hora peninsular'],
+  sinZona: ['03/10/2026, 00:30:00', 'hora peninsular'], // SCRUM-2200
+  zonaRota: ['03/10/2026, 00:30:00', 'hora peninsular'], // SCRUM-2200
 };
 test('SCRUM-1726 · 🔴 el sello de la evidencia va en la hora del negocio peninsular y lo dice: «(hora peninsular)»', () => {
   for (const [nombre, [sello, etiqueta]] of Object.entries(SELLO_ESPERADO)) {
@@ -214,10 +223,10 @@ test('SCRUM-1726 · 🔴 el sello de la evidencia va en la hora del negocio peni
 });
 
 test('SCRUM-1726 · sin zona peninsular guardada, el sello sigue en la hora del servidor y lo dice (sin texto nuevo)', () => {
-  // Sin zona, con una zona rota y con Canarias: «(hora peninsular)» sería falso en los tres, y
+  // Fuera de España y con Canarias: «(hora peninsular)» sería falso en los dos, y
   // un texto para Canarias no está firmado. Se queda lo de antes: el reloj del proceso (UTC aquí).
   const utc = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}, ${iso.slice(11, 19)}`;
-  for (const nombre of ['sinZona', 'zonaRota', 'canarias']) {
+  for (const nombre of ['portugal', 'canarias']) {
     const p = papel(nombre);
     assert.equal(p.pdfSello, utc(PAPELES[nombre].instante), `🔴 ${nombre}: el sello ya no es la hora del servidor`);
     assert.equal(p.pdfSelloEtiqueta, 'hora del servidor', `🔴 ${nombre}: el sello dice «(${p.pdfSelloEtiqueta})»`);
