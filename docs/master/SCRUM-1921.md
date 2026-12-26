@@ -27,7 +27,7 @@ margen blanco salía pequeño en el papel sin que nada lo dijera.
 - **La hoja contra el PDF:** `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs` genera los dos PDF con los datos de la hoja
   y escucha dónde coloca pdfkit cada cosa (`tests/_posiciones-del-pdf.mjs`). Los 24 textos del presupuesto y los 28 de la
   factura, y la raya de la tabla, caen a 1 punto o menos. El logo, igual en ancho y alto con cuatro formas.
-- **En navegador** (`node scripts/capturas-1921-logo.mjs <carpeta>`), a 390 y 1280: la página no desborda, los botones miden
+- **En navegador** (panel real y servidor de pega, con un guion que no se sube), a 390 y 1280: la página no desborda, los botones miden
   44 px y un logo de 900×700 con margen se queda en 463×166.
 - La letra de la pantalla es Inter y la del PDF es Helvetica: coincide el sitio y el tamaño, no el ancho exacto de cada palabra.
 
