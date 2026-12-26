@@ -302,6 +302,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // encolado (se mira en `pg_locks`) y que su recuento, lanzado tras conseguir el cerrojo, ve la
   // fila que acaba de confirmar el primero. El banco en memoria de su test hermano no lo prueba.
   'scrum1333-carrera-del-encolado-postgres.test.mjs': 3,
+  // SCRUM-2198: las rutas de equipo con un DNI guardado, el borrado de una instalación, la descarga y la supresión.
+  // Quien omite una columna, o la escribe, es el motor: un doble sólo prueba que se le pidió.
+  'scrum2198d-postgres.test.mjs': 2,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
   'scrum2192-dos-procesos-un-envio.test.mjs': 3,
   // SCRUM-1397: los DOS que ejercitan el recorte de facturas del Tecnico contra Prisma de verdad.
@@ -588,6 +591,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // el bloqueo de la fila: que la segunda escritura espere y vuelva a mirar el estado lo hace Postgres, no un doble.
   // Sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
   'scrum2042-suspendido-no-entra.test.mjs': 1,
+  // SCRUM-2021b: pedir el enlace, entrar, cerrar sesión y convivir con una sesión de antes, por el servicio de verdad.
+  // Banco porque lo que mide es qué queda escrito en `auth_sessions` y que se encuentra al volver. Sólo el desechable
+  // (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
+  'scrum2021b-huella-del-token.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

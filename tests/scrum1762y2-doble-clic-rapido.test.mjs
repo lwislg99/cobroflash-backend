@@ -199,8 +199,9 @@ test('SCRUM-1762y2 ⑥ · sin red, crear, guardar y activar dicen su texto de si
   await espera(30);
   dichos.push(p.aviso.textContent);
   p.clic(p.fila(0)[0], 800, 300);
+  const enLaVentana = todos(p.boton('Guardar').parentNode.parentNode).find((x) => x.id === 'pf-edit-aviso'); // SCRUM-1762ac
   p.clic(p.boton('Guardar'), 600, 500);
   await espera(30);
-  dichos.push(p.aviso.textContent);
+  dichos.push(enLaVentana.textContent);
   assert.deepEqual(dichos, ['Error creando producto.', 'Error actualizando estado.', 'Error actualizando.']);
 });

@@ -165,7 +165,10 @@ export async function construirPaquete(
       // derivación y el cliente miran schemas distintos, y entonces NADA de esto es fiable.
       throw new Error(`portabilidad_modelo_sin_delegado: ${modelo} (${delegado})`);
     }
-    const filas = await delegate.findMany({ where: { [CAMPO_TENENCIA]: merchantId } });
+    // SCRUM-2198 · las columnas se piden POR SU NOMBRE, todas las del schema: el cliente omite por defecto el DNI
+    // del técnico (`core/db/prisma.ts`), y sin esto su columna saldría en el CSV presente y vacía.
+    const select = Object.fromEntries(camposDe(modelo, datamodel).map((c) => [c, true]));
+    const filas = await delegate.findMany({ where: { [CAMPO_TENENCIA]: merchantId }, select });
     out.push({ modelo, fichero: `csv/${delegado}.csv`, filas });
   }
   return out;

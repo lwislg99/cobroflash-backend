@@ -33,7 +33,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: 'if (!esLoQueSeVio) throw new ParteCambiadoError();', a: '',
     cae: 'cruzadas: el guardado de la oficina entra entre la lectura y la firma' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: 'where: { id: parte.id, estado: parte.estado }, data', a: 'where: { id: parte.id }, data',
+    de: 'where: { id: parte.id, estado: parte.estado, invoiceId', a: 'where: { id: parte.id, invoiceId',
     cae: 'cruzadas al revés: la firma entra entre la lectura y el guardado de la oficina' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
     de: 'huella: huellaDelParte({ ...parte, ...guardado })', a: 'huella: huellaDelParte({ ...updated, clienteNombre: parte.clienteNombre })',
