@@ -40,6 +40,9 @@ export interface EmailLayoutOpts {
   /** SCRUM-967b · párrafo en HTML (ya escapado por quien llama) entre el CTA y la nota. Opcional:
    *  sin él, el correo sale byte a byte igual que antes. */
   bajoElBotonHtml?: string;
+  /** SCRUM-2102b · el negocio no factura ni cobra por YaQu (modo `receipt`): el pie no nombra el cobro.
+   *  Opcional: sin él, el correo sale byte a byte igual que antes. */
+  sinCobro?: boolean;
 }
 
 // ── SCRUM-1794c · la tabla de líneas de la factura, vestida para el correo ─────────────────────
@@ -157,7 +160,7 @@ export function renderEmailLayout(opts: EmailLayoutOpts): string {
         </td></tr>
         <!-- Pie -->
         <tr><td style="padding:16px 6px 0;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:${MUTED}">
-          Enviado con <a href="${BASE_URL}" style="color:${BRAND_DARK};text-decoration:none;font-weight:600">YaQu</a> — presupuestos, firma y cobro por WhatsApp<br/>
+          Enviado con <a href="${BASE_URL}" style="color:${BRAND_DARK};text-decoration:none;font-weight:600">YaQu</a> — ${opts.sinCobro ? 'presupuestos y firma por WhatsApp' : 'presupuestos, firma y cobro por WhatsApp'}<br/>
           <a href="${BASE_URL}/privacidad" style="color:${MUTED}">Privacidad</a> · <a href="${BASE_URL}/terminos" style="color:${MUTED}">Términos</a>
         </td></tr>
       </table>
