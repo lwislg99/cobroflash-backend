@@ -1,5 +1,5 @@
 // src/modules/messaging/domain/email.service.ts
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import path from 'path';
 import fs from 'fs';
 import { PrismaClient } from '@prisma/client';
@@ -202,7 +202,7 @@ export async function sendInvoiceEmail(args: {
   }
 
   // ── Dev / sin RESEND: SMTP si hay SMTP_URL; si no, .eml en /public/outbox ──
-  const transporter: nodemailer.Transporter = config.SMTP_URL
+  const transporter: Transporter = config.SMTP_URL
     ? nodemailer.createTransport(config.SMTP_URL)
     : nodemailer.createTransport({ streamTransport: true, newline: 'unix', buffer: true });
 
@@ -385,7 +385,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   }
 
   // Dev sin Resend: SMTP o .eml a outbox (mismo patrón que sendInvoiceEmail)
-  const transporter: nodemailer.Transporter = config.SMTP_URL
+  const transporter: Transporter = config.SMTP_URL
     ? nodemailer.createTransport(config.SMTP_URL)
     : nodemailer.createTransport({ streamTransport: true, newline: 'unix', buffer: true });
   // 🔴 SCRUM-1299 · el SMTP deja fila en sus dos desenlaces, igual que en `sendInvoiceEmail`. El

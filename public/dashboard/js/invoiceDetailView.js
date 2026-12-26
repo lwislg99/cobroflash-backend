@@ -995,13 +995,13 @@ async function fetchInvoiceDetail(id) {
             const msg = d.error === 'already_rectified'
               ? `Esta factura ya tiene rectificativa (${d.rectification?.number || ''}).`
               : 'Error emitiendo la rectificativa.';
-            throw new Error(msg);
+            throw errorParaPersona(msg);
           }
           setStatus('success', `✓ Rectificativa ${d.number} emitida.`);
           // Abrir el detalle de la nueva rectificativa
           if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: d.id });
         } catch (e) {
-          setStatus('error', e && e.message ? e.message : 'Error emitiendo la rectificativa.');
+          setStatus('error', mensajeParaPersona(e, 'Error emitiendo la rectificativa.')); // SCRUM-1233v
           btnRectify.disabled = false;
           btnRectify.textContent = '⎌ Rectificar factura';
         }
@@ -1024,8 +1024,10 @@ async function fetchInvoiceDetail(id) {
     //
     // Condiciones: solo F1 (nunca un justificante J-), solo `pending` —una pagada no se anula:
     // el dinero entró, la operación existió— y no si ya está anulada.
+    // SCRUM-2195 · ni la rectificada por el importe entero: sería corregir lo mismo dos veces (el servidor da 409).
     const puedeAnular = invoice.type !== 'R1'
       && st === 'pending'
+      && !invoice.rectificadaPorElTotal
       && !/^J-/i.test(invoice.number || '');
 
     if (puedeAnular) {
@@ -1371,12 +1373,14 @@ async function fetchInvoiceDetail(id) {
           body: JSON.stringify({ motivo: motivo.value }),
         });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message || d.error || 'No se pudo anular la factura.');
+        // SCRUM-1233v · la frase del servidor escrita para personas se queda; su código y el error de red, no.
+        if (!r.ok) throw errorParaPersona(mensajeParaPersona({ data: d }, 'No se pudo anular la factura.'));
         cerrar();
         setStatus('success', `✓ Factura ${invoice.number} anulada. Su número no se reutiliza.`);
         if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
       } catch (e) {
-        err.textContent = e && e.message ? e.message : 'No se pudo anular la factura.';
+        err.textContent = mensajeParaPersona(e, 'No se pudo anular la factura.');
+        err.classList.add('error'); // SCRUM-1233w · en rojo, como los demás fallos
         err.style.display = 'block';
         btnSi.disabled = false;
         btnSi.textContent = 'Anular factura';

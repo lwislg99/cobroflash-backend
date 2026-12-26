@@ -318,6 +318,17 @@
       cuerpo.appendChild(resumen);
     }
 
+    // SCRUM-307 · `alb.aviso`: algo que quien firma tiene que saber ANTES de trazar (en el parte, que hay un
+    // cambio sin guardar y no va en lo que se firma). El texto lo trae quien abre el pad. Va pegado al
+    // resumen y en el PIE, que es lo que no se desplaza: dentro del cuerpo, en un móvil, quedaba tapado.
+    if (alb && alb.aviso) {
+      const antes = document.createElement('p');
+      antes.className = 'alert warning firma-pad__aviso';
+      antes.setAttribute('data-firma-aviso', '1');
+      antes.textContent = alb.aviso;
+      pie.appendChild(antes);
+    }
+
     // Los dos textos APROBADOS (asesor, 11-ago-2026), justo encima del recuadro. Salen de
     // `ALBARAN_ROTULOS`, su fuente única: aquí no se escribe microcopy (regla 30).
     if (ROT.confirmacionFirma) {
@@ -475,9 +486,25 @@
       overlay.remove();
       if (cerrado) return;
       cerrado = true;
+      dejarDeEscuchar();
       if (!onClose) return;
       try { onClose({ confirmada }); } catch (_e) { /* el pad ya está cerrado: un oyente roto no lo reabre */ }
     }
+    // SCRUM-307 (T6) · LA FIRMA PUEDE SUBIR DESDE LA COLA CON EL PAD ABIERTO. Si el pad está pidiendo repetirla,
+    // termina como si hubiera subido a la primera. Si hay un intento en marcha se le deja acabar: el servidor sólo
+    // guarda una, y si ese intento falla ya no se dice que falta (`yaSubio`, abajo).
+    // `opts.documento` = { tipo, id, guardada }, los de la cola. `guardada` lo pone quien abre el pad cuando el aviso es
+    // «guardada en este móvil… no hace falta volver a firmar»: ése no pide repetir y el pad se queda (SCRUM-1374).
+    const documento = (opts && opts.documento) || null;
+    let yaSubio = false;
+    let pideRepetir = false;
+    const dejarDeEscuchar = documento && typeof window.alConfirmarseFirmas === 'function'
+      ? window.alConfirmarseFirmas((subidas) => {
+        if (!subidas.some((f) => f.tipo === documento.tipo && String(f.documentoId) === String(documento.id))) return;
+        yaSubio = true;
+        if (pideRepetir) { confirmada = true; close(); }
+      })
+      : () => {};
     function onKey(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
     cancelBtn.addEventListener('click', close);
@@ -524,11 +551,14 @@
       okBtn.disabled = true;
       okBtn.textContent = 'Guardando…';
       limpiarAviso();
+      pideRepetir = false;
       try {
         // Se ESPERA al llamador. Si `onConfirm` no devuelve una promesa, `await` la resuelve
         // igual y el comportamiento es el de siempre: cerrar a continuación.
         await onConfirm(dataUri, declaracion);
       } catch (e) {
+        if (yaSubio) { confirmada = true; close(); return; }
+        pideRepetir = !(documento && documento.guardada);
         // NO se cierra: el trazo sigue en el canvas y el botón vuelve a estar disponible, así que
         // se reintenta sin volver a molestar al cliente.
         mostrarAviso((e && e.message) || 'La firma no se ha enviado. No cierres esta pantalla: vuelve a intentarlo.');

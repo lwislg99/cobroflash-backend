@@ -114,33 +114,9 @@ const RECETA = 'RECETA (SCRUM-1756 c.22127): la regla va como CLASE en el bloque
 // ── lo congelado ───────────────────────────────────────────────────────────────────────────────
 // Una línea por fichero y UN número por línea (scrum710b). Un fichero que no está aquí vale 0.
 export const CONGELADA_STYLE = {
-  'public/dashboard/js/aiQuoteAssistant.js': 11,
-  'public/dashboard/js/albaranDetailView.js': 1,
-  'public/dashboard/js/api.js': 10,
-  'public/dashboard/js/app.js': 2,
-  'public/dashboard/js/estadoFirma.js': 1,
-  'public/dashboard/js/expensesView.js': 27,
-  'public/dashboard/js/exportView.js': 32,
-  'public/dashboard/js/facturasRecibidasView.js': 4,
-  'public/dashboard/js/globalSearch.js': 14,
-  'public/dashboard/js/jobDetailView.js': 18,
-  'public/dashboard/js/jobNuevoModal.js': 7,
-  'public/dashboard/js/parteOficinaView.js': 11,
-  'public/dashboard/js/productsView.js': 21,
-  'public/dashboard/js/providersView.js': 10,
-  'public/dashboard/js/quoteRequestsView.js': 16,
-  'public/dashboard/js/quoteRevisiones.js': 10,
-  'public/dashboard/js/quotesDetailView.js': 36,
-  'public/dashboard/js/quotesListView.js': 3,
-  'public/dashboard/js/quotesView.js': 13,
-  'public/dashboard/js/reportsView.js': 161,
-  'public/dashboard/js/templatesView.js': 9,
+  'public/dashboard/js/api.js': 1,
 };
 export const CONGELADA_ON = {
-  'public/dashboard/js/expensesView.js': 1,
-  'public/dashboard/js/globalSearch.js': 2,
-  'public/dashboard/js/quotesDetailView.js': 1,
-  'public/dashboard/js/templatesView.js': 1,
 };
 
 // Cada recongelación añade una línea fechada con el total que deja la tabla. El guard exige que la
@@ -169,6 +145,26 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 419, on: 5 },
   // S4 · parteDetailView.js 2 → 0: el aviso «No salía en lo dictado» pasa a styles.css, con los mismos valores.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '3a53d0bf0759fa20dd4c31d32a105387f10bcacc', style: 417, on: 5 },
+  // S2 · quotesListView.js 3 → 0: el lavado de la lista de Presupuestos, sin estilos en línea.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1762', sha: '8dc4fc62d221b3c06788f7697e0faa92e3fa8aa8', style: 414, on: 5 },
+  // S2 · api.js 10 → 6 (los esqueletos de carga), providersView.js 10 → 0 y facturasRecibidasView.js 4 → 0: a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '281639e6c442a78d3ea39cf4a7cc89a78febb34d', style: 396, on: 5 },
+  // S2 · reportsView.js 161 → 116: la rentabilidad, el IVA y el resumen del trimestre pasan a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '2deb0a93227f2a80921f5e2bf5691ba2d99e4807', style: 351, on: 5 },
+  // S2 · reportsView.js 116 → 0: lo que quedaba de Informes pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '70e6e4874e13a2308ff7d7906c699c71b879bd4c', style: 235, on: 5 },
+  // S2 · exportView.js 32 → 0 y productsView.js 21 → 0: a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '35d61f6e2e0418a56701fe23302a2d0c1fc1d445', style: 182, on: 5 },
+  // S2 · quoteRequestsView y globalSearch: sus style a clases .sol-* y .gs-*; los dos on*= del buscador, a oyentes (SCRUM-1637o)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '84a831ed429de9e618fcc8224db1f5640e4c2c85', style: 152, on: 3 },
+  // S2 · templatesView, quotesView, aiQuoteAssistant y quoteRevisiones: sus style a clases, y el onclick de «+ Nuevo presupuesto», a un oyente (SCRUM-1637p)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '9afd0aa64b028abbb3e3304efc6d45976c5a6860', style: 109, on: 2 },
+  // S2 · jobDetailView, parteOficinaView, jobNuevoModal, api y app: sus style a clases; en api queda el ancho de la barra, que es el dato (SCRUM-1637q)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'ec0adde904239a018293d6e487844095fdabdde9', style: 66, on: 2 },
+  // S2 · expensesView, albaranDetailView y estadoFirma: sus style a clases, y el onerror de la foto del gasto, a un oyente (SCRUM-1637r)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'e3571ee53dc462a8708f5fd691d2c2fb9616c9c8', style: 37, on: 1 },
+  // S2 · quotesDetailView: sus style a clases, y el onclick de «+ Añadir gasto a este trabajo», a un oyente (SCRUM-1637s)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '110813a9176a1cc8ab0f78aa54b92a39d3a7e506', style: 1, on: 0 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

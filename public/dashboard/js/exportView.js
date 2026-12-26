@@ -61,41 +61,41 @@ async function renderExportView(container) {
   // lecturas del modo son dos criterios que pueden divergir.
   const conPaquete = window.appModoEmision === 'fiscal';
   container.innerHTML = `
-    <div style="max-width:860px">
-      <div class="customers-card" style="margin-bottom:16px">
-        <h2 style="margin:0 0 4px;font-size:18px;font-weight:700;color:var(--ink)">Descargar datos</h2>
-        <p style="margin:0;font-size:13px;color:var(--muted)">
+    <div class="descargas">
+      <div class="customers-card desc-tarjeta-arriba">
+        <h2 class="desc-titulo">Descargar datos</h2>
+        <p class="desc-texto">
           Un archivo ZIP con tus datos en CSV, listo para tu asesor o para una inspección.
           Elige el periodo y qué quieres llevarte.
         </p>
       </div>
 
-      <div class="customers-card" style="margin-bottom:16px">
-        <div style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Qué incluir</div>
-        <div id="export-datasets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px"></div>
-        <p style="margin:12px 0 0;font-size:12px;color:var(--neutral-400)">
+      <div class="customers-card desc-tarjeta-arriba">
+        <div class="desc-rotulo">Qué incluir</div>
+        <div id="export-datasets" class="desc-datos"></div>
+        <p class="desc-ayuda">
           Sin marcar nada se descarga todo. Los PDF de factura y el registro VeriFactu solo
           entran si incluyes las facturas.
         </p>
       </div>
 
       <div class="customers-card">
-        <div style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Periodo</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div class="desc-rotulo">Periodo</div>
+        <div class="desc-periodo">
           <div>
-            <label for="export-from" style="display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Desde</label>
-            <input type="date" id="export-from" class="input" style="width:auto">
+            <label for="export-from" class="desc-etiqueta">Desde</label>
+            <input type="date" id="export-from" class="input">
           </div>
           <div>
-            <label for="export-to" style="display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Hasta</label>
-            <input type="date" id="export-to" class="input" style="width:auto">
+            <label for="export-to" class="desc-etiqueta">Hasta</label>
+            <input type="date" id="export-to" class="input">
           </div>
           <!-- SCRUM-384: sin «style="min-height:44px"». La base ya da 44 px en móvil a
                «.btn-primary» suelta (SCRUM-352); el inline, además, ganaba a 1280 px y dejaba
                este botón 8 px más alto que sus hermanos sin que nadie lo decidiera. -->
           <button class="btn-primary" id="btn-export-zip">Descargar ZIP</button>
         </div>
-        <p id="export-info" style="margin:12px 0 0;font-size:12px;color:var(--muted)" aria-live="polite">
+        <p id="export-info" class="desc-info" aria-live="polite">
           Sin fechas se descarga todo.
         </p>
       </div>
@@ -114,24 +114,24 @@ async function renderExportView(container) {
            Rótulos 1-9 y el nombre APROBADOS el 7-ago-2026. La cabecera «Estado» sigue con
            marcador: ese campo mezcla cobro y anulación y su rótulo está sin decidir.
       -->
-      <div class="customers-card" style="margin-top:16px" id="libro-emitidas-card">
-        <div style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Facturas emitidas</div>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">Un CSV con las facturas que has emitido en un trimestre.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="customers-card desc-tarjeta-abajo" id="libro-emitidas-card">
+        <div class="desc-rotulo">Facturas emitidas</div>
+        <p class="desc-texto desc-texto--con-boton">Un CSV con las facturas que has emitido en un trimestre.</p>
+        <div class="desc-periodo">
           <div>
-            <label for="libro-anio" style="display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Año</label>
-            <input type="number" id="libro-anio" class="input" style="width:auto" min="2000" max="2100" step="1">
+            <label for="libro-anio" class="desc-etiqueta">Año</label>
+            <input type="number" id="libro-anio" class="input" min="2000" max="2100" step="1">
           </div>
           <div>
-            <label for="libro-trimestre" style="display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Trimestre</label>
-            <select id="libro-trimestre" class="input" style="width:auto">
+            <label for="libro-trimestre" class="desc-etiqueta">Trimestre</label>
+            <select id="libro-trimestre" class="input">
               <option value="1">T1</option><option value="2">T2</option>
               <option value="3">T3</option><option value="4">T4</option>
             </select>
           </div>
           <button class="btn-secondary" id="btn-libro-emitidas">Descargar CSV</button>
         </div>
-        <p id="libro-emitidas-info" style="margin:12px 0 0;font-size:12px;color:var(--muted)" aria-live="polite"></p>
+        <p id="libro-emitidas-info" class="desc-info" aria-live="polite"></p>
       </div>
       ${conPaquete ? TARJETA_PAQUETE_TRIMESTRE : ''}
 
@@ -146,14 +146,14 @@ async function renderExportView(container) {
            datos» ES escribir microcopy nueva — la lección de SCRUM-264. Hasta que lleguen,
            marcadores visibles: el día que estén aprobados esto es un reemplazo, no una obra.
       -->
-      <div class="customers-card" style="margin-top:16px" id="portabilidad-card">
-        <div style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">TUS DATOS</div>
-        <h3 style="margin:0 0 4px;font-size:16px;font-weight:700;color:var(--ink)">Descargar todos mis datos</h3>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">Todo lo que YaQu guarda de tu negocio, sin filtros: clientes, presupuestos, facturas, cobros, trabajos, albaranes, gastos, proveedores, equipo y mensajes de WhatsApp. En formato abierto, para que puedas llevártelo donde quieras.</p>
+      <div class="customers-card desc-tarjeta-abajo" id="portabilidad-card">
+        <div class="desc-rotulo">TUS DATOS</div>
+        <h3 class="desc-titulo desc-titulo--menor">Descargar todos mis datos</h3>
+        <p class="desc-texto desc-texto--con-boton">Todo lo que YaQu guarda de tu negocio, sin filtros: clientes, presupuestos, facturas, cobros, trabajos, albaranes, gastos, proveedores, equipo y mensajes de WhatsApp. En formato abierto, para que puedas llevártelo donde quieras.</p>
         <!-- SCRUM-384: mismo caso que el de arriba. El RÓTULO no se toca: sigue pendiente de
              aprobación (regla 30) y este ticket es de layout, no de copy. -->
         <button class="btn-secondary" id="btn-portabilidad">Descargar todo</button>
-        <p id="portabilidad-info" style="margin:12px 0 0;font-size:12px;color:var(--muted)" aria-live="polite"></p>
+        <p id="portabilidad-info" class="desc-info" aria-live="polite"></p>
       </div>
     </div>
   `;
@@ -163,8 +163,8 @@ async function renderExportView(container) {
     const l = document.createElement('label');
     l.style.cssText = 'display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:13.5px;color:var(--ink);min-height:44px;padding:6px 0';
     l.innerHTML = `
-      <input type="checkbox" class="export-ds casilla-tactil-44" value="${d.id}" style="margin-top:3px;flex:none">
-      <span><b style="font-weight:600">${d.label}</b><br><span style="color:var(--neutral-400);font-size:12px">${d.nota}</span></span>
+      <input type="checkbox" class="export-ds casilla-tactil-44" value="${d.id}">
+      <span><b class="desc-dato">${d.label}</b><br><span class="desc-dato-nota">${d.nota}</span></span>
     `;
     dsBox.appendChild(l);
   });
@@ -319,7 +319,7 @@ async function renderExportView(container) {
       }
     } catch (err) {
       if (err && err.code === ERROR_NO_ES_FICHERO) { showToast(mensajeDescargaFallida(err), 'error'); return; }
-      showToast('No se pudo preparar el archivo: ' + (err && err.message ? err.message : 'inténtalo de nuevo'), 'error');
+      showToast('No se pudo preparar el archivo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'), 'error'); // SCRUM-1762ab
     } finally {
       clearInterval(tick);
       btn.textContent = txt;

@@ -34,7 +34,7 @@
 
 import { readSheet } from 'read-excel-file/node';
 import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } from '../importarClientes.service';
-import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
+import { validarNifEspanol, normalizarNif, sugerirNif } from '../../../../core/validation/nifEspanol';
 import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { CABECERAS_EN_OTROS_IDIOMAS } from './cabecerasOtrosIdiomas';
@@ -60,7 +60,24 @@ export type Tabla = {
 
 export type HojaLeida = { nombre: string; total: number };
 
-export type Mapeo ={ filaCabecera: number | null; columnas: Rol[] };
+export type Mapeo ={ filaCabecera: number | null; columnas: Rol[]; nifs?: NifAMano[] };
+
+/**
+ * SCRUM-1956u · Un NIF que la PERSONA escribió (o aceptó) en la vista previa para una celda que no valía. `de` es lo
+ * que la celda traía: si hoy la celda no dice eso, la corrección es de otro fichero o de otra fila y no se aplica.
+ */
+export type NifAMano = { fila: number; columna: number; de: string; nif: string };
+
+/** SCRUM-1956u · Una celda de NIF que no valía, y cómo está: con sugerencia, corregida, o con otro que tampoco vale. */
+export type NifDeFila = {
+  columna: number;
+  de: string;
+  sugerencia: { nif: string; cambia: 'letra' | 'digito' } | null;
+  /** Lo que escribió la persona, si tampoco vale. */
+  escrito?: string;
+  /** El NIF bueno que escribió la persona: es el que lleva el cliente. */
+  corregido?: string;
+};
 
 /** SCRUM-1956i · `abreviatura`: el código la ADIVINÓ por una abreviatura muy clara de la cabecera (`abreviaturaClara`). */
 export type OrigenColumna = 'diccionario' | 'contenido' | 'abreviatura' | 'ninguno' | 'persona';
@@ -104,6 +121,8 @@ export type FilaPlan = {
   dudas: Duda[];
   /** Claves de idempotencia (ver `clavesDe`); vacío si la fila no se importa. */
   claves: string[];
+  /** SCRUM-1956u · Las celdas de NIF que no valían y se pueden escribir a mano; ausente si no hay ninguna. */
+  nifs?: NifDeFila[];
 };
 
 export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
@@ -471,8 +490,12 @@ function cpDe(celda: string): string | null {
  * campo opcional). El «ES» de delante es el del NIF europeo («ESB47301213»): el NIF es el mismo y se guarda sin él.
  */
 export function nifDe(celda: string): string | null {
-  const n = normalizarNif(celda).replace(/^ES(?=[A-Z0-9]{9}$)/, '');
+  const n = sinPrefijoEs(celda);
   return n !== '' && validarNifEspanol(n).valido ? n : null;
+}
+
+function sinPrefijoEs(celda: string): string {
+  return normalizarNif(celda).replace(/^ES(?=[A-Z0-9]{9}$)/, '');
 }
 
 function esNif(celda: string): boolean {
@@ -952,7 +975,7 @@ function camposDeReconocidas(columnas: Columna[], datosDe: string[][], excepto: 
 
 // ── Construcción del cliente de UNA fila ───────────────────────────────────────
 
-type Extraccion = { cliente: ClienteImportable; dudas: Duda[] };
+type Extraccion = { cliente: ClienteImportable; dudas: Duda[]; nifs: NifDeFila[] };
 
 const RE_DIRECCION_CON_CP = /^(.*?\S)[\s,]+(\d{5})(?:[\s,]+(.+))?$/;
 
@@ -970,8 +993,12 @@ function nombreSinRepetir(nombres: string[], apellidos: string[]): string {
   return piezas.filter((_, i) => !sobra(i)).join(' ').replace(/\s+/g, ' ').trim();
 }
 
-/** `separa` (SCRUM-1956s): ¿se saca de la celda del nombre el teléfono o el correo que trae? */
-function extraerCliente(f: string[], roles: Rol[], separa: boolean): Extraccion {
+/**
+ * `separa` (SCRUM-1956s): ¿se saca de la celda del nombre el teléfono o el correo que trae?
+ * `aMano` (SCRUM-1956u): columna → el NIF que la persona escribió para esa celda. Se valida aquí, como el del fichero.
+ */
+function extraerCliente(f: string[], roles: Rol[], separa: boolean, aMano: Map<number, string> = new Map()): Extraccion {
+  const nifs: NifDeFila[] = [];
   const nombres: string[] = [];
   const apellidos: string[] = [];
   const moviles: string[] = [];
@@ -1011,7 +1038,13 @@ function extraerCliente(f: string[], roles: Rol[], separa: boolean): Extraccion 
       case 'nif': {
         // SCRUM-1956 · Un NIF que no vale invalida EL CAMPO, no la fila: se descarta y SE DICE, como
         // el CP raro. Antes tumbaba al cliente entero (con su nombre, su móvil y su correo).
-        const n = nifDe(v); // SCRUM-2096: sin el «ES» de delante
+        const delFichero = nifDe(v); // SCRUM-2096: sin el «ES» de delante
+        const escrito = aMano.get(j);
+        const n = delFichero ?? (escrito === undefined ? null : nifDe(escrito));
+        if (delFichero === null) {
+          const sugerencia = sugerirNif(sinPrefijoEs(v));
+          nifs.push({ columna: j, de: v, sugerencia, ...(escrito === undefined ? {} : n === null ? { escrito } : { corregido: n }) });
+        }
         if (n === null) dudas.push({ motivo: 'nif_no_valido', columna: j, valor: v });
         else if (nif === null) nif = n;
         else if (nif !== n) dudas.push({ motivo: 'valor_de_mas', columna: j, valor: n });
@@ -1061,6 +1094,7 @@ function extraerCliente(f: string[], roles: Rol[], separa: boolean): Extraccion 
       notes: notas.length ? notas.join('\n') : null,
     },
     dudas,
+    nifs,
   };
 }
 
@@ -1084,7 +1118,65 @@ function clavesDe(c: ClienteImportable): string[] {
 
 // ── El plan ────────────────────────────────────────────────────────────────────
 
-function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Columna[], excluidas: number[], cerebro: EstadoCerebro): Plan {
+/** SCRUM-1956u · Tope de NIF a mano por petición, y de caracteres en cada uno. La pantalla enseña 200 filas. */
+const MAX_NIFS_A_MANO = 1000;
+const MAX_LARGO_NIF = 20;
+
+/**
+ * SCRUM-1956u · Los NIF a mano que se pueden aplicar, en el orden en que llegan. Vienen de fuera: lo que no tenga
+ * forma, no sea de una celda de ESTA tabla, no case con lo que trae, o repita una ya vista, se ignora. Que la columna
+ * siga siendo el NIF lo decide `extraerCliente`, que solo mira esto en las de NIF. Uno demasiado largo cuenta como
+ * escrito y no válido, para que la pantalla lo diga.
+ */
+function nifsAplicables(tabla: Tabla, nifs: readonly unknown[]): NifAMano[] {
+  const vistas = new Set<string>();
+  const valen: NifAMano[] = [];
+  for (const x of nifs) {
+    if (!x || typeof x !== 'object') continue;
+    const { fila, columna, de, nif } = x as Partial<NifAMano>;
+    if (!Number.isInteger(fila) || !Number.isInteger(columna) || typeof de !== 'string' || typeof nif !== 'string') continue;
+    const celda = (tabla.filas[fila! - 1]?.[columna!] ?? '').trim();
+    if (celda === '' || celda !== de || vistas.has(`${fila}:${columna}`)) continue;
+    vistas.add(`${fila}:${columna}`);
+    valen.push({ fila: fila!, columna: columna!, de, nif: nif.length > MAX_LARGO_NIF ? '' : nif });
+  }
+  return valen;
+}
+
+/**
+ * SCRUM-1956u · Aplica los NIF a mano sobre un plan YA hecho sin ellos. Solo cambia las filas corregidas: si el NIF
+ * escrito es el de otra fila que se importa, cede la corregida («duplicada_en_el_fichero»). Entre dos corregidas cede
+ * la última que se corrigió. Por eso se aplican en el orden de llegada y no en el del fichero.
+ */
+function aplicarNifsAMano(filas: FilaPlan[], nifs: NifAMano[], leer: (i: number, aMano: Map<number, string>) => Extraccion): FilaPlan[] {
+  const salida = [...filas];
+  const dueno = new Map<string, number>();
+  for (const f of filas) for (const k of f.claves) dueno.set(k, f.fila);
+  const porFila = new Map<number, Map<number, string>>();
+  for (const n of nifs) {
+    const suyos = porFila.get(n.fila) ?? new Map<number, string>();
+    porFila.delete(n.fila); // la fila va donde su ÚLTIMA corrección
+    porFila.set(n.fila, suyos.set(n.columna, n.nif));
+  }
+  for (const [fila, aMano] of porFila) {
+    const antes = filas[fila - 1];
+    if (!antes.nifs) continue; // no es una fila de cliente, o su NIF ya valía
+    const { cliente, dudas, nifs: suyos } = leer(fila - 1, aMano);
+    const nueva = { ...antes, dudas: [...antes.dudas.filter((d) => d.motivo === 'antes_de_la_cabecera'), ...dudas], nifs: suyos };
+    salida[fila - 1] = nueva;
+    if (cliente.taxId === null || antes.motivo === 'sin_nombre') continue;
+    const claves = clavesDe(cliente);
+    if (claves.some((k) => (dueno.get(k) ?? fila) !== fila)) {
+      salida[fila - 1] = { ...nueva, estado: 'ignorada', motivo: 'duplicada_en_el_fichero', cliente: null, claves: [] };
+      continue;
+    }
+    for (const k of claves) dueno.set(k, fila);
+    salida[fila - 1] = { ...nueva, estado: 'importar', motivo: null, cliente, claves };
+  }
+  return salida;
+}
+
+function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Columna[], excluidas: number[], cerebro: EstadoCerebro, nifs: readonly unknown[] = []): Plan {
   const roles = columnas.map((c) => c.rol);
   const previa = clasificarPrevia(tabla, filaCabecera);
   const fuera = new Set(excluidas);
@@ -1095,16 +1187,20 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
   const juntas = roles.some((r, j) => (r === 'nombre' || r === 'apellidos') && esColumnaJunta(celdasDeColumna(tabla, previa, j)));
   const separaDesde = juntas ? 0 : tabla.filas.findIndex((f) => noVacias(f).length >= 2);
 
-  const filas: FilaPlan[] = tabla.filas.map((f, i): FilaPlan => {
+  const leer = (i: number, aMano?: Map<number, string>) => {
+    const p = previa[i];
+    return extraerCliente(tabla.filas[i], roles, !p.antesDeCabecera && i >= separaDesde, aMano);
+  };
+  const sinCorregir: FilaPlan[] = tabla.filas.map((_, i): FilaPlan => {
     const fila = i + 1;
     const base = { fila, cliente: null, dudas: [] as Duda[], claves: [] as string[] };
     if (fuera.has(fila)) return { ...base, estado: 'ignorada', motivo: 'excluida_por_la_persona' };
     const p = previa[i];
     if (p.motivo) return { ...base, estado: 'ignorada', motivo: p.motivo };
 
-    const { cliente, dudas } = extraerCliente(f, roles, !p.antesDeCabecera && i >= separaDesde);
+    const { cliente, dudas, nifs: nifsMalos } = leer(i);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
-    const conDudas = { ...base, dudas };
+    const conDudas = { ...base, dudas, ...(nifsMalos.length ? { nifs: nifsMalos } : {}) };
     // SCRUM-1956m · Un «nombre» sin ninguna letra ni cifra («---», la fila separadora de una tabla con «|») no es un nombre.
     if (!/[\p{L}\p{N}]/u.test(cliente.name)) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
     const claves = clavesDe(cliente);
@@ -1113,6 +1209,7 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     for (const k of claves) vistas.add(k);
     return { ...conDudas, estado: 'importar', motivo: null, cliente, claves };
   });
+  const filas = aplicarNifsAMano(sinCorregir, nifsAplicables(tabla, nifs), leer);
 
   const plan: Plan = {
     origen: tabla.origen,
@@ -1325,13 +1422,14 @@ export function planConMapeo(tabla: Tabla, mapeo: Mapeo, excluidas: number[] = [
   return construirPlan(tabla, mapeo.filaCabecera, columnas, excluidas, {
     adaptador: 'ninguno', consultado: false, ok: false, motivo: 'mapeo_de_la_persona', modelo: null,
     origen: 'codigo', tareaVersion: null,
-  });
+  }, mapeo.nifs);
 }
 
 /** ¿Es este mapeo aplicable a esta tabla? Lo usa la ruta de ejecutar antes de tocar nada. */
 export function mapeoValido(tabla: Tabla, m: unknown): m is Mapeo {
   if (!m || typeof m !== 'object') return false;
-  const { filaCabecera, columnas } = m as Partial<Mapeo>;
+  const { filaCabecera, columnas, nifs } = m as Partial<Mapeo>;
+  if (nifs !== undefined && (!Array.isArray(nifs) || nifs.length > MAX_NIFS_A_MANO)) return false; // SCRUM-1956u
   if (!Array.isArray(columnas) || columnas.length !== anchoDe(tabla)) return false;
   if (!columnas.every((r) => (ROLES as readonly string[]).includes(r as string))) return false;
   if (!columnas.includes('nombre')) return false;

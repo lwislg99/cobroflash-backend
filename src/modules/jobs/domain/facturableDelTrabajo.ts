@@ -38,6 +38,8 @@ import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import { listExpenses } from '../../expenses/domain/expenses.service';
 import { dondeEstanValorados, gastoIdDeLaLinea } from '../../expenses/domain/accesoAlGasto';
 import { resolveBillingPlan, distributeStageAmounts } from '../../quotes/domain/billingPlan';
+import { facturasQueValen } from '../../quotes/domain/facturasQueValen'; // SCRUM-2195
+import { rectificadasEntre } from '../../quotes/domain/facturasQueValen.repo';
 import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision';
 import {
   lineasParaFacturar, tieneDescuentoGlobalConVariosIva, stageLinesReconciled, grossOfLines,
@@ -85,7 +87,7 @@ export interface GastoFacturable {
 
 /**
  * SCRUM-2014f · por qué el presupuesto aceptado NO puede ir en la factura del trabajo (el primero que falla):
- *   `facturado`         → ya tiene alguna factura con su `quoteId` (+ la primera): sus caminos ya cuentan con ella
+ *   `facturado`         → ya tiene alguna factura con su `quoteId` que sigue valiendo (+ la primera; SCRUM-2195)
  *   `otro_cliente`      → no es del cliente del trabajo
  *   `por_tramos`        → su plan tiene 2 tramos o más: se cobra por tramos, por su camino (C3)
  *   `descuento_global_varios_iva` → el caso C de SCRUM-887: no se factura por ningún camino
@@ -334,7 +336,7 @@ export async function facturableDelTrabajo(
   const facturasDelTrabajo = orFacturas.length
     ? await prisma.invoice.findMany({
         where: { merchantId, OR: orFacturas },
-        select: { id: true, number: true, total: true, status: true, quoteId: true },
+        select: { id: true, number: true, total: true, status: true, quoteId: true, type: true, rectifiesId: true },
       })
     : [];
   const facturas = new Map<number, string>(facturasDelTrabajo.map((f) => [f.id, f.number]));
@@ -377,9 +379,9 @@ export async function facturableDelTrabajo(
         },
       });
   if (!aceptado) return { partes, gastos, yaFacturadoDelTrabajo };
-  // TODAS las suyas, anuladas incluidas: es lo que cuentan C3 y C4 (`invoice.count({ quoteId })`).
-  const facturasSuyas = facturasDelTrabajo
-    .filter((f) => f.quoteId === aceptado.id)
+  // Las suyas que siguen VALIENDO: lo mismo que miran C3 y C4 (`facturasQueValen`, SCRUM-2195).
+  const delPresupuesto = facturasDelTrabajo.filter((f) => f.quoteId === aceptado.id);
+  const facturasSuyas = facturasQueValen(delPresupuesto, await rectificadasEntre(merchantId, delPresupuesto))
     .sort((a, b) => a.id - b.id)
     .map((f) => ({ id: f.id, number: f.number }));
   const presupuesto = presupuestoFacturable(aceptado as PresupuestoLeido, {

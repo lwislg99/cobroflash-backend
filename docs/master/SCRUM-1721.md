@@ -91,3 +91,90 @@ Medido: 11 casos en verde; 7 mutantes, 7 caen.
 ## Falta
 
 - La pantalla del borrador (⑧), y verlo en yaqu.app con la cuenta +qa tras subir.
+
+# SCRUM-1721d (S2, pieza ⑧) · la tarjeta del borrador 111/115 en Informes
+
+**Medido contra:** `origin/main` = `d3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b` · 2026-12-24T10:09:16Z (hora de GitHub).
+**Skill UI:** cargada
+A9: sin fallo que generalice — los rótulos se cotejaron con la imagen del impreso y no con la cita del código.
+Mutaciones: catálogo → `tests/scrum1721d-borrador-111-115.test.mjs`
+
+**Permiso para subir y firma de los textos.** Luis, en la ventana del orquestador, 24-dic-2026 12:31:05Z, uuid
+`613bab37-9d51-4224-95b7-1c93fa8d5fa6`:
+
+> sí, sube el borrador de los modelos 111 y 115 con esos textos
+
+«Esos textos» son los de la tarjeta `borrador-111-115-24dic`, copiados en
+`docs/microcopy/2026-12-24-SCRUM-1721-borrador-111-115.md`. Cubre esos y ninguno más.
+
+- `public/dashboard/js/borradorRetenciones.js` (nuevo), montado por `reportsView.js` bajo «Resumen del trimestre», con su propio selector 1T-4T. Informes ya es solo de administrador, en la pantalla y en la ruta.
+- Enseña el `valor` de cada casilla que manda `GET /admin/retenciones`: la pantalla no suma ni resta. La prueba lo fija con cifras que no cuadran entre sí a propósito.
+- Las casillas 29 y 4 («A deducir») no se pintan: el servidor las manda siempre a 0.
+- Oculta si `hayRetencionAnotadaEnElAño` es `false`. Si la petición falla, se enseña y lo dice.
+- «Borrador para tu asesor» está en todos los estados visibles. No hay botón de presentar ni frase de cumplimiento.
+- El aviso del 19 % sale solo con `tipo 19` y motivo `tipo_sin_modelo`: un alquiler ya marcado al que le falta otro dato no lo enciende.
+
+## Textos: qué está firmado y qué no
+
+| texto | estado |
+|---|---|
+| «Retenciones que has hecho · modelos 111 y 115» · los dos avisos (el primero, en plural) | FIRMADOS por el fundador (descripción de SCRUM-1721; SCRUM-1066 c.21636) |
+| «Borrador para tu asesor» | FIRMADO (SCRUM-1065 c.20820) |
+| «1T»-«4T» | firmados para el Resumen y el 303 (SCRUM-1064 c.20780); aquí, los de la foto de la tarjeta |
+| «No se ha podido cargar el borrador. Vuelve a intentarlo.» · «Casilla», «Concepto», «Importe» | FIRMADOS por el fundador (24-dic, tarjeta) |
+| «Hay 1 gasto con retención que no podemos colocar en ningún modelo. Revísalo.» | FIRMADO (24-dic, tarjeta) |
+| «Modelo 111», «Modelo 115» y los nueve rótulos de casilla | FIRMADOS (24-dic, tarjeta y su foto) |
+| «Ningún gasto de este trimestre tiene una retención anotada para este modelo.» | FIRMADO (24-dic, tarjeta) |
+| «Elige también el proveedor. Sin él, esta retención no entra en los modelos 111 y 115.» | FIRMADO (24-dic, tarjeta) |
+
+## Cotejo de los rótulos con el impreso
+
+Leídas las dos imágenes del BOE que cita `casillas.ts`: Orden EHA/586/2011, Anexo I, y Orden de 20-nov-2000, Anexo II. Se quita solo la fórmula entre paréntesis.
+
+| casilla | impreso | tarjeta | coincide |
+|---|---|---|---|
+| 111 · 07 | N.º de perceptores | N.º de perceptores | sí |
+| 111 · 08 | Importe de las percepciones | Importe de las percepciones | sí |
+| 111 · 09 | Importe de las retenciones | Importe de las retenciones | sí |
+| 111 · 28 | Suma de retenciones e ingresos a cuenta (03 + 06 + … + 27) | Suma de retenciones e ingresos a cuenta | sí, sin la fórmula |
+| 111 · 30 | Resultado a ingresar (28 – 29) | Resultado a ingresar | sí, sin la fórmula |
+| 115 · 1 | N.º de perceptores | N.º de perceptores | sí |
+| 115 · 2 | Base de las retenciones e ingresos a cuenta | Base de las retenciones e ingresos a cuenta | sí |
+| 115 · 3 | Retenciones e ingresos a cuenta | Retenciones e ingresos a cuenta | sí |
+| 115 · 5 | Resultado a ingresar (3 - 4) | Resultado a ingresar | sí, sin la fórmula |
+
+No cotejado: el formulario que sirve HOY la sede electrónica. No se ha abierto.
+
+## Un modelo sin nada anotado
+
+«Ningún gasto de este trimestre…» sustituye a la tabla de ceros de cada modelo, por separado. No sale si un gasto sin
+colocar podría ser de ese modelo, porque sería falso: se quedan los ceros con el aviso de arriba. Un 19 % nunca es
+del 111; sin alquileres en el trimestre (`vacioPorque`), del 115 solo podrían ser un 19 % o un gasto sin tipo. La
+prueba pasa por el borrador compilado, no por respuestas escritas a mano.
+
+Un trimestre sin ningún gasto dice lo mismo en los dos modelos. «Sin movimientos en este trimestre.» no estaba en la
+tarjeta firmada y ya no sale aquí; sigue en el Resumen.
+
+Si la petición falla, la tarjeta no lleva los botones de trimestre. `scrum1049` ③ cuenta los de toda la pantalla de
+Informes con las demás rutas contestando vacío: con los nuestros salían 12 y no 8. Se cambia la tarjeta, no esa prueba.
+
+# SCRUM-1721g (S2) · el aviso del gasto con retención y sin proveedor
+
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:40:08Z (hora de GitHub).
+**Skill UI:** cargada
+A9: sin fallo que generalice — el hueco se vio al probar 1721c en yaqu.app (c.24886).
+Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
+
+- Sale bajo la retención con cualquier «Sí» y sin proveedor, en el alta y en la edición. Se va al elegir proveedor o al pasar a «No» o «—». No impide guardar.
+- Es cierto siempre que sale: sin `providerId` no se coloca ningún gasto. No promete lo contrario: con proveedor, a un gasto le puede faltar la base, el importe o, al 19 %, la categoría de alquiler, y eso lo dice la tarjeta.
+- Mientras carga la lista de proveedores, un gasto guardado con el suyo no avisa.
+
+## Medido (1721d y 1721g)
+
+- `scrum1721c`: 15 casos en verde, 11 mutantes, 11 caen. `scrum1721d`: 7 casos en verde, 8 mutantes, 8 caen.
+- En navegador, a 390 y 1280, con `docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs`: 12 estados por ancho, sin desborde, incluido «Leer el ticket» poniendo el proveedor. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
+- Cuatro pruebas de árbol entero que pre-push no corre salieron rojas en GitHub (`scrum409`, `scrum921`, `scrum352`, `scrum1560`). Se curan en lo nuestro: merchant inventado (71), la procedencia del texto en su línea, la clase del botón con `className` y `/admin/retenciones` en `scripts/_datos-del-censo.mjs` con la forma que da `construirBorradorRetenciones`.
+
+## Falta
+
+- Verlo en yaqu.app con la cuenta +qa tras subir.

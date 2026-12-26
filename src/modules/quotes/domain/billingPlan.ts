@@ -210,20 +210,24 @@ export interface MotivoSinTramo {
  * vería hasta la última factura. Mismo fallo que SCRUM-141: reconciliar contra un total que no
  * cuadra acaba tocando importes de línea, y eso se sella en la huella.
  *
- * PURO: no toca Prisma. `emitidas` lo cuenta el llamador (las `Invoice` del presupuesto).
+ * PURO: no toca Prisma. `ocupados` son los índices de los tramos con una factura que vale
+ * (`tramosDelPlan`, SCRUM-2195). Con un número, los N primeros, que es lo mismo si ninguna dejó de valer:
+ * anulado el anticipo y vivo el resto, el intocable es el segundo y no el primero.
  */
 export function validarEdicionPlan(
   planActual: unknown,
   planNuevo: unknown,
-  emitidas: number,
+  ocupados: number | readonly number[],
 ): { ok: true } | { ok: false; error: string; message: string } {
+  const intocables = typeof ocupados === 'number' ? Array.from({ length: ocupados }, (_, i) => i) : ocupados;
+  const emitidas = intocables.length;
   const actual = Array.isArray(planActual) ? (planActual as any[]) : [];
   const nuevo = Array.isArray(planNuevo) ? (planNuevo as any[]) : [];
 
   const base = validateCustomBillingPlan(nuevo);
   if (!base.ok) return { ok: false, error: 'plan_invalido', message: base.error };
 
-  if (nuevo.length < emitidas) {
+  if (nuevo.length < Math.max(0, ...intocables.map((i) => i + 1))) {
     return {
       ok: false,
       error: 'tramo_emitido_intocable',
@@ -231,7 +235,7 @@ export function validarEdicionPlan(
     };
   }
 
-  for (let i = 0; i < Math.min(emitidas, actual.length); i++) {
+  for (const i of intocables.filter((n) => n < actual.length)) {
     const a = actual[i] ?? {};
     const n = nuevo[i] ?? {};
     const mismoPct = Math.round((Number(a.percentage) || 0) * 10000) === Math.round((Number(n.percentage) || 0) * 10000);

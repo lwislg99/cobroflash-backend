@@ -12,8 +12,9 @@
 // La tercera de albarán (`C7-albaran`) lleva el presupuesto en `quoteId`: ya llega con las facturas de
 // los presupuestos, y aquí se deja fuera (`quoteId: null` en la consulta).
 //
-// Al ANULAR una factura, la ruta suelta las dos marcas (SCRUM-153/170): una anulada no llega aquí.
-// Su RECTIFICATIVA sí: la une `rectifiesId`, y se reparte con los mismos pesos que la original.
+// Al ANULAR una factura, o al RECTIFICARLA ENTERA, la ruta suelta las dos marcas (SCRUM-153/170/2195): no
+// llega aquí; la ficha la enseña por `facturasSoltadas`. La rectificativa PARCIAL sí llega: la une
+// `rectifiesId`, y se reparte con los mismos pesos que la original.
 //
 // 🔴 Quien sume dinero de un trabajo suma `parteDelTrabajo`, NUNCA `total` (que es la factura entera).
 //
@@ -23,7 +24,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 
 type LectorDeAlbaranes = Pick<PrismaClient, 'albaran' | 'albaranLineaFacturada' | 'invoice'>;
 
-const SELECT_FACTURA_DE_ALBARAN = {
+export const SELECT_FACTURA_DE_ALBARAN = {
   id: true, merchantId: true, status: true, total: true, createdAt: true, rectifiesId: true, quoteId: true,
   type: true, // SCRUM-2139
 } as const;
@@ -32,7 +33,7 @@ export type FacturaDeAlbaran =
   Prisma.InvoiceGetPayload<{ select: typeof SELECT_FACTURA_DE_ALBARAN }> & { parteDelTrabajo: Prisma.Decimal };
 
 /** Lo que pesa un albarán en su factura: sus líneas con IVA, sin redondear (cantidad × precio × (100 + IVA)). */
-function pesoDelAlbaran(lineas: unknown): Prisma.Decimal {
+export function pesoDelAlbaran(lineas: unknown): Prisma.Decimal {
   let peso = new Prisma.Decimal(0);
   for (const l of Array.isArray(lineas) ? lineas : []) {
     const cifra = (v: unknown) => new Prisma.Decimal(Number(v) || 0); // como la emisión: lo ilegible es 0

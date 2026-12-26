@@ -17,7 +17,7 @@ import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajo
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
 import { dondeEstanValorados } from '../../../expenses/domain/accesoAlGasto'; // SCRUM-1898b
-import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
+import { facturableDelTrabajo, type DocumentoQueLaTiene } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
@@ -30,11 +30,14 @@ import { numeroVisibleDelPresupuesto } from '../../../quotes/domain/revision'; /
 // SCRUM-195 (rebanada 2): el CRITERIO (orden, cuál se cobra, cuánto queda) vive en su propio
 // módulo para que el test use el MISMO y no una copia.
 import { primeroConTramoPendiente } from '../../domain/presupuestosDelTrabajo';
+import { tramosDelPlan, SELECT_FACTURA_DEL_PLAN } from '../../../quotes/domain/facturasQueValen'; // SCRUM-2195
+import { rectificadasEntre, tramoQueToca } from '../../../quotes/domain/facturasQueValen.repo';
+import { facturasSoltadas } from '../../domain/soltarLoFacturado';
 import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTrabajo'; // SCRUM-1355, SCRUM-1365
 // SCRUM-651 (T2): el nucleo del Trabajo sin presupuesto, puro y probado sin base.
 import { datosDeTrabajoDirecto, filaDeTrabajoDirecto, tituloDeTrabajo, tituloPropioDeTrabajo } from '../../domain/trabajoDirecto';
 import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupuesto'; // SCRUM-684
-import { algunAlbaranDelParteFacturado, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
+import { algunAlbaranDelParteFacturado, partesYaFacturados, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
 import { datosDeAlbaranDelParte, leerParteParaAlbaran, ParteNoDaAlbaranError, precargaDeEsteParte, reclamarParteParaAlbaran } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { allocateInvoiceNumber } from '../../../invoicing/domain/invoiceNumber.service';
@@ -130,7 +133,8 @@ const QUOTE_SELECT = {
   // nivel 2) pregunta si hay una factura sin pagar de HACE 7 DÍAS O MÁS. Sin la fecha ese nivel
   // no se puede evaluar en la LISTA, y la lista propondría algo distinto del detalle para el
   // mismo Trabajo. Es UN campo más en un `select` que ya viajaba: cero consultas nuevas.
-  Invoice: { select: { id: true, status: true, total: true, createdAt: true, type: true } }, // `type`: SCRUM-2139
+  // SCRUM-2195 · y lo que hace falta para saber si vale y qué tramo ocupa (`type`, además, por SCRUM-2139).
+  Invoice: { select: { ...SELECT_FACTURA_DEL_PLAN, createdAt: true } },
 } as const;
 const CUSTOMER_SELECT = { id: true, name: true, phone: true, mobile: true } as const; // SCRUM-590 (CONT-19)
 
@@ -223,8 +227,12 @@ type JobRefs = {
    * la parte que es de ese trabajo: una recapitulativa junta albaranes de varios.
    */
   facturasDeAlbaranes: Awaited<ReturnType<typeof facturasDeAlbaran>>;
+  /** SCRUM-2195 · las anuladas o rectificadas enteras que ya soltaron sus partes, gastos y albaranes. */
+  facturasSoltadas: Awaited<ReturnType<typeof facturasSoltadas>>;
   /** SCRUM-2190j · las facturas que ya no se deben (R1 por el importe entero y sin cobrar): una consulta para toda la lista. */
   rectificadas: Set<number>;
+  /** SCRUM-2195 · las rectificadas enteras, TAMBIÉN las cobradas: su tramo vuelve a estar por facturar. */
+  rectificadasEnteras: ReadonlySet<number>;
 };
 const operarioKey = (merchantId: number, operarioId: number) => `${merchantId}:${operarioId}`;
 
@@ -335,13 +343,18 @@ async function loadJobRefs(jobs: Job[]): Promise<JobRefs> {
 
   // SCRUM-2015 · después de `quotesPorJob`: los gastos históricos (`job_id` NULL) llegan al trabajo por
   // sus presupuestos, y aquí ya se sabe cuáles son los de cada uno.
-  const [facturasPorDocumento, facturasDeAlbaranes, rectificadas] = await Promise.all([
+  const deLosPresupuestos = [...quotesPorJob.values()].flatMap((qs) => qs.flatMap((q) => q.Invoice ?? []));
+  const [facturasPorDocumento, facturasDeAlbaranes, rectificadas, rectificadasEnteras] = await Promise.all([
     facturasPorSuDocumento(prisma, jobs.map((j) => ({
       id: j.id, merchantId: j.merchantId, quoteIds: (quotesPorJob.get(j.id) ?? []).map((q) => q.id),
     }))),
     facturasDeAlbaran(prisma, jobs.map((j) => ({ id: j.id, merchantId: j.merchantId }))), // SCRUM-2016c
     merchantsDeJobs.length ? originalesRectificadas(merchantsDeJobs) : Promise.resolve([]), // SCRUM-2190j
+    rectificadasEntre(merchantsDeJobs, deLosPresupuestos), // SCRUM-2195
   ]);
+  const yaEstan = [facturasPorDocumento, facturasDeAlbaranes].flatMap((m) => [...m.values()].flatMap((fs) => fs.map((f) => f.id)));
+  const soltadas = await facturasSoltadas(prisma, jobs.map((j) => ({ id: j.id, merchantId: j.merchantId })), // SCRUM-2195
+    new Set([...yaEstan, ...deLosPresupuestos.map((f) => f.id)]));
 
   return {
     quotes: porId,
@@ -352,7 +365,9 @@ async function loadJobRefs(jobs: Job[]): Promise<JobRefs> {
     albaranesPorJob,
     facturasPorDocumento,
     facturasDeAlbaranes,
+    facturasSoltadas: soltadas,
     rectificadas: new Set(rectificadas),
+    rectificadasEnteras,
   };
 }
 
@@ -537,11 +552,17 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     : await facturasDeAlbaran(prisma, [{ id: job.id, merchantId: job.merchantId }])).get(job.id) ?? [];
   const facturasDePresupuesto = todosLosQuotes.flatMap((q) => q.Invoice ?? []);
   const facturasDelTrabajo = juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, facturasPorDocumento, facturasDeAlbaranes);
+  // SCRUM-2195 · y las viejas que soltaron lo suyo, SOLO para enseñarlas: no entran en ninguna suma de abajo.
+  const soltadas = (refs
+    ? refs.facturasSoltadas
+    : await facturasSoltadas(prisma, [{ id: job.id, merchantId: job.merchantId }], new Set(facturasDelTrabajo.map((f) => f.id)))).get(job.id) ?? [];
+  const facturasQueSeEnsenan = juntarFacturas<FacturaDelDinero>(facturasDelTrabajo, soltadas);
   // SCRUM-2190j · las que ya no se deben. Con lote (la lista) se LEE del Set; sin él se pregunta aquí, y solo si
   // queda alguna sin cobrar: la regla no mira las cobradas (SCRUM-2190f).
-  const todasCobradas = facturasDelTrabajo.every((inv) => inv.status === 'paid');
+  const todasCobradas = facturasQueSeEnsenan.every((inv) => inv.status === 'paid');
   const yaNoSeDeben = refs ? refs.rectificadas : todasCobradas ? new Set<number>() : await rectificadasDelTrabajo(job);
-  const invoices = facturasDelTrabajo.map((inv) => ({
+  const rectificadasEnteras = refs ? refs.rectificadasEnteras : await rectificadasEntre(job.merchantId, facturasDePresupuesto); // SCRUM-2195
+  const invoices = facturasQueSeEnsenan.map((inv) => ({
     id: inv.id, status: inv.status, createdAt: inv.createdAt,
     rectificadaPorElTotal: yaNoSeDeben.has(inv.id), // SCRUM-2190j
     ...(inv.parteDelTrabajo != null ? { parteDelTrabajo: Number(inv.parteDelTrabajo) } : {}), // SCRUM-2016c
@@ -568,6 +589,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     totalAceptadoGuardado: job.totalAceptado,
     quotes: todosLosQuotes,
     resolverPlan: resolveBillingPlan,
+    rectificadas: rectificadasEnteras, // SCRUM-2195
   });
   if (dinero.aceptados.length > 0) {
     // SCRUM-195 (rebanada 2) · `remaining` SUMA TODOS los presupuestos del Trabajo.
@@ -588,7 +610,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     // ⚠️ `planView` sigue siendo el del ORIGINAL a propósito: es la vista del plan BASE, y
     // enseñar los planes de los adicionales es timeline multi-documento — rebanada 3, con su
     // microcopy. Lo que NO puede seguir mintiendo hoy es el importe pendiente, y ése ya suma.
-    planView = buildBillingPlanView(dinero.quoteDelPlan, (dinero.quoteDelPlan.Invoice || []).length);
+    planView = buildBillingPlanView(dinero.quoteDelPlan, tramosDelPlan(dinero.quoteDelPlan, dinero.quoteDelPlan.Invoice, rectificadasEnteras).ocupados);
   }
 
   return {
@@ -1253,8 +1275,20 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
       && !(f.quoteId != null && quoteIds.includes(f.quoteId)));
     const restaDeDocumento = rectificativasDeDocumento.reduce((s, f) => s.plus(f.total), new Prisma.Decimal(0));
     const ya = facturable.yaFacturadoDelTrabajo;
+    // SCRUM-1233u · la factura que ya lleva ese parte, ¿está anulada? (La de un presupuesto ya no lo cierra: SCRUM-2195.)
+    // Solo lo DICE: qué se puede elegir no cambia. Aquí y no en `facturableDelTrabajo()`, por lo mismo que el aviso de arriba (regla 40).
+    const idsDeFactura = [...new Set(facturable.partes.flatMap((x) => (x.documento?.tipo === 'factura' ? [x.documento.id] : [])))];
+    const anuladas = new Set(idsDeFactura.length
+      ? (await prisma.invoice.findMany({
+          where: { id: { in: idsDeFactura }, merchantId: req.merchantId, status: 'annulled' }, // regla 2
+          select: { id: true },
+        })).map((x) => x.id)
+      : []);
+    const conAnulada = <T extends { documento?: DocumentoQueLaTiene }>(x: T) => (x.documento?.tipo === 'factura' && anuladas.has(x.documento.id)
+      ? { ...x, documento: { ...x.documento, anulada: true } } : x);
     return res.json({
       ...facturable,
+      partes: facturable.partes.map(conAnulada),
       yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).plus(ajuste).plus(restaDeDocumento).toNumber() },
     });
   } catch (err: any) {
@@ -2077,7 +2111,7 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
         merchantId: req.merchantId, // regla 2
         OR: [{ jobId: job.id }, ...(job.quoteId != null ? [{ id: job.quoteId }] : [])],
       },
-      include: { Invoice: { select: { id: true } }, merchant: true },
+      include: { Invoice: { select: SELECT_FACTURA_DEL_PLAN }, merchant: true },
     });
     if (quotesConPlan.length === 0) return res.status(409).json({ error: 'job_without_quote' });
 
@@ -2101,7 +2135,9 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
     // aceptar responde lo mismo que uno sin presupuesto: para cobrar, no tiene ninguno.
     const quotesAceptados = quotesConPlan.filter(presupuestoAceptado);
     if (quotesAceptados.length === 0) return res.status(409).json({ error: 'job_without_quote' });
-    const conPendiente = primeroConTramoPendiente(quotesAceptados, job.quoteId, resolveBillingPlan);
+    // SCRUM-2195 · una anulada o rectificada entera deja libre su tramo, y solo el suyo.
+    const rectificadas = await rectificadasEntre(req.merchantId, quotesAceptados.flatMap((q) => q.Invoice));
+    const conPendiente = primeroConTramoPendiente(quotesAceptados, job.quoteId, resolveBillingPlan, rectificadas);
     const ordenados = [
       ...quotesAceptados.filter((q) => q.id === job.quoteId),
       ...quotesAceptados.filter((q) => q.id !== job.quoteId).sort((a, b) => a.id - b.id),
@@ -2111,7 +2147,7 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
     // pro reconoce (`no_billing_plan` vs `nothing_pending`, SCRUM-151).
     const quote = conPendiente ?? ordenados[0];
     const plan = resolveBillingPlan(quote); // SCRUM-27: custom o preset
-    const emitted = (quote.Invoice || []).length;
+    const emitted = tramosDelPlan(quote, quote.Invoice, rectificadas).siguiente ?? plan.length;
     if (!conPendiente) {
       // SCRUM-151: con plan VACÍO (MANUAL/SIN_CONDICIONES) el mensaje de siempre mentía — no es
       // que no QUEDE tramo, es que nunca los hubo. Ahora también cambia el CÓDIGO en ese caso
@@ -2179,9 +2215,9 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
       // `return null` sin haber escrito una fila, así que no hay número que deshacer — y
       // deshacer es lo que crea el hueco en la serie que hay que justificar ante Hacienda.
       await tomarCerrojoDeSerie(tx, quote.merchantId);
-      const emitidasAhora = await tx.invoice.count({
+      const emitidasAhora = await tramoQueToca(tx, quote, await tx.invoice.count({
         where: { quoteId: quote.id, merchantId: quote.merchantId }, // regla 2: scoped
-      });
+      }), rectificadas); // SCRUM-2195
       const tramo = tramoTrasEmitidas(emitidasAhora);
       if (!tramo) return null;   // el plan se agotó mientras esperábamos: 409 fuera
 
@@ -2345,11 +2381,15 @@ router.post('/:id/consolidar-albaranes', requireRole('admin'), async (req, res) 
       })).map((r) => r.albaranId),
     );
 
+    // SCRUM-1986 · los albaranes cuyo PARTE ya se facturó tampoco entran, como en `/admin/albaranes/consolidar`.
+    const partesFacturados = await partesYaFacturados(prisma, { merchantId: req.merchantId!, parteIds: albaranes.map((a) => a.parteId) });
+
     // Forma que consume el dominio puro (customerId del Job — 1 Job = 1 cliente).
     const consolidables = albaranes.map((a) => ({
       id: a.id, numero: a.numero, fecha: a.fecha, estado: a.estado,
       modoValoracion: a.modoValoracion, invoiceId: a.invoiceId, customerId: job.customerId,
       facturadoParcial: conParcial.has(a.id),
+      parteFacturado: a.parteId != null && partesFacturados.has(a.parteId),
     }));
     const val = validarConsolidacion(consolidables, { tipoOperacion: job.tipoOperacion, customerId: job.customerId });
     if (!val.ok) {

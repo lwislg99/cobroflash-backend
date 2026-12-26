@@ -1188,6 +1188,19 @@ html, body { overflow-x: clip; }
   font-size: 12px;
   color: var(--neutral-500);
 }
+/* SCRUM-1721 · la tarjeta del borrador 111/115; cabecera y selector como los de «Resumen del trimestre». */
+.borrador-ret-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.borrador-ret-titulo { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.borrador-ret-marca { margin: 0; font-size: 13px; font-weight: 600; color: #b45309; }
+.borrador-ret-trimestres { display: flex; gap: 4px; }
+.borrador-ret-aviso { margin: 12px 0 0; font-size: 13px; color: #b45309; }
+.borrador-ret-fallo { margin: 12px 0 0; font-size: 13px; color: var(--red-600); }
+.borrador-ret-vacio { margin: 0; font-size: 13px; color: var(--muted); }
+.borrador-ret-modelos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 24px; margin-top: 16px; align-items: start; }
+.borrador-ret-nombre { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.table td.borrador-ret-concepto { white-space: normal; overflow-wrap: anywhere; }
+.table th.borrador-ret-num,
+.table td.borrador-ret-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ── Activity Feed ──────────────────────────────────────────── */
 .activity-feed { display: flex; flex-direction: column; gap: 6px; }
@@ -1898,6 +1911,20 @@ html, body { overflow-x: clip; }
    del parte que encabeza sus líneas en el resumen. */
 .firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+/* S4 · SCRUM-307 · el aviso dentro de lo que ha cambiado: al traerlo a la vista no se queda bajo la cabecera. */
+[data-parte-firma-rechazada] { scroll-margin-top: 96px; }
+.parte-bloque > [data-parte-firma-rechazada], .parte-horas > [data-parte-firma-rechazada],
+.parte-datos-del-parte > [data-parte-firma-rechazada] { margin-bottom: 12px; }
+/* S4 · SCRUM-307 · en Trabajos sin cobertura, los partes que guarda este móvil. */
+.partes-de-este-movil { display: grid; gap: 8px; margin-top: 16px; padding: 0 16px 16px; }
+.partes-de-este-movil__parte {
+  min-height: 44px; padding: 10px 14px; font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+}
+/* S4 · SCRUM-307 · «Esto es una copia…», arriba del parte. */
+.parte-copia { margin: 0 0 12px; }
+/* S4 · SCRUM-307 · «Hay un cambio sin guardar…», entre el resumen y la confirmación. */
+.firma-pad__aviso { margin: 0 0 10px; }
 .firma-albaran-grupo { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink); }
 table + .firma-albaran-grupo { margin-top: 12px; }
 /* SCRUM-1977 · lo demás que el cliente confirma (REF, tipo, técnicos, horas…), entre la cabecera y las
@@ -1943,7 +1970,8 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .informes-exportar > .btn-sm { min-height: 44px; }
 .home-checklist .btn-sm,
 #vat-quarter-row > .btn-sm,
-#resumen-quarter-row > .btn-sm { min-height: 44px; min-width: 44px; }
+#resumen-quarter-row > .btn-sm,
+.borrador-ret-trimestres > .btn-sm { min-height: 44px; min-width: 44px; }
 
 /* SCRUM-1559g (AB6, misma decisión de SCRUM-786, opción ③, el patrón de 1158c). Con el banco que
    ya monta las fichas con datos de verdad (SCRUM-1560), S3 midió 14 botones de 30-31 px a 929 y a
@@ -2748,6 +2776,8 @@ owrap) y su columna no baja de
    alert), sin un solo estilo en línea (regla 4). El periodo reutiliza `.data-card-toolbar`. */
 .fr-title { margin: 0; font-size: 18px; }
 .fr-subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.fr-periodo > div > label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.fr-periodo > div > .input { width: auto; }
 .fr-alert { margin: 16px; }
 .fr-alert-top { margin: 16px 16px 0; }
 .fr-empty { margin: 24px 16px; color: var(--muted); font-size: 14px; }
@@ -3114,6 +3144,35 @@ owrap) y su columna no baja de
   100% { background-position: -100% 0; }
 }
 
+/* SCRUM-1637j · los esqueletos de `uiSkeletonRows` y `uiSkeletonCards` (api.js), con los mismos valores que llevaban en
+   `style="…"`: la política CSP estricta no pinta un estilo en línea. Pesan más que `.customers-card` y que las de tabla. */
+.skeleton.skeleton-linea { display: block; height: 12px; }
+.skeleton-linea--a { width: 45%; }
+.skeleton-linea--b { width: 59%; }
+.skeleton-linea--c { width: 73%; }
+.skeleton-linea--d { width: 87%; }
+.customers-card.skeleton-tarjeta { display: flex; flex-direction: column; gap: 10px; }
+.skeleton-tarjeta > .skeleton { display: block; height: 11px; }
+.skeleton-tarjeta > .skeleton:first-child { height: 14px; }
+.skeleton-tarjeta--a > .skeleton { width: 72%; }
+.skeleton-tarjeta--a > .skeleton:first-child { width: 40%; }
+.skeleton-tarjeta--b > .skeleton { width: 90%; }
+.skeleton-tarjeta--b > .skeleton:first-child { width: 58%; }
+.skeleton-tarjeta--c > .skeleton { width: 92%; }
+.skeleton-tarjeta--c > .skeleton:first-child { width: 76%; }
+
+/* SCRUM-1637j · Proveedores: lo que `providersView.js` llevaba en `style="…"`, con los mismos valores. */
+.data-card-header .prov-titulo { margin: 0; font-size: 16px; font-weight: 700; color: var(--neutral-900); }
+.data-card-header .prov-nota { margin: 2px 0 0; color: var(--neutral-400); font-size: 12.5px; }
+.modal-overlay .modal.prov-modal { max-width: 520px; }
+.prov-modal > .modal-body { gap: 12px; }
+.prov-botones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.table th.prov-col-id { width: 60px; }
+.table th.prov-col-telefono { width: 160px; }
+.table th.prov-col-email { width: 220px; }
+.table th.prov-col-activo { width: 110px; }
+.table th.prov-col-acciones { width: 210px; }
+
 /* Estado de error reutilizable con reintento (no dejar al usuario en un callejón). */
 .state-error {
   display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -3127,6 +3186,7 @@ owrap) y su columna no baja de
   border: none; border-radius: var(--radius-full);
 }
 .state-error .state-error-retry:hover { background: var(--brand-700); }
+@media (max-width: 768px) { .state-error .state-error-retry { min-height: 44px; } } /* SCRUM-1999g · medía 32 */
 
 /* Campo inválido: marca el origen del error, no solo un aviso arriba. */
 .input-error,
@@ -3159,6 +3219,8 @@ td.cell-id [data-correo-no-salio] { white-space: normal; overflow-wrap: anywhere
 .gasto-descarte { font-size: 11.5px; color: #b45309; margin: 2px 0 0; }
 /* SCRUM-1721: la retención practicada en el alta del gasto; dos columnas como las filas vecinas del modal. */
 .gasto-retencion { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+/* SCRUM-1721g: falta el proveedor; mismo ámbar que .gasto-descarte, a todo el ancho de la fila. */
+.gasto-retencion-aviso { grid-column: 1 / -1; font-size: 12px; color: #b45309; margin: 0; line-height: 1.4; }
 
 /* Pills de estado más expresivas */
 .status-pill { font-weight: 700; letter-spacing: .02em; }
@@ -3565,7 +3627,8 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 /* Lista de definición para datos (cliente, decisión) — oculta vacíos vía JS */
 .detail-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; }
 .detail-dl dt { font-size: 13px; color: var(--muted); }
-.detail-dl dd { font-size: 13.5px; color: var(--body); margin: 0; }
+/* Un nombre o un correo largo parte en renglones: sin esto, la palabra más larga ensancha la columna y se corta. */
+.detail-dl dd { font-size: 13.5px; color: var(--body); margin: 0; min-width: 0; overflow-wrap: anywhere; }
 /* SCRUM-1206 · los textos del documento en la ficha del presupuesto. Los saltos los pone la pieza
    (`textoDelDocumentoPintado`, `pre-line`); aquí, que una palabra larga (una URL) se parta en vez de
    ensanchar la ficha a 360 px. Ni un token nuevo. */
@@ -3774,6 +3837,14 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .margin-tile { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; text-align: center; }
 .margin-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
 .margin-tile-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+/* SCRUM-1999g · en el móvil las tres no caben en fila y «Margen» se salía de la pantalla: una por renglón, con el rótulo
+   a la izquierda y el importe a la derecha, que es como caben los de seis cifras a 320 px. */
+@media (max-width: 640px) {
+  .margin-grid { grid-template-columns: minmax(0, 1fr); }
+  .margin-tile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; }
+  .margin-tile-label { margin-right: auto; }
+  .margin-tile-value { margin-top: 0; }
+}
 
 /* Columna ocultable en móvil (p.ej. "Método") */
 @media (max-width: 640px) {
@@ -3983,6 +4054,11 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
   .table--stack-mobile tbody tr:hover { background: var(--neutral-50); }
   .table--stack-mobile td { display: block; padding: 0; border: 0; font-size: 13px; color: var(--muted); }
   .table--stack-mobile td:empty { display: none; }
+  /* SCRUM-1637k · la fila de CARGA: tres líneas grises, una debajo de otra (el nombre y dos datos). La celda no tenía
+     ancho y el hueco, que va en %, medía 0: se veía una tarjeta vacía. El ancho lo pone `.skeleton-linea--a…d`. */
+  .table--stack-mobile tbody tr.skeleton-row { gap: 10px; }
+  .table--stack-mobile tr.skeleton-row > td { width: 100%; }
+  .table--stack-mobile tr.skeleton-row > td:nth-child(n + 4) { display: none; }
   .table--stack-mobile td.cell-title { width: 100%; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .table--stack-mobile td.cell-actions { width: 100%; margin-top: 10px; }
   .table--stack-mobile td.cell-actions > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start !important; }
@@ -3997,6 +4073,8 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
    modal abierta, ocultamos el "?" (y subimos la modal por encima del FAB). */
 .modal-overlay { z-index: 500; }
 body:has(.modal-overlay) #tut-help-btn { display: none !important; }
+/* SCRUM-1762aa: los avisos flotantes (`showToast`) mientras hay una ventana. `!important` porque su sitio va en línea. */
+#yaqu-toasts.sobre-ventana { top: calc(8px + env(safe-area-inset-top)); bottom: auto !important; z-index: 510 !important; }
 
 /* ── SCRUM-31 (F3, AB3): menú de acciones (overflow «⋯») ──────────────────────
    Popover anclado en desktop; en ≤640px la lista va DENTRO de .modal (hoja inferior,
@@ -4169,6 +4247,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .presupuesto-trabajo__cab,
 .presupuesto-trabajo__lista-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .presupuesto-trabajo__cab .detail-section-title { margin: 0; }
+.presupuesto-trabajo__cab > .btn-sm { min-width: 44px; }
 .presupuesto-trabajo__estado,
 .presupuesto-trabajo__vacio { margin: 0; color: var(--muted); font-size: 13px; }
 .presupuesto-trabajo__lista { display: flex; flex-direction: column; gap: 6px; }
@@ -5101,6 +5180,13 @@ textarea.parte-linea-desc {
 .parte-fotos-hacer:focus-visible { outline: none; box-shadow: var(--ring); }
 .parte-fotos-hacer:disabled { opacity: 0.6; cursor: progress; }
 .parte-fotos-aviso { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--red-600); }
+/* SCRUM-1999 · «Añadir las fotos al PDF»: 44 px de toque en la etiqueta y en la casilla (AB6); la ayuda, bajo el texto. */
+.fotos-en-el-pdf { margin: 10px 0 0; }
+.fotos-en-el-pdf label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.fotos-en-el-pdf input[type="checkbox"] { position: relative; flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.fotos-en-el-pdf input[type="checkbox"]::before { content: ""; position: absolute; inset: -13px; }
+.fotos-en-el-pdf label:has(input:disabled) { color: var(--muted); cursor: default; }
+.fotos-en-el-pdf p { margin: 0 0 12px 28px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .parte-fotos-galeria {
   display: flex;
   flex-wrap: wrap;
@@ -6514,6 +6600,109 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
   .alb-lista .data-card-toolbar > .input { min-height: 44px; }
 }
 
+/* ══ S2 · SCRUM-1762w · EL LAVADO DE LA LISTA DE ALBARANES ══
+   El lenguaje de la lista de Presupuestos (SCRUM-1762p): la tabla se ordena por SU ancho (`@container`), el cliente y el importe
+   mandan y los controles miden 44 px. Ni texto, ni acción, ni orden cambian. Todo cuelga de `[data-lista="albaranes"]`, que solo
+   pone `albaranesView.js`. Medido antes con nombres largos: a 768 y a 1280 px el importe, el estado y el botón quedaban fuera de
+   la vista, y a 1280 el número se partía en tres renglones. */
+.con-icono--albaran { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2h6a2 2 0 012 2v1h2a1 1 0 011 1v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a1 1 0 011-1h2V4a2 2 0 012-2z'/%3E%3Cpath d='M9 12h6M9 16h4'/%3E%3C/svg%3E"); }
+
+/* La cabecera, las pestañas y los filtros. La barra de arriba ya dice «Albaranes»: el título se queda para quien lo oye. */
+[data-lista="albaranes"] > .data-card-header { padding: 12px 14px; }
+[data-lista="albaranes"] .data-card-header h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-lista="albaranes"] .alb-subtitulo { margin: 0; font-size: 14px; font-weight: 600; color: var(--body); font-variant-numeric: tabular-nums; }
+[data-lista="albaranes"] .data-card-header .btn-primary { min-height: 44px; }
+[data-lista="albaranes"] .data-card-tabs { padding: 0 14px; }
+[data-lista="albaranes"] .data-card-toolbar { padding: 10px 14px; }
+[data-lista="albaranes"] .data-card-toolbar > .input { min-height: 44px; min-width: 0; }
+[data-lista="albaranes"] .data-card-toolbar > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
+[data-lista="albaranes"] .data-card-toolbar > .alb-buscador { flex: 1 1 244px; }
+
+/* La tabla. Lo que sobra es para el cliente y el trabajo; número, fechas, importe y estado no se parten. */
+[data-lista="albaranes"] .table-scroll { container: lista-albaranes / inline-size; }
+[data-lista="albaranes"] .table th { color: var(--neutral-600); }
+[data-lista="albaranes"] .table tr > :is(th, td) { padding-left: 10px; padding-right: 10px; }
+[data-lista="albaranes"] .table tr > :first-child { padding-left: 14px; }
+[data-lista="albaranes"] tr.alb-fila > td { padding-top: 8px; padding-bottom: 8px; }
+[data-lista="albaranes"] tr.alb-fila > :is(.cell-id, .col-hide-mobile, .cell-date, .cell-amount) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-lista="albaranes"] tr.alb-fila > :is(.col-hide-mobile, .cell-date) { color: var(--muted); }
+[data-lista="albaranes"] tr.alb-fila > .cell-client { width: 30%; white-space: normal; }
+[data-lista="albaranes"] tr.alb-fila > .cell-trabajo { width: 24%; white-space: normal; }
+[data-lista="albaranes"] tr.alb-fila > .cell-amount { font-size: 15px; color: var(--ink); }
+[data-lista="albaranes"] tr.alb-fila > .cell-status > * { display: block; width: fit-content; margin: 0; white-space: nowrap; }
+[data-lista="albaranes"] tr.alb-fila > .cell-status > .alb-chip-cobro { margin-top: 4px; }
+.alb-fila-cliente, .alb-fila .alb-enlace { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
+.alb-fila-cliente { font-size: 14px; font-weight: 700; color: var(--ink); }
+[data-lista="albaranes"] tr.alb-fila > .cell-actions > .btn-sm { white-space: nowrap; }
+
+/* Cargando, vacío y error. */
+[data-lista="albaranes"] .skeleton-tarjeta { margin: 14px; }
+[data-lista="albaranes"] .alb-aviso { margin: 14px; color: var(--danger-ink); }
+[data-lista="albaranes"] .empty-state-icon { color: var(--neutral-500); }
+[data-lista="albaranes"] .empty-state-icon::before { width: 36px; height: 36px; }
+[data-lista="albaranes"] .empty-state-title { max-width: 420px; color: var(--ink); }
+
+/* Las dos fechas caben desde aquí; por debajo, «Emisión» sigue en la ficha (lo decidido en SCRUM-1559i, por el ancho de la tabla). */
+@container lista-albaranes (max-width: 1099.98px) {
+  [data-lista="albaranes"] .table tr > :nth-child(2) { display: none; }
+}
+/* Sin sitio para las columnas, una tarjeta por albarán. Ancha: el importe y el botón, a la derecha. */
+@container lista-albaranes (max-width: 860px) {
+  [data-lista="albaranes"] .table { display: block; min-width: 0; }
+  [data-lista="albaranes"] .table thead { display: none; }
+  [data-lista="albaranes"] .table tbody { display: block; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto 150px; align-items: center; gap: 0 12px;
+    grid-template-areas: "client client client amount actions" "id date status status actions" "trabajo trabajo trabajo trabajo actions";
+    margin: 10px 12px; padding: 12px 12px 6px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+  }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > td { display: block; width: auto; min-width: 0; margin: 0; padding: 0; border: 0; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > td.col-hide-mobile { display: none; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-id { grid-area: id; font-size: 12.5px; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-date { grid-area: date; display: block; font-size: 12.5px; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-client { grid-area: client; align-self: start; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-trabajo { grid-area: trabajo; font-size: 13px; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-trabajo:not(:has(a)) { display: none; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-amount { grid-area: amount; align-self: start; min-width: max-content; font-size: 17px; line-height: 1.25; text-align: right; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-status { grid-area: status; display: flex; flex-flow: row wrap; justify-content: flex-end; justify-self: end; align-items: center; gap: 4px; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-status > .alb-chip-cobro { margin: 0; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-actions { grid-area: actions; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-actions:empty { display: none; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-actions > .btn-sm { width: 100%; }
+  .alb-fila-cliente { font-size: 15px; }
+  /* El trabajo se lee entero (SCRUM-1462) y su enlace mide 44 px de alto. */
+  [data-lista="albaranes"] .table .alb-fila .alb-enlace { display: flex; align-items: center; min-height: 44px; }
+}
+/* Estrecha: quién y cuánto; número, fecha y estado; el trabajo; y el botón. */
+@container lista-albaranes (max-width: 560px) {
+  [data-lista="albaranes"] .table tbody > tr.alb-fila {
+    grid-template-columns: minmax(0, auto) max-content minmax(min-content, 1fr) auto; gap: 0 10px;
+    grid-template-areas: "client client client amount" "id date status status" "trabajo trabajo trabajo trabajo" "actions actions actions actions";
+  }
+  /* El estado reserva su ancho; si el número es muy largo se parte él, y ninguna etiqueta pisa la fecha. */
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-id { white-space: normal; overflow-wrap: anywhere; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-actions { margin-bottom: 6px; }
+}
+/* Un móvil de 320 px: las dos etiquetas no caben junto al número y la fecha; van en su renglón, una al lado de la otra. */
+@media (max-width: 340px) {
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-status:has(.alb-chip-cobro) { grid-area: 3 / 1 / auto / -1; justify-self: start; margin-top: 4px; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila:has(.alb-chip-cobro) > .cell-date { grid-column: 2 / -1; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila:has(.alb-chip-cobro) > .cell-trabajo { grid-row: 4; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila:has(.alb-chip-cobro) > .cell-actions { grid-row: 5; }
+}
+@media (max-width: 640px) {
+  /* Las tarjetas son los albaranes: la de la lista no se pinta. */
+  [data-lista="albaranes"] { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  [data-lista="albaranes"] > .data-card-header { gap: 8px; padding: 0 0 4px; border-bottom: 0; }
+  [data-lista="albaranes"] .data-card-tabs { padding: 0; margin-bottom: 10px; }
+  [data-lista="albaranes"] .data-card-toolbar { gap: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
+  [data-lista="albaranes"] .data-card-toolbar > .input { flex: 1 1 100%; }
+  [data-lista="albaranes"] :is(.skeleton-tarjeta, .alb-aviso) { margin: 10px 0 0; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila { margin: 10px 0 0; }
+}
+/* ══ fin S2 · SCRUM-1762w · albaranes ══ */
+
 /* SCRUM-713b/c · el buscador de cliente del presupuesto.
    Venía como `style.cssText` desde `quotesView.js` (SCRUM-713b lo mudó aquí). El `min-height: 44px`
    es AB6 y no se toca.
@@ -7868,6 +8057,17 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-fila-nombre { font-weight:600;color:var(--ink) }
 .imp-fila-dato, .imp-fila-motivo { color:var(--body) }
 .imp-fila-duda { flex-basis:100%;padding-left:66px;font-size:12px;font-weight:600;color:#b45309 }
+.imp-nif { flex-basis:100%;padding-left:66px }
+.imp-nif-etiqueta { display:block;margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink) }
+.imp-nif-linea { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
+.imp-nif-linea + .imp-nif-linea { margin-top:8px }
+.imp-nif-campo { flex:0 1 200px;min-width:0;min-height:44px }
+.imp-nif-campo:focus { box-shadow:var(--ring) }
+.imp-nif-campo[aria-invalid="true"] { border-color:var(--danger-ink) }
+.imp-nif-guardar { min-height:44px }
+.imp-nif-nota { flex:1 1 220px;margin:0 }
+.imp-nif-mal { margin:0 0 6px;font-size:12px;font-weight:600;color:var(--danger-ink) }
+.imp-nif-ok { margin:0 0 6px;font-size:12px;font-weight:600;color:var(--brand-tint-ink) }
 .imp-botonera { display:flex;flex-wrap:wrap;gap:8px;margin-top:14px }
 .imp-botonera .btn-primary { flex:1 1 220px }
 .imp-dropzone, .csv-dropzone.imp-arrastrando { border-color:var(--green-500) }
@@ -7920,7 +8120,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-elegir:focus-visible { outline:none;border-radius:var(--radius-sm);box-shadow:var(--ring) }
 @media (max-width: 600px) {
   .imp-tabla th, .imp-tabla td { min-width:150px }
-  .imp-fila-duda { padding-left:0 }
+  .imp-fila-duda, .imp-nif { padding-left:0 }
+  .imp-nif-campo { flex:1 1 150px;font-size:16px }
 }
 @media (prefers-reduced-motion: reduce) { .imp-recuento { transition:none } }
 
@@ -8178,3 +8379,695 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .hoja-cobro-ayuda, .hoja-cobro .form-group small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--body); }
 .hoja-cobro-ayuda--mal { color: var(--red-600); }
 .hoja-cobro .alert { margin: 0; }
+
+/* ══ S2 · SCRUM-1637h · LAS TARJETAS DE «RESUMEN» CABEN SIEMPRE ══
+   Un importe no se parte. En la rejilla, el más ancho empujaba su columna fuera de la pantalla (396 px de 390) y, en
+   escritorio, se salía de su tarjeta. Aquí van de dos en dos y la que no cabe se lleva el renglón entero. */
+#kpi-grid { display: flex; flex-wrap: wrap; }
+#kpi-grid > .kpi-card { flex: 0 0 186px; }
+#kpi-grid .kpi-value { white-space: nowrap; }
+@media (max-width: 1099.98px) {
+  #kpi-grid > .kpi-card { flex-basis: 170px; padding: 18px 14px; }
+  #kpi-grid .kpi-value { font-size: 22px; }
+}
+@media (max-width: 768px) {
+  #kpi-grid > .kpi-card { flex: 1 1 calc(50% - 7px); }
+}
+/* ══ fin S2 · SCRUM-1637h ══ */
+
+/* ══ S2 · SCRUM-1762p · EL LAVADO DE LA LISTA DE PRESUPUESTOS ══
+   El lenguaje de la lista de Trabajos (SCRUM-1725j y 2009): una tarjeta en escritorio, una tarjeta por presupuesto en el
+   móvil, el cliente y el importe mandan y los controles miden 44 px. Ni texto, ni acción, ni orden cambian; tokens de
+   `tokens.css`, ninguno nuevo. Todo cuelga de `[data-lista="presupuestos"]`, que solo pone `quotesListView.js`.
+   Medido antes: con nombres largos, a 1280 px la columna del cliente se quedaba en 52 px y una fila en 339; a 768 px el
+   importe y el estado quedaban fuera de la vista. Por eso la tabla se ordena por SU ancho (`@container`) y no por el de
+   la ventana: el menú lateral le quita 248 px desde 769. */
+.con-icono--descargar { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E"); }
+.con-icono--buscar { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
+.con-icono--nota { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E"); }
+
+/* La cabecera. La barra de arriba ya dice «Presupuestos»: el título se queda para quien lo oye. */
+[data-lista="presupuestos"] > .data-card-header { padding: 12px 14px; }
+[data-lista="presupuestos"] .data-card-header h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-lista="presupuestos"] #quotes-count { margin: 0; font-size: 14px; font-weight: 600; color: var(--body); font-variant-numeric: tabular-nums; }
+.quotes-lista-acciones { display: flex; align-items: center; gap: 8px; }
+[data-lista="presupuestos"].data-card:has(#quotes-count) .data-card-header > div > .btn-sm,
+[data-lista="presupuestos"] .data-card-header .btn-primary { min-height: 44px; }
+
+/* Los filtros. */
+[data-lista="presupuestos"] > .data-card-toolbar { padding: 10px 14px; }
+[data-lista="presupuestos"] .data-card-toolbar > .input { min-height: 44px; min-width: 0; }
+[data-lista="presupuestos"] .data-card-toolbar > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
+[data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex: 1 1 244px; }
+[data-lista="presupuestos"] .data-card-toolbar > select { width: auto; max-width: 220px; padding-right: 28px; text-overflow: ellipsis; }
+[data-lista="presupuestos"] .data-card-toolbar > input[type="date"] { width: 132px; }
+/* Mientras carga, el filtro de etiquetas no tiene opciones: no se enseña vacío. */
+[data-lista="presupuestos"] .data-card-toolbar > select:empty { display: none; }
+
+[data-lista="presupuestos"] > .alert { margin: 14px; }
+[data-lista="presupuestos"] > .alert.error,
+[data-lista="presupuestos"] .wa-chip-failed { color: var(--danger-ink); }
+
+/* La tabla. El cliente se lleva el ancho que sobra; importe, estado y número no se parten. */
+[data-lista="presupuestos"] .table-scroll { container: lista-presupuestos / inline-size; }
+[data-lista="presupuestos"] .table th { color: var(--neutral-600); }
+[data-lista="presupuestos"] .table th.quotes-lista-importe { text-align: right; }
+[data-lista="presupuestos"] tr.quotes-fila { cursor: pointer; }
+[data-lista="presupuestos"] tr.quotes-fila > td { padding-top: 8px; padding-bottom: 8px; }
+[data-lista="presupuestos"] tr.quotes-fila > :is(.cell-id, .cell-amount, .cell-status) { white-space: nowrap; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-id { color: var(--muted); font-variant-numeric: tabular-nums; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-client { width: 40%; min-width: 150px; white-space: normal; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-date { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-amount { text-align: right; font-size: 15px; color: var(--ink); }
+[data-lista="presupuestos"] tr.quotes-fila > .col-hide-mobile { color: var(--muted); white-space: nowrap; }
+[data-lista="presupuestos"] .col-hide-mobile > .quotes-fila-etiquetas { min-width: 150px; white-space: normal; }
+.quotes-fila-cliente { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.quotes-fila-nota { margin-left: 4px; vertical-align: -2px; color: var(--muted); }
+.quotes-fila-nota::before { width: 14px; height: 14px; }
+.quotes-fila-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.quotes-fila-etiquetas > .badge { max-width: 100%; border-radius: var(--r-md); overflow-wrap: anywhere; }
+.quotes-fila-extra { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.quotes-fila-acciones { display: flex; align-items: center; gap: 6px; }
+[data-lista="presupuestos"].data-card:has(#quotes-count) td.cell-actions > div > .btn-sm { min-height: 44px; white-space: nowrap; }
+
+[data-lista="presupuestos"] .table tr.skeleton-row > td { height: 61px; }
+
+/* Vacío, sin resultados y error: sin la cabecera de una tabla que no hay. */
+[data-lista="presupuestos"] .table:has(.empty-state) thead,
+[data-lista="presupuestos"] .table:has(> tbody:empty) { display: none; }
+[data-lista="presupuestos"] .table tbody tr:has(.empty-state):hover { background: none; }
+[data-lista="presupuestos"] .empty-state-icon { color: var(--neutral-500); }
+[data-lista="presupuestos"] .empty-state-icon::before { width: 36px; height: 36px; }
+[data-lista="presupuestos"] .empty-state-title { max-width: 420px; color: var(--ink); }
+[data-lista="presupuestos"] .empty-state-desc { max-width: 420px; line-height: 1.5; color: var(--muted); }
+[data-lista="presupuestos"] #quotes-empty-cta { min-height: 44px; margin-top: 8px; padding-inline: 18px; }
+
+/* Con sitio para las ocho columnas, las etiquetas y el método van en las suyas; sin él, bajo el cliente. */
+@container lista-presupuestos (min-width: 1300px) {
+  .quotes-fila-extra { display: none; }
+}
+@container lista-presupuestos (max-width: 1299.98px) {
+  [data-lista="presupuestos"] .table .col-hide-mobile,
+  [data-lista="presupuestos"] .table tr.skeleton-row > td:is(:nth-child(6), :nth-child(7)) { display: none; }
+}
+/* Tableta: la fecha y los botones ceden, no el cliente. */
+@container lista-presupuestos (max-width: 900px) {
+  [data-lista="presupuestos"] .table :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  [data-lista="presupuestos"] tr.quotes-fila > .cell-client { min-width: 136px; }
+  [data-lista="presupuestos"] tr.quotes-fila > .cell-date { min-width: 82px; white-space: normal; }
+  .quotes-fila-acciones { flex-wrap: wrap; }
+}
+/* Una tarjeta por presupuesto: quién y cuánto; número, fecha y estado; el envío de WhatsApp; y los botones. */
+@container lista-presupuestos (max-width: 700px) {
+  [data-lista="presupuestos"] .table { display: block; min-width: 0; }
+  [data-lista="presupuestos"] .table:has(> tbody:empty) { display: none; }
+  [data-lista="presupuestos"] .table thead { display: none; }
+  [data-lista="presupuestos"] .table tbody { display: block; }
+  [data-lista="presupuestos"] .table tbody > tr {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; gap: 6px 10px;
+    grid-template-areas: "client client client amount" "id date status status" "wa wa wa wa" "actions actions actions actions";
+    margin: 10px 12px; padding: 12px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+  }
+  [data-lista="presupuestos"] .table tbody > tr > td { display: block; width: auto; min-width: 0; margin: 0; padding: 0; border: 0; }
+  [data-lista="presupuestos"] .table tbody > tr > td.col-hide-mobile { display: none; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-client { grid-area: client; width: auto; min-width: 0; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-amount { grid-area: amount; min-width: max-content; font-size: 17px; line-height: 1.25; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > :is(.cell-id, .cell-date) { align-self: center; font-size: 12.5px; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-id { grid-area: id; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-date { grid-area: date; min-width: 0; }
+  /* La píldora y el chip de WhatsApp comparten celda: sin caja, cada uno va a su sitio y la píldora no se mueve. */
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-status { display: contents; }
+  [data-lista="presupuestos"] .cell-status > .status-pill { grid-area: status; justify-self: end; align-self: center; border-radius: var(--r-md); white-space: normal; text-align: right; }
+  [data-lista="presupuestos"] .cell-status > .status-wa { grid-area: wa; margin: 0; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-actions { grid-area: actions; margin-top: 4px; }
+  .quotes-fila-cliente { font-size: 15px; }
+  .quotes-fila-acciones { flex-wrap: nowrap; }
+  .quotes-fila-acciones > button { flex: 1 1 0; }
+  [data-lista="presupuestos"] .table tbody > tr:has(.empty-state) { display: block; }
+  /* Cargando: los mismos sitios que ocupará el dato. */
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row { padding: 16px 12px; gap: 14px 10px; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td { display: none; height: auto; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td:nth-child(2) { display: block; grid-column: 1 / 4; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td:nth-child(4) { display: block; grid-column: 4; width: 84px; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td:nth-child(5) { display: block; grid-column: 1 / -1; width: 60%; }
+}
+
+@media (max-width: 640px) {
+  /* En el móvil, el método y las etiquetas siguen sin salir, como antes (`.col-hide-mobile`). */
+  .quotes-fila-extra { display: none; }
+  /* Las tarjetas son los presupuestos: la de la lista no se pinta. */
+  [data-lista="presupuestos"] { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  [data-lista="presupuestos"] > .data-card-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 0 10px; border-bottom: 0; }
+  .quotes-lista-acciones { display: contents; }
+  .quotes-lista-acciones > .btn-primary { grid-column: 1 / -1; }
+  [data-lista="presupuestos"] > .data-card-toolbar { gap: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
+  [data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex-basis: 100%; }
+  [data-lista="presupuestos"] .data-card-toolbar > :is(select, input[type="date"]) { flex: 1 1 calc(50% - 4px); width: auto; max-width: none; padding-left: 10px; padding-right: 6px; }
+  /* Sin filtro de etiquetas, el estado va a todo el ancho y las dos fechas siguen en pareja. */
+  [data-lista="presupuestos"] .data-card-toolbar:has(> select:is([hidden], :empty)) > select { flex-basis: 100%; }
+  [data-lista="presupuestos"] > .alert { margin: 10px 0 0; }
+  [data-lista="presupuestos"] .table tbody > tr { margin: 10px 0 0; }
+}
+/* ══ fin S2 · SCRUM-1762p ══ */
+
+/* SCRUM-1637l · Informes: lo que `reportsView.js` llevaba en `style="…"`, con los mismos valores. Las celdas y la cifra
+   grande llevan su caja delante porque `.table td` y `.kpi-value` ponen el suyo. */
+.inf-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.inf-titulo-nota { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.inf-cargando { color: var(--neutral-400); font-size: 13px; padding: 8px 0; }
+.inf-error { color: var(--red-600); font-size: 13px; }
+.inf-seccion { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.inf-seccion.inf-seccion--tabla { margin-bottom: 14px; }
+.inf-seccion-nota { margin: 0; font-size: 12px; color: var(--neutral-400); }
+.inf-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.inf-cabecera.inf-cabecera--resumen { margin-bottom: 6px; }
+.inf-trimestres { display: flex; gap: 4px; }
+.kpi-card > .kpi-value.inf-kpi { font-size: 22px; }
+.resumen-trimestre-kpis > .kpi-card > .kpi-value { font-size: 20px; }
+.inf-moneda { font-size: 12px; font-weight: 400; color: var(--neutral-400); }
+.inf-punto { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.inf-punto--ingresos { background: var(--green-500); }
+.inf-punto--gastos { background: var(--red-500); }
+.inf-punto--beneficio { background: var(--blue-600); }
+.table .inf-num { text-align: right; }
+.table .inf-fuerte { font-weight: 600; }
+.table .inf-verde { color: var(--green-700); }
+.table .inf-rojo { color: var(--red-600); }
+.table .inf-vacio { color: var(--neutral-300); }
+.table .inf-gris { color: var(--neutral-500); }
+.table .inf-tu { color: var(--neutral-400); font-weight: 400; }
+.table .badge.inf-marca { margin-left: 6px; }
+.table td.inf-sin-nadie { text-align: center; color: var(--neutral-400); padding: 22px 0; font-size: 13px; }
+.inf-desglose-nota { margin: 0 0 14px; font-size: 12.5px; color: var(--neutral-500); }
+/* «Cómo te pagan» y lo pendiente por antigüedad. */
+.inf-pie { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.inf-metodo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.inf-metodo-nombre { width: 150px; flex: none; font-size: 13px; color: var(--body); }
+.inf-metodo-barra { flex: 1; background: var(--neutral-100); border-radius: 6px; height: 10px; overflow: hidden; }
+.inf-metodo-importe { width: 130px; flex: none; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.inf-metodo-veces { color: var(--muted); }
+.inf-relleno { height: 100%; background: var(--green-600); border-radius: 6px; }
+.inf-relleno--embudo { transition: width .4s; }
+.inf-cobro-nota { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+.inf-cobro-nota.inf-cobro-nota--pendiente { margin-bottom: 12px; }
+.inf-cobro-vacio { font-size: 13px; color: var(--muted); }
+.inf-recordatorio { margin-top: 12px; background: var(--brand-tint); border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--ink); }
+.inf-seccion.inf-seccion--pendiente { margin-top: 20px; }
+.inf-antiguedades { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.kpi-card.inf-antiguedad { text-align: center; }
+.inf-antiguedad > .kpi-value { font-size: 17px; }
+.inf-antiguedad > .kpi-value.inf-vencido { color: var(--red-600); }
+.inf-antiguedad-cobros { font-size: 11.5px; color: var(--muted); }
+/* WhatsApp, plataforma y embudo. */
+/* Con el id: la regla que esconde las `.alert` sin color pesa seis clases y se llevaba «Aún no hay suficientes envíos…». */
+#view-container .inf-alerta { display: block; margin: 0 0 14px; }
+.inf-seccion-nota.inf-seccion-nota--suelta { margin-bottom: 16px; }
+.inf-seccion-nota.inf-seccion-nota--tabla { margin-bottom: 14px; }
+.inf-cifras { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
+.inf-cifra { font-size: 22px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.inf-cifra-nombre { font-size: 12px; color: var(--muted); }
+.inf-compacta { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.inf-compacta > thead > tr { text-align: left; color: var(--neutral-500); }
+.inf-compacta > tbody > tr { border-top: 1px solid var(--border); }
+.inf-compacta th { padding: 4px 8px; }
+.inf-compacta td { padding: 6px 8px; }
+.inf-compacta :is(th, td):first-child { padding-left: 0; }
+.inf-compacta td:first-child { color: var(--ink); }
+.inf-compacta .inf-num { text-align: right; }
+.inf-compacta .inf-fuerte { font-weight: 600; }
+.inf-compacta .inf-negrita { font-weight: 700; }
+.inf-compacta .inf-verde { color: var(--green-700); }
+.inf-compacta .inf-apagado { color: var(--muted); }
+.inf-tramo { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+.inf-tramo-nombre { color: var(--neutral-600); font-weight: 600; }
+.inf-tramo-valor { color: var(--neutral-700); }
+.inf-tramo-cambio { font-size: 11px; }
+.inf-tramo-barra { background: var(--neutral-100); border-radius: 6px; height: 14px; overflow: hidden; }
+.inf-fuentes { font-size: 12px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.kpi-card > .kpi-value.inf-kpi-embudo { font-size: 20px; }
+.kpi-value.inf-kpi-embudo--bien { color: var(--green-600); }
+.kpi-value.inf-kpi-embudo--espera { color: var(--neutral-500); }
+.inf-rechazos { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; }
+.inf-rechazo-veces { font-weight: 600; }
+.inf-sin-servicios { color: var(--neutral-400); font-size: 13px; }
+
+/* SCRUM-1637n · «Descargar datos»: lo que `exportView.js` llevaba en `style="…"`, con los mismos valores. */
+.descargas { max-width: 860px; }
+.descargas > .desc-tarjeta-arriba { margin-bottom: 16px; }
+.descargas > .desc-tarjeta-abajo { margin-top: 16px; }
+.desc-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.desc-titulo.desc-titulo--menor { font-size: 16px; }
+.desc-texto { margin: 0; font-size: 13px; color: var(--muted); }
+.desc-texto.desc-texto--con-boton { margin-bottom: 12px; }
+.desc-rotulo { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.desc-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.desc-datos .export-ds { margin-top: 3px; flex: none; }
+.desc-dato { font-weight: 600; }
+.desc-dato-nota { color: var(--neutral-400); font-size: 12px; }
+.desc-ayuda { margin: 12px 0 0; font-size: 12px; color: var(--neutral-400); }
+.desc-info { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.desc-periodo { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.desc-periodo .desc-etiqueta { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.desc-periodo .input { width: auto; }
+/* fin SCRUM-1637n · descargas */
+
+/* SCRUM-1637n · Productos: lo que `productsView.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.prod-modal { max-width: 560px; }
+.prod-modal > .modal-body { gap: 12px; }
+.prod-botones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.table th.prod-col-id { width: 60px; }
+.table th.prod-col-nombre { min-width: 220px; }
+.table th.prod-col-proveedor { width: 160px; }
+.table th.prod-col-importe { width: 140px; text-align: right; }
+.table th.prod-col-iva { width: 90px; }
+.table th.prod-col-activo { width: 110px; }
+.table th.prod-col-acciones { width: 210px; }
+.table td.prod-importe { text-align: right; }
+.prod-nombre { font-weight: 600; }
+.prod-descripcion { font-size: 12px; color: var(--muted); }
+.prod-vacio-botones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.prod-vacio-nota { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.prod-oficio-etiqueta { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+#products-trade-select { width: 100%; padding: 11px 13px; border: 1px solid var(--line, #cdd2cb); border-radius: 9px; font-size: 14px; background: #fff; }
+.prod-oficio-nota { font-size: 12px; color: var(--muted); margin: 10px 0 12px; line-height: 1.45; }
+#products-trade-ok { width: 100%; }
+/* fin SCRUM-1637n · productos */
+
+/* ══ S2 · SCRUM-1762w · EL LAVADO DE LA LISTA DE PRODUCTOS ══
+   El lenguaje de la lista de Presupuestos (SCRUM-1762p): la tabla se ordena por SU ancho (`@container`), el nombre y el precio
+   mandan y los controles miden 44 px. Ni texto, ni acción, ni orden cambian. Todo cuelga de `[data-lista="productos"]`, que solo
+   pone `productsView.js`. Medido antes con nombres largos: a 390 y 768 px el precio, el estado y los botones quedaban fuera de la vista, y a 1280
+   «Editar» salía cortado y «Desactivar» no salía. */
+.con-icono--producto { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='7' width='20' height='14' rx='2'/%3E%3Cpath d='M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16'/%3E%3C/svg%3E"); }
+
+/* La cabecera y los filtros. La barra de arriba ya dice «Productos»: el título se queda para quien lo oye. */
+[data-lista="productos"] > .data-card-header { padding: 12px 14px; }
+[data-lista="productos"] .data-card-header h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.prod-cuenta { margin: 0; font-size: 14px; font-weight: 600; color: var(--body); font-variant-numeric: tabular-nums; }
+[data-lista="productos"] > .data-card-toolbar { gap: 14px; padding: 10px 14px; }
+[data-lista="productos"] .data-card-toolbar > .input { flex: 1 1 244px; min-width: 0; min-height: 44px; }
+[data-lista="productos"] .data-card-toolbar > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
+.prod-solo-activos { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--body); }
+[data-lista="productos"] > .alert { margin: 14px 14px 0; }
+[data-lista="productos"] > .alert.error { color: var(--danger-ink); }
+/* SCRUM-1762y2: el aviso de una fila, fijo bajo la barra y sin ocupar sitio en la lista; y el hueco del que hubiera antes.
+   La aparición, sólo de opacidad: con `yaqu-fade-in` lo «fijo» se movía con la página (SCRUM-920d, como en Gastos). */
+#view-container > .catalogo-productos { animation-name: yaqu-fade-in-opacidad; }
+/* SCRUM-1762ab: Proveedores usa la misma pieza. El margen de su aviso (0 20px) lo pone el JS, como siempre. */
+#view-container > [data-lista="proveedores"] { animation-name: yaqu-fade-in-opacidad; }
+[data-lista="proveedores"] > .alert + .alert { margin: 0 20px; }
+[data-lista="proveedores"] > .prod-aviso-fijo,
+[data-lista="productos"] > .prod-aviso-fijo { position: fixed; top: var(--topbar-h); z-index: 29; max-width: min(480px, calc(100vw - 32px)); box-shadow: var(--shadow-md); }
+[data-lista="productos"] > .prod-aviso-hueco { visibility: hidden; margin: 14px 14px 0; padding: 10px 14px; border: 1px solid transparent; font-size: 13.5px; line-height: 1.5; }
+[data-lista="proveedores"] > .prod-aviso-fijo { top: calc(var(--topbar-h) + 14px); max-width: min(480px, calc(100vw - 66px)); }
+[data-lista="proveedores"] > .prod-aviso-hueco { visibility: hidden; margin: 0 20px; padding: 10px 14px; border: 1px solid transparent; font-size: 13.5px; line-height: 1.5; }
+
+/* El alta: los mismos campos en el mismo orden, repartidos según el sitio que tienen. */
+.prod-alta { container: alta-producto / inline-size; padding: 14px; border-bottom: 1px solid var(--neutral-200); }
+.prod-alta .quote-block-title { margin: 0 0 12px; font-size: 15px; color: var(--ink); }
+.prod-alta .segmented-field { max-width: 420px; }
+.prod-alta :is(.quote-form-row, .quote-form-row + .field) { margin-top: 12px; }
+.prod-alta .quote-form-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.prod-alta .quote-form-row > .field { min-width: 0; }
+.prod-alta .quote-form-row > .field:first-child,
+.prod-alta .quote-form-row:has([name="sku"]) > .field { grid-column: span 2; }
+.prod-alta .prod-botones { margin-top: 14px; }
+@container alta-producto (max-width: 860px) {
+  .prod-alta .quote-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prod-alta .quote-form-row:has([name="sku"]) > .field { grid-column: auto; }
+  .prod-alta .quote-form-row:has([name="sku"]) > .field:first-child { grid-column: 1 / -1; }
+}
+@container alta-producto (max-width: 480px) {
+  .prod-alta .quote-form-row:has([name="sku"]) > .field { grid-column: 1 / -1; }
+  .prod-alta .prod-botones > .btn { width: 100%; }
+}
+
+/* La tabla. Lo que sobra es para el nombre; cifras, estado y botones no se parten. */
+[data-lista="productos"] .table-scroll { container-name: lista-productos; }
+[data-lista="productos"] .table th { color: var(--neutral-600); }
+[data-lista="productos"] .table tr > :is(th, td) { width: auto; min-width: 0; padding-left: 10px; padding-right: 10px; }
+[data-lista="productos"] .table tr > :first-child { padding-left: 14px; }
+[data-lista="productos"] .table tr > :last-child { padding-right: 14px; }
+[data-lista="productos"] tr.prod-fila > td { padding-top: 8px; padding-bottom: 8px; }
+[data-lista="productos"] .table tr.prod-fila > :is(.prod-fila-id, .prod-importe, .prod-fila-iva, .prod-fila-activo) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-lista="productos"] tr.prod-fila > :is(.prod-fila-id, .prod-fila-iva, .prod-fila-coste, .prod-fila-celda-proveedor) { color: var(--muted); }
+[data-lista="productos"] tr.prod-fila > .prod-fila-nombre { width: 38%; white-space: normal; }
+[data-lista="productos"] tr.prod-fila > .prod-fila-celda-proveedor { width: 18%; white-space: normal; }
+[data-lista="productos"] tr.prod-fila > .prod-fila-precio { font-size: 15px; color: var(--ink); }
+.prod-fila :is(.prod-nombre, .prod-descripcion, .prod-fila-proveedor) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
+.prod-fila .prod-nombre { font-size: 14px; font-weight: 700; color: var(--ink); }
+.prod-fila .prod-descripcion { margin-top: 2px; font-size: 12.5px; }
+.prod-fila .prod-descripcion:empty { display: none; }
+.prod-fila-botones { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.prod-fila-botones > .btn-sm { white-space: nowrap; }
+
+/* Vacío, error y el oficio que se pide cuando falta. */
+[data-lista="productos"] .table:has(.empty-state) thead,
+[data-lista="productos"] .table:has(> tbody:empty) { display: none; }
+[data-lista="productos"] .table tbody tr:has(.empty-state):hover { background: none; }
+[data-lista="productos"] .empty-state-icon { color: var(--neutral-500); }
+[data-lista="productos"] .empty-state-icon::before { width: 36px; height: 36px; }
+[data-lista="productos"] .empty-state-title { max-width: 420px; color: var(--ink); }
+[data-lista="productos"] .empty-state-desc { max-width: 420px; line-height: 1.5; color: var(--muted); }
+.prod-oficio { max-width: 360px; margin: 14px auto 0; padding: 14px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+
+/* Sin sitio para las ocho columnas, una tarjeta por producto; lo que decía la cabecera va delante de su dato. */
+@container lista-productos (max-width: 899.98px) {
+  [data-lista="productos"] .table { display: block; min-width: 0; }
+  [data-lista="productos"] .table:has(> tbody:empty) { display: none; }
+  [data-lista="productos"] .table thead { display: none; }
+  [data-lista="productos"] .table tbody { display: block; }
+  [data-lista="productos"] .table tbody > tr:is(.prod-fila, .skeleton-row) {
+    display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px 14px;
+    grid-template-areas: "nombre nombre nombre nombre precio botones" "id iva coste proveedor activo botones";
+    margin: 10px 12px; padding: 12px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+  }
+  [data-lista="productos"] .table tbody > tr:has(.empty-state) { display: block; }
+  [data-lista="productos"] .table tbody > tr:has(.empty-state) > td { display: block; }
+  [data-lista="productos"] .table tbody > tr:is(.prod-fila, .skeleton-row) > td { display: block; width: auto; min-width: 0; margin: 0; padding: 0; border: 0; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-nombre { grid-area: nombre; align-self: start; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-precio { grid-area: precio; align-self: start; font-size: 17px; line-height: 1.25; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-id { grid-area: id; font-size: 12.5px; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-iva { grid-area: iva; font-size: 12.5px; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-coste { grid-area: coste; font-size: 12.5px; }
+  [data-lista="productos"] .table tbody > tr.prod-fila > .prod-fila-celda-proveedor { grid-area: proveedor; font-size: 12.5px; }
+  [data-lista="productos"] tr.prod-fila [data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-activo { grid-area: activo; justify-self: end; }
+  [data-lista="productos"] tr.prod-fila > .prod-fila-acciones { grid-area: botones; }
+  .prod-fila .prod-nombre { font-size: 15px; }
+  .prod-fila .prod-fila-proveedor { line-height: inherit; }
+  /* Cargando: los mismos sitios que ocupará el dato. */
+  [data-lista="productos"] .table tbody > tr.skeleton-row { padding: 16px 12px; gap: 14px 10px; }
+  [data-lista="productos"] .table tbody > tr.skeleton-row > td { display: none; }
+  [data-lista="productos"] .table tbody > tr.skeleton-row > td:nth-child(2) { display: block; grid-area: nombre; }
+  [data-lista="productos"] .table tbody > tr.skeleton-row > td:nth-child(4) { display: block; grid-area: precio; width: 84px; }
+  [data-lista="productos"] .table tbody > tr.skeleton-row > td:nth-child(5) { display: block; grid-column: 1 / 5; grid-row: 2; width: 60%; }
+}
+/* Estrecha: qué y cuánto; número, datos y estado; y los botones, a lo ancho. */
+@container lista-productos (max-width: 620px) {
+  [data-lista="productos"] .table tbody > tr:is(.prod-fila, .skeleton-row) {
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto; gap: 6px 10px;
+    grid-template-areas: "nombre nombre nombre nombre precio" "id iva coste proveedor activo" "botones botones botones botones botones";
+  }
+  .prod-fila-botones > .btn-sm { flex: 1 1 0; }
+}
+@media (max-width: 640px) {
+  /* Las tarjetas son los productos: la de la lista no se pinta; el alta y los filtros llevan la suya. */
+  [data-lista="productos"] { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  [data-lista="productos"] > .data-card-header { gap: 8px; padding: 0 0 10px; border-bottom: 0; }
+  [data-lista="productos"] .acciones-cabecera { width: 100%; }
+  [data-lista="productos"] .acciones-cabecera > .btn-sm { flex: 1 1 auto; }
+  [data-lista="productos"] > .data-card-toolbar { padding: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
+  [data-lista="productos"] .data-card-toolbar > .input { flex-basis: 150px; }
+  [data-lista="productos"] > :is(.alert, .prod-aviso-hueco) { margin: 10px 0 0; }
+  .prod-alta { margin-top: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
+  [data-lista="productos"] .table tbody > tr:is(.prod-fila, .skeleton-row) { margin: 10px 0 0; }
+  /* En el móvil, IVA, coste y proveedor siguen sin salir, como antes (`.col-hide-mobile`). */
+  [data-lista="productos"] .table tbody > tr.prod-fila > .col-hide-mobile { display: none; }
+}
+/* ══ fin S2 · SCRUM-1762w · productos ══ */
+
+/* SCRUM-1637o · Solicitudes: lo que `quoteRequestsView.js` llevaba en `style="…"`, con los mismos valores. */
+.sol-titulo { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--neutral-900); }
+.sol-subtitulo { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.sol-error { color: var(--red-600); font-size: 13px; }
+.customers-card.empty-state.sol-vacio { padding: 40px; }
+.sol-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.sol-cliente { font-weight: 700; font-size: 15px; color: var(--neutral-900); }
+.sol-contacto { font-size: 12px; color: var(--neutral-400); margin-top: 2px; }
+.sol-estado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sol-fecha { font-size: 12px; color: var(--neutral-400); }
+.sol-texto { background: var(--neutral-50); border-radius: 8px; padding: 12px; font-size: 13.5px; color: var(--neutral-700); border: 1px solid var(--neutral-100); white-space: pre-wrap; word-break: break-word; margin-bottom: 12px; }
+.sol-fotos { margin-bottom: 12px; }
+.sol-fotos-rotulo { font-size: 11.5px; color: var(--neutral-400); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.sol-fotos-tira { display: flex; gap: 8px; flex-wrap: wrap; }
+.sol-foto { display: block; width: 74px; height: 74px; border-radius: 8px; overflow: hidden; border: 1px solid var(--neutral-200); background: var(--neutral-50); }
+.sol-foto > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.solicitud-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+/* fin SCRUM-1637o · solicitudes */
+
+/* ══ S2 · SCRUM-1762w · EL LAVADO DE LA LISTA DE SOLICITUDES ══
+   El lenguaje de la lista de Presupuestos (SCRUM-1762p). Ni texto, ni acción, ni orden cambian. Todo cuelga de
+   `[data-lista="solicitudes"]`, que solo pone `quoteRequestsView.js`. Medido antes: el filtro medía 32 px, y el contacto, la
+   fecha y los rótulos iban en un gris claro que no llega al contraste mínimo. */
+.con-icono--solicitud { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z'/%3E%3C/svg%3E"); }
+.con-icono--foto { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E"); }
+
+.sol-lista { display: flex; flex-direction: column; gap: 14px; max-width: 1120px; }
+.sol-lista > .sol-tarjetas { display: flex; flex-direction: column; gap: 12px; }
+[data-lista="solicitudes"] > .data-card-header { padding: 14px 16px; }
+[data-lista="solicitudes"] :is(.sol-subtitulo, .sol-contacto, .sol-fecha, .sol-fotos-rotulo, .empty-state-desc) { color: var(--muted); }
+[data-lista="solicitudes"] .solicitudes-cabecera-acciones > .input { width: auto; min-height: 44px; }
+[data-lista="solicitudes"] .solicitudes-cabecera-acciones > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
+[data-lista="solicitudes"] .solicitudes-cabecera-acciones > .btn-primary { min-height: 44px; }
+
+/* La tarjeta: quién es y en qué estado, arriba, sin que un nombre largo empuje el estado; el texto se lee a un ancho cómodo. */
+[data-lista="solicitudes"] [data-solicitud] { padding: 16px; cursor: default; }
+[data-lista="solicitudes"] .sol-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+[data-lista="solicitudes"] :is(.sol-cliente, .sol-contacto) { overflow-wrap: anywhere; line-height: 1.35; }
+[data-lista="solicitudes"] :is(.sol-contacto, .sol-fecha) { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+[data-lista="solicitudes"] .sol-texto { padding-right: max(12px, calc(100% - 80ch)); line-height: 1.5; }
+
+/* Vacío y error. */
+[data-lista="solicitudes"] .empty-state-icon { color: var(--neutral-500); }
+[data-lista="solicitudes"] .empty-state-icon::before { width: 36px; height: 36px; }
+[data-lista="solicitudes"] .sol-error { margin: 0; color: var(--danger-ink); font-size: 13.5px; }
+
+@media (max-width: 640px) {
+  [data-lista="solicitudes"] > .data-card-header { gap: 10px; padding: 12px; }
+  [data-lista="solicitudes"] .solicitudes-cabecera-acciones > .input { flex: 1 1 auto; }
+  [data-lista="solicitudes"] [data-solicitud] { padding: 12px; }
+  [data-lista="solicitudes"] .sol-estado { flex-direction: column; align-items: flex-end; gap: 4px; }
+  /* Los botones llenan su renglón; la acción principal, el suyo. */
+  [data-lista="solicitudes"] .solicitud-acciones > .btn-sm { flex: 1 1 auto; }
+  [data-lista="solicitudes"] .solicitud-acciones > .btn-primary { flex-basis: 100%; }
+}
+/* ══ fin S2 · SCRUM-1762w · solicitudes ══ */
+
+/* SCRUM-1637o · Buscador de arriba: lo que `globalSearch.js` llevaba en `style="…"`, con los mismos valores. */
+.gs-marca { background: #fef9c3; border-radius: 2px; padding: 0 1px; }
+.gs-vacio { padding: 20px; text-align: center; color: var(--neutral-400); font-size: 13.5px; }
+.gs-seccion { padding: 8px 12px 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--neutral-400); }
+.gs-item { padding: 9px 14px; cursor: pointer; transition: background .08s; border-radius: 4px; margin: 0 4px; }
+.gs-documento { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gs-principal { font-size: 13.5px; font-weight: 600; color: var(--neutral-900); }
+.gs-secundario { font-size: 12.5px; color: var(--neutral-500); margin-left: 6px; }
+.gs-derecha { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.gs-dinero { font-size: 12.5px; font-weight: 600; }
+.gs-cliente { display: flex; align-items: center; gap: 10px; }
+.gs-iniciales { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--green-500), #22d3ee); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; color: var(--green-900); flex-shrink: 0; }
+.gs-contacto { font-size: 12px; color: var(--neutral-400); }
+.gs-ayuda { padding: 8px 14px; border-top: 1px solid var(--neutral-100); font-size: 11.5px; color: var(--neutral-400); text-align: center; }
+/* fin SCRUM-1637o · buscador */
+
+/* SCRUM-1637p · Plantillas de presupuesto: lo que `templatesView.js` llevaba en `style="…"`, con los mismos valores. */
+.plant-titulo { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--neutral-900); }
+.plant-subtitulo { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.table th.plant-col-acciones { width: 160px; }
+.table td.plant-error { text-align: center; color: var(--neutral-400); padding: 32px; }
+.plant-conceptos { font-size: 11.5px; color: var(--neutral-400); margin-top: 2px; font-weight: 400; }
+.table td.plant-moneda { color: var(--neutral-500); }
+.table td.plant-fecha { color: var(--neutral-400); font-size: 12.5px; }
+.modal-overlay .modal.plant-modal { max-width: 380px; }
+.plant-guardar { width: 100%; margin-top: 4px; }
+/* fin SCRUM-1637p · templatesView */
+/* SCRUM-1762u · en Plantillas cede el NOMBRE: parte en renglones (también una sola palabra larga) y se lee entero. Lo corto —las líneas,
+   la moneda y la fecha— no se parte. Por debajo de 768 px `.table td` es `nowrap`, y el nombre se llevaba los botones fuera de la vista. */
+.table--plantillas td.cell-title { white-space: normal; overflow-wrap: anywhere; }
+.table--plantillas td:not(.cell-title):not([colspan]) { white-space: nowrap; }
+/* Donde los tres botones en fila no dejan sitio al nombre (tableta estrecha, y ventana estrecha con el menú al lado), van uno debajo de otro. */
+@media (min-width: 641px) and (max-width: 720px), (min-width: 769px) and (max-width: 1023px) {
+  .table-scroll .table--plantillas { min-width: 0; }
+  .table--plantillas :is(th, td) { padding-inline: 8px; }
+  .table--plantillas th.plant-col-acciones { width: 1px; }
+  .table--plantillas td.cell-actions > div { flex-direction: column; }
+  .table--plantillas td.cell-actions button { min-height: 44px; }
+}
+
+/* SCRUM-1637p · Presupuesto: tramos, buscador de conceptos y las hojas de plantillas: lo que `quotesView.js` llevaba en `style="…"`, con los mismos valores. */
+.pq-tramos-titulo { font-size: 13px; font-weight: 700; color: var(--ink); }
+.pq-buscador-nota { padding: 10px; font-size: 13px; color: #6b756f; }
+.modal-overlay .modal.pq-modal-usar { max-width: 480px; }
+.modal-overlay .modal.pq-modal-guardar { max-width: 400px; }
+.pq-entradilla { font-size: 13px; color: var(--neutral-500); margin: 0 0 12px; }
+.pq-plantillas { display: flex; flex-direction: column; gap: 8px; }
+.pq-plantilla-nombre { color: var(--neutral-900); }
+.pq-plantilla-detalle { display: block; font-size: 12px; color: var(--neutral-400); margin-top: 2px; }
+.pq-plantilla-usar { font-size: 12px; color: var(--green-600); font-weight: 600; }
+.pq-cuenta { font-size: 12px; color: var(--neutral-400); margin: 4px 0 0; }
+.pq-guardar { width: 100%; margin-top: 4px; }
+/* fin SCRUM-1637p · quotesView */
+/* SCRUM-1762u · «Usar plantilla»: el nombre parte en renglones dentro de su botón, y «Usar →» no se parte ni se tapa. Con varios renglones,
+   la curva de la píldora se comería las esquinas del texto: la esquina de las tarjetas. */
+.btn-secondary.pq-plantilla { gap: 12px; white-space: normal; border-radius: var(--radius-lg); }
+.pq-plantilla > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pq-plantilla .pq-plantilla-nombre { line-height: 1.3; }
+.pq-plantilla > .pq-plantilla-usar { flex-shrink: 0; white-space: nowrap; }
+
+/* SCRUM-1637p · «Sugerir líneas con IA»: lo que `aiQuoteAssistant.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.ia-modal { max-width: 500px; }
+.ia-entradilla { font-size: 13px; color: var(--neutral-500); margin: 0 0 12px; }
+.field textarea.ia-descripcion { width: 100%; resize: vertical; font-size: 14px; padding: 8px 10px; border: 1px solid var(--neutral-200); border-radius: 8px; font-family: inherit; }
+.ia-generar { width: 100%; margin-top: 8px; }
+.ia-resultados { margin-top: 16px; }
+.ia-sugerencias { font-size: 13px; font-weight: 600; color: var(--neutral-700); margin: 0 0 8px; }
+.ia-casilla { margin-top: 2px; flex-shrink: 0; }
+.ia-concepto { font-weight: 600; color: var(--neutral-900); }
+.ia-detalle { color: var(--neutral-500); }
+.ia-supuesto { color: var(--warn,#b45309); font-weight: 600; margin-top: 2px; }
+/* fin SCRUM-1637p · aiQuoteAssistant */
+
+/* SCRUM-1637p · Revisiones del presupuesto: lo que `quoteRevisiones.js` llevaba en `style="…"`, con los mismos valores. */
+.revi-fila { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.revi-numero { flex: 1; font-weight: 400; }
+.revi-numero--abierta { font-weight: 700; }
+.revi-vigente { font-size: 12px; color: var(--ok); }
+.revi-firmada { font-size: 12px; color: var(--muted); }
+.revi-ver { font-size: 13px; }
+.revi-nota { font-size: 13px; color: var(--muted); }
+.revi-titulo { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.revi-lista { list-style: none; margin: 0; padding: 0; }
+.revi-crear { margin-top: 8px; font-size: 13px; }
+/* fin SCRUM-1637p · quoteRevisiones */
+
+/* SCRUM-1637q · Ficha del Trabajo: tipo, consolidar, dictado y facturar lo entregado: lo que `jobDetailView.js` llevaba en `style="…"`, con los mismos valores. */
+.trabf-cargando { color: var(--muted); font-size: 13px; margin: 0; }
+.trabf-tipo-icono { font-size: 20px; line-height: 1; }
+.trabf-tipo-titulo { font-weight: 700; color: var(--ink); font-size: 14px; margin-top: 6px; }
+.trabf-tipo-detalle { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.trabf-consolidar-titulo { margin: 0 0 6px; font-size: 17px; color: var(--ink); }
+.trabf-consolidar-cuenta { margin: 0 0 4px; font-size: 14px; color: var(--body,#3f4a45); }
+.trabf-consolidar-porque { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.trabf-consolidar-lista { margin: 0 0 16px; padding-left: 18px; font-size: 14px; color: var(--ink); }
+.modal-overlay .modal.trabf-voz { max-width: 520px; }
+.trabf-voz-entradilla { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.trabf-voz-texto { width: 100%; resize: vertical; }
+.trabf-voz-generar { width: 100%; margin-top: 10px; min-height: 44px; }
+.trabf-voz-error { margin-top: 10px; }
+.trabf-voz-propuesta { margin-top: 12px; }
+.trabf-voz-concepto { font-weight: 600; color: var(--ink); }
+.trabf-voz-detalle { color: var(--muted); font-size: 13px; }
+.trabf-entregado-concepto { font-weight: 600; }
+.trabf-entregado-cuenta { font-size: 12px; color: var(--muted); }
+/* fin SCRUM-1637q · jobDetailView */
+
+/* SCRUM-1637q · Partes por valorar: lo que `parteOficinaView.js` llevaba en `style="…"`, con los mismos valores. */
+.pov-pantalla { max-width: 960px; }
+.pov-pantalla > .customers-card { margin-bottom: 16px; }
+.pov-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.pov-subtitulo { margin: 0; font-size: 13px; color: var(--muted); }
+.pov-detalle { margin-top: 16px; }
+.pov-fila-numero { display: block; font-weight: 700; color: var(--ink); }
+.pov-fila-obra { display: block; font-size: 12.5px; color: var(--muted); }
+.pov-fila-lineas { font-size: 12.5px; color: var(--muted); }
+.pov-parte-numero { font-weight: 700; font-size: 16px; color: var(--ink); }
+.pov-parte-obra { font-size: 12.5px; color: var(--muted); }
+.pov-parte-total { font-weight: 700; font-size: 18px; color: var(--ink); }
+/* fin SCRUM-1637q · parteOficinaView */
+
+/* SCRUM-1637q · «Trabajo nuevo»: lo que `jobNuevoModal.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.tnm-modal { max-width: 480px; }
+.tnm-crear { width: 100%; margin-top: 8px; }
+/* fin SCRUM-1637q · jobNuevoModal */
+
+/* SCRUM-1637q · La barra de cobrado: lo que `api.js` llevaba en `style="…"`, con los mismos valores. */
+.pcobro-rotulo { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 5px; }
+.pcobro-texto { color: var(--muted); }
+.pcobro-importe { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pcobro-porcentaje { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* fin SCRUM-1637q · api */
+
+/* SCRUM-1637q · El armazón: aviso de pago y rol: lo que `app.js` llevaba en `style="…"`, con los mismos valores. */
+#pastdue-portal { border: 1px solid #fecaca; background: #fff; color: #991b1b; border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.topbar-rol { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--neutral-100); color: var(--neutral-500); margin-right: 8px; }
+/* fin SCRUM-1637q · app */
+
+/* SCRUM-1762t · «Hay una versión nueva de YaQu» (`checkAppVersion`, app.js). Con `left: 50%` el navegador solo le daba
+   media pantalla: a 390 px salía un óvalo de siete renglones que cortaba el texto. Ahora tiene la pantalla menos 16 px por
+   lado y mide lo que pida su texto. Va por ENCIMA de lo fijo de abajo: el «?» de ayuda (68 px) y la barra de Gastos
+   (64 px más la muesca del móvil). Y mientras está, la página guarda su sitio al final: lo último se puede subir por
+   encima. 192 = 90 + 87 (tres renglones, a 320 px) + 15 de aire. */
+.aviso-version {
+  position: fixed; left: 16px; right: 16px; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 400;
+  width: fit-content; max-width: 560px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px;
+  background: var(--ink); color: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  font-size: 14px; font-weight: 600; line-height: 1.45;
+}
+.aviso-version__recargar {
+  flex-shrink: 0; min-height: 36px; padding: 8px 16px; border: 0; border-radius: var(--r-full); cursor: pointer;
+  background: var(--brand-tint-ink); color: #fff; font: inherit; font-weight: 700;
+}
+.aviso-version__recargar:focus-visible { border-radius: var(--r-full); }
+@media (max-width: 768px) { .aviso-version__recargar { min-height: 44px; } }
+html:has(.aviso-version) { scroll-padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
+body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
+/* fin SCRUM-1762t */
+
+/* SCRUM-1637r · El alta y la edición de un gasto: lo que `expensesView.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.galta-modal { max-width: 480px; }
+.galta-cuerpo { gap: 12px; }
+.field label.galta-paso { font-weight: 700; }
+.galta-ayuda { margin: 2px 0 8px; font-size: 12.5px; color: var(--muted); }
+.field label.galta-rotulo-foto { font-size: 13px; }
+.galta-elegir { gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.galta-fichero { display: none; }
+.galta-elegida { margin-top: 6px; }
+.galta-foto { max-width: 100%; max-height: 120px; border-radius: 8px; object-fit: contain; border: 1px solid var(--neutral-200); margin-bottom: 6px; }
+.galta-guardada { margin: 0; font-size: 12.5px; color: var(--body); font-weight: 600; }
+.galta-mal-leida { margin: 2px 0 8px; font-size: 11.5px; color: var(--neutral-400); }
+.galta-foto-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.galta-copia { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.galta-basta { margin: 0; font-size: 12.5px; color: var(--green-700,#15803d); font-weight: 600; }
+.galta-opcional { font-weight: 400; color: var(--neutral-400); }
+.galta-tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.galta-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.galta-trabajo { padding: 11px 13px; border: 1px solid var(--neutral-200); border-radius: var(--r-md); background: var(--neutral-50); font-size: 14px; color: var(--ink); }
+.galta-trabajo-nota { font-size: 12px; color: var(--neutral-400); margin: 2px 0 0; }
+.field textarea.galta-notas { height: 60px; resize: vertical; }
+/* fin SCRUM-1637r · expensesView */
+
+/* SCRUM-1637r · El número del albarán y el detalle del estado de una firma: lo que `albaranDetailView.js` y `estadoFirma.js` llevaban en `style="…"`, con los mismos valores. */
+.detail-head h2.albf-numero { margin: 2px 0 0; }
+.efirma-detalle { margin: 6px 0 0; }
+/* fin SCRUM-1637r · albaranDetailView y estadoFirma */
+
+/* SCRUM-1637s · La ficha del presupuesto: lo que `quotesDetailView.js` llevaba en `style="…"`, con los mismos valores. */
+.pfic-tramos-nota { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.pfic-tramos { display: flex; gap: 6px; flex-wrap: wrap; }
+.pfic-tramo { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--neutral-100); color: var(--neutral-600); border: 1px solid var(--border); }
+.pfic-tramo--recomendado { background: var(--green-50); color: var(--brand); }
+.pfic-tramo--elegido { background: var(--green-100); color: var(--green-700); border: 1px solid var(--green-500); }
+.pfic-tramo-elegido { margin-top: 6px; font-size: 13px; color: var(--brand); font-weight: 600; }
+.pfic-firmado { display: inline-flex; align-items: center; gap: 6px; background: var(--brand-tint); color: var(--green-700); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.sig-row img.pfic-firma { max-width: 120px; max-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--neutral-50); padding: 3px; object-fit: contain; }
+.pfic-firma-nota { font-size: 12px; color: var(--muted); }
+.detail-dl dd.pfic-sin-datos { color: var(--muted); }
+.pfic-total-fila { font-size: 13px; color: var(--muted); }
+.pfic-total { font-size: 16px; color: var(--ink); font-weight: 700; margin-top: 2px; }
+.pfic-total-importe { font-size: 18px; }
+.pfic-nota { margin: 0; color: var(--muted); font-size: 13px; }
+.pfic-notas-cab > .detail-section-title { margin: 0; }
+.pfic-notas-privadas { font-size: 11px; color: var(--muted); background: var(--neutral-100); padding: 2px 8px; border-radius: 999px; }
+.pfic-ingresos { color: var(--ink); }
+.pfic-gastos { color: var(--red-600); }
+.pfic-margen { background: var(--brand-tint); border-color: var(--green-100); }
+.pfic-margen--negativo { background: var(--red-50); border-color: var(--red-50); }
+.pfic-margen-cifra { color: var(--brand); }
+.pfic-margen--negativo .pfic-margen-cifra { color: var(--red-600); }
+.pfic-margen-porcentaje { font-size: 12px; }
+.pfic-asignados { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.pfic-asignado { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--neutral-100); }
+.pfic-sin-gastos { font-size: 13px; color: var(--muted); }
+.pfic-anadir-gasto { margin-top: 12px; }
+.pfic-mant-plan { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pfic-mant-texto { font-size: 13.5px; color: var(--ink); }
+.pfic-mant-boton { min-height: 44px; }
+.pfic-mant-titulo { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.pfic-mant-nota { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+.pfic-mant-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pfic-mant-cada { font-size: 13px; color: var(--body); }
+.pfic-mant-meses { margin: 0 4px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+/* fin SCRUM-1637s · quotesDetailView */

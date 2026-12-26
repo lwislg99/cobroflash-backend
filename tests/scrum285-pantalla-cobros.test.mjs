@@ -290,8 +290,8 @@ test('SCRUM-285 · ⑤ las SEIS cabeceras son las aprobadas, y ninguna necesita 
   // ⚠️ `[...]` y no la referencia: el array vive en el contexto del banco (otro realm), y
   // `deepEqual` estricto compara prototipos. Sin copiarlo, el rojo sería del banco, no del código.
   const cabeceras = [...banco.ctx.COBROS_COPY.cabeceras];
-  assert.deepEqual(cabeceras, ['Fecha', 'Cliente', 'Importe', 'Método', 'Documento', 'Sin cobrar'],
-    '🔴 las cabeceras no son las seis aprobadas por el asesor el 10-ago-2026.');
+  assert.deepEqual(cabeceras, ['Creado el', 'Cliente', 'Importe', 'Método', 'Documento', 'Sin cobrar'],
+    '🔴 las cabeceras no son las seis aprobadas (asesor, 10-ago-2026; «Creado el», el fundador, 24-dic-2026).');
   const conY = cabeceras.filter((h) => / y /i.test(h));
   assert.deepEqual(conY, [],
     '🔴 una cabecera con «y» son dos columnas metidas en una: ' + conY.join(', '));

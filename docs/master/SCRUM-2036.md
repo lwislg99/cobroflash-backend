@@ -75,3 +75,41 @@ base local), 1811 y 2129 (plazos agotados) por la carga, y 1881 porque ese Postg
 en inglés, como en el CI. La carrera de tramos (scrum814), aparte y sola: 5 de 5.
 
 A9: sin fallo que generalice — subida menor de una dependencia
+
+## SCRUM-2036c · nodemailer, de 7.0.13 a 10.6.7 (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `0cb43ed8334615fb8403c24e8c0f0ea64699f87f` · 2026-12-24T14:01:23Z
+
+**Permiso.** Luis, fundador, por escrito en la ventana del orquestador, 24-dic-2026 12:32:41Z, mensaje
+`2b1fbc1a-9442-49f4-957a-08926e694b0f`: «sí, sube Prisma 6.19.3 y nodemailer 10.6.7 cuando pasen las pruebas». Cubre solo esas
+dos piezas en esas versiones exactas. Lo transcribe el orquestador; quien escribe esto no ha abierto esa ventana.
+
+**Qué cambia.** Un solo paquete en el lock. No entra ni sale ninguno. `package.json` lo fija en 10.6.7 exacta
+(publicada el 13-dic-2026). Hay una 10.6.11 más nueva: no se coge porque se publicó el 22-dic-2026 y tiene dos días; la 11 es otro
+salto mayor. `npm audit` no deja ningún aviso de nodemailer (antes 20, 4 de ellos altos).
+
+**Qué se rompe.** El build, y solo por tipos: la 10 trae los suyos y ya no hay `nodemailer.Transporter`. En `email.service.ts` se
+importa `Transporter` a secas; el JavaScript que sale es idéntico. `@types/nodemailer` deja de hacer falta: no se quita aquí.
+
+**Cambios incompatibles de sus tres saltos, y si nos tocan:**
+- 8.0: el error `NoAuth` pasa a `ENOAUTH`. No lo miramos en ningún sitio.
+- 9.0: comprueba el certificado al descargar un adjunto por su dirección, al pedir permisos OAuth2 y al pasar por un proxy. Nuestros
+  adjuntos van dentro del mensaje, no por dirección.
+- 10.0: pide Node 20 o más. El CI usa la 24.
+- Dentro de la 8.0.11: el transporte en memoria empieza a respetar `newline: 'unix'`. El `.eml` que se guarda en desarrollo sin Resend ni
+  SMTP pasa de saltos CRLF a LF; el contenido es el mismo. No afecta a lo que sale por SMTP.
+
+**Por dónde envía producción.** Con `RESEND_API_KEY` el código manda por la API de Resend y no llama a nodemailer. `docs/master/SCRUM-1114.md`
+y `SCRUM-1196.md` dicen que producción va por Resend; aquí no se ha mirado ninguna variable de Railway. El paquete se carga igual al arrancar.
+
+**El correo, 7.0.13 contra 10.6.7.** Diez correos (factura y presupuesto con PDF, nombre de fichero con eñe, copia oculta, responder-a, varios
+destinatarios, dominio con eñe, salto de línea en el asunto) contra un SMTP local y en memoria: 20 de 20 iguales, quitando identificador,
+fecha, separador y, en memoria, el salto de línea. La copia oculta no sale en el mensaje. Los errores de rechazo, sin servidor y
+sin destinatario traen el mismo código y texto. Ningún correo real.
+
+**Avisos, con `npm audit`:** de 13 paquetes señalados (10 altos) a 12 (9 altos); en avisos distintos, de 30 (11 altos) a 10 (7 altos).
+
+**Pruebas**, sobre el merge con el main de arriba: `npm ci` y `npm run build` en verde. Los 122 ficheros de prueba que tocan el correo, con un
+Postgres local desechable: 1.027 pruebas, 1.027 bien, 0 saltadas. La tanda entera no se ha corrido aquí con esta versión: la corre el CI.
+
+A9: sin fallo que generalice — subida de una dependencia

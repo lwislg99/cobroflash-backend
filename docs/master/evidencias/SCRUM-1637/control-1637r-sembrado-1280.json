@@ -1,0 +1,239 @@
+{
+ "cuando": "2026-12-24T17:38:40.279Z",
+ "filas": [
+  {
+   "ancho": 1280,
+   "estado": "gasto-alta",
+   "elementos": 259,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 14,
+   "csp": "29 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-alta-foto",
+   "elementos": 259,
+   "esqueletos": 0,
+   "pixelesDistintos": 30036,
+   "estilosDistintos": 28,
+   "csp": "29 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-alta-foto-quitada",
+   "elementos": 259,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 14,
+   "csp": "29 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-alta-sin-ticket",
+   "elementos": 259,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 14,
+   "csp": "29 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-alta-error",
+   "elementos": 259,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 14,
+   "csp": "29 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-desde-trabajo",
+   "elementos": 258,
+   "esqueletos": 0,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 14,
+   "csp": "30 → 0",
+   "porFichero": {
+    "expensesView.js": "30 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-editar-con-foto",
+   "elementos": 260,
+   "esqueletos": 0,
+   "pixelesDistintos": 28709,
+   "estilosDistintos": 28,
+   "csp": "29 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "gasto-editar-foto-rota",
+   "elementos": 260,
+   "esqueletos": 0,
+   "pixelesDistintos": 45893,
+   "estilosDistintos": 29,
+   "csp": "30 → 0",
+   "porFichero": {
+    "expensesView.js": "29 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-albaran-a-salvo",
+   "elementos": 193,
+   "esqueletos": 0,
+   "pixelesDistintos": 33467,
+   "estilosDistintos": 12,
+   "csp": "2 → 0",
+   "porFichero": {
+    "albaranDetailView.js": "2 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-albaran-en-el-movil",
+   "elementos": 192,
+   "esqueletos": 0,
+   "pixelesDistintos": 31019,
+   "estilosDistintos": 12,
+   "csp": "3 → 0",
+   "porFichero": {
+    "albaranDetailView.js": "3 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-parte-en-el-movil",
+   "elementos": 278,
+   "esqueletos": 0,
+   "pixelesDistintos": 8107,
+   "estilosDistintos": 18,
+   "csp": "1 → 0",
+   "porFichero": {}
+  }
+ ],
+ "diferencias": [
+  "1280 gasto-alta div block-size: 1247.58px → 1248.58px",
+  "1280 gasto-alta div height: 1247.58px → 1248.58px",
+  "1280 gasto-alta div perspective-origin: 240px 623.781px → 240px 624.281px",
+  "1280 gasto-alta div transform-origin: 240px 623.789px → 240px 624.289px",
+  "1280 gasto-alta img#exp-foto-preview max-block-size: 120px → 121px",
+  "1280 gasto-alta img#exp-foto-preview max-height: 120px → 121px",
+  "1280 gasto-alta div block-size: 84.375px → 85.375px",
+  "1280 gasto-alta div height: 84.375px → 85.375px",
+  "1280 gasto-alta div perspective-origin: 216px 42.1875px → 216px 42.6875px",
+  "1280 gasto-alta div transform-origin: 216px 42.1875px → 216px 42.6875px",
+  "1280 gasto-alta textarea#exp-notes block-size: 60px → 61px",
+  "1280 gasto-alta textarea#exp-notes height: 60px → 61px",
+  "1280 gasto-alta textarea#exp-notes perspective-origin: 216px 30px → 216px 30.5px",
+  "1280 gasto-alta textarea#exp-notes transform-origin: 216px 30px → 216px 30.5px",
+  "1280 gasto-alta-foto div block-size: 1382.77px → 1384.77px",
+  "1280 gasto-alta-foto div height: 1382.77px → 1384.77px",
+  "1280 gasto-alta-foto div perspective-origin: 240px 691.375px → 240px 692.375px",
+  "1280 gasto-alta-foto div transform-origin: 240px 691.383px → 240px 692.383px",
+  "1280 gasto-alta-foto div block-size: 364.203px → 365.203px",
+  "1280 gasto-alta-foto div height: 364.203px → 365.203px",
+  "1280 gasto-alta-foto div perspective-origin: 216px 182.094px → 216px 182.594px",
+  "1280 gasto-alta-foto div transform-origin: 216px 182.102px → 216px 182.602px",
+  "1280 gasto-alta-foto div#exp-foto-elegida block-size: 203.188px → 204.188px",
+  "1280 gasto-alta-foto div#exp-foto-elegida height: 203.188px → 204.188px",
+  "1280 gasto-alta-foto div#exp-foto-elegida perspective-origin: 216px 101.594px → 216px 102.094px",
+  "1280 gasto-alta-foto div#exp-foto-elegida transform-origin: 216px 101.594px → 216px 102.094px",
+  "1280 gasto-alta-foto img#exp-foto-preview block-size: 120px → 121px",
+  "1280 gasto-alta-foto img#exp-foto-preview height: 120px → 121px",
+  "1280 gasto-alta-foto img#exp-foto-preview inline-size: 120px → 121px",
+  "1280 gasto-alta-foto img#exp-foto-preview max-block-size: 120px → 121px",
+  "1280 gasto-alta-foto img#exp-foto-preview max-height: 120px → 121px",
+  "1280 gasto-alta-foto img#exp-foto-preview perspective-origin: 60px 60px → 60.5px 60.5px",
+  "1280 gasto-alta-foto img#exp-foto-preview transform-origin: 60px 60px → 60.5px 60.5px",
+  "1280 gasto-alta-foto img#exp-foto-preview width: 120px → 121px",
+  "1280 gasto-alta-foto div block-size: 84.375px → 85.375px",
+  "1280 gasto-alta-foto div height: 84.375px → 85.375px",
+  "1280 gasto-alta-foto div perspective-origin: 216px 42.1875px → 216px 42.6875px",
+  "1280 gasto-alta-foto div transform-origin: 216px 42.1875px → 216px 42.6875px",
+  "1280 gasto-alta-foto textarea#exp-notes block-size: 60px → 61px",
+  "1280 gasto-alta-foto textarea#exp-notes height: 60px → 61px",
+  "1280 gasto-alta-foto textarea#exp-notes perspective-origin: 216px 30px → 216px 30.5px",
+  "1280 gasto-alta-foto textarea#exp-notes transform-origin: 216px 30px → 216px 30.5px",
+  "1280 gasto-alta-foto-quitada div block-size: 1247.58px → 1248.58px",
+  "1280 gasto-alta-foto-quitada div height: 1247.58px → 1248.58px",
+  "1280 gasto-alta-foto-quitada div perspective-origin: 240px 623.781px → 240px 624.281px",
+  "1280 gasto-alta-foto-quitada div transform-origin: 240px 623.789px → 240px 624.289px",
+  "1280 gasto-alta-foto-quitada img#exp-foto-preview max-block-size: 120px → 121px",
+  "1280 gasto-alta-foto-quitada img#exp-foto-preview max-height: 120px → 121px",
+  "1280 gasto-alta-foto-quitada div block-size: 84.375px → 85.375px",
+  "1280 gasto-alta-foto-quitada div height: 84.375px → 85.375px",
+  "1280 gasto-alta-foto-quitada div perspective-origin: 216px 42.1875px → 216px 42.6875px",
+  "1280 gasto-alta-foto-quitada div transform-origin: 216px 42.1875px → 216px 42.6875px",
+  "1280 gasto-alta-foto-quitada textarea#exp-notes block-size: 60px → 61px",
+  "1280 gasto-alta-foto-quitada textarea#exp-notes height: 60px → 61px",
+  "1280 gasto-alta-foto-quitada textarea#exp-notes perspective-origin: 216px 30px → 216px 30.5px",
+  "1280 gasto-alta-foto-quitada textarea#exp-notes transform-origin: 216px 30px → 216px 30.5px",
+  "1280 gasto-alta-sin-ticket div block-size: 1168.58px → 1169.58px",
+  "1280 gasto-alta-sin-ticket div height: 1168.58px → 1169.58px",
+  "1280 gasto-alta-sin-ticket div perspective-origin: 240px 584.281px → 240px 584.781px",
+  "1280 gasto-alta-sin-ticket div transform-origin: 240px 584.289px → 240px 584.789px",
+  "1280 firma-albaran-a-salvo div block-size: 668.203px → 669.203px",
+  "1280 firma-albaran-a-salvo div height: 668.203px → 669.203px",
+  "1280 firma-albaran-a-salvo div perspective-origin: 492px 334.094px → 492px 334.594px",
+  "1280 firma-albaran-a-salvo div transform-origin: 492px 334.102px → 492px 334.602px",
+  "1280 firma-albaran-a-salvo h2 margin-block-start: 2px → 3px",
+  "1280 firma-albaran-a-salvo h2 margin-top: 2px → 3px",
+  "1280 firma-albaran-a-salvo div block-size: 55.0625px → 56.0625px",
+  "1280 firma-albaran-a-salvo div height: 55.0625px → 56.0625px",
+  "1280 firma-albaran-a-salvo div perspective-origin: 492px 27.5312px → 492px 28.0312px",
+  "1280 firma-albaran-a-salvo div transform-origin: 492px 27.5312px → 492px 28.0312px",
+  "1280 firma-albaran-a-salvo p margin-block-start: 6px → 7px",
+  "1280 firma-albaran-a-salvo p margin-top: 6px → 7px",
+  "1280 firma-albaran-en-el-movil div block-size: 668.203px → 669.203px",
+  "1280 firma-albaran-en-el-movil div height: 668.203px → 669.203px",
+  "1280 firma-albaran-en-el-movil div perspective-origin: 492px 334.094px → 492px 334.594px",
+  "1280 firma-albaran-en-el-movil div transform-origin: 492px 334.102px → 492px 334.602px",
+  "1280 firma-albaran-en-el-movil h2 margin-block-start: 2px → 3px",
+  "1280 firma-albaran-en-el-movil h2 margin-top: 2px → 3px",
+  "1280 firma-albaran-en-el-movil div block-size: 55.0625px → 56.0625px",
+  "1280 firma-albaran-en-el-movil div height: 55.0625px → 56.0625px",
+  "1280 firma-albaran-en-el-movil div perspective-origin: 492px 27.5312px → 492px 28.0312px",
+  "1280 firma-albaran-en-el-movil div transform-origin: 492px 27.5312px → 492px 28.0312px",
+  "1280 firma-albaran-en-el-movil p margin-block-start: 6px → 7px",
+  "1280 firma-albaran-en-el-movil p margin-top: 6px → 7px",
+  "1280 firma-parte-en-el-movil div block-size: 485.75px → 486.75px",
+  "1280 firma-parte-en-el-movil div height: 485.75px → 486.75px",
+  "1280 firma-parte-en-el-movil div perspective-origin: 180px 242.875px → 180px 243.375px",
+  "1280 firma-parte-en-el-movil div transform-origin: 180px 242.875px → 180px 243.375px",
+  "1280 firma-parte-en-el-movil section block-size: 469.75px → 470.75px",
+  "1280 firma-parte-en-el-movil section height: 469.75px → 470.75px",
+  "1280 firma-parte-en-el-movil section perspective-origin: 180px 234.875px → 180px 235.375px",
+  "1280 firma-parte-en-el-movil section transform-origin: 180px 234.875px → 180px 235.375px",
+  "1280 firma-parte-en-el-movil div block-size: 206.312px → 207.312px",
+  "1280 firma-parte-en-el-movil div height: 206.312px → 207.312px",
+  "1280 firma-parte-en-el-movil div perspective-origin: 159px 103.156px → 159px 103.656px",
+  "1280 firma-parte-en-el-movil div transform-origin: 159px 103.156px → 159px 103.656px",
+  "1280 firma-parte-en-el-movil div block-size: 78.3125px → 79.3125px",
+  "1280 firma-parte-en-el-movil div height: 78.3125px → 79.3125px",
+  "1280 firma-parte-en-el-movil div perspective-origin: 159px 39.1562px → 159px 39.6562px",
+  "1280 firma-parte-en-el-movil div transform-origin: 159px 39.1562px → 159px 39.6562px",
+  "1280 firma-parte-en-el-movil p margin-block-start: 6px → 7px",
+  "1280 firma-parte-en-el-movil p margin-top: 6px → 7px"
+ ]
+}
