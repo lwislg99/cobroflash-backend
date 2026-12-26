@@ -547,7 +547,7 @@ Medido en Chromium a 390, en parte y albarán, con el servidor simulado:
 - **Un recuadro abierto en el que aún no se ha firmado no se cierra** aunque suba una firma de antes, y debajo no se repinta: al cerrarlo, la ficha se pone al día.
 - **No cuenta como segunda firma** el mismo trazo con el nombre corregido.
 
-Pruebas de main que cambian: tres en `tests/scrum1351-viaje-firma-sin-red-albaran.test.mjs` (SCRUM-1374, 1420 y 1460), solo donde pedían que el recuadro siguiera abierto o lo cerraban a mano. La de SCRUM-1422 no choca y no se toca: su recuadro es un doble. Y la de T6 (`tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`): el caso que pedía que con «guardada en este móvil» siguiera abierto ahora pide que se cierre, y sus mutaciones apuntan al código de ahora (de 14 a 10: las cuatro que se van protegían ese caso).
+Pruebas de main que cambian: tres en `tests/scrum1351-viaje-firma-sin-red-albaran.test.mjs` (SCRUM-1374, 1420 y 1460), solo donde pedían que el recuadro siguiera abierto o lo cerraban a mano. La de SCRUM-1422 no choca y no se toca: su recuadro es un doble. Y la de T6 (`tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`): el caso que pedía que con «guardada en este móvil» siguiera abierto ahora pide que se cierre, y sus mutaciones apuntan al código de ahora (siguen siendo 14: las cuatro cuya línea ya no existe se cambian por otras cuatro que vigilan lo mismo con el criterio nuevo).
 
 La de T6 la autorizó aparte Luis, en la ventana (2026-12-26T19:27:23Z, uuid 5b66aff7-a6bb-4bf1-a514-e01da387518c), transmitido por el orquestador: «sí, cambia también la prueba de la firma guardada en el móvil para que el recuadro se cierre solo, y súbelo».
 

@@ -25,6 +25,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '        documento,\n', a: '', cae: 'el albarán: la cola la sube' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      documento: documento,\n', a: '', cae: 'el parte: la cola la sube' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ tipo: cual.tipo, id: parte.id }', a: "{ tipo: 'parte', id: parte.id }", cae: 'firma del técnico' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '        hayAviso = true;\n', a: '        hayAviso = !/^Sin conexión/.test(e.message);\n', cae: 'guardada en este móvil' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '        hayAviso = true;\n', a: '        hayAviso = !/^No hemos podido/.test(e.message);\n', cae: 'el servidor falla' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "{ tipo: 'albaran', id: alb.id }", a: "{ tipo: 'albaran', id: alb.numero }", cae: 'guardada en este móvil' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ tipo: cual.tipo, id: parte.id }', a: '{ tipo: cual.tipo, id: parte.numero }', cae: 'guardada en este móvil' },
 ];
 
 const pausa = (ms = 25) => new Promise((r) => setTimeout(r, ms));
