@@ -94,13 +94,9 @@ export function firmaLegible(dataUri: string): boolean {
   return imagenLegible(bytesDe(dataUri));
 }
 
-/**
- * Lo que entra como firma en el parte y en el albarán: todo menos un PNG completo que no se puede leer. Lo que
- * ni siquiera es una imagen sigue entrando como hasta hoy, y el papel sale sin trazo.
- */
+/** Lo que entra como firma en el parte y en el albarán: sólo una imagen que se puede leer, como en el logo. */
 export function firmaAdmisible(dataUri: string): boolean {
-  const b = bytesDe(dataUri);
-  return imagenLegible(b) || !esPng(b) || trozosDelPng(b) === null;
+  return firmaLegible(dataUri); // SCRUM-2196d
 }
 
 /** El logo al subirlo. WebP se admite como hasta hoy: las páginas lo pintan y el PDF sale sin él. */

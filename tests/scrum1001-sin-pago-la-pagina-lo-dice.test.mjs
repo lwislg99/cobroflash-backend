@@ -2,8 +2,8 @@
 //
 // Con `INVOICING_ES_ENABLED` OFF (modo `receipt`: ES real) la página de firma muestra las condiciones
 // de pago y, tras aceptar, no hay botón de pagar. Se añade —solo en ese estado y tras aceptar— la línea
-// FIRMADA por Javier el 21-sep-2026: «El profesional te enviará la factura y las instrucciones de pago
-// por su cuenta.» Con el botón (fiscal/demo/no-ES) no se toca nada.
+// «El profesional te dirá cómo pagar.» (SCRUM-2102b, SCRUM-1656 comentario 24917). Sustituye a la que
+// firmó Javier el 21-sep-2026, que hablaba de la factura. Con el botón (fiscal/demo/no-ES) no se toca nada.
 //
 // Sin banco: la ruta REAL (`quoteDecisionLandingRouter`) sobre express, con `prisma.quote.findUnique`
 // sustituido, y el HTML que sale de verdad.
@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { prisma } from '../dist/core/db/prisma.js';
 import { quoteDecisionLandingRouter } from '../dist/modules/system/app/routes/quoteDecisionLanding.routes.js';
 
-const LITERAL = 'El profesional te enviará la factura y las instrucciones de pago por su cuenta.';
+const LITERAL = 'El profesional te dirá cómo pagar.';
 const TOKEN = 'abcdef0123456789abcdef0123456789';
 
 const merchant = (o = {}) => ({
