@@ -40,3 +40,36 @@ Mutaciones: catálogo → `tests/scrum1438-informes-sobre-la-base.test.mjs`
 - Cara 4: el texto que diga que ese beneficio es con IVA, en Inicio (S2) y en la ficha del cliente (J2).
 - Los nombres «(base)» en las cabeceras se toman de las tarjetas; no consta una firma suya en `docs/microcopy/`.
 - No visto en yaqu.app.
+
+## SCRUM-1438c · La cara 4: el beneficio con IVA lo dice (26-dic-2026, ayudante del orquestador)
+
+**Medido contra:** `origin/main` = `4b1ce74f6a69bb4c48f676c04f9dbc3e71e8aa1d` · 2026-12-26T18:01:13Z (`gh api -i zen`)
+**Fecha:** 26-dic-2026
+**Rama:** `scrum-1438b-iva-a-la-vista-en-informes`
+**Skill UI:** cargada (leído `yaqu-premium-ui` en el tramo anterior. Solo cambia texto: sin componente, color ni clase nuevos.)
+
+A9: sin fallo que generalice — faltaba el apellido en dos tarjetas; la cifra era la que tenía que ser.
+
+**La autorización.** El fundador, el 26-dic-2026 a las 17:59:58Z en la ventana del orquestador (uuid
+`56947c28-bd33-4c64-9a83-fe90bea7dd66`): «sí, sube Informes con las tablas sobre la base y pon «con IVA» en los beneficios
+de Inicio y de la ficha del cliente». La transcribe el orquestador en su encargo, que con ella levanta el «PARADO» del ticket
+para este alcance. Ficha: `docs/microcopy/2026-12-26-SCRUM-1438-beneficio-con-iva.md`.
+
+| qué | dónde se ve |
+|---|---|
+| Inicio: «ingresos − gastos, con IVA» | `tests/scrum1438-informes-sobre-la-base.test.mjs` ⑧, en positivo y en pérdida |
+| Ficha del cliente: «con IVA» bajo «Beneficio», y en ninguna otra tarjeta | el mismo test, ⑨ |
+
+La cifra no cambia: cobrado con IVA menos gastos con IVA. `customerDetailView.js` es de J2: se toca una línea, con aviso del
+orquestador a su equipo.
+
+**Mirado en navegador local** (datos inventados, 48.999,99 € cobrados, a 390 y 1280 px, en positivo y en pérdida): los dos
+textos caben enteros en su tarjeta y la página no se desborda. En Inicio la tarjeta mide lo mismo que antes; en la ficha crece
+22 px de alto, porque antes no llevaba nota.
+
+**Al traer `main`** chocó `reportsView.js` con SCRUM-1762u (la tarjeta del resumen se esconde mientras carga). Se conservan
+las dos cosas.
+
+Mutaciones: catálogo → `tests/scrum1438-informes-sobre-la-base.test.mjs`
+
+Con esto quedan hechas las cuatro caras. **No visto en yaqu.app.**

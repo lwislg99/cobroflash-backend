@@ -1,4 +1,4 @@
-// SCRUM-1438 (cara 2) · «SOBRE LA BASE» MANDA EN TODO EL INFORME DEL AÑO.
+// SCRUM-1438 (caras 2 y 4) · «SOBRE LA BASE» MANDA EN TODO EL INFORME DEL AÑO, Y EL BENEFICIO CON IVA LO DICE.
 //
 // El selector cambiaba las tres tarjetas y dejaba el gráfico, la tabla mensual y «TOTAL año» con IVA y bajo
 // cabeceras sin apellido: dos beneficios distintos en la misma pantalla. Se mide por efecto: la ruta de `dist/`
@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { conFacturas, original, pedir, MODULOS } from './_banco-rectificada.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -24,6 +24,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'dist/modules/reports/app/routes/reports.routes.js', de: '(inv) => new Date(inv.paidAt).getMonth() === i', a: '() => true', cae: 'SCRUM-1438 ①' },
   { fichero: 'dist/modules/reports/app/routes/reports.routes.js', de: '(exp) => new Date(exp.date).getMonth() === i', a: '() => true', cae: 'SCRUM-1438 ①' },
   { fichero: 'dist/modules/reports/app/routes/reports.routes.js', de: '(inv) => (0, desgloseEmpleado_1.cuboDeFactura)(inv) === f.key', a: '() => true', cae: 'SCRUM-1438 ②' },
+  { fichero: 'public/dashboard/js/homeView.js', de: 'ingresos − gastos, con IVA</div>', a: 'ingresos − gastos</div>', cae: 'SCRUM-1438 ⑧' },
+  { fichero: 'public/dashboard/js/customerDetailView.js', de: "value: fmt(stats.profit), sub: 'con IVA'", a: "value: fmt(stats.profit), sub: ''", cae: 'SCRUM-1438 ⑨' },
 ];
 
 const ANIO = new Date().getFullYear();
@@ -138,4 +140,44 @@ test('SCRUM-1438 ⑦ · el desglose por empleado dice la misma base, y recuerda 
   await v.pulsa('Sin asignar');
   await v.pulsa('Con IVA');
   assert.equal(v.fila('Seleccionados'), 'Seleccionados (1 de 2) 0,00 514,00 -514,00', '🔴 al cambiar vuelve a sumar a quien se quitó');
+});
+
+// ── Cara 4: el «Beneficio» de Inicio y el de la ficha del cliente son cobrado con IVA menos gastos con IVA, y lo dicen.
+
+/** Rótulo, cifra y nota de cada tarjeta de cifras que se ve en esa pantalla. */
+const tarjetas = (c) => todos(c).map((n) => String(n._html || '')).join('\n').split('<div class="kpi-label">').slice(1).map((t) => {
+  const campo = (clase) => ((t.match(new RegExp(`<div class="${clase}[^"]*">([\\s\\S]*?)</div>`)) || [])[1] || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return { rotulo: t.slice(0, t.indexOf('</div>')), valor: campo('kpi-value'), nota: campo('kpi-sub') };
+});
+
+async function montar(vista, datos, ...args) {
+  const r = await pintarVista(cargarDashboard(RAIZ, { datos, rol: 'admin' }), vista, ...args);
+  assert.equal(r.error, null, `SUELO: ${vista} no monta: ${r.error && r.error.message}`);
+  await espera();
+  return r.contenedor;
+}
+
+test('SCRUM-1438 ⑧ · el beneficio de Inicio dice que es con IVA, en positivo y en pérdida', async () => {
+  for (const [profitThisMonth, nota] of [[60.5, 'En positivo ingresos − gastos, con IVA'], [-60.5, 'En pérdida ingresos − gastos, con IVA']]) {
+    const c = await montar('renderHomeView', (u) => {
+      if (String(u).includes('/admin/merchant')) return { id: 7, name: 'Taller' };
+      if (!String(u).includes('/admin/metrics/home')) return [];
+      return { pendingAmount: 0, pendingCount: 0, quotesAwaiting: 0, awaitingAmount: 0, collectedThisMonth: 121, expensesThisMonth: 60.5, expensesCount: 1,
+        profitThisMonth, recentActivity: [], topCustomers: [], topServices: [] };
+    });
+    const t = tarjetas(c).find((x) => x.rotulo === 'Beneficio neto');
+    assert.ok(t && t.valor.includes('60,50'), 'SUELO: no se ve la tarjeta del beneficio con su cifra');
+    assert.equal(t.nota, nota, '🔴 Inicio enseña un beneficio con IVA sin decirlo');
+  }
+});
+
+test('SCRUM-1438 ⑨ · el de la ficha del cliente también, y solo esa tarjeta', async () => {
+  const stats = { totalQuotes: 0, acceptedQuotes: 0, totalBilled: 121, totalPaid: 121, totalPending: 0, totalExpenses: 60.5, profit: 60.5, pendingCount: 0 };
+  const c = await montar('renderCustomer360View', (u) => (/\/admin\/customers\/\d+\/detail$/.test(String(u))
+    ? { customer: { id: 5, name: 'Cliente', phone: null }, quotes: [], invoices: [], events: [], stats } : []), 5);
+  const ts = tarjetas(c);
+  const t = ts.find((x) => x.rotulo === 'Beneficio');
+  assert.ok(t && t.valor.includes('60,50'), 'SUELO: no se ve la tarjeta del beneficio con su cifra');
+  assert.equal(t.nota, 'con IVA', '🔴 la ficha enseña un beneficio con IVA sin decirlo');
+  assert.deepEqual(ts.filter((x) => /IVA/.test(x.nota)).map((x) => x.rotulo), ['Beneficio']);
 });
