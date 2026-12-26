@@ -7,6 +7,14 @@ const TEXTOS_ARCHIVADOS = {
 };
 const VALOR_ARCHIVADOS = "archivados";
 
+// SCRUM-2156 · lo que se dice cuando el filtro no encuentra nada. Ningún texto nuevo: los dos primeros son
+// los de Facturas (`invoicesView.js`) y el botón, el de Gastos (`expensesView.js`).
+const TEXTOS_SIN_RESULTADOS = {
+  titulo: 'Nada con estos filtros',
+  ayuda: 'Prueba con otra búsqueda o limpia los filtros.',
+  quitar: 'Quitar los filtros',
+};
+
 function renderQuotesListView(container) {
   container.innerHTML = "";
 
@@ -33,6 +41,7 @@ function renderQuotesListView(container) {
 
   const card = document.createElement("div");
   card.className = "data-card";
+  card.setAttribute("data-lista", "presupuestos"); // SCRUM-1762p · de aquí cuelga su aspecto en styles.css
   container.appendChild(card);
 
   // ── Cabecera: título + conteo + acciones ────────────────────
@@ -43,24 +52,22 @@ function renderQuotesListView(container) {
   const left = document.createElement("div");
   const title = document.createElement("h2");
   title.textContent = "Historial de presupuestos";
-  title.style.cssText = "margin:0;font-size:18px";
 
   const subtitle = document.createElement("p");
   subtitle.id = "quotes-count";
   subtitle.textContent = "Cargando…";
-  subtitle.style.cssText = "margin:2px 0 0;font-size:13px;color:var(--muted)";
 
   left.appendChild(title);
   left.appendChild(subtitle);
   header.appendChild(left);
 
   const headerActions = document.createElement("div");
-  headerActions.style.cssText = "display:flex;align-items:center;gap:8px";
+  headerActions.className = "quotes-lista-acciones";
 
   const exportQBtn = document.createElement("a");
   exportQBtn.href = "/admin/exports/quotes.csv";
-  exportQBtn.className = "btn-secondary btn-sm";
-  exportQBtn.innerHTML = "⬇ CSV";
+  exportQBtn.className = "btn-secondary btn-sm con-icono con-icono--descargar";
+  exportQBtn.textContent = "CSV";
   exportQBtn.title = "Exportar presupuestos a CSV";
 
   const createBtn = document.createElement("button");
@@ -85,13 +92,11 @@ function renderQuotesListView(container) {
 
   const searchInput = document.createElement("input");
   searchInput.type = "text";
-  searchInput.className = "input";
+  searchInput.className = "input quotes-lista-buscar";
   searchInput.placeholder = "Buscar por cliente, ID o teléfono…";
-  searchInput.style.cssText = "min-width:160px;flex:1";
 
   const statusSel = document.createElement("select");
   statusSel.className = "input";
-  statusSel.style.cssText = "width:auto";
   statusSel.innerHTML = `
     <option value="all">Todos los estados</option>
     <option value="pending_approval">Pendiente de aprobación</option>
@@ -111,13 +116,11 @@ function renderQuotesListView(container) {
   const qFromInput = document.createElement("input");
   qFromInput.type = "date";
   qFromInput.className = "input";
-  qFromInput.style.cssText = "width:140px";
   qFromInput.title = "Desde";
 
   const qToInput = document.createElement("input");
   qToInput.type = "date";
   qToInput.className = "input";
-  qToInput.style.cssText = "width:140px";
   qToInput.title = "Hasta";
 
   // SCRUM-595 · el filtro por etiqueta. Las opciones salen de las etiquetas que ESTOS
@@ -129,7 +132,6 @@ function renderQuotesListView(container) {
   // vive en la pieza, no aquí — repetirlo lo dejaría derivar sin que nada chille (regla 30).
   const etiquetaSel = document.createElement("select");
   etiquetaSel.className = "input";
-  etiquetaSel.style.cssText = "width:auto;max-width:220px";
   etiquetaSel.addEventListener("change", () => {
     etiquetaActiva = etiquetaSel.value || null;
     pintar();
@@ -156,7 +158,7 @@ function renderQuotesListView(container) {
       <th>ID</th>
       <th>Cliente</th>
       <th>Fecha</th>
-      <th style="text-align:right">Importe</th>
+      <th class="quotes-lista-importe">Importe</th>
       <th>Estado</th>
       <th class="col-hide-mobile">Método</th>
       <th class="col-hide-mobile">${FC.TEXTOS_ETIQUETAS.columna}</th>
@@ -168,16 +170,17 @@ function renderQuotesListView(container) {
   const tbody = document.createElement("tbody");
   table.appendChild(tbody);
 
-  // Banner solo para errores (el conteo vive en la cabecera)
+  // Banner solo para errores (el conteo vive en la cabecera). SCRUM-1762p · dentro de la tarjeta y encima de la tabla:
+  // debajo de ella, con 200 filas o en el móvil, no se veía.
   const statusBox = document.createElement("div");
   statusBox.className = "alert error";
-  statusBox.style.cssText = "margin:12px 0 0;display:none";
-  container.appendChild(statusBox);
+  statusBox.setAttribute("role", "alert");
+  statusBox.hidden = true;
+  card.insertBefore(statusBox, tableScroll);
 
   function setError(msg) {
-    if (!msg) { statusBox.style.display = "none"; return; }
     statusBox.textContent = msg;
-    statusBox.style.display = "block";
+    statusBox.hidden = !msg;
   }
 
   function setCount(text) {
@@ -227,6 +230,16 @@ function renderQuotesListView(container) {
       // este ticket mete una columna: un vacío descuadrado no lo ve ninguna tanda, y es
       // exactamente el defecto que SCRUM-584 tuvo que arreglar en la lista de clientes.
       td.colSpan = numeroDeColumnas();
+      // SCRUM-2156 · con un filtro puesto, el vacío es del FILTRO: no se invita a crear «el primero» a
+      // quien ya tiene. Va antes que «Archivados», que con una búsqueda encima tampoco es «no tienes».
+      if (hayBusquedaOFechas() || (currentStatus !== "all" && currentStatus !== VALOR_ARCHIVADOS)) {
+        if (cuentaConPresupuestos !== false) {
+          pintarSinResultados(td);
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+      }
       // SCRUM-1273 · sin archivados no se invita a crear el primero: se dice lo que hay.
       if (currentStatus === VALOR_ARCHIVADOS) {
         const vacio = document.createElement("div");
@@ -242,10 +255,10 @@ function renderQuotesListView(container) {
       }
       const L = window.appLocale || {};
       td.innerHTML =
-        '<div class="empty-state"><div class="empty-state-icon">📋</div>' +
+        '<div class="empty-state"><div class="empty-state-icon con-icono con-icono--presupuesto"></div>' +
         '<div class="empty-state-title">Envía tu primer ' + (L.quoteVerb || "presupuesto") + ' y consigue más trabajos</div>' +
         '<div class="empty-state-desc">La mayoría de clientes responden en menos de 2 horas cuando lo reciben por WhatsApp. Crea uno en 30 segundos.</div>' +
-        '<button id="quotes-empty-cta" class="btn-primary btn-sm" style="margin-top:14px">🚀 Crear mi primer ' + (L.quoteVerb || "presupuesto") + '</button></div>';
+        '<button id="quotes-empty-cta" class="btn-primary btn-sm">Crear mi primer ' + (L.quoteVerb || "presupuesto") + '</button></div>';
       tr.appendChild(td);
       tbody.appendChild(tr);
       const cta = td.querySelector("#quotes-empty-cta");
@@ -257,26 +270,28 @@ function renderQuotesListView(container) {
 
     list.forEach((q) => {
       const tr = document.createElement("tr");
-      tr.style.cursor = "pointer";
+      tr.className = "quotes-fila";
 
       // A1.2: número por merchant (q.number); el id global ya no se muestra
       const tdId = document.createElement("td");
       tdId.className = "cell-id";
-      tdId.innerHTML = `#${q.number ?? q.id}${q.internalNotes ? ' <span title="Tiene notas internas" style="color:var(--neutral-400);font-size:11px">📝</span>' : ""}`;
+      tdId.innerHTML = `#${q.number ?? q.id}${q.internalNotes ? ' <span class="quotes-fila-nota con-icono con-icono--nota" role="img" title="Tiene notas internas"></span>' : ""}`;
 
       const tdClient = document.createElement("td");
       tdClient.className = "cell-client";
-      tdClient.textContent =
+      // SCRUM-1762p · el nombre va en su pieza para poder cortarlo a dos renglones; entero, en `title` y en la ficha.
+      const nombre = document.createElement("span");
+      nombre.className = "quotes-fila-cliente";
+      nombre.textContent = nombre.title =
         q.customerName || (q.customerPhone ? `(${q.customerPhone})` : "Cliente sin nombre");
+      tdClient.appendChild(nombre);
 
       const tdDate = document.createElement("td");
       tdDate.className = "cell-date";
       tdDate.textContent = formatDate(q.createdAt);
-      tdDate.style.color = "var(--muted)";
 
       const tdAmount = document.createElement("td");
       tdAmount.className = "amount cell-amount";
-      tdAmount.style.textAlign = "right";
       tdAmount.textContent = formatMoney(q.totalAmount, q.currency);
 
       const tdStatus = document.createElement("td");
@@ -297,7 +312,6 @@ function renderQuotesListView(container) {
 
       const tdMethod = document.createElement("td");
       tdMethod.className = "col-hide-mobile";
-      tdMethod.style.color = "var(--muted)";
       tdMethod.textContent =
         q.method === "bank" ? "Pay-by-bank" : q.method === "card" ? "Tarjeta" : "—";
 
@@ -308,23 +322,39 @@ function renderQuotesListView(container) {
       const tdTags = document.createElement("td");
       tdTags.className = "col-hide-mobile";
       const susTags = FC.tagsDe(q);
-      if (susTags.length > 0) {
+      const cajaDeEtiquetas = () => {
         const caja = document.createElement("div");
-        caja.style.cssText = "display:flex;flex-wrap:wrap;gap:4px";
+        caja.className = "quotes-fila-etiquetas";
         susTags.forEach((t) => {
           const chip = document.createElement("span");
           chip.className = "badge badge-slate";
           chip.textContent = t;
           caja.appendChild(chip);
         });
-        tdTags.appendChild(caja);
+        return caja;
+      };
+      if (susTags.length > 0) {
+        tdTags.appendChild(cajaDeEtiquetas());
         tdTags.title = susTags.join(", ");
+      }
+
+      // SCRUM-1762p · donde la tabla no tiene sitio para las columnas «Método» y «Etiquetas», lo mismo va bajo el
+      // cliente. Las dos formas salen de los mismos datos y la hoja enseña UNA (como `.solo-tabla`/`.solo-card`).
+      if (susTags.length > 0 || q.method === "bank" || q.method === "card") {
+        const extra = cajaDeEtiquetas();
+        extra.classList.add("quotes-fila-extra");
+        if (q.method === "bank" || q.method === "card") {
+          const metodo = document.createElement("span");
+          metodo.textContent = tdMethod.textContent;
+          extra.appendChild(metodo);
+        }
+        tdClient.appendChild(extra);
       }
 
       const tdActions = document.createElement("td");
       tdActions.className = "cell-actions";
       const tdActionsDiv = document.createElement("div");
-      tdActionsDiv.style.cssText = "display:flex;gap:6px;align-items:center";
+      tdActionsDiv.className = "quotes-fila-acciones";
 
       // 🔴 SCRUM-832 · ESTO PINTABA LA FICHA A MANO, saltándose el router: cogía el título y el
       // contenedor por su id y llamaba a `renderQuoteDetailView` directo. Sin router no hay hash,
@@ -383,6 +413,44 @@ function renderQuotesListView(container) {
     });
   }
 
+  function hayBusquedaOFechas() {
+    return !!(currentSearch || currentDateFrom || currentDateTo);
+  }
+
+  /** SCRUM-2156 · el vacío del filtro, con su salida. */
+  function pintarSinResultados(celda) {
+    const caja = document.createElement("div");
+    caja.className = "empty-state";
+    const icono = document.createElement("div");
+    icono.className = "empty-state-icon con-icono con-icono--buscar";
+    const titulo = document.createElement("div");
+    titulo.className = "empty-state-title";
+    titulo.textContent = TEXTOS_SIN_RESULTADOS.titulo;
+    const ayuda = document.createElement("div");
+    ayuda.className = "empty-state-desc";
+    ayuda.textContent = TEXTOS_SIN_RESULTADOS.ayuda;
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.id = "quotes-quitar-filtros";
+    quitar.className = "btn-secondary btn-lg gastos-vacio-cta";
+    quitar.textContent = TEXTOS_SIN_RESULTADOS.quitar;
+    quitar.addEventListener("click", quitarFiltros);
+    [icono, titulo, ayuda, quitar].forEach((n) => caja.appendChild(n));
+    celda.appendChild(caja);
+  }
+
+  /** Los quita TODOS, también en las casillas, y vuelve a pedir la lista entera. */
+  function quitarFiltros() {
+    if (searchTimeout) clearTimeout(searchTimeout);
+    searchInput.value = currentSearch = "";
+    statusSel.value = currentStatus = "all";
+    qFromInput.value = currentDateFrom = "";
+    qToInput.value = currentDateTo = "";
+    etiquetaActiva = null;
+    updateQuoteExportHref();
+    loadQuotes();
+  }
+
   /** Cuántas columnas tiene la tabla. Sale del MISMO sitio que la cabecera: el `thead`. */
   function numeroDeColumnas() {
     return thead.querySelectorAll("th").length;
@@ -430,6 +498,9 @@ function renderQuotesListView(container) {
   let currentStatus = "all";
   let currentDateFrom = "";
   let currentDateTo = "";
+  // SCRUM-2156 · ¿tiene presupuestos la cuenta? `null` = todavía no se ha podido mirar, y entonces NO se
+  // dice «tu primer presupuesto». Lo contesta la carga sin filtros, que es la primera que hace la pantalla.
+  let cuentaConPresupuestos = null;
 
   function updateQuoteExportHref() {
     const params = new URLSearchParams();
@@ -441,7 +512,13 @@ function renderQuotesListView(container) {
     exportQBtn.href = "/admin/exports/quotes.csv" + (params.toString() ? "?" + params.toString() : "");
   }
 
+  // SCRUM-1762q · solo pinta la ÚLTIMA petición: con dos filtros seguidos, la respuesta lenta del primero
+  // ponía sus filas bajo el selector del segundo. Es el turno de Clientes (SCRUM-1043).
+  let turnoDeCarga = 0;
+
   async function loadQuotes() {
+    const turno = ++turnoDeCarga;
+    const caducada = () => turno !== turnoDeCarga || card.isConnected === false;
     try {
       setError("");
       setCount("Cargando…");
@@ -453,16 +530,21 @@ function renderQuotesListView(container) {
       if (currentDateFrom) params.set("dateFrom", currentDateFrom);
       if (currentDateTo) params.set("dateTo", currentDateTo);
       const list = await apiRequest("/admin/quotes" + (params.toString() ? "?" + params.toString() : ""));
+      if (caducada()) return;
       // El selector se repuebla con el lote ENTERO que trajo el servidor; el filtro se aplica
       // después. Al revés, una etiqueta dejaría de ofrecerse en cuanto se filtrara por otra.
       loteActual = Array.isArray(list) ? list : [];
+      if (loteActual.length) cuentaConPresupuestos = true;
+      else if (!params.toString()) cuentaConPresupuestos = false;
       repoblarEtiquetas(loteActual);
       pintar();
     } catch (err) {
+      if (caducada()) return;
       console.error(err);
       loteActual = [];
       repoblarEtiquetas([]);
-      renderRows([]);
+      // SCRUM-2156 · no haber podido leer no es «no tienes ninguno»: manda el aviso de error.
+      tbody.innerHTML = "";
       setCount("");
       setError("Error cargando presupuestos.");
     }

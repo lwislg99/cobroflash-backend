@@ -6,6 +6,7 @@
 // desglose de cuota de IVA. El SIN_VALORAR sigue con concepto/cantidad/unidad. Molde: quoteDecisionLanding
 // (página + canvas de firma) + el token opaco de customerPortal. Tenancy = el token.
 import { Router, Request, Response } from 'express';
+import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
 import { esc, parseToken } from '../../../../core/utils/utils';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
@@ -31,6 +32,7 @@ import {
 } from '../../domain/albaranFirmante';
 import { sendAlbaranFirmadoWhatsApp } from '../../domain/albaranWhatsApp.service';
 import { requestIp } from '../../../system/audit.service';
+import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-2102b
 import { getLocale } from '../../../../core/i18n/locales'; // SCRUM-967b
 import { portalUrlDelCliente } from '../../../system/customerAdmin'; // SCRUM-967b
 import { clienteDelDocumento } from '../../../invoicing/domain/clienteCongelado'; // SCRUM-1650b
@@ -84,11 +86,11 @@ function merchantHero(merchant: { name: string | null; legalName: string | null;
 // firma es ejecución del contrato + interés legítimo (eIDAS/Ley 6/2020), no consentimiento, que
 // es revocable y no serviría para "des-probar" una firma ya prestada. ⚠️ Este bloque NUNCA debe
 // incluir ip/ua (regla SCRUM-68): solo texto informativo + nombre/contacto del profesional.
-function avisoPrivacidad(merchant: { name: string | null; legalName: string | null; email: string | null } | null): string {
+function avisoPrivacidad(merchant: { name: string | null; legalName: string | null; email: string | null } | null, sinCobro: boolean): string {
   const nombre = esc(merchant?.legalName || merchant?.name || 'El profesional');
   const contacto = merchant?.email ? ` escribiendo a ${esc(merchant.email)}` : '';
   return `<p class="privacy-note">Al firmar, <strong>${nombre}</strong> tratará tus datos (nombre, contacto y
-    dirección del servicio) para gestionar este parte de trabajo y su cobro. También registramos
+    dirección del servicio) para gestionar este parte de trabajo${sinCobro ? '' : ' y su cobro'}. También registramos
     la fecha, hora, IP y navegador de esta firma para poder acreditarla si fuera necesario.
     ${nombre} es responsable de tus datos; YaQu los trata en su nombre como proveedor
     tecnológico. Puedes ejercer tus derechos${contacto} — más información en la
@@ -121,7 +123,8 @@ function avisoPrivacidad(merchant: { name: string | null; legalName: string | nu
  * Hoy las seis etiquetas son `[PENDIENTE microcopy oficial]` porque nadie las ha aprobado.
  */
 function firmanteCamposHtml(nombrePrecargado: string): string {
-  // La primera opción va vacía y seleccionada: es la que deja el campo sin declarar.
+  // La primera opción va seleccionada y con valor VACÍO: es la que deja el campo sin declarar. Lleva
+  // texto guía (SCRUM-1668 c.21895), que no es una declaración: lo que se envía sigue siendo «» (nada).
   const opciones = firmanteCalidadOpciones()
     .map((o) => `<option value="${esc(o.id)}">${esc(o.etiqueta)}</option>`)
     .join('');
@@ -132,7 +135,7 @@ function firmanteCamposHtml(nombrePrecargado: string): string {
     </div>
     <div class="firmante-campo">
       <label for="firmante-calidad">${esc(ALBARAN_ROTULOS.firmadoPorCalidad)}</label>
-      <select id="firmante-calidad"><option value="" selected></option>${opciones}</select>
+      <select id="firmante-calidad"><option value="" selected>${esc(ALBARAN_ROTULOS.calidadSinElegir)}</option>${opciones}</select>
     </div>
     <div class="firmante-campo" id="firmante-otro-wrap">
       <input id="firmante-otro" type="text" maxlength="${FIRMANTE_OTRO_MAX}" placeholder="${esc(FIRMANTE_CALIDAD_ETIQUETAS[FIRMANTE_CALIDAD_LIBRE])}"/>
@@ -158,7 +161,7 @@ async function loadContext(token: string) {
   const albaran = await prisma.albaran.findUnique({ where: { firmaToken: token } });
   if (!albaran) return null;
   const [merchant, job] = await Promise.all([
-    prisma.merchant.findUnique({ where: { id: albaran.merchantId }, select: { name: true, legalName: true, logoUrl: true, email: true, country: true } }),
+    prisma.merchant.findUnique({ where: { id: albaran.merchantId }, select: { id: true, name: true, legalName: true, logoUrl: true, email: true, country: true, flags: true, llevaLibrosPorSii: true } }),
     prisma.job.findUnique({ where: { id: albaran.jobId }, select: { customerId: true, titulo: true, direccion: true } }),
   ]);
   const customer = job ? await prisma.customer.findUnique({ where: { id: job.customerId }, select: { name: true } }) : null;
@@ -172,6 +175,8 @@ router.get('/:token', async (req: Request, res: Response) => {
   if (!ctx) return res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8').send(documentNotFoundHtml());
   const { albaran, merchant, job, customer } = ctx;
   const hero = merchantHero(merchant);
+  // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): la página no nombra el cobro ni los pagos.
+  const sinCobro = merchant !== null && getEmissionMode(merchant) === 'receipt';
   // SCRUM-1650b · el nombre es el que quedó ESCRITO en el albarán al emitirlo, no el de la ficha de
   // hoy. Es también la SUGERENCIA del firmante (`firmanteCamposHtml`), que acaba sellada en «Firmado
   // por»: editar la ficha después de emitir no puede cambiar lo que se propone firmar. GO del
@@ -248,7 +253,7 @@ router.get('/:token', async (req: Request, res: Response) => {
       marcaFirmado: '✓',
       firmadoTitulo: '¡Parte firmado!',
       firmadoGracias: `Gracias, ${nombreCliente}.`,
-      portalLinea: `Ahí tienes tus ${presupuestosDe(merchant)} y pagos con ${negocioDe(merchant)}.`,
+      portalLinea: `Ahí tienes tus ${presupuestosDe(merchant)}${sinCobro ? '' : ' y pagos'} con ${negocioDe(merchant)}.`,
       portalBoton: 'Abrir mi portal de cliente',
       cambiado: COPY_ALBARAN_CAMBIADO,
       cambiadoBoton: COPY_ALBARAN_CAMBIADO_BOTON,
@@ -274,7 +279,7 @@ router.get('/:token', async (req: Request, res: Response) => {
     <button class="btn-accept" id="btn-sign">Firmar el parte de trabajo</button>
     <div id="sig-error">Dibuja tu firma para continuar.</div>
     <small>Documento no fiscal — no constituye factura. Si no esperabas esto, cierra esta página.</small>
-    ${avisoPrivacidad(merchant)}
+    ${avisoPrivacidad(merchant, sinCobro)}
     <script type="application/json" id="${ID_DATOS_FIRMA}">${datosParaLaPagina(datosDeFirma)}</script>
     <script src="${SRC_FIRMA_JS}"></script>
   `);
@@ -311,7 +316,7 @@ router.post('/:token/firmar', firmaLimiter, async (req: Request, res: Response) 
     }
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaAdmisible(signatureData))) {
       return res.status(400).json({ error: 'firma_invalida', message: 'La firma no es válida.' });
     }
     if (signatureData.length > FIRMA_MAX_CHARS) {

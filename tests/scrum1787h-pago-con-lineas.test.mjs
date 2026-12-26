@@ -68,7 +68,8 @@ async function pagina(facturas, cobro = {}) {
     id: R_PRISMA, filename: R_PRISMA, loaded: true,
     exports: { prisma: {
       charge: { findUnique: async () => ch },
-      invoice: { findFirst: async ({ where }) => facturas.find((f) => casa(f, where)) ?? null },
+      quote: { findFirst: async () => null }, // SCRUM-2191: la página pregunta por el presupuesto del cobro
+      invoice: { findMany: async () => [], findFirst: async ({ where }) => facturas.find((f) => casa(f, where)) ?? null }, // SCRUM-2190d: sin rectificativas
     } },
   };
   const app = require_('express')();

@@ -41,6 +41,7 @@ const T3 = 'Eliminar trabajo';
 const T4_TITULO = '¿Eliminar este trabajo?';
 const T4_TEXTO = 'Se borra para siempre, con sus fotos. No se puede deshacer.';
 const T4_BOTON = 'Eliminar';
+// T5 ENTERO (SCRUM-2006 c.23354): «Puedes archivarlo.» volvió con SCRUM-2127b. La pantalla pinta el `message` del servidor tal cual.
 const T5 = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';
 
 const texto = (n) => String((n && n.textContent) || '').trim();

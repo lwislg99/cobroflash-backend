@@ -18,8 +18,8 @@
 // ⚠️ ESTO SIGUE SIN SER UNA FACTURA (regla 24)
 //
 // Enseñar precios no convierte un parte de trabajo en documento fiscal — el propio PDF lleva estos
-// importes desde SCRUM-65. Lo que NO hay, aquí ni allí: **desglose de cuota de IVA**, serie fiscal
-// y QR. La leyenda que acompaña a los importes es la del PDF, LITERAL: no se redacta copy nuevo
+// importes desde SCRUM-65, y la cuota de IVA por tipo desde SCRUM-1668b (decisión del fundador,
+// SCRUM-1656 c.24117). Lo que NO hay, aquí ni allí: serie fiscal y QR. La leyenda que acompaña a los importes es la del PDF, LITERAL: no se redacta copy nuevo
 // (regla 30), se copia el aprobado.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,8 @@
 // leyéndolas. Dentro del handler haría falta Express, Prisma y un token: el guard habría acabado
 // mirando el fuente, que es exactamente como se coló el defecto original.
 import { esc } from '../../../../core/utils/utils';
-import { calcAlbaranTotales, AlbaranLinea } from '../../domain/albaran.service';
+import { calcAlbaranTotales, ivaPorTipoAlbaran, AlbaranLinea } from '../../domain/albaran.service';
+import { textoIvaAlbaran } from '../../domain/albaranIva'; // SCRUM-1668b
 import { formatImporteEs, formatNumeroEs } from '../../../../core/utils/utils'; // SCRUM-636: el sitio unico
 import { documentoEnsenaPrecios } from '../../domain/albaranPrecios'; // SCRUM-607 (ALB-02)
 
@@ -92,8 +93,10 @@ export function renderLineasAlbaran(
 
   if (!filas.length) return '<p class="meta">Sin líneas.</p>';
 
+  // SCRUM-1668 · las CINCO del valorado, en mayúsculas como las del PDF (firma: SCRUM-1668 c.21895).
+  // Las tres del SIN_VALORAR no se tocan: su salida es byte a byte la de los partes ya firmados.
   const cabecera = valorado
-    ? '<tr><th>Concepto</th><th>Cant.</th><th>Unidad</th><th class="num">PRECIO UD.</th><th class="num">IMPORTE</th></tr>'
+    ? '<tr><th>CONCEPTO</th><th>CANTIDAD</th><th>UNIDAD</th><th class="num">PRECIO UD.</th><th class="num">IMPORTE</th></tr>'
     : '<tr><th>Concepto</th><th>Cant.</th><th>Unidad</th></tr>';
 
   const fila = (l: any) => {
@@ -111,12 +114,14 @@ export function renderLineasAlbaran(
   const tabla = `<table class="lines-table"><thead>${cabecera}</thead><tbody>${filas.map(fila).join('')}</tbody></table>`;
   if (!valorado) return tabla;
 
-  // Base y Total, **sin cuota**: la misma aritmética que recibe el PDF (`albaran.service.ts:723`
+  // Base, IVA por tipo y Total: la misma aritmética que recibe el PDF (`albaran.service.ts:723`
   // y `:834` le pasan justo esto). Dos cálculos separados del mismo papel acaban discrepando.
   const t = calcAlbaranTotales(filas as AlbaranLinea[]);
-  return tabla
+  // SCRUM-1666: la caja le da al CSS dónde colgar la forma de móvil sin alcanzar al SIN_VALORAR.
+  return `<div class="lines-valorado">${tabla}</div>`
     + '<div class="totales">'
     + `<p class="base">Base: ${esc(fmtMoneyAlbaran(t.base))}</p>`
+    + ivaPorTipoAlbaran(filas as AlbaranLinea[]).map((iva) => `<p class="iva">${esc(textoIvaAlbaran(iva))}</p>`).join('')
     + `<p class="total">Total: ${esc(fmtMoneyAlbaran(t.total))}</p>`
     + `<p class="leyenda">${esc(LEYENDA_IMPORTES_ORIENTATIVOS)}</p>`
     + '</div>';

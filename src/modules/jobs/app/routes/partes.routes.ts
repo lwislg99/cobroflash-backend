@@ -28,12 +28,13 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; // SCRUM-1488
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../domain/accesoAlTrabajo'; // SCRUM-992
-import { requireRole } from '../../../../core/http/authMiddleware';
+import { requireActivePlan, requireRole } from '../../../../core/http/authMiddleware';
 import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/cerrojoDelTrabajo'; // SCRUM-2013
 import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
+import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
 import {
   BLOQUES_PARTE,
@@ -63,7 +64,8 @@ import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
-import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
+import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
+import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia, instanteDelParo, zonaDelTramo, type ZonasDeTramos } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
 import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
 import { ordenarDictadoConElCerebro } from '../../domain/dictadoConElCerebro'; // SCRUM-1996 ①
@@ -78,8 +80,11 @@ import {
   MENSAJES_FOTOS_DEL_PARTE,
   textoDeFoto,
 } from '../../domain/fotosDelParte'; // SCRUM-1938
+import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
-import { generatePartePdf } from '../../infra/partePdf.service'; // SCRUM-1952
+import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
+import { envioDelParteParaVer, sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
+import { sendFailureBody, sendSuccessBody, type SendFailureReason } from '../../../../lib/sendOutcome'; // SCRUM-1688
 
 const router = Router();
 
@@ -205,7 +210,7 @@ function serializeParteParaElTecnico(parte: any) {
     // Los dos candados VIAJAN RESUELTOS, con su motivo: la pantalla no vuelve a decidir la regla.
     // Dos sitios decidiendo lo mismo acaban discrepando, y el que se equivoca es el de la pantalla.
     puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId),
+    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId, parte.enAlbaran === true),
   };
 }
 
@@ -222,6 +227,32 @@ function serializeParteParaElTecnico(parte: any) {
 function datosDeOficina(parte: any, rol: unknown): { invoiceId?: number | null; sinValorar?: boolean } {
   if (!seesAllJobs(rol as any)) return {};
   return { invoiceId: parte.invoiceId ?? null, sinValorar: lineasSinValorar(Array.isArray(parte.lineas) ? parte.lineas : []) };
+}
+
+/**
+ * SCRUM-1695 · si este parte tiene ya un albarán y si se puede hacer uno con él. SOLO para la oficina: al
+ * técnico las claves no le viajan (como `datosDeOficina`). Si no se puede leer, el parte se abre IGUAL y
+ * sin las claves: la pantalla no ofrece el botón, nunca «no hay albarán».
+ */
+function datosDeAlbaran(parte: any): DatosDeAlbaranDelParte | Record<string, never> {
+  return typeof parte.enAlbaran === 'boolean' ? datosDeAlbaranDelParte(parte, parte.enAlbaran) : {};
+}
+
+/**
+ * SCRUM-2141 · los mismos partes con `enAlbaran` leído (UNA consulta para todos). De ahí salen las claves de
+ * `datosDeAlbaran` y el candado de los precios de los dos serializadores. Sólo para la oficina. Si la lectura
+ * falla, los partes vuelven SIN la marca: se pueden abrir, y quien cierra la escritura es el PATCH, que
+ * vuelve a mirar por su cuenta y sin poder mirar no escribe.
+ */
+async function conSuAlbaran(req: any, partes: any[]): Promise<any[]> {
+  if (!seesAllJobs(req.userRole) || partes.length === 0) return partes;
+  try {
+    const conAlbaran = await partesEnAlbaran(prisma, req.merchantId, partes.map((p) => p.id));
+    return partes.map((p) => ({ ...p, enAlbaran: conAlbaran.has(p.id) }));
+  } catch (e: any) {
+    console.error('[partes] albarán del parte:', e?.message || e);
+    return partes;
+  }
 }
 
 // `lineasSinValorar` vive en `domain/parteTrabajo.ts` desde SCRUM-1908: la lee también el detalle del trabajo.
@@ -287,7 +318,7 @@ function serializeParteParaLaOficina(parte: any) {
     sinValorar,
     totalBase: Math.round(base * 100) / 100,
     puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId),
+    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId, parte.enAlbaran === true),
     invoiceId: parte.invoiceId ?? null, // SCRUM-1780i (oficina)
   };
 }
@@ -342,6 +373,54 @@ function paramsDeSello(parte: any, lineas: LineaParte[]) {
   };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-307 (T2) · SE FIRMA LO QUE SE VIO.
+//
+// Al firmar se sella lo que hay en la fila EN ESE MOMENTO, y entre que se abre el parte y se firma
+// la oficina puede cambiarlo: el papel quedaba firmado con algo que el cliente no leyó.
+//
+// El servidor manda con el parte la HUELLA de su contenido; el móvil la devuelve con la firma, sin
+// calcular nada. Si ya no es la de la fila, no se firma: `409 parte_cambiado`.
+//
+// La huella es la MISMA cuenta que el sello (`computeParteContentHash`), así que cubre exactamente
+// lo que se sella: ni precios, ni fotos, ni tiempo. Se calcula siempre desde la fila, no desde
+// `contenidoHash`, para que valga igual antes y después de la primera firma.
+//
+// Sin huella —una pestaña de antes, o una firma que ya esperaba en un móvil— se firma como siempre.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+function huellaDelParte(parte: any): string {
+  return computeParteContentHash(paramsDeSello(parte, Array.isArray(parte.lineas) ? parte.lineas : []), PARTE_CONTENIDO_VERSION_ACTUAL);
+}
+
+/** La que manda quien firma, o `null` si no manda ninguna. Lo que no sea un texto no casará con nada. */
+function huellaQueSeVio(huella: unknown): string | null {
+  return huella === undefined || huella === null ? null : String(huella);
+}
+
+/** El parte ya no es el que se vio: lo cambió alguien entre leerlo y firmarlo. */
+class ParteCambiadoError extends Error {}
+
+/**
+ * Comprobar la huella y firmar tienen que ser UNA cosa: entre leer la fila y escribir la firma cabe un
+ * guardado de la oficina. Por eso, con huella, se comprueba OTRA VEZ sobre la fila que devuelve la propia
+ * escritura: desde ahí está cerrada para los demás, y lo que se comprueba es lo que se ha firmado. Si no
+ * es lo que se vio, la transacción se deshace entera y no queda ni firma ni sello. El guardado que llegue
+ * mientras tanto espera, y al entrar encuentra el parte firmado (ver el `PATCH`).
+ */
+async function firmarLoQueSeVio(parte: any, huellaVista: string | null, escribir: (db: any) => Promise<any>): Promise<any> {
+  if (huellaVista === null) return escribir(prisma);
+  return prisma.$transaction(async (tx) => {
+    const firmado = await escribir(tx);
+    const esLoQueSeVio = firmado.customerId === parte.customerId
+      && huellaDelParte({ ...firmado, clienteNombre: parte.clienteNombre }) === huellaVista;
+    if (!esLoQueSeVio) throw new ParteCambiadoError();
+    return firmado;
+  });
+}
+
+/** Las veces que un guardado vuelve a empezar porque el parte cambió de estado mientras viajaba. */
+const REINTENTOS_DEL_GUARDADO = 3;
+
 // ── GET /admin/partes — los partes del merchant, los más recientes primero ───────────────
 //
 // 🔴 SCRUM-992 · El técnico recibe SOLO los partes de sus trabajos (los tres ejes) y ninguno suelto.
@@ -358,11 +437,11 @@ router.get('/', async (req: any, res) => {
       });
       where.jobId = { in: suyos.map((j) => j.id) };
     }
-    const partes = await prisma.parteTrabajo.findMany({
+    const partes = await conSuAlbaran(req, await prisma.parteTrabajo.findMany({
       where,
       orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
       take: 200,
-    });
+    }));
     return res.json({ partes: partes.map((p) => ({ ...serializeParteParaElTecnico(p), ...datosDeOficina(p, req.userRole) })) });
   } catch (err: any) {
     console.error('[GET /admin/partes]', err?.message || err);
@@ -391,7 +470,13 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
       ...p,
       clienteNombre: p.customerId === null || p.customerId === undefined ? null : nombres.get(p.customerId) ?? null,
     }));
-    const pendientes = vistos.filter((p) => p.sinValorar);
+    // SCRUM-2143 · el que ya está en un albarán no está pendiente: su precio se pone allí (SCRUM-1695). Sin red a
+    // propósito: si los albaranes no se pueden leer, la lista falla entera y la pantalla lo dice.
+    // SCRUM-2145 · es la ÚNICA lectura: la de `conSuAlbaran` sobraba (y se traga el error). Los que quedan no
+    // están en ningún albarán, así que el candado de sus precios es el mismo sin la marca.
+    const sinPrecios = vistos.filter((p) => p.sinValorar);
+    const enAlbaran = await partesEnAlbaran(prisma, req.merchantId, sinPrecios.map((p) => p.id));
+    const pendientes = sinPrecios.filter((p) => !enAlbaran.has(p.id));
     // 🔴 EL SUELO VIAJA CON EL DATO: un `0` no dice si no hay ninguno o si no se supo leer. Con
     // `firmadosLeidos` al lado, «0 de 12» y «0 de 0» dejan de ser el mismo número.
     return res.json({ pendientes, firmadosLeidos: vistos.length });
@@ -412,7 +497,8 @@ router.get('/:id/oficina', requireRole('admin'), async (req: any, res) => {
     if (!found.ok) {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
-    return res.json(serializeParteParaLaOficina(found.parte));
+    const [parte] = await conSuAlbaran(req, [found.parte]);
+    return res.json({ ...serializeParteParaLaOficina(parte), ...datosDeAlbaran(parte) });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id/oficina]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -636,15 +722,101 @@ router.get('/:id', async (req: any, res) => {
     // sirven el listado y las escrituras (un data-URI por firma engordaría cada fila de la lista).
     // ⚠️ Sin la zona del negocio NO se adivina una (la hora saldría corrida): `firmas: null` («no pude
     // mirar»), y la ficha pinta lo de siempre, «Firmado por…». El parte se abre igual, como con los tramos.
-    const firmas = await zonaDe(req.merchantId)
+    const firmas = await zonaDePintarDe(req.merchantId)
       .then((zona) => firmasParaVer(found.parte, zona))
       .catch((e: any) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
+    // SCRUM-1688 · a quién se le mandaría la copia, y si ya salió. Si no se puede leer, `null`: sin botón.
+    const envioWhatsApp = await zonaDePintarDe(req.merchantId)
+      .then((zona) => envioDelParteParaVer(req.merchantId, found.parte, zona))
+      .catch((e: any) => {
+        console.error('[GET /admin/partes/:id] envío:', e?.message || e);
+        return null;
+      });
+    const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), huella: huellaDelParte(found.parte), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * SCRUM-1688 · Lo que lleva el PDF del parte, de una sola fuente: lo que descarga el profesional y lo que
+ * le llega al cliente por WhatsApp son el mismo papel. `parte` trae `clienteNombre` (`findParte`). Sólo LEE.
+ */
+async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
+  const merchant = await prisma.merchant.findUnique({
+    where: { id: merchantId },
+    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true, country: true },
+  });
+  const zona = zonaAlPintar(merchant);
+  const cliente = parte.customerId === null || parte.customerId === undefined
+    ? null
+    : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId }, select: { taxId: true } });
+  // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
+  const fotos = await prisma.attachment.findMany({
+    where: { merchantId, entityType: 'parte', entityId: parte.id },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { data: true, mime: true, texto: true, createdAt: true },
+  });
+  let tiempo = null;
+  try {
+    // SCRUM-2187 · lo escrito a mano, con la zona con la que se GUARDÓ. Lo fichado, con la de pintar (2187d).
+    tiempo = await tiempoDelParte(merchantId, parte.id, zonaDelMerchant(merchant));
+  } catch (e: any) {
+    console.error('[PDF del parte] tramos:', e?.message || e);
+  }
+  return {
+    numero: parte.numero,
+    fecha: parte.fecha,
+    zona,
+    emisor: {
+      nombre: merchant?.legalName || merchant?.name || null,
+      nif: merchant?.taxId ?? null,
+      direccion: merchant?.address ?? null,
+      telefono: merchant?.whatsappPhone ?? null,
+      logoUrl: merchant?.logoUrl ?? null,
+    },
+    cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
+    obra: parte.obra ?? null,
+    referencia: parte.referencia ?? null,
+    tipo: parte.tipo ?? null,
+    tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
+    entrada: parte.entrada ?? null,
+    salida: parte.salida ?? null,
+    desplazamientos: parte.desplazamientos ?? null,
+    kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
+    lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
+    notas: parte.notas ?? null,
+    tiempo,
+    fotos,
+    firmas: firmasParaVer(parte, zona),
+    contenidoHash: parte.contenidoHash ?? null,
+  };
+}
+
+// ── POST /admin/partes/:id/enviar-whatsapp — SCRUM-1688 · la copia firmada, al cliente ─────────
+//
+// MANUAL: sólo sale si alguien pulsa y confirma. Los permisos del albarán (`/:id/enviar-whatsapp`, SCRUM-47):
+// plan activo y sin rol; `findParte` deja al técnico sólo los partes de sus trabajos.
+router.post('/:id/enviar-whatsapp', requireActivePlan, async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    const parte = found.parte;
+    const r = await sendParteFirmadoWhatsApp({
+      merchantId: req.merchantId,
+      parte,
+      pdf: async () => generatePartePdf(await datosDelPdf(req.merchantId, parte)),
+    });
+    if (r.ok) return res.json(sendSuccessBody());
+    if (r.status === 200) return res.json(sendFailureBody(r.reason as SendFailureReason, { message: r.message }));
+    return res.status(r.status).json({ ok: false, error: r.reason, message: r.message });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/enviar-whatsapp]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
@@ -663,53 +835,7 @@ router.get('/:id/pdf', async (req: any, res) => {
     }
     if (found.parte.estado === 'borrador') return res.status(409).json({ error: 'parte_sin_firmar' });
     const parte = found.parte;
-    const merchant = await prisma.merchant.findUnique({
-      where: { id: req.merchantId },
-      select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
-    });
-    const zona = zonaDelMerchant(merchant);
-    const cliente = parte.customerId === null || parte.customerId === undefined
-      ? null
-      : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId: req.merchantId }, select: { taxId: true } });
-    // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
-    const fotos = await prisma.attachment.findMany({
-      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { data: true, mime: true, texto: true, createdAt: true },
-    });
-    let tiempo = null;
-    try {
-      tiempo = await tiempoDelParte(req.merchantId, parte.id, zona);
-    } catch (e: any) {
-      console.error('[GET /admin/partes/:id/pdf] tramos:', e?.message || e);
-    }
-    const buf = await generatePartePdf({
-      numero: parte.numero,
-      fecha: parte.fecha,
-      zona,
-      emisor: {
-        nombre: merchant?.legalName || merchant?.name || null,
-        nif: merchant?.taxId ?? null,
-        direccion: merchant?.address ?? null,
-        telefono: merchant?.whatsappPhone ?? null,
-        logoUrl: merchant?.logoUrl ?? null,
-      },
-      cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
-      obra: parte.obra ?? null,
-      referencia: parte.referencia ?? null,
-      tipo: parte.tipo ?? null,
-      tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
-      entrada: parte.entrada ?? null,
-      salida: parte.salida ?? null,
-      desplazamientos: parte.desplazamientos ?? null,
-      kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
-      lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
-      notas: parte.notas ?? null,
-      tiempo,
-      fotos,
-      firmas: firmasParaVer(parte, zona),
-      contenidoHash: parte.contenidoHash ?? null,
-    });
+    const buf = await generatePartePdf(await datosDelPdf(req.merchantId, parte));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${String(parte.numero).replace(/[^\w.-]/g, '_')}.pdf"`);
     res.setHeader('Cache-Control', 'private, no-store');
@@ -721,7 +847,7 @@ router.get('/:id/pdf', async (req: any, res) => {
 });
 
 // ── PATCH /admin/partes/:id — el contenido, SOLO mientras sea borrador ───────────────────
-router.patch('/:id', async (req: any, res) => {
+router.patch('/:id', async function editarParte(req: any, res: Response, _next?: NextFunction, intento = 0): Promise<any> {
   try {
     const found = await findParte(req);
     if (!found.ok) {
@@ -755,6 +881,15 @@ router.patch('/:id', async (req: any, res) => {
         grupo: permiso.grupo,
         message: permiso.motivo,
       });
+    }
+    // SCRUM-2141 · con precios en la petición se mira además si el parte ya está en un albarán, y se rechaza
+    // ENTERA igual que arriba. Sin red a propósito: si no se puede leer, la petición falla y no se escribe nada.
+    if (pedidos.includes('precios')) {
+      const enAlbaran = (await partesEnAlbaran(prisma, req.merchantId, [parte.id])).has(parte.id);
+      const precios = puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId, enAlbaran);
+      if (!precios.ok) {
+        return res.status(409).json({ error: 'parte_locked', campo: 'precios', grupo: 'precios', message: precios.motivo });
+      }
     }
 
     const data: any = {};
@@ -871,7 +1006,22 @@ router.patch('/:id', async (req: any, res) => {
 
     if (Object.keys(data).length === 0) return res.json(serializeParteParaElTecnico(parte));
 
-    const updated = await prisma.parteTrabajo.update({ where: { id: parte.id }, data });
+    // SCRUM-307 (T2) · se escribe SÓLO si el parte sigue en el estado en que se leyó: un guardado que
+    // empezó con el parte en borrador no puede acabar escribiendo sobre uno que acaban de firmar. Si no
+    // casa se vuelve a empezar, y con el estado nuevo deciden los candados de arriba.
+    let updated;
+    try {
+      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado }, data });
+    } catch (e: any) {
+      if (e?.code !== 'P2025' || intento >= REINTENTOS_DEL_GUARDADO) throw e;
+      return editarParte(req, res, _next, intento + 1);
+    }
+    // La huella de lo que había y la de lo que queda SI NADIE MÁS HA TOCADO NADA: lo leído más lo
+    // guardado aquí, no la fila entera. Así el móvil sólo estrena huella si partía de la misma, y un
+    // cambio de la oficina que su pantalla no enseña no se le cuela en la firma.
+    const guardado = Object.fromEntries(Object.keys(data).map((c) => [c, (updated as any)[c]]));
+    const huellas = { huellaDeAntes: huellaDelParte(parte), huella: huellaDelParte({ ...parte, ...guardado }) };
+    const [visto] = await conSuAlbaran(req, [updated]);
 
     // 🔴 QUIÉN PREGUNTA DECIDE QUÉ SE DEVUELVE, y la condición es el ROL, no lo que venga en el
     // cuerpo. Con `admin` va la vista de oficina —el jefe tiene que VER lo que acaba de escribir,
@@ -882,8 +1032,8 @@ router.patch('/:id', async (req: any, res) => {
     // elige él.
     return res.json(
       seesAllJobs(req.userRole)
-        ? serializeParteParaLaOficina(updated)
-        : serializeParteParaElTecnico(updated),
+        ? { ...serializeParteParaLaOficina(visto), ...datosDeAlbaran(visto), ...huellas } // SCRUM-1695
+        : { ...serializeParteParaElTecnico(updated), ...huellas },
     );
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id]', err?.message || err);
@@ -945,7 +1095,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaAdmisible(signatureData))) {
       return res
         .status(400)
         .json({ error: 'firma_invalida', message: 'La firma debe ser una imagen PNG o JPEG (data-URI base64).' });
@@ -961,6 +1111,10 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     const nombre = exigirNombreFirmante(req.body?.firmadoTecnicoNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
+    // SCRUM-307 (T2) · con lo demás ya en regla: ¿es lo que tenía delante quien firma?
+    const huellaVista = huellaQueSeVio(req.body?.huella);
+    if (huellaVista !== null && huellaVista !== huellaDelParte(parte)) return res.status(409).json({ error: 'parte_cambiado' });
+
     // El sello, sólo si no lo había: v:2 sella CONTENIDO, así que firme quien firme primero la
     // huella es la misma. Recalcularla no la cambiaría, pero reescribirla haría pensar que sí.
     const contenidoHash = parte.contenidoHash
@@ -974,12 +1128,12 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     // la firma del albarán en obra (SCRUM-1302k).
     let updated;
     try {
-    updated = await prisma.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
       where: { id: parte.id, firmadoTecnicoAt: null },
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
         // primero, el estado pasa a `firmado` aquí y el cliente firma después sobre su ranura.
-        // SCRUM-1226: sube, nunca baja — un parte `facturado` sigue facturado (precios cerrados).
+        // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
         firmadoTecnicoAt: new Date(),
         firmadoTecnicoNombre: nombre.nombre,
@@ -987,8 +1141,9 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? PARTE_CONTENIDO_VERSION_ACTUAL,
       },
-    });
+    }));
     } catch (e: any) {
+      if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarTecnico);
       return res.status(r.code).json(r.body);
@@ -1029,7 +1184,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaAdmisible(signatureData))) {
       return res
         .status(400)
         .json({ error: 'firma_invalida', message: 'La firma debe ser una imagen PNG o JPEG (data-URI base64).' });
@@ -1050,6 +1205,10 @@ router.post('/:id/firmar', async (req: any, res) => {
     const nombre = exigirNombreFirmante(req.body?.firmadoPorNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
+    // SCRUM-307 (T2) · con lo demás ya en regla: ¿es lo que tenía delante quien firma?
+    const huellaVista = huellaQueSeVio(req.body?.huella);
+    if (huellaVista !== null && huellaVista !== huellaDelParte(parte)) return res.status(409).json({ error: 'parte_cambiado' });
+
     const firmadoAt = new Date();
     // 🔴 SCRUM-653 · EL SELLO YA NO LLEVA AL FIRMANTE (v:2). Con dos firmas, sellar la identidad
     // hacía que la huella dependiera de quién firmara primero — ver `contenidoCanonicoParte`.
@@ -1064,10 +1223,10 @@ router.post('/:id/firmar', async (req: any, res) => {
     // SCRUM-1302s: la ranura del cliente, leída vacía, va en el `where` (ver `/firmar-tecnico`).
     let updated;
     try {
-    updated = await prisma.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
       where: { id: parte.id, firmadoAt: null },
       data: {
-        // SCRUM-1226: sube, nunca baja — un parte `facturado` sigue facturado (precios cerrados).
+        // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
         firmadoAt,
         firmadoPorNombre: nombre.nombre,
@@ -1078,8 +1237,9 @@ router.post('/:id/firmar', async (req: any, res) => {
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? PARTE_CONTENIDO_VERSION_ACTUAL,
       },
-    });
+    }));
     } catch (e: any) {
+      if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);
       return res.status(r.code).json(r.body);
@@ -1284,18 +1444,27 @@ router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
 // Las respuestas llevan CÓDIGOS, no frases: los textos que ve el técnico están firmados y viven en
 // la pantalla (SCRUM-1656 c.23182). Cada respuesta trae la vista entera (`tiempo`), para repintar.
 
-async function zonaDe(merchantId: number): Promise<string> {
-  const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true } });
-  return zonaDelMerchant(m);
+// ⚠️ SCRUM-2187 · 2187d · LAS DOS ZONAS DE LOS TRAMOS. `aMano` es la de lo escrito a mano: con ella se GUARDA
+// («09:00») y con ella se vuelve a pintar; cambiar sólo una de las dos lo sacaría corrido una o dos horas.
+// `pintar` es la de lo fichado y la de «hoy», la misma de las firmas.
+async function zonasDe(merchantId: number): Promise<ZonasDeTramos> {
+  const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } });
+  return { pintar: zonaAlPintar(m), aMano: zonaDelMerchant(m) };
 }
 
-/** Los tramos del parte, ya en la zona del merchant. Tenencia: merchant Y parte. */
-async function tiempoDelParte(merchantId: number, parteId: number, zona?: string) {
+/** SCRUM-2187 · la zona de lo que sólo se PINTA (firmas y envío): sin zona guardada, España es Madrid. */
+async function zonaDePintarDe(merchantId: number): Promise<string> {
+  return zonaAlPintar(await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } }));
+}
+
+/** Los tramos del parte, ya en la hora del negocio. Tenencia: merchant Y parte. */
+async function tiempoDelParte(merchantId: number, parteId: number, aMano?: string) {
+  const zonas = await zonasDe(merchantId);
   const filas = await prisma.parteTramo.findMany({
     where: { merchantId, parteId },
     select: { id: true, inicio: true, fin: true, minutos: true, origen: true, createdAt: true },
   });
-  return vistaDeTramos(filas, zona ?? (await zonaDe(merchantId)), new Date());
+  return vistaDeTramos(filas, aMano ? { ...zonas, aMano } : zonas, new Date());
 }
 
 function tramoIdDe(req: any): number | null {
@@ -1336,7 +1505,11 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
   }
 });
 
-// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM' } ──────────────────────
+// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM', tramoId?, haceMs? } ────
+//
+// SCRUM-307 (T4) · `tramoId` y `haceMs` los manda un «Parar» que quizá se pulsó sin cobertura. Con `tramoId`
+// solo se para ESE tramo: uno que llegue tarde no puede parar otro que se empezó después. Con `haceMs` el fin es
+// cuando se pulsó, según el reloj de aquí, y pasa por las mismas reglas: el mismo día y después del inicio.
 //
 // Sin `fin`, ahora. 🔴 TRAMO OLVIDADO (opción (a) del diseño, nada automático): si el tramo abierto
 // empezó OTRO día, parar a ciegas apuntaría las horas de la noche. Entonces se EXIGE la hora real
@@ -1350,23 +1523,28 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
     const { parte } = found;
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-    const zona = await zonaDe(req.merchantId);
+    // Lo que corre es siempre fichado: la hora que se escribe para pararlo es de la misma pared que su inicio.
+    const zona = (await zonasDe(req.merchantId)).pintar;
     const ahora = new Date();
     const abierto = await prisma.parteTramo.findFirst({
       where: { merchantId: req.merchantId, parteId: parte.id, fin: null, inicio: { not: null } },
     });
-    if (!abierto) {
-      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    const tramoId = req.body?.tramoId;
+    if (tramoId !== undefined && !cabeEnColumnaInt(tramoId)) return res.status(400).json({ error: 'invalid_id' });
+    if (!abierto || (tramoId !== undefined && abierto.id !== tramoId)) {
+      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
-    let fin = ahora;
+    const pulsado = req.body?.haceMs === undefined ? ahora : instanteDelParo(req.body.haceMs, ahora);
+    if (!pulsado) return res.status(400).json({ error: 'tramo_hora_invalida' });
+    let fin = pulsado;
     if (req.body?.fin !== undefined && req.body?.fin !== null && req.body?.fin !== '') {
       const p = leerPared(req.body.fin);
       if (!p) return res.status(400).json({ error: 'tramo_hora_invalida' });
       fin = instanteEnPared(p.dia, p.minutos, zona);
       // Un minuto de holgura por la diferencia entre el reloj del móvil y el del servidor.
       if (fin.getTime() > ahora.getTime() + 60_000) return res.status(400).json({ error: 'tramo_fin_en_el_futuro' });
-    } else if (abiertoDeOtroDia(abierto, zona, ahora)) {
-      return res.status(400).json({ error: 'tramo_pide_hora_de_fin', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    } else if (abiertoDeOtroDia(abierto, zona, pulsado)) {
+      return res.status(400).json({ error: 'tramo_pide_hora_de_fin', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
     if (fin.getTime() <= (abierto.inicio as Date).getTime()) {
       return res.status(400).json({ error: 'tramo_fin_antes_que_inicio' });
@@ -1377,9 +1555,9 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
       data: { fin },
     });
     if (r.count === 0) {
-      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
-    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/tramos/parar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1389,7 +1567,7 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
 /**
  * Lo que manda la pantalla a mano: `{ de, a }` (HH:MM, «De una hora a otra») o `{ minutos }` («Un
  * rato»). Nunca las dos cosas: la base tampoco admite un tramo a medias (CHECK `parte_tramos_forma`).
- * `dia` es el día de las horas, en la zona del merchant.
+ * `dia` es el día de las horas y `zona`, la de lo escrito a mano (`zonasDe`).
  */
 function leerTiempoAMano(body: any, dia: string, zona: string):
   | { ok: true; data: { inicio: Date; fin: Date } | { minutos: number } }
@@ -1418,8 +1596,8 @@ router.post('/:id/tramos', async (req: any, res) => {
     const { parte } = found;
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-    const zona = await zonaDe(req.merchantId);
-    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zona), zona);
+    const zonas = await zonasDe(req.merchantId);
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zonas.pintar), zonas.aMano);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     await prisma.parteTramo.create({
       data: {
@@ -1430,7 +1608,7 @@ router.post('/:id/tramos', async (req: any, res) => {
         creadoPor: req.teamMemberId ?? null,
       },
     });
-    return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/tramos]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1456,13 +1634,14 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
     // SCRUM-860/SCRUM-1939: sólo las columnas que este handler lee (el tramo no sale en la respuesta).
     const tramo = await prisma.parteTramo.findFirst({
       where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id },
-      select: { id: true, inicio: true, fin: true, createdAt: true },
+      select: { id: true, inicio: true, fin: true, origen: true, createdAt: true },
     });
     if (!tramo) return res.status(404).json({ error: 'not_found' });
     if (tramo.inicio !== null && tramo.fin === null) return res.status(409).json({ error: 'tramo_corriendo' });
-    const zona = await zonaDe(req.merchantId);
-    const dia = diaNaturalEn(tramo.inicio ?? tramo.createdAt, zona);
-    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, dia, zona);
+    // SU día es el que se ve. Corregido pasa a ser «a mano», y así se guardan sus dos horas.
+    const zonas = await zonasDe(req.merchantId);
+    const dia = diaNaturalEn(tramo.inicio ?? tramo.createdAt, zonaDelTramo(tramo, zonas));
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, dia, zonas.aMano);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     // La forma no cambia al corregir: con horas sigue con horas, «un rato» sigue siendo un rato.
     if (('minutos' in leido.data) !== (tramo.inicio === null)) return res.status(400).json({ error: 'tramo_forma_invalida' });
@@ -1471,7 +1650,7 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
       data: { ...leido.data, origen: 'manual' },
     });
     if (r.count === 0) return res.status(404).json({ error: 'not_found' });
-    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id/tramos/:tramoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });

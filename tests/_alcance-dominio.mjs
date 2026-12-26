@@ -29,6 +29,22 @@ import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
 
+const arbolesTs = new Map();
+/**
+ * El AST de un fichero, analizado UNA vez por proceso (SCRUM-2088). Las cuatro pasadas de `scrum411`
+ * leen el mismo árbol y cada una lo volvía a analizar entero. El disco se LEE siempre y la memoria sólo
+ * vale si el texto es el mismo: un fichero que cambia entre dos pasadas se vuelve a analizar, así que
+ * ninguna puede contestar con un árbol viejo. Nadie modifica los nodos: sólo se recorren.
+ */
+export function arbolTs(ruta, codigo = null) {
+  const texto = codigo ?? fs.readFileSync(ruta, 'utf8');
+  const ya = arbolesTs.get(ruta);
+  if (ya && ya.texto === texto) return ya.sf;
+  const sf = ts.createSourceFile(ruta, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  arbolesTs.set(ruta, { texto, sf });
+  return sf;
+}
+
 export const ENTRADAS = ['src/index.ts', 'src/app.ts'];
 
 /**
@@ -77,7 +93,7 @@ export function ficherosTs(dir, out = []) {
  *                                          `dist` es la compilación de `src`, así que se traduce)
  */
 export function importsDe(ruta, codigo = null) {
-  const sf = ts.createSourceFile(ruta, codigo ?? fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const sf = arbolTs(ruta, codigo);
   const out = [];
   const resolver = (espec) => {
     if (!espec.startsWith('.')) return;
@@ -112,7 +128,7 @@ export function importsDe(ruta, codigo = null) {
 
 /** Nombres importados por un fichero (los que de verdad ata a otro módulo). */
 export function nombresImportados(ruta, codigo = null) {
-  const sf = ts.createSourceFile(ruta, codigo ?? fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const sf = arbolTs(ruta, codigo);
   const out = new Set();
   const v = (n) => {
     if (ts.isImportDeclaration(n)) {
@@ -130,7 +146,7 @@ export function nombresImportados(ruta, codigo = null) {
 
 /** Exports CON VALOR en tiempo de ejecución (función, clase, const). Los tipos, no. */
 export function exportsDe(ruta, codigo = null) {
-  const sf = ts.createSourceFile(ruta, codigo ?? fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const sf = arbolTs(ruta, codigo);
   const out = [];
   const exportado = (n) => (ts.getCombinedModifierFlags(n) & ts.ModifierFlags.Export) !== 0;
   const v = (n) => {

@@ -34,10 +34,11 @@
 
 import { readSheet } from 'read-excel-file/node';
 import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } from '../importarClientes.service';
-import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
+import { validarNifEspanol, normalizarNif, sugerirNif } from '../../../../core/validation/nifEspanol';
 import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { CABECERAS_EN_OTROS_IDIOMAS } from './cabecerasOtrosIdiomas';
+import { FicheroIlegible, FormatoNoAdmitido, leerOdsODocx, nombresDeHojasXlsx } from './odsYDocx';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -49,13 +50,34 @@ export const ROLES = [
 export type Rol = (typeof ROLES)[number];
 
 export type Tabla = {
-  origen: 'csv' | 'xlsx';
+  origen: 'csv' | 'xlsx' | 'ods' | 'docx';
   codificacion: Codificacion | null;
   /** Todas las filas del fichero, en orden; la fila N de la hoja es `filas[N-1]`. */
   filas: string[][];
+  /** SCRUM-2099 · De un libro (.xlsx, .ods): la hoja leída y cuántas tiene. Solo para decirlo; no decide nada. */
+  hoja?: HojaLeida | null;
 };
 
-export type Mapeo = { filaCabecera: number | null; columnas: Rol[] };
+export type HojaLeida = { nombre: string; total: number };
+
+export type Mapeo ={ filaCabecera: number | null; columnas: Rol[]; nifs?: NifAMano[] };
+
+/**
+ * SCRUM-1956u · Un NIF que la PERSONA escribió (o aceptó) en la vista previa para una celda que no valía. `de` es lo
+ * que la celda traía: si hoy la celda no dice eso, la corrección es de otro fichero o de otra fila y no se aplica.
+ */
+export type NifAMano = { fila: number; columna: number; de: string; nif: string };
+
+/** SCRUM-1956u · Una celda de NIF que no valía, y cómo está: con sugerencia, corregida, o con otro que tampoco vale. */
+export type NifDeFila = {
+  columna: number;
+  de: string;
+  sugerencia: { nif: string; cambia: 'letra' | 'digito' } | null;
+  /** Lo que escribió la persona, si tampoco vale. */
+  escrito?: string;
+  /** El NIF bueno que escribió la persona: es el que lleva el cliente. */
+  corregido?: string;
+};
 
 /** SCRUM-1956i · `abreviatura`: el código la ADIVINÓ por una abreviatura muy clara de la cabecera (`abreviaturaClara`). */
 export type OrigenColumna = 'diccionario' | 'contenido' | 'abreviatura' | 'ninguno' | 'persona';
@@ -99,6 +121,8 @@ export type FilaPlan = {
   dudas: Duda[];
   /** Claves de idempotencia (ver `clavesDe`); vacío si la fila no se importa. */
   claves: string[];
+  /** SCRUM-1956u · Las celdas de NIF que no valían y se pueden escribir a mano; ausente si no hay ninguna. */
+  nifs?: NifDeFila[];
 };
 
 export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
@@ -114,6 +138,8 @@ export type EstadoCerebro = {
 
 export type Plan = {
   origen: Tabla['origen'];
+  /** SCRUM-2099 · la hoja leída de un libro; `null` en un CSV o un Word. */
+  hoja: HojaLeida | null;
   ncol: number;
   mapeo: Mapeo;
   columnas: Columna[];
@@ -124,12 +150,43 @@ export type Plan = {
 
 // ── Lectura ────────────────────────────────────────────────────────────────────
 
-/** Lee un .xlsx (por la FIRMA, no por la extensión) o un CSV/texto, sin perder ninguna fila. */
-export async function leerFichero(bytes: Buffer, codificacion?: Codificacion): Promise<Tabla> {
+/**
+ * Lee un .xlsx, un .ods, un .docx (por el CONTENIDO, no por la extensión) o un CSV/texto, sin perder ninguna
+ * fila. Lanza `FormatoNoAdmitido` con lo que no es una tabla que sepamos leer (SCRUM-1956t) y `FicheroIlegible`
+ * con lo que sí lo es y está roto (SCRUM-2085): quien llama no confunde un fichero malo con un fallo nuestro.
+ */
+export async function leerFichero(bytes: Buffer, codificacion?: Codificacion, sirve: (filas: string[][]) => boolean = sirveParaClientes): Promise<Tabla> {
+  try {
+    return await leerTabla(bytes, codificacion, sirve);
+  } catch (err) {
+    if (err instanceof FormatoNoAdmitido) throw err;
+    throw new FicheroIlegible((err as Error)?.message);
+  }
+}
+
+/** Hasta cuántas hojas se mira un libro buscando la de la lista (SCRUM-2096). */
+const MAX_HOJAS = 50;
+
+async function leerTabla(bytes: Buffer, codificacion: Codificacion | undefined, sirve: (filas: string[][]) => boolean): Promise<Tabla> {
+  const otro = leerOdsODocx(bytes);
+  if (otro) {
+    const hojas = otro.hojas.map(recortarCola);
+    const leida = await hojaQueSirve(hojas[0] ?? [], async (i) => hojas[i] ?? null, sirve);
+    const hoja = otro.origen === 'ods' ? { nombre: otro.nombres[leida.indice] ?? '', total: hojas.length } : null;
+    return { origen: otro.origen, codificacion: null, filas: leida.filas, hoja };
+  }
   if (pareceXlsx(bytes)) {
-    const hoja = await readSheet(bytes);
-    const filas = hoja.map((fila) => fila.map(celdaXlsx));
-    return { origen: 'xlsx', codificacion: null, filas: recortarCola(filas) };
+    const hoja = async (i: number): Promise<string[][] | null> => {
+      try {
+        return recortarCola((await readSheet(bytes, i + 1)).map((fila) => fila.map(celdaXlsx)));
+      } catch (err) {
+        if ((err as Error)?.name === 'SheetNotFoundError') return null;
+        throw err;
+      }
+    };
+    const leida = await hojaQueSirve((await hoja(0)) ?? [], hoja, sirve);
+    const nombres = nombresDeHojasXlsx(bytes);
+    return { origen: 'xlsx', codificacion: null, filas: leida.filas, hoja: nombres ? { nombre: nombres[leida.indice] ?? '', total: nombres.length } : null };
   }
   const d = decodificarCsv(bytes, codificacion);
   return { origen: 'csv', codificacion: d.codificacion, filas: trocearTexto(d.texto) };
@@ -140,6 +197,48 @@ function celdaXlsx(v: unknown): string {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   return String(v);
 }
+
+/**
+ * SCRUM-2096 · La hoja que se lee de un libro con varias. La PRIMERA, como siempre, salvo que no haya en ella ninguna
+ * lista (`esLista`) ni nada que el importador sepa leer (`sirve`): una portada, o una hoja vacía. Entonces, la primera
+ * de las siguientes que sirva; si ninguna, la primera. Una primera hoja con una lista que no se entiende NO se cambia
+ * por otra: puede ser la buena con títulos raros, y la otra, la tarifa del año pasado.
+ * Depende solo del fichero y de quién lo lee, no de lo que diga la persona: «ejecutar» lee la misma que «analizar».
+ */
+async function hojaQueSirve(primera: string[][], hoja: (i: number) => Promise<string[][] | null>, sirve: (filas: string[][]) => boolean): Promise<{ filas: string[][]; indice: number }> {
+  if (esLista(primera) || sirve(primera)) return { filas: primera, indice: 0 };
+  for (let i = 1; i < MAX_HOJAS; i++) {
+    const h = await hoja(i);
+    if (h === null) break;
+    if (sirve(h)) return { filas: h, indice: i };
+  }
+  return { filas: primera, indice: 0 };
+}
+
+/** Un número escrito como tal («3», «2.5», «1.234,50»): no es un dato comprobable, pero dos en una columna son una lista. */
+const esNumero = (c: string): boolean => c.trim() !== '' && Number.isFinite(Number(c.trim().replace(/\./g, '').replace(',', '.')));
+
+/**
+ * SCRUM-2096 · ¿Hay una LISTA en la hoja, la entienda o no el importador? Dos filas de tres celdas escritas o más, o
+ * una columna con dos datos (teléfono, correo, NIF, CP, un nombre con su teléfono) o con dos números. Una portada
+ * («Fecha · 12/11/2026», «Hecha por · Oficina») no lo es.
+ */
+function esLista(filas: string[][]): boolean {
+  if (filas.filter((f) => noVacias(f).length >= 3).length >= 2) return true;
+  const ancho = filas.reduce((m, f) => Math.max(m, f.length), 0);
+  return Array.from({ length: ancho }, (_, j) => filas.filter((f) => traeDato(f[j] ?? '') || esNumero(f[j] ?? '')).length)
+    .some((n) => n >= 2);
+}
+
+/** SCRUM-2096 · Lo que el importador de CLIENTES sabe leer: una fila de títulos y alguien que entra. */
+function sirveParaClientes(filas: string[][]): boolean {
+  const tabla: Tabla = { origen: 'xlsx', codificacion: null, filas };
+  const filaCabecera = filaDeTitulos(filas);
+  if (filaCabecera === null) return false;
+  const { columnas } = proponerColumnas(tabla, filaCabecera, clasificarPrevia(tabla, filaCabecera));
+  return construirPlan(tabla, filaCabecera, columnas, [], SIN_CEREBRO).recuento.importar > 0;
+}
+const SIN_CEREBRO: EstadoCerebro = { adaptador: 'ninguno', consultado: false, ok: false, motivo: 'sin_cerebro', modelo: null, origen: 'codigo', tareaVersion: null };
 
 /** Quita las celdas vacías del final de cada fila (Excel rellena hasta la última columna usada). */
 function recortarCola(filas: string[][]): string[][] {
@@ -214,7 +313,10 @@ function elegirSeparador(t: string): string {
 const DICCIONARIO: Record<Exclude<Rol, 'ignorar'>, string[]> = {
   // SCRUM-1956 · «NOMBRE PARTICULAR» (H4b del banco): forma EXACTA, como las demás. «NOMBRE COMUNIDAD»
   // sigue fuera a propósito (SCRUM-1905): un prefijo no es un nombre.
-  nombre: ['nombre', 'name', 'cliente', 'razon social', 'nombre completo', 'nombre y apellidos', 'nombre cliente', 'nombre particular', 'nombre fiscal'],
+  // SCRUM-1956s · Los títulos de las dos cosas juntas («Nombre y teléfono», «Cliente / Teléfono») son los del nombre:
+  // `separarNombre` saca el teléfono de la celda.
+  nombre: ['nombre', 'name', 'cliente', 'razon social', 'nombre completo', 'nombre y apellidos', 'nombre cliente', 'nombre particular', 'nombre fiscal',
+    'nombre y telefono', 'nombre telefono', 'nombre y movil', 'cliente y telefono', 'cliente telefono'],
   apellidos: ['apellidos', 'apellido', 'surname', 'last name'],
   telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono 1', 'telefono 2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefono movil', 'telefono fijo'],
   correo: ['email', 'correo', 'mail', 'correo electronico', 'emails'],
@@ -289,17 +391,88 @@ function normalizarTelefono(crudo: string): Telefono | null {
   return null;
 }
 
-export function telefonosDe(celda: string): Telefono[] {
-  const sinCorreos = celda.replace(RE_CORREO, ' ');
-  const out: Telefono[] = [];
-  for (const m of sinCorreos.match(RE_TELEFONO) ?? []) {
-    const t = normalizarTelefono(m);
-    if (t) out.push(t);
-  }
-  return out;
+/**
+ * Los teléfonos de UN trozo de cifras. SCRUM-1956s · Dos (o tres) pegados con un espacio o un guion («600… 700…»)
+ * casan como un solo trozo de 18 cifras, que no es ningún teléfono, y antes se perdían los dos. Se parten solo si cada
+ * 9 cifras son un teléfono español Y entre ellas hay un hueco: una cuenta o una referencia larga no se parte.
+ */
+function telefonosDelTrozo(trozo: string): Telefono[] {
+  const uno = normalizarTelefono(trozo);
+  if (uno) return [uno];
+  const partes = /^(\d(?:[ \t.()-]*\d){8})[ \t.()-]+(\d(?:[ \t.()-]*\d){8})(?:[ \t.()-]+(\d(?:[ \t.()-]*\d){8}))?$/.exec(trozo);
+  if (!partes) return [];
+  const pegados = partes.slice(1).filter((p) => p !== undefined).map(normalizarTelefono);
+  return pegados.every((t) => t !== null) ? pegados : [];
 }
 
-function esCeldaTelefono(celda: string): boolean {
+export function telefonosDe(celda: string): Telefono[] {
+  const sinCorreos = celda.replace(RE_CORREO, ' ');
+  return (sinCorreos.match(RE_TELEFONO) ?? []).flatMap(telefonosDelTrozo);
+}
+
+// ── SCRUM-1956s · El nombre con su teléfono (o su correo) en la misma celda ─────
+
+/** Ocupa el sitio del dato que se ha sacado, para poder quitar también su etiqueta («Tel:») y sus paréntesis. */
+const MARCA = '\x01';
+/** La palabra pegada delante del dato, con sus puntos: puede ser su etiqueta («Tel:»). La raya es por «e-mail». */
+const RE_PALABRA_ANTES_DEL_DATO = /(?<![\p{L}\p{M}\p{N}])(\p{L}\p{M}*-?[\p{L}\p{M}]+)(\s*[.:]*\s*)(?=[(<[]*\x01)/gu;
+const RE_ETIQUETA = /^(?:tel|telefono|telf|tlf|tfno?)$/i;
+const RE_ETIQUETA_O_NOMBRE = /^(?:movil|fijo|correo|e-?mail)$/i;
+
+/**
+ * ¿Es una etiqueta? Las que solo son eso («tel», «tlf», «teléfono»), siempre; las que también pueden ser parte de un
+ * nombre («Tienda Móvil 600…»), solo en minúscula o con dos puntos.
+ */
+function esEtiquetaDeDato(palabra: string, cola: string): boolean {
+  if (RE_ETIQUETA.test(sinTildes(palabra))) return true;
+  return RE_ETIQUETA_O_NOMBRE.test(sinTildes(palabra)) && (palabra === palabra.toLowerCase() || cola.trim() === ':');
+}
+
+/**
+ * Los teléfonos de un trozo de cifras que va DENTRO de un texto, y lo que sobra. Ahí, el número de la calle o el CP
+ * pegado con un espacio («Mayor 15 600…», «600… 28001») no es parte del teléfono: si el trozo no es español entero ni
+ * lleva prefijo internacional escrito, se busca un teléfono español al final o al principio, separado por un hueco.
+ */
+function telefonosEntreTexto(trozo: string): { telefonos: Telefono[]; antes: string; despues: string } {
+  const telefonos = telefonosDelTrozo(trozo);
+  const entero = { telefonos, antes: '', despues: '' };
+  if (/^(?:\+|00[1-9])/.test(trozo) || (telefonos.length > 0 && telefonos.every((t) => t.numero.startsWith('34')))) return entero;
+  const alFinal = /^(.*\d[ \t.()-]+)(\d(?:[ \t.()-]*\d){8})$/.exec(trozo); // el hueco se queda fuera: «(portal 2) 600…»
+  const f = alFinal && normalizarTelefono(alFinal[2]);
+  if (f) return { telefonos: [f], antes: alFinal[1], despues: '' };
+  const alPrincipio = /^(\d(?:[ \t.()-]*\d){8})([ \t.()-]+\d.*)$/.exec(trozo);
+  const p = alPrincipio && normalizarTelefono(alPrincipio[1]);
+  if (p) return { telefonos: [p], antes: '', despues: alPrincipio[2] };
+  return entero;
+}
+
+/**
+ * El nombre limpio de una celda que trae también un teléfono o un correo, con lo que trae. `null` si no trae ninguno, o
+ * si sin ellos no queda ninguna letra (una celda con solo un teléfono no tiene nombre): entonces la celda se queda como
+ * está. Lo que no es teléfono, correo, su etiqueta ni su puntuación se conserva: «Ana (portal 2) 600…» → «Ana (portal 2)».
+ */
+function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; correos: string[] } | null {
+  const telefonos: Telefono[] = [];
+  const correos = correosDe(celda);
+  const marcada = celda
+    .replace(RE_CORREO, MARCA)
+    .replace(RE_TELEFONO, (m) => {
+      const t = telefonosEntreTexto(m);
+      telefonos.push(...t.telefonos);
+      return t.telefonos.length > 0 ? `${t.antes} ${MARCA} ${t.despues}` : m;
+    });
+  if (telefonos.length === 0 && correos.length === 0) return null;
+  const nombre = marcada
+    .replace(RE_PALABRA_ANTES_DEL_DATO, (todo: string, palabra: string, cola: string) => (esEtiquetaDeDato(palabra, cola) ? MARCA : todo))
+    .replace(/\x01/g, ' ')
+    .replace(/[(<[]\s*[)>\]]/g, ' ')
+    .replace(/\s+([,;:)\]])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:/|·–—>)\]-]+|[\s,;:/|·–—<([-]+$/g, '');
+  return /\p{L}/u.test(nombre) ? { nombre, telefonos, correos } : null;
+}
+
+export function esCeldaTelefono(celda: string): boolean {
   return /^[\s+\d.()/,;-]+$/.test(celda) && telefonosDe(celda).length > 0;
 }
 
@@ -312,9 +485,21 @@ function cpDe(celda: string): string | null {
   return prov >= 1 && prov <= 52 ? cp : null;
 }
 
+/**
+ * SCRUM-2096 · El NIF limpio y válido de una celda, o `null` (también si está vacía: aquí se reconoce, no se valida un
+ * campo opcional). El «ES» de delante es el del NIF europeo («ESB47301213»): el NIF es el mismo y se guarda sin él.
+ */
+export function nifDe(celda: string): string | null {
+  const n = sinPrefijoEs(celda);
+  return n !== '' && validarNifEspanol(n).valido ? n : null;
+}
+
+function sinPrefijoEs(celda: string): string {
+  return normalizarNif(celda).replace(/^ES(?=[A-Z0-9]{9}$)/, '');
+}
+
 function esNif(celda: string): boolean {
-  const n = normalizarNif(celda);
-  return n !== '' && validarNifEspanol(n).valido;
+  return nifDe(celda) !== null;
 }
 
 const COMPROBADORES: Partial<Record<Rol, (celda: string) => boolean>> = {
@@ -378,7 +563,7 @@ function detectarCabecera(filas: string[][]): number | null {
  *   ① es la PRIMERA fila con dos celdas escritas o más (las de una, como el título del listado, se saltan);
  *   ② ni ella ni ninguna de encima tiene un DATO: si lo hay, el fichero empieza por clientes y no hay fila de títulos;
  *   ③ debajo hay DOS columnas de datos o más (`validaComoDato`, por mayoría estricta);
- *   ④ y tiene algo escrito encima de TODAS ellas.
+ *   ④ y tiene algo escrito encima de TODAS ellas; o encima de alguna, si además TITULA el nombre (SCRUM-2037).
  * No LEE los títulos: dice dónde están. Las columnas las decide el contenido (SCRUM-1956e) y el nombre, la persona.
  */
 function cabeceraQueRotula(filas: string[][]): number | null {
@@ -391,10 +576,32 @@ function cabeceraQueRotula(filas: string[][]): number | null {
     const debajo = filas.slice(i + 1);
     const deDatos = Array.from({ length: ancho }, (_, j) => j)
       .filter((j) => validaComoDato(debajo.map((g) => (g[j] ?? '').trim()).filter((d) => d !== '')));
-    if (deDatos.length < 2 || !deDatos.every((j) => (f[j] ?? '').trim() !== '')) return null; // ③ ④
+    const escrita = (j: number): boolean => (f[j] ?? '').trim() !== '';
+    if (deDatos.length < 2 || (!deDatos.every(escrita) && !(deDatos.some(escrita) && titulaElNombre(f, debajo)))) return null; // ③ ④
     return i + 1;
   }
   return null;
+}
+
+/**
+ * SCRUM-2037 · ¿Titula esta fila la columna del nombre («NOM.», «Nombre»)? Con un título vacío encima de unos datos
+ * («NOM.;xx;yy;»), es lo que la distingue de un primer cliente sin teléfono («Rosa Vidal;;sin correo;Toledo»): nadie se
+ * llama «Nombre». Solo ese rol: «Local» o «Pro» abrevian una localidad o una provincia y pueden ser el valor de un
+ * cliente. Un texto que se repite debajo en su columna es un valor, no un título (SCRUM-1956q).
+ */
+function titulaElNombre(f: string[], debajo: string[][]): boolean {
+  return f.some((c, j) => rolQueNombra(c) === 'nombre'
+    && !debajo.some((g) => normalizarCabecera(g[j] ?? '') === normalizarCabecera(c)));
+}
+
+/**
+ * SCRUM-2037 · Sin fila de títulos, la fila que PODRÍA serlo: la primera con dos celdas escritas o más, si no trae ningún
+ * DATO («yy;xx;;zz»). No se distingue de un cliente sin datos, así que se queda como fila, a la vista de la persona; pero
+ * no puede impedir que el contenido de debajo decida su columna. Con un dato es de un cliente: no hay fila dudosa.
+ */
+function filaDudosa(filas: string[][]): number | null {
+  const i = filas.findIndex((f) => noVacias(f).length >= 2);
+  return i < 0 || filas[i].some(esDato) ? null : i;
 }
 
 /** ¿Es la celda un DATO comprobable (teléfono, correo, NIF o CP)? */
@@ -431,6 +638,30 @@ function cabeceraAbreviada(filas: string[][]): number | null {
     mejor = i + 1;
   }
   return mejor;
+}
+
+/**
+ * SCRUM-1956s · ¿Es un título GENÉRICO, el que pone el programa cuando la columna no tiene ninguno («Columna1»,
+ * «Column 2», «COLUMNA A», «Campo3», «Unnamed: 0»)? No dice nada de la columna, pero sí que la fila es de títulos.
+ */
+const RE_TITULO_GENERICO = /^(?:(?:columna|coluna|column|zutabea|unnamed)[\s_.:-]*\d{1,4}|(?:columna|coluna|column|zutabea)[\s_.:-]+[a-z]|(?:col|campo|field)\d{1,4})$/;
+const esTituloGenerico = (celda: string): boolean => RE_TITULO_GENERICO.test(sinTildes(celda).trim().toLowerCase());
+
+/** Una fila con un título genérico y sin ningún dato: ni comprobable (`esDato`) ni un nombre con su teléfono. */
+const esFilaGenerica = (f: string[]): boolean => f.some(esTituloGenerico) && !f.some(traeDato);
+const traeDato = (celda: string): boolean => esDato(celda) || separarNombre(celda) !== null;
+
+/**
+ * SCRUM-1956s · La fila de títulos genéricos. Solo corre si no la encontró lo de antes. Va antes que los clientes: si
+ * encima hay una fila con datos, no hay fila de títulos. Basta UN título genérico («Listado de clientes;Columna1»:
+ * Excel, al convertir una hoja en tabla, pone el rótulo de A1 de primer título y rellena los demás).
+ */
+function cabeceraGenerica(filas: string[][]): number | null {
+  for (let i = 0; i < filas.length; i++) {
+    if (esFilaGenerica(filas[i])) return i + 1;
+    if (filas[i].some(traeDato)) return null;
+  }
+  return null;
 }
 
 type Previa = { motivo: string | null; antesDeCabecera: boolean };
@@ -479,20 +710,57 @@ function continuaLosTitulos(filas: string[][], n: number): boolean {
   return unidas.length * 2 > escritas.length;
 }
 
-/** Los títulos de la fila `n`, con los de la fila de debajo pegados detrás cuando la continúa. */
+// ── SCRUM-2096 · Cabecera en dos filas: el grupo arriba y el campo debajo ───────
+
+/**
+ * ¿Completa la fila `abajo` los títulos de la fila `arriba`? Es la cabecera en DOS filas de un Excel con celdas
+ * combinadas: un grupo arriba («Contacto», «Dirección») con sus campos debajo («Móvil», «Email», «Calle»), y los que
+ * no tienen grupo, solo arriba («Cliente», «NIF»). Lo es si TODO esto:
+ *   ① ninguna de las dos trae un DATO (`esDato`): una fila con datos es de alguien;
+ *   ② la de abajo nombra DOS campos distintos o más, con el diccionario EXACTO (`rolDe`, sin ampliarlo);
+ *   ③ donde arriba hay un título conocido, abajo no hay nada u otro título conocido. Un cliente sin datos debajo de
+ *      los títulos («Marta Vidal» bajo «Nombre») no pasa;
+ *   ④ y a la de abajo le falta algún campo que solo está arriba.
+ * Lo usan los dos importadores (clientes y catálogo), cada uno con su diccionario.
+ */
+export function completaLosTitulos(arriba: readonly string[], abajo: readonly string[], rolDe: (celda: string) => string | null, esDato: (celda: string) => boolean): boolean {
+  if ([...arriba, ...abajo].some((c) => (c ?? '').trim() !== '' && esDato(c))) return false; // ①
+  const campos = new Set<string>();
+  let leFaltaba = false;
+  for (let j = 0; j < Math.max(arriba.length, abajo.length); j++) {
+    if ((abajo[j] ?? '').trim() === '') {
+      if (rolDe(arriba[j] ?? '') !== null) leFaltaba = true; // ④
+      continue;
+    }
+    const rol = rolDe(abajo[j]);
+    if (rolDe(arriba[j] ?? '') !== null && rol === null) return false; // ③
+    if (rol !== null) campos.add(rol);
+  }
+  return campos.size >= 2 && leFaltaba; // ②
+}
+
+/** Los títulos de las dos filas juntos: el de abajo y, donde no hay, el de arriba. */
+export const titulosEnDosFilas = (arriba: readonly string[], abajo: readonly string[]): string[] =>
+  Array.from({ length: Math.max(arriba.length, abajo.length) }, (_, j) => (abajo[j] ?? '').trim() || (arriba[j] ?? '').trim());
+
+/** ¿Es la fila `n + 1` (1-based) la segunda de una cabecera en dos filas que empieza en `n`? */
+const enDosFilas = (filas: string[][], n: number): boolean =>
+  n >= 1 && n < filas.length && completaLosTitulos(filas[n - 1], filas[n], rolDeCabecera, esDato);
+
+/** Los títulos de la fila `n`, con los de la fila de debajo pegados detrás cuando la continúa, o completados (SCRUM-2096). */
 function titulosDe(filas: string[][], n: number | null): string[] {
   if (n == null) return [];
   const arriba = filas[n - 1] ?? [];
-  if (!continuaLosTitulos(filas, n)) return arriba;
+  if (!continuaLosTitulos(filas, n)) return enDosFilas(filas, n) ? titulosEnDosFilas(arriba, filas[n]) : arriba;
   const abajo = filas[n];
   return Array.from({ length: Math.max(arriba.length, abajo.length) },
     (_, j) => `${(arriba[j] ?? '').trim()} ${(abajo[j] ?? '').trim()}`.trim());
 }
 
-/** La fila de títulos (`detectarCabecera`); si la elegida es la SEGUNDA mitad de unos títulos partidos, la primera. */
+/** La fila de títulos (`detectarCabecera`); si la elegida es la SEGUNDA mitad de unos títulos partidos o en dos filas, la primera. */
 function filaDeTitulos(filas: string[][]): number | null {
-  const n = detectarCabecera(filas);
-  return n != null && n >= 2 && continuaLosTitulos(filas, n - 1) ? n - 1 : n;
+  const n = detectarCabecera(filas) ?? cabeceraGenerica(filas); // SCRUM-1956s
+  return n != null && n >= 2 && (continuaLosTitulos(filas, n - 1) || enDosFilas(filas, n - 1)) ? n - 1 : n;
 }
 
 function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
@@ -504,7 +772,7 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
     if (vacia(f)) return { motivo: 'fila_vacia', antesDeCabecera: false };
     if (n === filaCabecera) return { motivo: 'cabecera', antesDeCabecera: false };
     // SCRUM-1956r · La segunda mitad de unos títulos partidos es la misma fila de títulos.
-    if (filaCabecera != null && n === filaCabecera + 1 && continuaLosTitulos(tabla.filas, filaCabecera)) {
+    if (filaCabecera != null && n === filaCabecera + 1 && (continuaLosTitulos(tabla.filas, filaCabecera) || enDosFilas(tabla.filas, filaCabecera))) {
       return { motivo: 'cabecera', antesDeCabecera: false };
     }
     if (firmaCab !== null && firmaDeCabecera(f) === firmaCab) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
@@ -512,6 +780,8 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
     if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
     const antes = filaCabecera != null && n < filaCabecera;
     if (antes && repiteLosTitulos(f, rolesCab)) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
+    // SCRUM-1956s · «Columna1;Columna2» encima de los títulos de verdad: otra fila de títulos.
+    if (antes && esFilaGenerica(f)) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     // Un título: antes de la cabecera, UNA celda y nada comprobable en ella.
     if (antes && llenas.length === 1 && !COMPROBABLES.some((r) => COMPROBADORES[r]!(llenas[0]))) {
       return { motivo: 'titulo', antesDeCabecera: true };
@@ -522,10 +792,10 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
 
 // ── ① Propuesta de columnas (el código decide) ─────────────────────────────────
 
-function celdasDeColumna(tabla: Tabla, previa: Previa[], j: number): string[] {
+function celdasDeColumna(tabla: Tabla, previa: Previa[], j: number, desde = 0): string[] {
   const out: string[] = [];
   tabla.filas.forEach((f, i) => {
-    if (previa[i].motivo !== null) return;
+    if (i < desde || previa[i].motivo !== null) return;
     const v = (f[j] ?? '').trim();
     if (v !== '') out.push(v);
   });
@@ -619,9 +889,13 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
   // de arriba (teléfono, correo, NIF, CP), toma ese rol con origen `contenido`. Si con eso compite por un
   // campo del cliente con otra columna, gana la de cabecera RECONOCIDA y, si no la hay, NINGUNA: se queda
   // en `ignorar` para que decida la persona. Las columnas que ya estaban decididas no se tocan.
+  // SCRUM-2037 · Sin fila de títulos entran también, y compiten igual, las columnas con TODO a favor por debajo de la
+  // fila dudosa (`filaDudosa`).
+  const dudosa = filaCabecera == null ? filaDudosa(tabla.filas) : null;
   const candidatas = columnas.flatMap((c) => {
-    if (c.origen !== 'ninguno' || !c.cabecera) return [];
-    const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));
+    if (c.origen !== 'ninguno' || (!c.cabecera && dudosa === null)) return [];
+    const bajo = dudosa === null ? [] : celdasDeColumna(tabla, previa, c.indice, dudosa + 1);
+    const roles = COMPROBABLES.filter((r) => (c.cabecera ? validaLaMayoria(datosDe[c.indice], r) : bajo.length >= 2 && proporcion(bajo, r) === 1));
     return roles.length === 1 ? [{ j: c.indice, rol: roles[0], campos: camposQueLlena(roles[0], datosDe[c.indice], false) }] : [];
   });
   const cuantas = new Map<string, number>();
@@ -653,7 +927,43 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
   for (const k of abreviadas) {
     if (!compiten.has(k.rol)) columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'abreviatura' };
   }
+
+  // SCRUM-1956s · Lo último: la columna del nombre, si lleva el teléfono (o el correo) en la misma celda.
+  const j = columnaDeNombreConDatos(columnas, datosDe);
+  if (j !== null) columnas[j] = { ...columnas[j], rol: 'nombre', origen: 'contenido' };
   return { columnas, decididasEnIgnorar };
+}
+
+/** SCRUM-1956s · ¿Trae la mayoría estricta de las celdas un teléfono o un correo y, aparte, un texto sin cifras? */
+function esColumnaJunta(datos: string[]): boolean {
+  return datos.filter((d) => /^\D+$/.test(separarNombre(d)?.nombre ?? '')).length * 2 > datos.length;
+}
+
+/** SCRUM-1956s · Una columna sin decidir que es texto a secas (letras y ninguna cifra, por mayoría): puede ser un nombre. */
+function esTextoSinDecidir(c: Columna, datos: string[]): boolean {
+  return c.rol === 'ignorar' && datos.filter((d) => /\p{L}/u.test(d) && !/\d/.test(d)).length * 2 > datos.length;
+}
+
+/**
+ * SCRUM-1956s · La columna del NOMBRE que trae el teléfono o el correo en la misma celda («Ana Gómez 600…»), o `null`.
+ * Un nombre a secas sigue sin adivinarse (SCRUM-1905); aquí hay algo que comprobar. Lo es si TODO esto:
+ *   ① no tiene título, o es uno genérico. Con otro («Comercial», «Portero») la columna dice qué es, y lo ve la persona;
+ *   ② no está decidida, o el contenido la dio por correo (que también valida con «Ana ana@…» y perdía el nombre);
+ *   ③ la mayoría estricta de sus celdas se separa (`separarNombre`) en un teléfono o un correo y un texto SIN cifras
+ *      (una dirección con su teléfono las lleva);
+ *   ④ es la ÚNICA así, y ninguna columna está decidida ya como nombre o apellidos;
+ *   ⑤ a su izquierda no hay un texto sin decidir: podría ser el nombre, y esto, una nota («llamar al 600…»).
+ * Sin estados, dudas ni textos nuevos: sale con origen `contenido` y la persona la cambia como cualquiera (ley ②).
+ */
+function columnaDeNombreConDatos(columnas: Columna[], datosDe: string[][]): number | null {
+  if (columnas.some((c) => c.rol === 'nombre' || c.rol === 'apellidos')) return null; // ④
+  const juntas = columnas.filter((c) => (c.cabecera === '' || esTituloGenerico(c.cabecera)) // ①
+    && (c.rol === 'ignorar' || (c.rol === 'correo' && c.origen === 'contenido')) // ②
+    && esColumnaJunta(datosDe[c.indice])); // ③
+  if (juntas.length !== 1) return null; // ④
+  const j = juntas[0].indice;
+  if (columnas.some((c) => c.indice < j && esTextoSinDecidir(c, datosDe[c.indice]))) return null; // ⑤
+  return j;
 }
 
 /** SCRUM-1956g · Los campos del cliente que ya llenan las columnas de cabecera RECONOCIDA, salvo la `excepto`. */
@@ -665,7 +975,7 @@ function camposDeReconocidas(columnas: Columna[], datosDe: string[][], excepto: 
 
 // ── Construcción del cliente de UNA fila ───────────────────────────────────────
 
-type Extraccion = { cliente: ClienteImportable; dudas: Duda[] };
+type Extraccion = { cliente: ClienteImportable; dudas: Duda[]; nifs: NifDeFila[] };
 
 const RE_DIRECCION_CON_CP = /^(.*?\S)[\s,]+(\d{5})(?:[\s,]+(.+))?$/;
 
@@ -683,7 +993,12 @@ function nombreSinRepetir(nombres: string[], apellidos: string[]): string {
   return piezas.filter((_, i) => !sobra(i)).join(' ').replace(/\s+/g, ' ').trim();
 }
 
-function extraerCliente(f: string[], roles: Rol[]): Extraccion {
+/**
+ * `separa` (SCRUM-1956s): ¿se saca de la celda del nombre el teléfono o el correo que trae?
+ * `aMano` (SCRUM-1956u): columna → el NIF que la persona escribió para esa celda. Se valida aquí, como el del fichero.
+ */
+function extraerCliente(f: string[], roles: Rol[], separa: boolean, aMano: Map<number, string> = new Map()): Extraccion {
+  const nifs: NifDeFila[] = [];
   const nombres: string[] = [];
   const apellidos: string[] = [];
   const moviles: string[] = [];
@@ -699,24 +1014,38 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
   let ciudad: string | null = null;
   let provincia: string | null = null;
 
-  const telefonos = (celda: string) => {
-    for (const t of telefonosDe(celda)) (t.movil ? moviles : fijos).push(t.numero);
+  const reparte = (tels: Telefono[]) => {
+    for (const t of tels) (t.movil ? moviles : fijos).push(t.numero);
+  };
+  const telefonos = (celda: string) => reparte(telefonosDe(celda));
+  // SCRUM-1956s · Lo que venía en la celda del nombre va DETRÁS de lo que traen sus propias columnas: manda la columna.
+  const delNombre: { telefonos: Telefono[]; correos: string[] }[] = [];
+  const nombreDe = (v: string): string => {
+    const junto = separa ? separarNombre(v) : null;
+    if (junto) delNombre.push(junto);
+    return junto?.nombre ?? v;
   };
 
   roles.forEach((rol, j) => {
     const v = (f[j] ?? '').trim();
     if (v === '' || rol === 'ignorar') return;
     switch (rol) {
-      case 'nombre': nombres.push(v); break;
-      case 'apellidos': apellidos.push(v); break;
+      case 'nombre': nombres.push(nombreDe(v)); break;
+      case 'apellidos': apellidos.push(nombreDe(v)); break;
       case 'telefono': telefonos(v); break;
       case 'correo': correos.push(...correosDe(v)); break;
       case 'contacto': correos.push(...correosDe(v)); telefonos(v); break;
       case 'nif': {
         // SCRUM-1956 · Un NIF que no vale invalida EL CAMPO, no la fila: se descarta y SE DICE, como
         // el CP raro. Antes tumbaba al cliente entero (con su nombre, su móvil y su correo).
-        const n = normalizarNif(v);
-        if (!validarNifEspanol(n).valido) dudas.push({ motivo: 'nif_no_valido', columna: j, valor: v });
+        const delFichero = nifDe(v); // SCRUM-2096: sin el «ES» de delante
+        const escrito = aMano.get(j);
+        const n = delFichero ?? (escrito === undefined ? null : nifDe(escrito));
+        if (delFichero === null) {
+          const sugerencia = sugerirNif(sinPrefijoEs(v));
+          nifs.push({ columna: j, de: v, sugerencia, ...(escrito === undefined ? {} : n === null ? { escrito } : { corregido: n }) });
+        }
+        if (n === null) dudas.push({ motivo: 'nif_no_valido', columna: j, valor: v });
         else if (nif === null) nif = n;
         else if (nif !== n) dudas.push({ motivo: 'valor_de_mas', columna: j, valor: n });
         break;
@@ -742,6 +1071,11 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
     }
   });
 
+  for (const d of delNombre) {
+    reparte(d.telefonos);
+    correos.push(...d.correos);
+  }
+
   const unicos = (xs: string[]) => [...new Set(xs)];
   const [mobile = null, ...movilesDeMas] = unicos(moviles);
   const [phone = null, ...fijosDeMas] = unicos(fijos);
@@ -760,6 +1094,7 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
       notes: notas.length ? notas.join('\n') : null,
     },
     dudas,
+    nifs,
   };
 }
 
@@ -783,22 +1118,89 @@ function clavesDe(c: ClienteImportable): string[] {
 
 // ── El plan ────────────────────────────────────────────────────────────────────
 
-function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Columna[], excluidas: number[], cerebro: EstadoCerebro): Plan {
+/** SCRUM-1956u · Tope de NIF a mano por petición, y de caracteres en cada uno. La pantalla enseña 200 filas. */
+const MAX_NIFS_A_MANO = 1000;
+const MAX_LARGO_NIF = 20;
+
+/**
+ * SCRUM-1956u · Los NIF a mano que se pueden aplicar, en el orden en que llegan. Vienen de fuera: lo que no tenga
+ * forma, no sea de una celda de ESTA tabla, no case con lo que trae, o repita una ya vista, se ignora. Que la columna
+ * siga siendo el NIF lo decide `extraerCliente`, que solo mira esto en las de NIF. Uno demasiado largo cuenta como
+ * escrito y no válido, para que la pantalla lo diga.
+ */
+function nifsAplicables(tabla: Tabla, nifs: readonly unknown[]): NifAMano[] {
+  const vistas = new Set<string>();
+  const valen: NifAMano[] = [];
+  for (const x of nifs) {
+    if (!x || typeof x !== 'object') continue;
+    const { fila, columna, de, nif } = x as Partial<NifAMano>;
+    if (!Number.isInteger(fila) || !Number.isInteger(columna) || typeof de !== 'string' || typeof nif !== 'string') continue;
+    const celda = (tabla.filas[fila! - 1]?.[columna!] ?? '').trim();
+    if (celda === '' || celda !== de || vistas.has(`${fila}:${columna}`)) continue;
+    vistas.add(`${fila}:${columna}`);
+    valen.push({ fila: fila!, columna: columna!, de, nif: nif.length > MAX_LARGO_NIF ? '' : nif });
+  }
+  return valen;
+}
+
+/**
+ * SCRUM-1956u · Aplica los NIF a mano sobre un plan YA hecho sin ellos. Solo cambia las filas corregidas: si el NIF
+ * escrito es el de otra fila que se importa, cede la corregida («duplicada_en_el_fichero»). Entre dos corregidas cede
+ * la última que se corrigió. Por eso se aplican en el orden de llegada y no en el del fichero.
+ */
+function aplicarNifsAMano(filas: FilaPlan[], nifs: NifAMano[], leer: (i: number, aMano: Map<number, string>) => Extraccion): FilaPlan[] {
+  const salida = [...filas];
+  const dueno = new Map<string, number>();
+  for (const f of filas) for (const k of f.claves) dueno.set(k, f.fila);
+  const porFila = new Map<number, Map<number, string>>();
+  for (const n of nifs) {
+    const suyos = porFila.get(n.fila) ?? new Map<number, string>();
+    porFila.delete(n.fila); // la fila va donde su ÚLTIMA corrección
+    porFila.set(n.fila, suyos.set(n.columna, n.nif));
+  }
+  for (const [fila, aMano] of porFila) {
+    const antes = filas[fila - 1];
+    if (!antes.nifs) continue; // no es una fila de cliente, o su NIF ya valía
+    const { cliente, dudas, nifs: suyos } = leer(fila - 1, aMano);
+    const nueva = { ...antes, dudas: [...antes.dudas.filter((d) => d.motivo === 'antes_de_la_cabecera'), ...dudas], nifs: suyos };
+    salida[fila - 1] = nueva;
+    if (cliente.taxId === null || antes.motivo === 'sin_nombre') continue;
+    const claves = clavesDe(cliente);
+    if (claves.some((k) => (dueno.get(k) ?? fila) !== fila)) {
+      salida[fila - 1] = { ...nueva, estado: 'ignorada', motivo: 'duplicada_en_el_fichero', cliente: null, claves: [] };
+      continue;
+    }
+    for (const k of claves) dueno.set(k, fila);
+    salida[fila - 1] = { ...nueva, estado: 'importar', motivo: null, cliente, claves };
+  }
+  return salida;
+}
+
+function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Columna[], excluidas: number[], cerebro: EstadoCerebro, nifs: readonly unknown[] = []): Plan {
   const roles = columnas.map((c) => c.rol);
   const previa = clasificarPrevia(tabla, filaCabecera);
   const fuera = new Set(excluidas);
   const vistas = new Set<string>();
+  // SCRUM-1956s · «Exportado por soporte@…» encima de los títulos es una línea de señas, no un cliente con su correo: ahí
+  // la celda del nombre no se separa, y la fila sigue saliendo `rechazada: solo_nombre`. Sin fila de títulos, lo mismo
+  // con las filas de UNA celda de encima de la primera con dos, salvo que el nombre venga así en toda su columna.
+  const juntas = roles.some((r, j) => (r === 'nombre' || r === 'apellidos') && esColumnaJunta(celdasDeColumna(tabla, previa, j)));
+  const separaDesde = juntas ? 0 : tabla.filas.findIndex((f) => noVacias(f).length >= 2);
 
-  const filas: FilaPlan[] = tabla.filas.map((f, i): FilaPlan => {
+  const leer = (i: number, aMano?: Map<number, string>) => {
+    const p = previa[i];
+    return extraerCliente(tabla.filas[i], roles, !p.antesDeCabecera && i >= separaDesde, aMano);
+  };
+  const sinCorregir: FilaPlan[] = tabla.filas.map((_, i): FilaPlan => {
     const fila = i + 1;
     const base = { fila, cliente: null, dudas: [] as Duda[], claves: [] as string[] };
     if (fuera.has(fila)) return { ...base, estado: 'ignorada', motivo: 'excluida_por_la_persona' };
     const p = previa[i];
     if (p.motivo) return { ...base, estado: 'ignorada', motivo: p.motivo };
 
-    const { cliente, dudas } = extraerCliente(f, roles);
+    const { cliente, dudas, nifs: nifsMalos } = leer(i);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
-    const conDudas = { ...base, dudas };
+    const conDudas = { ...base, dudas, ...(nifsMalos.length ? { nifs: nifsMalos } : {}) };
     // SCRUM-1956m · Un «nombre» sin ninguna letra ni cifra («---», la fila separadora de una tabla con «|») no es un nombre.
     if (!/[\p{L}\p{N}]/u.test(cliente.name)) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
     const claves = clavesDe(cliente);
@@ -807,9 +1209,11 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     for (const k of claves) vistas.add(k);
     return { ...conDudas, estado: 'importar', motivo: null, cliente, claves };
   });
+  const filas = aplicarNifsAMano(sinCorregir, nifsAplicables(tabla, nifs), leer);
 
   const plan: Plan = {
     origen: tabla.origen,
+    hoja: tabla.hoja ?? null,
     ncol: columnas.length,
     mapeo: { filaCabecera, columnas: roles },
     columnas,
@@ -911,10 +1315,8 @@ function validaComoDato(datos: string[]): boolean {
  *   · (i) Una columna decidida por CONTENIDO (SCRUM-1956e), «ignorar» incluido: la que el contenido decidió y la
  *     que dejó en `ignorar` porque una cabecera reconocida ya llena su campo.
  *   · «ignorar» sobre una cabecera RECONOCIDA.
- *   · En CUALQUIER columna, la competencia de 1956e («gana la cabecera reconocida»): un rol que reclama un campo
- *     que ya llena OTRA columna de cabecera reconocida (H4b: «teléfono» sobre «TELEFONO PORTERO» pisaba el fijo).
  * El resto sobre una columna del diccionario se queda, con `discrepa`, para preguntar (SCRUM-1905; decisión B
- * del orquestador sobre SCRUM-1956g).
+ * del orquestador sobre SCRUM-1956g). La regla 6 (`pisaUnCampoReconocido`) ya no tira: marca la duda (SCRUM-2098).
  */
 function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string[][], decididasEnIgnorar: Set<number>): boolean {
   const col = columnas[j];
@@ -926,6 +1328,17 @@ function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string
   // SCRUM-1956i · Lo ADIVINADO por abreviatura, igual que lo reconocido: «ignorar» se tira (solo quita datos); otro
   // rol se queda con `discrepa: true`, a la vista, para que la persona vea que el modelo no está de acuerdo.
   if (col.origen === 'abreviatura' && rol === 'ignorar') return true;
+  return false;
+}
+
+/**
+ * SCRUM-1956g, regla 6 · En CUALQUIER columna, la competencia de 1956e («gana la cabecera reconocida»): un rol que
+ * reclama un campo que ya llena OTRA columna de cabecera reconocida (H4b: «teléfono» sobre «TELEFONO PORTERO»).
+ * SCRUM-2098 · Ya no se tira: la sugerencia se enseña con `discrepa: true` y decide la persona. Medido en SCRUM-2093,
+ * tirarla le quitaba a Qwen 23 puntos en H6. Decisión del orquestador en SCRUM-2093 c.23774: la regla se queda.
+ */
+function pisaUnCampoReconocido(j: number, rol: Rol, columnas: Columna[], datosDe: string[][]): boolean {
+  const datos = datosDe[j];
   const ocupados = camposDeReconocidas(columnas, datosDe, j);
   return camposQueLlena(rol, datos, false).some((campo) => ocupados.has(campo));
 }
@@ -966,7 +1379,9 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, propuesta: 
     if (!(ROLES as readonly string[]).includes(rol) || rol === col.rol) return;
     // El código COMPRUEBA (`laPistaSeTira`): lo que el contenido desmiente o el código ya decidió no se sugiere.
     if (laPistaSeTira(j, rol as Rol, columnas, datosDe, decididasEnIgnorar)) return;
-    col.sugerencia = { rol: rol as Rol, origen: 'modelo', modelo: r.modelo, discrepa: col.origen !== 'ninguno' };
+    // SCRUM-2098 · Lo que la regla 6 tumbaba sale como duda, también en una columna sin decidir.
+    const duda = pisaUnCampoReconocido(j, rol as Rol, columnas, datosDe);
+    col.sugerencia = { rol: rol as Rol, origen: 'modelo', modelo: r.modelo, discrepa: duda || col.origen !== 'ninguno' };
   });
   return estado;
 }
@@ -1007,13 +1422,14 @@ export function planConMapeo(tabla: Tabla, mapeo: Mapeo, excluidas: number[] = [
   return construirPlan(tabla, mapeo.filaCabecera, columnas, excluidas, {
     adaptador: 'ninguno', consultado: false, ok: false, motivo: 'mapeo_de_la_persona', modelo: null,
     origen: 'codigo', tareaVersion: null,
-  });
+  }, mapeo.nifs);
 }
 
 /** ¿Es este mapeo aplicable a esta tabla? Lo usa la ruta de ejecutar antes de tocar nada. */
 export function mapeoValido(tabla: Tabla, m: unknown): m is Mapeo {
   if (!m || typeof m !== 'object') return false;
-  const { filaCabecera, columnas } = m as Partial<Mapeo>;
+  const { filaCabecera, columnas, nifs } = m as Partial<Mapeo>;
+  if (nifs !== undefined && (!Array.isArray(nifs) || nifs.length > MAX_NIFS_A_MANO)) return false; // SCRUM-1956u
   if (!Array.isArray(columnas) || columnas.length !== anchoDe(tabla)) return false;
   if (!columnas.every((r) => (ROLES as readonly string[]).includes(r as string))) return false;
   if (!columnas.includes('nombre')) return false;

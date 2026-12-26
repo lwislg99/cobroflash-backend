@@ -20,6 +20,7 @@
 //   🔴 D · la hoja y el modal no son más anchos que la ventana (nada obliga a desplazar de lado).
 //   ✅ E · POSITIVO · a 1280 nada cambia: cada caja mide lo mismo CON el bloque de SCRUM-1745 que
 //          con la hoja de estilos sin él.
+//   🔴 H · a 1280 y con precios, el Concepto se lee entero (SCRUM-1753; la cura vive fuera del bloque).
 //   ✅ F · EL INSTRUMENTO VE: sin el bloque, a 390, hay controles cortos. Si no los hubiera, este
 //          guard no sabría distinguir «arreglado» de «no miro» y sale 2.
 //   ✅ G · Y EL CONTROL C VE (SCRUM-1745c): sin el bloque, el Concepto sale cortado. Va aparte de F
@@ -374,6 +375,8 @@ try {
         mal.push(`E · a ${caso.v.id} el bloque de SCRUM-1745 CAMBIA el escritorio: ${dif.join(' | ')}`);
       } else nota = ' · idéntico sin el bloque';
     }
+    // H (SCRUM-1753) · a escritorio y CON precios, el Concepto también se lee entero.
+    if (caso.v.width > CORTE_MOVIL && caso.espera.precios > 0) mal.push(...cortos(real.censo).filter((m) => m.startsWith('C · ')).map((m) => 'H' + m.slice(1)));
     const alturas = real.censo.controles.map((x) => px(x.tocable));
     filas.push({ id: caso.id, ok: !mal.length, resumen: `${real.censo.controles.length} controles · toque mínimo ${Math.min(...real.censo.controles.map((x) => x.tocable))} px (${alturas.join('/')})${nota}` });
     if (mal.length) hallazgos.push({ id: caso.id, mal });

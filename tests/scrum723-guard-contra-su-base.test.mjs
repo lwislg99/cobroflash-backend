@@ -292,10 +292,7 @@ test('SCRUM-723 · 🔴 el ÁMBITO ENTERO de la factura no ha cambiado respecto 
 // Medido el 4-sep-2026 sobre `origin/main` = bf8cef31, tras arreglar el de 603b. Por FICHERO y
 // subcomando, no por línea (SCRUM-710). Cada entrada dice por qué sigue ahí y quién la retira.
 const HALLAZGOS_DECLARADOS = [
-  // El CLI del reparto. Su pregunta es «¿qué hay hecho AHORA MISMO en main?», y para ESA pregunta
-  // `origin/main` es la referencia correcta. No corre en CI y lo dice en su cabecera (SCRUM-387).
-  'scripts/censo-reparto.mjs [ls-tree]',
-  'scripts/censo-reparto.mjs [rev-parse]',
+  // SCRUM-774c (24-dic-2026) · el CLI del reparto SALIÓ de aquí: mide contra el sha de `instantanea()`.
   // El vigía del despliegue. Su pregunta también es sobre la PUNTA: «¿el commit que dice
   // producción está en `main`, y cuántos lleva de retraso?». Contra la base de una rama no
   // significaría nada. Corre en su propio workflow, con `fetch-depth: 0`.
@@ -344,7 +341,7 @@ const HALLAZGOS_DECLARADOS = [
   // el MERGE. El guard acertó y la rama estaba mal declarada, no al revés.
   // Lo retira: quien borre `scripts/verificacion-s5/`, o quien lleve el enlace ticket↔rama a un
   // mecanismo que no necesite consultar la punta de `main`.
-  'scripts/verificacion-s5/enlace-ticket-rama.mjs [log]',
+  // SCRUM-774c (24-dic-2026) · su `[log]` SALIÓ: lee el sha congelado. El motivo vale para su `[rev-parse]`, abajo.
   // SCRUM-637 · el generador del borrado de ramas. Ya estaba en la lista de INDIRECTAS por su
   // `branch -r --merged origin/main`; ahora lee además el HISTÓRICO DE MERGES de la punta
   // (`git log --merges origin/main`) y por eso asciende también a ésta.
@@ -448,11 +445,6 @@ const HALLAZGOS_DECLARADOS = [
 
 /** Ficheros que llaman a git y nombran la referencia móvil FUERA de los argumentos. */
 const INDIRECTAS_DECLARADAS = [
-  // SCRUM-738 · el censo del tablero contra el árbol. Su pregunta es sobre la PUNTA de `main` —
-  // «¿qué tickets tienen ya trabajo suyo AHÍ?»— así que la referencia móvil es el sujeto, no un
-  // descuido: contra la base de una rama respondería sobre un pasado que a nadie le sirve. La
-  // nombra al listar `refs/remotes/origin/` y al explicar el motor que consulta.
-  'scripts/censo-tablero-vs-arbol.mjs',
   'scripts/censo-reparto.mjs',   // el mensaje de error del CLI de arriba
   // SCRUM-810 · el suelo de la vigilancia. Nombra `origin/main` en una constante y en la prosa,
   // pero NO compara contra su punta: compara contra la BASE DE FUSIÓN, que es lo que este mismo
@@ -645,14 +637,6 @@ const INDIRECTAS_DECLARADAS = [
   // nombre», «no existe en main»). Herramienta de mano de la S0; no corre en CI.
   // Lo retira quien retire la criba.
   'scripts/auditoria-cierres.mjs',
-  // SCRUM-2022 · ¿trae este cambio una dependencia vulnerable que `main` no tiene? En CI corre sobre el
-  // commit de FUSIÓN de un `pull_request` (el PR ya montado sobre la punta de `main`), así que la punta
-  // es la comparación correcta: contra la base de la rama, un aviso que `main` metió DESPUÉS de bifurcar
-  // saldría como «nuevo» y culparía al PR de algo que no hizo. NO le pasa la referencia móvil a git dos
-  // veces: la resuelve UNA vez con `rev-parse` a un sha congelado, audita ese sha y lo imprime en la
-  // cabecera del informe («origin/main = <sha>»). Informativo, fuera del ruleset.
-  // Lo retira quien retire `.github/workflows/auditoria-dependencias.yml`.
-  'scripts/auditoria-dependencias.mjs',
   // SCRUM-1418 · qué trabajo hay comiteado solo en local. Mismo caso que la criba de arriba y que
   // SCRUM-637: la punta es el SUJETO —«¿esta rama local aporta algo que `main` no tiene hoy?» no se
   // puede contestar contra la base de una rama—. NO le pasa la referencia móvil a git: recibe la
@@ -740,10 +724,23 @@ const INDIRECTAS_DECLARADAS = [
   'scripts/pre-push.mjs',
   // …y su test: repos SINTÉTICOS del temporal y SHA fijos de la casa; su `main` no es el de nadie.
   'tests/scrum2039b-apendice-al-final.test.mjs',
+  // SCRUM-2073b · el robot de publicar juntas, en ensayo. Aquí la punta es el SUJETO: «¿qué tiene
+  // `main` AHORA que no esté publicado?». La pregunta al remoto con `ls-remote` UNA vez, la congela en
+  // un sha y mide todo contra él. Corre en su workflow, no en la tanda. Lo retira quien retire el robot.
+  'scripts/publicar-juntas.mjs',
+  // …y el vigía del despliegue, que ya está arriba por su `[rev-parse]`: ahora además nombra la rama con la
+  // que compara producción (`main`, o `publicado` el día que exista). Mismo motivo; lo retira quien retire aquél.
+  'scripts/vigilante-de-despliegue.mjs',
+  // …y su test: repos SINTÉTICOS del temporal con su propio remoto; su `main` no es el de nadie.
+  'tests/scrum2073b-publicar-juntas.test.mjs',
 ];
 
+// SCRUM-2088 · El censo del árbol se hace UNA vez y lo leen los dos casos: nada lo cambia entre medias.
+let censoDelArbol = null;
+const censoDeHoy = () => { censoDelArbol ??= censarReferenciaMovil(RAIZ); return censoDelArbol; };
+
 test('SCRUM-723 · SUELO del censo: lee, ve los git de verdad y sabe absolver a `merge-base`', () => {
-  const c = censarReferenciaMovil(RAIZ);
+  const c = censoDeHoy();
   // 🔴 SIN ESTO, «0 hallazgos» y «no supe mirar» son el mismo verde.
   assert.ok(c.escaneados > 400,
     '🔴 CIEGO: el censo sólo ha leído ' + c.escaneados + ' ficheros de `tests/` y `scripts/`');
@@ -837,7 +834,7 @@ test('SCRUM-723 · SUELO del censo: lee, ve los git de verdad y sabe absolver a 
 });
 
 test('SCRUM-723 · 🔴 quién compara contra una referencia MÓVIL, y cada uno con su motivo', () => {
-  const c = censarReferenciaMovil(RAIZ);
+  const c = censoDeHoy();
   const vistos = [...new Set(c.hallazgos.map((h) => h.ruta + ' [' + h.cmd + ']'))].sort();
   assert.deepEqual(vistos, [...HALLAZGOS_DECLARADOS].sort(),
     '🔴 HA CAMBIADO QUIÉN COMPARA CONTRA UN OBJETIVO MÓVIL.\n'

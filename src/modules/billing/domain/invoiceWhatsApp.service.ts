@@ -15,6 +15,8 @@ import { sendWhatsAppWindowFirst } from '../../../integrations/whatsapp';
 import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { recordAudit } from '../../system/audit.service'; // SCRUM-1429e
+import { puedeCobrarPorPasarela } from '../../system/invoiceAdmin'; // SCRUM-2190
+import { rectificadasSinCobrar } from './rectificadaEntera'; // SCRUM-2190d
 import { isReceiptNumber, appendStageLabel } from '../../invoicing/domain/invoiceNumber.service';
 import { ensureChargeReceiptToken } from '../../../lib/invoicing';
 import { CreateQuoteSchema } from '../../../core/validation/schemas'; // SCRUM-1787p: el conjunto cerrado de formas de pago
@@ -47,6 +49,10 @@ export async function sendInvoicePaymentRequest(
     include: { merchant: true, customer: true },
   });
   if (!invoice) return { ok: false, reason: 'invoice_not_found' };
+  // SCRUM-2190: una anulada ni crea cobro ni manda nada. Antes del teléfono: el motivo de verdad es éste.
+  if (!puedeCobrarPorPasarela(invoice)) return { ok: false, reason: 'invoice_annulled' };
+  // SCRUM-2190d: rectificada por el importe entero y sin cobrar, tampoco se debe.
+  if ((await rectificadasSinCobrar([invoice.merchantId], invoice.id)).length) return { ok: false, reason: 'invoice_rectified' };
   // SCRUM-126: "customer_missing_phone" (no "customer_without_phone") — mismo código que
   // usan albaranWhatsApp.service.ts y sendQuote.service.ts para la misma condición.
   // SCRUM-590 (CONT-19): móvil si consta, fijo si no. Los dos guards siguen diciendo cosas distintas.

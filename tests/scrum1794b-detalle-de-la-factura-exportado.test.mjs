@@ -83,7 +83,7 @@ async function trozoDeLaPagina(factura, importeDelCobro = factura.total) {
     id: R_PRISMA, filename: R_PRISMA, loaded: true,
     exports: { prisma: {
       charge: { findUnique: async () => ch },
-      invoice: { findFirst: async () => ({ merchantId: 42, chargeId: 7, number: 'F-2026-0007', dueDate: null, ...factura }) },
+      invoice: { findMany: async () => [], findFirst: async () => ({ merchantId: 42, chargeId: 7, number: 'F-2026-0007', dueDate: null, ...factura }) }, // SCRUM-2190d: sin rectificativas
     } },
   };
   const app = require_('express')();

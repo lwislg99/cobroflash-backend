@@ -12,14 +12,16 @@
  *
  * suggestQuoteLines: dado un texto descriptivo del trabajo y el catálogo del
  * merchant, devuelve líneas de presupuesto listas para rellenar el formulario.
- * generateQuoteMessage: genera el mensaje de WhatsApp del link del presupuesto.
  */
 import { geminiComplete, geminiCompleteConModelo, isGeminiConfigured } from '../../../integrations/gemini';
 import { prisma } from '../../../core/db/prisma';
 // SCRUM-760 · la MISMA regla fiscal que ya guarda la puerta del presupuesto (SCRUM-217). Se
 // importa, no se copia: ver el bloque de `sanearLineasAlbaran`.
 import { invalidTipoIva } from '../../../core/validation/fiscalInput';
+import { elegirProductosParecidos } from './catalogoParecido';
 import { cantidadUtilizable, mapearLineasSugeridas } from './lineasSugeridas';
+import { aJsonSchema, pedirAlCerebro } from './pedirAlCerebro'; // SCRUM-1926
+import type { Cerebro } from '../../../core/cerebro/cerebro';
 import {
   PROMPT_PARTE_APROBADO,
   sanearDictadoDelParte,
@@ -27,7 +29,8 @@ import {
 } from '../../jobs/domain/parteDictado';
 
 
-// ¿Hay algún proveedor de IA disponible? (lo usa la ruta para el 503 digno)
+// ¿Hay algún proveedor de IA disponible? SCRUM-1926: las rutas ya no lo preguntan, preguntan al cerebro
+// del comercio si SIRVE su tarea (`cerebroSirve`); esto solo guarda el camino viejo de Gemini.
 export function isAiConfigured(): boolean {
   return isGeminiConfigured();
 }
@@ -39,7 +42,7 @@ async function aiComplete(params: {
   maxTokens: number;
   jsonSchema?: unknown; // fuerza JSON válido en Gemini (líneas de presupuesto)
 }): Promise<string> {
-  if (isGeminiConfigured()) {
+  if (isAiConfigured()) {
     return geminiComplete({ system: params.system, user: params.user, maxTokens: params.maxTokens, jsonSchema: params.jsonSchema });
   }
   throw new Error('ai_not_configured');
@@ -87,40 +90,27 @@ Entrada por DICTADO (VZ-2 — el texto puede venir de voz, hablado en la furgone
   el país; si el profesional dicta el precio ("unos 200"), usa ESE precio.
 - NUNCA añadas trabajos que no se han mencionado.`;
 
-const MESSAGE_SYSTEM = `Eres un asistente de comunicación para profesionales de servicios en España y LATAM.
-Genera mensajes de WhatsApp concisos, cordiales y profesionales en español.
-Requisitos:
-- Máximo 3-4 frases
-- Menciona el trabajo y el importe total
-- Invita a revisar y firmar el presupuesto
-- Tono cercano pero profesional
-- Sin placeholders como [nombre] — usa los datos reales
-- Sin markdown, sin listas, solo texto plano
-- Devuelve únicamente el texto del mensaje, sin comillas`;
-
 // ─── Suggest quote lines ───────────────────────────────────────────────────
 
+/**
+ * SCRUM-1926 · `cerebro`: el del comercio. La ruta lo pasa SIEMPRE, y entonces Gemini no se toca. Sin él
+ * queda el camino viejo, que tras SCRUM-1919 falla cerrado; se va el día que se decida borrar gemini.ts.
+ */
 export async function suggestQuoteLines(params: {
   description: string;
   merchantId: number;
   country: string;
   currency: string;
+  cerebro?: Cerebro;
 }): Promise<{ lineas: Array<{ concept: string; qty: number; price: number; tax: number; supuestos: string[] }>; descartadas: Array<{ concept: string; motivo: string }> }> {
-  // Catálogo del merchant para dar contexto de precios
-  const products = await prisma.product.findMany({
-    where: { merchantId: params.merchantId, isActive: true },
+  // Catálogo del merchant para dar contexto de precios. SCRUM-2186: se mira entero y viajan solo
+  // los que se parecen a lo escrito; con `take: 40` aquí, la IA solo veía las primeras letras.
+  const catalogo = await prisma.product.findMany({
+    where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186
     select: { name: true, price: true },
-    take: 40,
-    orderBy: { name: 'asc' },
+    orderBy: { name: 'asc' }, // todo el catálogo activo
   });
-
-  const catalogText = products.length > 0
-    ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
-    : '';
-
-  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
-Descripción del trabajo:
-${params.description}`;
+  const products = elegirProductosParecidos(params.description, catalogo);
 
   // Esquema de salida: array de líneas. En Gemini fuerza JSON válido; da margen
   // de tokens porque los modelos 2.5 "piensan" antes de responder.
@@ -137,6 +127,30 @@ ${params.description}`;
       required: ['concept', 'qty', 'price', 'tax'],
     },
   };
+
+  if (params.cerebro) {
+    const parsed = await pedirAlCerebro(params.cerebro, {
+      tarea: 'presupuesto.sugerir_lineas',
+      entrada: {
+        descripcion: params.description,
+        pais: params.country,
+        moneda: params.currency,
+        catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),
+      },
+      esquemaSalida: aJsonSchema(LINES_SCHEMA),
+    });
+    if (!Array.isArray(parsed)) throw new Error('ai_invalid_format');
+    return mapearLineasSugeridas(parsed);
+  }
+
+  const catalogText = products.length > 0
+    ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
+    : '';
+
+  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
+Descripción del trabajo:
+${params.description}`;
+
   const raw = (await aiComplete({ system: SUGGEST_SYSTEM, user: userContent, maxTokens: 4096, jsonSchema: LINES_SCHEMA })).trim();
 
   // Extraer el JSON array del texto (robusto ante texto rodeando el JSON)
@@ -193,7 +207,7 @@ export function normalizarUnidad(bruto: unknown): UnidadAlbaran {
     .replace(/[.\s]/g, '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, ''); // tildes fuera: "metros cúbicos" → "metroscubicos"
-  return SINONIMOS_UNIDAD[clave] ?? 'ud';
+  return Object.hasOwn(SINONIMOS_UNIDAD, clave) ? SINONIMOS_UNIDAD[clave] : 'ud';
 }
 
 export interface LineaAlbaranSugerida {
@@ -324,34 +338,29 @@ Formato — SOLO el JSON array, sin texto adicional:
 - precioUnitario en moneda local. Si el catálogo tiene el ítem, usa SU precio.
 - Si el profesional dicta el precio ("unos 200"), usa ESE precio.`;
 
+/** SCRUM-1926 · `cerebro`: igual que en `suggestQuoteLines`, la ruta lo pasa SIEMPRE. */
 export async function suggestAlbaranLines(params: {
   description: string;
   merchantId: number;
   country: string;
   currency: string;
   modoValoracion: ModoValoracion;
+  cerebro?: Cerebro;
 }): Promise<LineaAlbaranSugerida[]> {
   const valorado = params.modoValoracion === 'VALORADO';
 
   // El catálogo solo aporta PRECIOS, así que en SIN_VALORAR no se consulta siquiera: sería
   // pagar una consulta para dar contexto que luego se tira (mismo criterio que SCRUM-138).
-  const catalogText = valorado
+  const products = valorado
     ? await (async () => {
-        const products = await prisma.product.findMany({
-          where: { merchantId: params.merchantId, isActive: true },
+        const catalogo = await prisma.product.findMany({
+          where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186b
           select: { name: true, price: true },
-          take: 40,
-          orderBy: { name: 'asc' },
+          orderBy: { name: 'asc' }, // SCRUM-2186b: entero
         });
-        return products.length
-          ? `\nCatálogo del profesional:\n${products.map((p) => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
-          : '';
+        return elegirProductosParecidos(params.description, catalogo);
       })()
-    : '';
-
-  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
-Dictado del profesional:
-${params.description}`;
+    : [];
 
   const propiedades: Record<string, unknown> = {
     concepto: { type: 'STRING' },
@@ -364,13 +373,38 @@ ${params.description}`;
     propiedades.tipoIva = { type: 'NUMBER' };
     requeridas.push('precioUnitario', 'tipoIva');
   }
+  const esquema = { type: 'ARRAY', items: { type: 'OBJECT', properties: propiedades, required: requeridas } };
+
+  if (params.cerebro) {
+    const salida = await pedirAlCerebro(params.cerebro, {
+      tarea: 'albaran.sugerir_lineas',
+      entrada: {
+        dictado: params.description,
+        pais: params.country,
+        moneda: params.currency,
+        modoValoracion: params.modoValoracion,
+        catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),
+      },
+      esquemaSalida: aJsonSchema(esquema),
+    });
+    // Mande quien mande la respuesta, en SIN_VALORAR el precio se cae aquí.
+    return sanearLineasAlbaran(salida, params.modoValoracion);
+  }
+
+  const catalogText = products.length
+    ? `\nCatálogo del profesional:\n${products.map((p) => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
+    : '';
+
+  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
+Dictado del profesional:
+${params.description}`;
 
   const raw = (
     await aiComplete({
       system: valorado ? ALBARAN_SYSTEM_VALORADO : ALBARAN_SYSTEM_SIN_VALORAR,
       user: userContent,
       maxTokens: 4096,
-      jsonSchema: { type: 'ARRAY', items: { type: 'OBJECT', properties: propiedades, required: requeridas } },
+      jsonSchema: esquema,
     })
   ).trim();
 
@@ -379,23 +413,6 @@ ${params.description}`;
 
   // El saneado manda sobre lo que diga el modelo — incluido el precio en SIN_VALORAR.
   return sanearLineasAlbaran(JSON.parse(jsonMatch[0]), params.modoValoracion);
-}
-
-// ─── Generate WhatsApp message ─────────────────────────────────────────────
-
-export async function generateQuoteMessage(params: {
-  customerName: string;
-  merchantName: string;
-  concept: string;
-  total: string;
-  currency: string;
-}): Promise<string> {
-  const user = `Cliente: ${params.customerName}
-Profesional: ${params.merchantName}
-Trabajo: ${params.concept}
-Total: ${params.total} ${params.currency}`;
-
-  return (await aiComplete({ system: MESSAGE_SYSTEM, user, maxTokens: 256 })).trim();
 }
 
 // ─── Dictado del técnico → las DOS listas del parte (SCRUM-683, cableado) ──────────────────

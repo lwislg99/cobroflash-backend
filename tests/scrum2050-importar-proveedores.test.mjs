@@ -17,8 +17,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/system/domain/importadorCatalogo/proveedores.ts',
-    de: "siVale('nif', 'nif_no_valido', (v) => validarNifEspanol(v).valido)",
-    a: "siVale('nif', 'nif_no_valido', (v) => v !== '' || validarNifEspanol(v).valido)",
+    // SCRUM-2096: el NIF se lee con `nifDe` (quita «ES», puntos y guiones); la mutación sigue aceptando cualquiera.
+    de: "siVale('nif', 'nif_no_valido', nifDe)",
+    a: "siVale('nif', 'nif_no_valido', (v) => v)",
     cae: 'un NIF, un teléfono o un correo que no cuadra no se guarda, y se dice cuál era',
   },
   {
@@ -86,14 +87,14 @@ test('una lista de proveedores entra completa, y lo que no entra sale con su mot
   const b = base();
   const { plan, r } = await importar(b, LISTA);
   assert.deepEqual(plan.mapeo, { filaCabecera: 1, columnas: ['nombre', 'razon_social', 'nif', 'telefono', 'correo', 'notas'] });
-  assert.deepEqual(r.recuento, { entrada: 5, creadas: 2, rechazadas: 1, ignoradas: 2 });
+  assert.deepEqual(r.recuento, { entrada: 4, creadas: 2, rechazadas: 1, ignoradas: 1 });
   assert.deepEqual(r.porMotivo, { cabecera: 1, duplicada_en_el_fichero: 1, sin_nombre: 1 });
   assert.deepEqual(b.proveedores.map(({ id: _id, ...p }) => p), [
     { merchantId: MERCHANT, name: 'Fontasur', legalName: 'Fontanería del Sur, S.L.', taxId: dni(1), phone: '+34 000 000 041', email: 'pedidos@ejemplo.es', notes: 'paga a 30 días' },
     { merchantId: MERCHANT, name: 'Maderas Ejemplo, S.A.', legalName: 'Maderas Ejemplo, S.A.', taxId: dni(2), phone: null, email: null, notes: null },
   ]);
   assert.deepEqual(b.apuntes.map((a) => [a.action, a.entityType, a.meta]), [
-    ['importacion_ejecutada', 'provider', { huella: plan.huella, entrada: 5, creadas: 2, rechazadas: 1, ignoradas: 2, lote: null }],
+    ['importacion_ejecutada', 'provider', { huella: plan.huella, entrada: 4, creadas: 2, rechazadas: 1, ignoradas: 1, lote: null }],
   ]);
 });
 

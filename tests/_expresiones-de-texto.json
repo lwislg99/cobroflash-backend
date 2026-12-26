@@ -2,6 +2,8 @@
   "_": "SCRUM-1325 · catálogo de las expresiones regulares de src/ que llevan letras, \\b o \\w. Lo lee tests/scrum1325b-expresiones-sobre-texto-de-persona.test.mjs. Una expresión se identifica por su fichero y su TEXTO: si se edita, es otra y se declara de nuevo.",
   "expresiones": [
     {"fichero":"src/app.ts","fuente":"/pf_session=([^;]+)/","clase":"maquina","motivo":"la cookie de sesión dentro de la cabecera HTTP"},
+    {"fichero":"src/core/conexiones/iaDeLaEmpresa.ts","fuente":"/^[A-Za-z0-9._-]{20,256}$/","clase":"maquina","motivo":"la clave de API que emite el proveedor: un código ASCII, no lenguaje"},
+    {"fichero":"src/core/conexiones/proveedorGemini.ts","fuente":"/API[ _]key/i","clase":"maquina","motivo":"el mensaje de error que devuelve la API de Gemini, en inglés"},
     {"fichero":"src/core/config/env.ts","fuente":"/TU-URL|TU_URL|EXAMPLE\\.COM|CAMBIAME/i","clase":"maquina","motivo":"el valor de una variable de entorno: configuración, no lenguaje"},
     {"fichero":"src/core/config/env.ts","fuente":"/^[0-9A-Z]{2}$/","clase":"maquina","motivo":"el valor de una variable de entorno: configuración, no lenguaje"},
     {"fichero":"src/core/db/constanciaDelAlter.ts","fuente":"/^[A-Za-z0-9_]+\\.[A-Za-z0-9_]+$/","clase":"maquina","motivo":"identificador `tabla.columna` de la base"},
@@ -26,6 +28,8 @@
     {"fichero":"src/modules/expenses/domain/lecturaTicket.ts","fuente":"/^[A-Za-z0-9+/]+={0,2}$/","clase":"maquina","motivo":"base64 de una imagen y nombres de cuota de la API"},
     {"fichero":"src/modules/expenses/domain/lecturaTicket.ts","fuente":"/PerDay/","clase":"maquina","motivo":"base64 de una imagen y nombres de cuota de la API"},
     {"fichero":"src/modules/expenses/domain/lecturaTicket.ts","fuente":"/PerMinute/","clase":"maquina","motivo":"base64 de una imagen y nombres de cuota de la API"},
+    {"fichero":"src/modules/fiscal/verifactu/sif.certificado.ts","fuente":"/^[A-Za-z0-9+/]+={0,2}$/","clase":"maquina","motivo":"base64 de una variable del servicio"},
+    {"fichero":"src/modules/fiscal/verifactu/sif.certificado.ts","fuente":"/unsupported/i","clase":"maquina","motivo":"mensaje de error de OpenSSL"},
     {"fichero":"src/modules/fiscal/verifactu/sif.client.ts","fuente":"/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g","clase":"maquina","motivo":"XML de la respuesta de la AEAT: etiquetas y entidades"},
     {"fichero":"src/modules/fiscal/verifactu/sif.client.ts","fuente":"/&lt;/g","clase":"maquina","motivo":"XML de la respuesta de la AEAT: etiquetas y entidades"},
     {"fichero":"src/modules/fiscal/verifactu/sif.client.ts","fuente":"/&gt;/g","clase":"maquina","motivo":"XML de la respuesta de la AEAT: etiquetas y entidades"},
@@ -55,6 +59,7 @@
     {"fichero":"src/modules/jobs/domain/parteTramos.ts","fuente":"/^(\\d{4}-\\d{2}-\\d{2})T([01]\\d|2[0-3]):([0-5]\\d)$/","clase":"maquina","motivo":"la hora de pared de un `<input type=datetime-local>` (`YYYY-MM-DDTHH:MM`): la escribe el navegador, no una persona"},
     {"fichero":"src/modules/jobs/domain/parteDictado.ts","fuente":"new RegExp( `(?<![\\\\d.,])${String(n).replace('.', '[.,]').replace(/[.*+?^${}()|[\\\\]\\\\\\\\]/g, (m) => (m === '[.,]' ? m : `\\\\${m}`))}(?![\\\\d.,])`, )","clase":"persona","motivo":"se busca en el dictado del parte, que es lo que ha dicho o escrito el profesional"},
     {"fichero":"src/modules/jobs/domain/parteDictado.ts","fuente":"new RegExp(`(?<![a-z])${palabra}(?![a-z])`)","clase":"persona","motivo":"se busca en el dictado del parte, que es lo que ha dicho o escrito el profesional"},
+    {"fichero":"src/modules/jobs/domain/parteDictado.ts","fuente":"/\\d+(?:[.,]\\d+)?|[a-z]+|[.,;:]/g","clase":"persona","motivo":"parte en trozos el dictado del parte (lo que ha dicho o escrito el profesional), ya pasado por `normalizar` (SCRUM-1682)"},
     {"fichero":"src/modules/jobs/infra/albaranPdf.service.ts","fuente":"/^data:image\\/\\w+;base64,/","clase":"maquina","motivo":"la cabecera de una data-URL de imagen"},
     {"fichero":"src/modules/maintenance/domain/maintenance.service.ts","fuente":"/aire\\s*acondicionado|a\\/?a\\b|split|clima/i","clase":"persona","motivo":"semilla de mantenimiento sobre el concepto de la línea, que escribe el profesional"},
     {"fichero":"src/modules/maintenance/domain/maintenance.service.ts","fuente":"/caldera/i","veces":2,"clase":"persona","motivo":"semilla de mantenimiento sobre el concepto de la línea, que escribe el profesional"},
@@ -65,6 +70,8 @@
     {"fichero":"src/modules/maintenance/domain/maintenance.service.ts","fuente":"/pintura|pintar/i","clase":"persona","motivo":"semilla de mantenimiento sobre el concepto de la línea, que escribe el profesional"},
     {"fichero":"src/modules/maintenance/domain/maintenance.service.ts","fuente":"/reforma|obra|\\bbano|cocina/i","clase":"persona","motivo":"semilla de mantenimiento sobre el concepto de la línea, que escribe el profesional"},
     {"fichero":"src/modules/messaging/domain/registroDeEnvios.ts","fuente":"/[^\\s<>()[\\],;:\"']+@[^\\s<>()[\\],;:\"']+\\.[A-Za-z]{2,}/g","clase":"maquina","motivo":"una dirección de correo dentro de un motivo de fallo, para enmascararla"},
+    {"fichero":"src/modules/quoteRequests/app/routes/esperaPagina.ts","fuente":"/\\{(\\w+)\\}/g","clase":"maquina","motivo":"los marcadores `{clave}` de nuestros propios textos firmados de la página de espera (SCRUM-2063), como los del PDF del parte"},
+    {"fichero":"src/modules/quoteRequests/domain/listaDeEspera.ts","fuente":"/^[0-9a-f]{32}$/","clase":"maquina","motivo":"dígitos hexadecimales de la llave de espera (SCRUM-2063), que genera el sistema"},
     {"fichero":"src/modules/quotes/app/routes/quotes.routes.ts","fuente":"/pf_session=([^;]+)/","clase":"maquina","motivo":"la cookie de sesión dentro de la cabecera HTTP"},
     {"fichero":"src/modules/system/app/routes/quoteDecisionEstilo.ts","fuente":"/^#[0-9a-fA-F]{6}$/","clase":"maquina","motivo":"color hexadecimal de la marca (la hoja de marca se sirve aquí desde SCRUM-1646d)"},
     {"fichero":"src/modules/system/app/routes/quoteDecisionLanding.routes.ts","fuente":"/(mano de obra|hora|jornal|instalaci|montaj|reparaci)/","clase":"persona","motivo":"el icono de la línea se elige por el concepto, que escribe el profesional"},
@@ -92,9 +99,17 @@
     {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/g","clase":"maquina","motivo":"una dirección de correo dentro de una celda del Excel importado: formato de máquina, no lenguaje (SCRUM-1905)"},
     {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/(?:\\+|\\b00)?\\d[\\d \\t.()-]{6,}\\d/g","clase":"maquina","motivo":"un número de teléfono dentro de una celda del Excel importado: dígitos y separadores (SCRUM-1905)"},
     {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^\\s*(total|totales|suma|suma total)\\s*:?\\s*$/i","clase":"persona","motivo":"la primera celda de una fila del Excel importado, que escribió el profesional: una fila de totales se ignora (SCRUM-1905)"},
+    {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^(?:(?:columna|coluna|column|zutabea|unnamed)[\\s_.:-]*\\d{1,4}|(?:columna|coluna|column|zutabea)[\\s_.:-]+[a-z]|(?:col|campo|field)\\d{1,4})$/","clase":"persona","motivo":"el título de una columna del Excel importado, que puede haber escrito el profesional: «Columna1» no dice nada (SCRUM-1956s)"},
+    {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^(?:tel|telefono|telf|tlf|tfno?)$/i","clase":"persona","motivo":"la etiqueta que el profesional escribió delante del teléfono en la celda del nombre (SCRUM-1956s)"},
+    {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^(?:movil|fijo|correo|e-?mail)$/i","clase":"persona","motivo":"la etiqueta que el profesional escribió delante del dato en la celda del nombre; también puede ser parte del nombre (SCRUM-1956s)"},
+    {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^ES(?=[A-Z0-9]{9}$)/","clase":"maquina","motivo":"el prefijo de país «ES» delante de un NIF ya pasado por normalizarNif (mayúsculas, sin espacios ni guiones): formato de máquina, no lenguaje (SCRUM-2096)"},
+    {"fichero":"src/modules/system/domain/importadorClientes/odsYDocx.ts","fuente":"/^\\s*<(?:!doctype|!--|\\?xml|(?:html|head|body|meta|style|table|div|center|font)[\\s>])/i","clase":"maquina","motivo":"las etiquetas HTML o XML por las que EMPIEZA un fichero subido con nombre de .xls: formato de máquina, no lenguaje (SCRUM-2085)"},
     {"fichero":"src/modules/jobs/app/routes/partes.routes.ts","fuente":"/[^\\w.-]/g","clase":"maquina","motivo":"el nombre del fichero del PDF del parte en la cabecera Content-Disposition: se sanea, no se lee (SCRUM-1952)"},
     {"fichero":"src/modules/jobs/domain/firmasDelParte.ts","fuente":"/^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/","clase":"maquina","motivo":"el trazo de la firma como data-URL base64: formato de máquina, no lenguaje (SCRUM-1952)"},
     {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/\\{(\\w+)\\}/g","clase":"maquina","motivo":"los marcadores `{clave}` de nuestras propias plantillas de texto del PDF (SCRUM-1952)"},
-    {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/^data:image\\/\\w+;base64,/","clase":"maquina","motivo":"la cabecera data-URL del trazo de la firma, que se quita antes de decodificar el base64 (SCRUM-1952)"}
+    {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/^data:image\\/\\w+;base64,/","clase":"maquina","motivo":"la cabecera data-URL del trazo de la firma, que se quita antes de decodificar el base64 (SCRUM-1952)"},
+    {"fichero":"src/modules/metrics/domain/embudoDelDueno.ts","fuente":"/^(qa|test|prueba|demo)/","clase":"maquina","motivo":"la etiqueta tras «+» en la parte local del correo de la cuenta, ya en minúsculas: dirección de correo y convención nuestra para cuentas de QA (`+qa`), no lenguaje (SCRUM-2100)"},
+    {"fichero":"src/modules/metrics/domain/embudoDelDueno.ts","fuente":"/(^|\\.)(example\\.(com|org|net)|example|test|invalid|localhost|local)$/","clase":"maquina","motivo":"el dominio del correo de la cuenta, ya en minúsculas, contra los nombres reservados para pruebas (RFC 2606/6761): nombre de dominio, no lenguaje (SCRUM-2100)"},
+    {"fichero":"src/modules/search/domain/terminoBuscado.ts","fuente":"/^pt[\\s-]*(\\d{1,6})$/i","clase":"maquina","motivo":"el prefijo PT de nuestra propia serie de partes y su número, tecleado en el buscador: formato de máquina, no lenguaje (SCRUM-2027)"}
   ]
 }

@@ -18,6 +18,7 @@
 
 // Rótulos APROBADOS por el fundador (regla 30): CLIENTE · DÓNDE · DINERO · PRESUPUESTO ·
 // RESPONSABLE. Los que NO están aprobados llevan marcador — ver `MARCA_MICRO` abajo.
+// Consta en: SCRUM-1502 comentario 20514.
 const JOB_RAIL_TITULOS = {
   cliente: 'CLIENTE',
   donde: 'DÓNDE',
@@ -171,7 +172,7 @@ function bloqueDinero(job, fmt) {
 function bloquePresupuesto(job, fechaCorta) {
   const q = job && job.quote;
   if (!q || q.id == null) return null;
-  const num = q.number != null ? `#${q.number}` : '';
+  const num = q.numeroVisible || (q.number != null ? `#${q.number}` : ''); // SCRUM-1444i: con su revisión, hecho por el servidor
   const fecha = fechaCorta ? limpio(fechaCorta(job.createdAt)) : '';
   const texto = [num, fecha].filter(Boolean).join(' · ');
   if (!texto) return null;
@@ -179,8 +180,8 @@ function bloquePresupuesto(job, fechaCorta) {
 }
 
 /**
- * RESPONSABLE — quién lleva este Trabajo. Sube de la cabecera VERBATIM, con su misma resolución:
- * el operario si lo hay, y si no el nombre del negocio.
+ * RESPONSABLE — quién lleva este Trabajo: los asignados o «Sin asignar» (SCRUM-2029). Lo resuelve
+ * la ficha, con la misma función que la línea «Quién lo ejecuta».
  */
 function bloqueResponsable(nombre) {
   const n = limpio(nombre);

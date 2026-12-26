@@ -18,16 +18,23 @@ import {
   MENSAJES_FOTOS_DEL_PRESUPUESTO,
   presupuestoAdmiteFotos,
 } from '../../domain/fotosDelPresupuesto';
+import {
+  MENSAJE_FOTOS_QUE_NO_VALEN,
+  conLaMarcaDeFotos,
+  fotosValenParaElPdf,
+  pideFotosEnElPdf,
+} from '../../domain/fotosEnElPdf'; // SCRUM-1999
 
 const router = Router();
 
-type Encontrado = { ok: true; quote: { id: number; status: string } } | { ok: false; status: number };
+type Presupuesto = { id: number; status: string; docFields?: unknown };
+type Encontrado = { ok: true; quote: Presupuesto } | { ok: false; status: number };
 
 async function findPresupuesto(req: any): Promise<Encontrado> {
   const id = Number(req.params.id);
   if (!cabeEnColumnaInt(id)) return { ok: false, status: 400 };
   if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return { ok: false, status: 404 };
-  const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, status: true } });
+  const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, status: true, docFields: true } });
   return quote ? { ok: true, quote } : { ok: false, status: 404 };
 }
 
@@ -35,14 +42,28 @@ function noEncontrado(res: any, status: number) {
   return res.status(status).json({ error: status === 400 ? 'invalid_id' : 'not_found' });
 }
 
-/** Las fotos del presupuesto, en orden de subida, y si admite cambios. Sin los bytes. */
-async function fotosDelPresupuesto(merchantId: number, quote: { id: number; status: string }) {
-  const fotos = await prisma.attachment.findMany({
+// SCRUM-1999 · el mismo 409 para poner la marca y para subir una foto con la marca puesta: nunca un PDF al que
+// le falten fotos sin que el profesional lo sepa.
+function noValen(res: any) {
+  return res.status(409).json({ error: 'fotos_no_valen_para_pdf', message: MENSAJE_FOTOS_QUE_NO_VALEN });
+}
+
+/**
+ * Las fotos del presupuesto, en orden de subida, y si admite cambios. Los bytes se leen para saber si valen
+ * para el PDF (SCRUM-1999), pero no salen de aquí.
+ */
+async function fotosDelPresupuesto(merchantId: number, quote: Presupuesto) {
+  const leidas = await prisma.attachment.findMany({
     where: { merchantId, entityType: 'quote', entityId: quote.id },
-    select: { id: true, url: true, mime: true, texto: true, createdAt: true },
+    select: { id: true, url: true, mime: true, texto: true, createdAt: true, data: true },
     orderBy: { createdAt: 'asc' },
   });
-  return { editable: presupuestoAdmiteFotos(quote.status), fotos };
+  return {
+    editable: presupuestoAdmiteFotos(quote.status),
+    enElPdf: pideFotosEnElPdf(quote.docFields),
+    valenParaElPdf: fotosValenParaElPdf(leidas),
+    fotos: leidas.map(({ data: _data, ...foto }) => foto),
+  };
 }
 
 // GET /admin/quotes/:id/fotos
@@ -80,6 +101,7 @@ router.post('/:id/fotos', async (req, res) => {
     if (yaEstan.length >= FOTOS_MAX_POR_PRESUPUESTO) {
       return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_PRESUPUESTO.tope });
     }
+    if (pideFotosEnElPdf(quote.docFields) && !fotosValenParaElPdf([...yaEstan, { data: foto.buffer }])) return noValen(res);
     const att = await prisma.attachment.create({
       data: {
         merchantId: req.merchantId!,
@@ -98,6 +120,29 @@ router.post('/:id/fotos', async (req, res) => {
     return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
   } catch (err: any) {
     console.error('[POST /admin/quotes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// PUT /admin/quotes/:id/fotos/en-el-pdf — { fotos: boolean } · SCRUM-1999: pone o quita la marca.
+router.put('/:id/fotos/en-el-pdf', async (req, res) => {
+  try {
+    const found = await findPresupuesto(req);
+    if (!found.ok) return noEncontrado(res, found.status);
+    const { quote } = found;
+    if (!presupuestoAdmiteFotos(quote.status)) return res.status(409).json({ error: 'presupuesto_congelado' });
+    const fotos = req.body?.fotos;
+    if (typeof fotos !== 'boolean') return res.status(400).json({ error: 'marca_no_valida' });
+    if (fotos && !(await fotosDelPresupuesto(req.merchantId!, quote)).valenParaElPdf) return noValen(res);
+    // La condición va EN la escritura: si el cliente acepta entre la lectura y aquí, no cambia lo que aceptó.
+    const r = await prisma.quote.updateMany({
+      where: { id: quote.id, merchantId: req.merchantId, status: { not: 'accepted' }, acceptedAt: null },
+      data: { docFields: conLaMarcaDeFotos(quote.docFields, fotos) as any },
+    });
+    if (r.count === 0) return res.status(409).json({ error: 'presupuesto_congelado' });
+    return res.json({ ok: true, enElPdf: fotos });
+  } catch (err: any) {
+    console.error('[PUT /admin/quotes/:id/fotos/en-el-pdf]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

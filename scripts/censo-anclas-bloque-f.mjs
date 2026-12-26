@@ -73,7 +73,7 @@ export const LANDING = 'public/index.html';
  * y se retira el marcador, ese texto SALE DEL CENSO**. Aprobar apagaba la vigilancia sobre lo
  * aprobado — justo cuando pasa a ser publicable.
  *
- * No es hipotetico: el fundador aprobo los 37 textos el 20-ago-2026, y registrar esa aprobacion
+ * No es hipotetico: segun SCRUM-557, sin citar sus palabras, los 37 textos los aprobo el fundador el 20-ago-2026, y registrar esa aprobacion
  * consiste en retirar los 17 marcadores de `#heroe-f4` y `#gremios`. Con el mecanismo viejo,
  * ese commit habria dejado 17 anclas huerfanas y las tres frases sin ancla sin vigilar.
  *
@@ -152,7 +152,7 @@ export const ANCLAS_F = {
   },
 
   // ── F6 · los gremios ───────────────────────────────────────────────────────────────────
-  'gremios/h2#1': { texto: 'El recorrido es el mismo. El trabajo, no.', anclas: SIN_CAPACIDAD },
+  'gremios/h2#1': { texto: 'Cada oficio es distinto. Mira cómo sería el tuyo.', anclas: SIN_CAPACIDAD },
   'gremios/p#1': { texto: 'Busca el tuyo — así es un día normal con YaQu en la mano.', anclas: SIN_CAPACIDAD },
 
   'gremios[fontaneria]/h3#1': { texto: 'Fontanería', anclas: SIN_CAPACIDAD },

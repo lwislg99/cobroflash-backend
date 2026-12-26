@@ -141,6 +141,39 @@ test('SCRUM-1291 · fusión con direcciones de obra: se mueven al principal (tam
   }
 });
 
+// SCRUM-1775 · los documentos del cliente cuelgan de `attachments` SIN FK: aquí el motor no avisa de nada.
+test('SCRUM-1775 · los documentos del fusionado se leen desde el principal, con sus bytes, y no se pierde ninguno', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
+  const { prisma } = await import('../dist/core/db/prisma.js');
+  const { fusionarClientes } = await import('../dist/modules/system/domain/fusionClientes.js');
+  const { subirDocumento, listarDocumentos, leerDocumento } = await import('../dist/modules/system/customerAdmin.js');
+  const stamp = Date.now();
+  try {
+    await withMerchant(prisma, { name: 'QA 1775', email: `qa-1775-${stamp}@test.local` }, async (a) => {
+      const principal = await prisma.customer.create({ data: { merchantId: a.id, name: 'Docs Principal' } });
+      const fusionado = await prisma.customer.create({ data: { merchantId: a.id, name: 'Docs Duplicada' } });
+      const subir = async (c, nombre, texto) => {
+        const r = await subirDocumento(a.id, c.id, { mime: 'application/pdf', nombre, bytes: Buffer.from(`%PDF-1.7 ${texto}`) });
+        assert.equal(r.ok, true, JSON.stringify(r));
+        return r.documento.id;
+      };
+      await subir(principal, 'contrato.pdf', 'igual');
+      const repetido = await subir(fusionado, 'contrato.pdf', 'igual'); // el mismo fichero en los dos
+      const suyo = await subir(fusionado, 'seguro.pdf', 'solo suyo');
+
+      await fusionarClientes(a.id, principal.id, fusionado.id);
+
+      assert.equal((await listarDocumentos(a.id, principal.id)).length, 3, '🔴 se perdió un documento en la fusión');
+      for (const id of [repetido, suyo]) assert.ok(await leerDocumento(a.id, principal.id, id), `🔴 el documento ${id} no se lee desde el principal`);
+      assert.equal(Buffer.from((await leerDocumento(a.id, principal.id, suyo)).data).toString(), '%PDF-1.7 solo suyo');
+      const fila = await prisma.attachment.findUnique({ where: { id: suyo }, select: { url: true } });
+      assert.equal(fila.url, `/admin/customers/${principal.id}/documentos/${suyo}`, '🔴 la dirección guardada apunta al cliente borrado');
+      await prisma.attachment.deleteMany({ where: { merchantId: a.id } });
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+});
+
 // SCRUM-1058d (c.20474, c.20493) · la factura emitida del que DESAPARECE. Los dos desenlaces van en un
 // solo test a propósito: `scrum419` cuenta los casos de este fichero que CI no corre, y no se sube.
 test('SCRUM-1058d · 🔴 factura del que desaparece: sin su nombre guardado rechaza y no mueve nada; con sus datos guardados pasa al principal y el resto de su fila no cambia', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {

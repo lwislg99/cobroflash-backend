@@ -501,6 +501,8 @@ export function nodo(tag, reg) {
     get firstElementChild() { return n.hijos[0] || null; },
     get lastElementChild() { return n.hijos[n.hijos.length - 1] || null; },
     remove() { if (n._padre) n._padre.removeChild(n); },
+    // SCRUM-1682 · `replaceWith`. NO EXISTÍA, y la sección del tiempo del parte se repinta con él.
+    replaceWith(...nuevos) { n._colocarAdyacente('beforebegin', nuevos, 'replaceWith'); n.remove(); },
     // 🔴 SCRUM-1278 · `replaceChildren`. NO EXISTÍA, y `expensesView.js` lo usa para rellenar el filtro
     // por trabajo: el `TypeError` se lo tragaba el `try` de la carga y Gastos salía con su cartel de
     // error. Quita como `removeChild` (desregistrando ids) y pone como `append` (cadenas = texto).
@@ -1173,11 +1175,13 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // SCRUM-1941 · el modal de «Eliminar seleccionados» (Clientes) y de «Deshacer esta importación».
   // Va ANTES de `customersView.js`, que lee sus textos al pintar la barra de selección.
   'borradoEnBloque.js',
+  'borradorRetenciones.js', // SCRUM-1721 · la tarjeta del borrador 111/115 de Informes
   // SCRUM-713 · la regla con la que el presupuesto filtra sus clientes al teclear, y los tres
   // textos que enseña al hacerlo. Va ANTES de `quotesView.js`, que la llama al MONTAR el selector
   // —no sólo al buscar—, así que cargarla después dejaría la pantalla sin selector de cliente.
   'buscadorDeClientes.js',
   'cobrosView.js',
+  'clienteContado.js', // SCRUM-1769c: encontrar al cliente en «Trabajo nuevo»
   'clienteVolverALlamar.js', // SCRUM-1056 (CRM-15)
   'colaDeFirmas.js',
   'contacto.js',
@@ -1213,6 +1217,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'globalSearch.js',
   'homeView.js',
   'importadorVistaPrevia.js', // SCRUM-1905b · la vista previa editable del importador de clientes
+  'importadorCatalogo.js', // SCRUM-2050 · el importador de productos y proveedores
   // SCRUM-845 · qué se puede hacer con una FACTURA, sacado de dentro de `renderInvoiceDetailView`
   // para que la LISTA pudiera preguntarlo. Es el movimiento de SCRUM-366 por CUARTA vez, y el
   // primero que encontró un instrumento —`censo:decisiones-encerradas`— en vez de una persona.
@@ -1275,10 +1280,12 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // consumidores (`parteDetailView.js`, `jobDetailView.js`) la buscan en `window` al PINTAR, no al cargar.
   'parteFotos.js',
   'parteOficinaView.js',
+  'parteTecnicos.js', // SCRUM-2146
   'parteVisita.js',
   'pasarTrabajo.js', // SCRUM-2008
   'patronDetalleAcciones.js',
   'plansView.js',
+  'plantillaConOpciones.js', // SCRUM-1545d · guardar y usar una plantilla con 3 opciones
   'prefijosPais.js',
   'presupuestoDelTrabajo.js', // SCRUM-1980 · «¿Qué entra en el presupuesto?»: elegir partes y gastos del trabajo
   'productsView.js',
@@ -1303,6 +1310,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'quotesListView.js',
   'quotesTabs.js',
   'quotesView.js',
+  'registroServiceWorker.js', // SCRUM-1637f: el registro del service worker, que iba en línea en el índice
   'rotulosDelDocumento.js',
   'reportsView.js',
   'resistenciaAlmacen.js',
@@ -1351,6 +1359,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'documentoAsignados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-597: el selector de quién lleva el documento' },
   { antes: 'documentoAsignados.js', despues: 'invoiceDetailView.js', motivo: 'SCRUM-597: el mismo selector en la factura' },
   { antes: 'margenCatalogo.js', despues: 'reportsView.js', motivo: 'SCRUM-764: el criterio de margen negativo' },
+  { antes: 'borradorRetenciones.js', despues: 'reportsView.js', motivo: 'SCRUM-1721: Informes monta la tarjeta del borrador 111/115' },
   // SCRUM-1898b · la ficha lee `TEXTOS_GASTOS_DEL_TRABAJO` y `pintarFilasDeGastos` al pintar, y el
   // editor el panel de gastos. Hoy los leen al RENDERIZAR, no al cargar; se declara igual para que
   // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.
@@ -1359,6 +1368,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'pasarTrabajo.js', despues: 'jobsView.js', motivo: 'SCRUM-2008: «Pasar a otro técnico» en el «⋯» de la lista' },
   { antes: 'pasarTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-2008: «Pasar a otro técnico» bajo los asignados de la ficha' },
   { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
+  { antes: 'importadorVistaPrevia.js', despues: 'importadorCatalogo.js', motivo: 'SCRUM-2050: lo común (recuento, motivos, letras de columna) sale de `abrirImportadorVistaPrevia.comun`' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
   // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al
   // PINTAR, no al cargar); se declara igual, como los gastos de arriba.
@@ -1390,6 +1400,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // SCRUM-917g · la vista arma «El trabajo» con `construirBloqueElTrabajo` y sus líneas al MONTAR el
   // detalle: cargada después, `window.construirLineaPlegable` no existe y la ficha no se pinta.
   { antes: 'jobTrabajoPlegable.js', despues: 'jobDetailView.js', motivo: 'SCRUM-917g: la tarjeta «El trabajo» y sus cinco líneas' },
+  { antes: 'clienteContado.js', despues: 'jobNuevoModal.js', motivo: 'SCRUM-1769c: el buscador de cliente de «Trabajo nuevo»' },
   { antes: 'colaDeFirmas.js', despues: 'parteDetailView.js', motivo: 'SCRUM-652: firma con la cola que ya existe' },
   // SCRUM-593 (DOC-03): la pieza se carga antes que sus DOS consumidores. `jobDetailView.js`
   // YA la consume (el campo de cabecera del albaran); `quotesView.js` la consumira cuando salga

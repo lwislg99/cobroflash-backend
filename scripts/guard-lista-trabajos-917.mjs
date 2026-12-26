@@ -25,6 +25,17 @@ import { servirListas, abrirNavegador, abrirVista } from './_banco-lista.mjs';
 import { reglasDeDatos, EQUIPO } from './_trabajos-de-muestra.mjs';
 import { TRABAJOS, DOSCIENTOS, DOS_MONEDAS, ahora } from './_trabajos-917.mjs';
 
+// El catálogo del meta-guard (SCRUM-1798c): la mutación tiene que hacer salir 1 a este guard con `cae`.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // G.4 · el buscador y el desplegable de técnicos dejan de repartirse el renglón (SCRUM-1757).
+    fichero: 'public/dashboard/css/styles.css',
+    de: '.jobs-pantalla .jobs-filtro-tecnico select { flex: 1 1 0; width: auto; min-width: 0; }',
+    a: '.jobs-pantalla .jobs-filtro-tecnico select { }',
+    cae: '🔴 G.4 a 320 px, jobs-filtro-tecnico-select se sale',
+  },
+];
+
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
 
@@ -50,7 +61,8 @@ const VIVOS = TRABAJOS.filter((j) => j.status !== 'cerrado');
 const faltaDe = (j) => (j.importeReferencia == null ? null : Math.max(0, j.importeReferencia - j.totalCobrado));
 const ESPERADO = {
   porCobrar: Math.round(VIVOS.reduce((a, j) => a + (faltaDe(j) || 0), 0) * 100) / 100,
-  conFalta: VIVOS.filter((j) => faltaDe(j) > 0).length,
+  // SCRUM-2032 · de lo que falta, cuánto está ya en facturas sin cobrar. El resto es «aceptado sin facturar».
+  enFacturas: Math.round(VIVOS.reduce((a, j) => a + Math.min(faltaDe(j) || 0, Math.max(0, j.totalFacturado - j.totalCobrado)), 0) * 100) / 100,
   sinImporte: VIVOS.filter((j) => j.importeReferencia == null).length,
   // SCRUM-2009 · CAMBIA DE EXIGENCIA (D2-A, firmada por el fundador en SCRUM-2006 c.23354). Era [1, 2]:
   // «lo que está en marcha + lo agendado para hoy». Ahora «Para hoy» es SOLO lo que tiene la cita hoy;
@@ -136,11 +148,13 @@ async function pulsar(el) {
 }
 
 // SCRUM-2009 · LA LISTA ABRE EN «POR HACER» (D1-A, firmada por el fundador en SCRUM-2006 c.23354):
-// sin agendar + agendado + en curso. Lo que este guard mide sobre la lista ENTERA (terminados con su
+// sin agendar + agendado. Lo que este guard mide sobre la lista ENTERA (terminados con su
 // cobro, el «⋯» de cada estado, el orden de los seis tramos) se mide tras pulsar «Todos» con el ratón,
 // con el control del producto — como lo haría una persona. Lo que se ve AL ENTRAR lo miden ⓪ y A.4.
 const PESTANA_TODOS = '#jobs-filter .data-card-tab[data-tab="all"]';
-const PESTANAS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
+// SCRUM-2010 · CAMBIO DE EXIGENCIA DECLARADO: lo que está en curso sale solo en su pestaña («Sí, solo lo no empezado», fundador, tarjeta por-hacer-2010,
+// 2026-12-23T14:21:28Z; SCRUM-2010 c.24184).
+const PESTANAS_POR_HACER = ['pendiente_agendar', 'agendado'];
 async function verTodos(page) {
   const b = await page.$(PESTANA_TODOS);
   if (!b) { nosupe('no encontré la pestaña «Todos» para ver la lista entera: lo de abajo sería cierto por vacío'); return false; }
@@ -237,7 +251,10 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   const ESTADOS_DE_LA_FICHA = [['en_curso', 'En curso'], ['terminado', 'Terminado'], ['cerrado', 'Cerrado']];
   const pestanasEsperadas = [{ rotulo: 'Por hacer', n: String(TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length), pulsada: 'true' }]
     .concat(ESTADOS_DE_LA_FICHA.map(([estado, rotulo]) => ({ rotulo, n: String(TRABAJOS.filter((j) => j.status === estado).length), pulsada: 'false' })))
-    .concat([{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'false' }]);
+    .concat([{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'false' }])
+    // SCRUM-2127b · CAMBIO DE EXIGENCIA DECLARADO: «Archivados» (T6, SCRUM-2006 c.23354) se añade la última. Este
+    // banco no archiva ninguno: 0. Igual de estricta: rótulos, orden, cuentas y pulsada, por igualdad exacta.
+    .concat([{ rotulo: 'Archivados', n: '0', pulsada: 'false' }]);
   if (JSON.stringify(arriba.pestanas) === JSON.stringify(pestanasEsperadas)) bien(`A.4 pestañas de estado, en cuentas: ${arriba.pestanas.map((p) => `${p.rotulo} ${p.n}`).join(' · ')}`);
   else mal(`A.4 pestañas de estado: ${JSON.stringify(arriba.pestanas)} ≠ ${JSON.stringify(pestanasEsperadas)}`);
 
@@ -250,7 +267,12 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   else if (!ESPERADO.paraHoy.every((id) => (hoy.pie || '').includes(POR_ID.get(id).customer.name))) mal(`A.2 el pie de «Para hoy» no nombra a los de hoy: «${hoy.pie}»`);
   else if (ESPERADO.noParaHoy.some((id) => (hoy.pie || '').includes(POR_ID.get(id).customer.name))) mal(`A.2 «Para hoy» nombra a quien no tiene la cita hoy (D2-A): «${hoy.pie}»`);
   else bien(`A.2 «Para hoy · ${hoy.valor}» · ${hoy.pie}`);
-  const pieEsperado = `en ${ESPERADO.conFalta} trabajos sin cerrar · ${ESPERADO.sinImporte} sin importe de referencia, no entran`;
+  // SCRUM-2032 · CAMBIA DE EXIGENCIA (textos firmados en SCRUM-2032 c.24058 y c.24060). Era «en N trabajos sin cerrar ·
+  // N sin importe de referencia, no entran». Ahora el pie dice de qué está hecha la cifra, por igualdad
+  // exacta, y las dos partes suman el total pintado.
+  const aceptadoSinFacturar = Math.round((ESPERADO.porCobrar - ESPERADO.enFacturas) * 100) / 100;
+  if (!(ESPERADO.enFacturas > 0 && aceptadoSinFacturar > 0 && ESPERADO.sinImporte > 1)) nosupe('la muestra no tiene las tres partes del pie de «Por cobrar»');
+  const pieEsperado = `${await fmt(ESPERADO.enFacturas)} en facturas · ${await fmt(aceptadoSinFacturar)} aceptado sin facturar · ${ESPERADO.sinImporte} trabajos sin importe`;
   if (!cobrar) mal('A.2 🔴 no hay cifra «Por cobrar»: la pantalla sigue sin decir en euros cuánto falta');
   else if (cobrar.valor !== valorEsperado) mal(`A.2 «Por cobrar» dice «${cobrar.valor}» y la suma es ${valorEsperado}`);
   else if ((cobrar.pie || '').trim() !== pieEsperado) mal(`A.2 pie de «Por cobrar»: «${cobrar.pie}» ≠ «${pieEsperado}»`);
@@ -321,7 +343,7 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
     const enTodos = await loQueSeVe();
     if (enTodos.pildoras.length === TRABAJOS.length - cerradosEsperados && enTodos.plegados && enTodos.pulsadas.join() === 'Todos') bien(`A.4 «Todos» vuelve a las ${enTodos.pildoras.length} filas sin cerrar, con los cerrados plegados`);
     else mal(`A.4 «Todos»: ${JSON.stringify({ filas: enTodos.pildoras.length, plegados: enTodos.plegados, pulsadas: enTodos.pulsadas })} (esperaba ${TRABAJOS.length - cerradosEsperados} filas y los cerrados plegados)`);
-    // SCRUM-2009 · y «Por hacer» vuelve a los sin terminar, con sus píldoras de estado.
+    // SCRUM-2009 · y «Por hacer» vuelve a los sin empezar, con su píldora (SCRUM-2010, 23-dic: ni uno en curso).
     const bPorHacer = (await pestana('Por hacer')).asElement();
     if (!bPorHacer) mal('A.4 no hay pestaña «Por hacer» (T1)');
     else {
@@ -330,7 +352,7 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
       const enPorHacer = await loQueSeVe();
       // SCRUM-2010 B1 · las etiquetas, LITERALES y no leídas del producto: leídas de jobStatusMeta, el guard
       // aceptaba cualquier rótulo que el código dijera. Ahora el estado sin empezar SOLO puede decir «Por hacer».
-      const etiquetas = ['Por hacer', 'En curso'];
+      const etiquetas = ['Por hacer'];
       const n = TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length;
       if (enPorHacer.pildoras.length === n && enPorHacer.pildoras.every((p) => etiquetas.includes(p)) && !enPorHacer.plegados && enPorHacer.pulsadas.join() === 'Por hacer') bien(`A.4 «Por hacer» enseña sus ${n}: ${[...new Set(enPorHacer.pildoras)].join(' · ')}`);
       else mal(`A.4 pestaña «Por hacer»: ${JSON.stringify(enPorHacer)} (esperaba ${n} filas de ${etiquetas.join(' / ')})`);
@@ -556,7 +578,8 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
       else bien(`C.1 agendado de otro día · sin «Empezar» · «Abrir parte» con contorno (${clase})`);
     }
   }
-  // C.1 · la primaria del dinero COBRA
+  // C.1 · la primaria del dinero COBRA. SCRUM-2169 · RE-ESPECIFICADO: antes pregunta, y mientras pregunta no
+  // pide nada; sólo al confirmar sale el cobro, y uno solo.
   {
     const b = await controlDe(page, 8, '💰 Cobrar el resto');
     if (!b) mal('C.1 no encuentro «💰 Cobrar el resto» en el terminado con saldo');
@@ -564,10 +587,17 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
       const antes = await estado(page);
       await pulsar(b);
       await espera(150);
+      const sinConfirmar = (await estado(page)).peticiones.slice(antes.peticiones.length).filter((x) => x.metodo === 'POST');
+      if (sinConfirmar.length) mal(`C.1 «💰 Cobrar el resto» cobra SIN preguntar: ${JSON.stringify(sinConfirmar)}`);
+      const enviar = await page.$('[data-confirmar-envio-enviar]');
+      if (!enviar) mal('C.1 «💰 Cobrar el resto» no pregunta antes de cobrar (SCRUM-2169)');
+      else { await pulsar(enviar); await espera(150); }
       const d = await estado(page);
-      const p = d.peticiones.slice(antes.peticiones.length).find((x) => x.metodo === 'POST');
+      const cobros = d.peticiones.slice(antes.peticiones.length).filter((x) => x.metodo === 'POST');
+      const p = cobros[0];
+      if (cobros.length > 1) mal(`C.1 «💰 Cobrar el resto» pide el cobro ${cobros.length} veces`);
       if (!p || p.ruta !== '/admin/jobs/8/collect-rest') mal(`C.1 «💰 Cobrar el resto» no pidió el cobro: ${JSON.stringify(d.peticiones.slice(antes.peticiones.length))}`);
-      else bien(`C.1 «💰 Cobrar el resto» · POST ${p.ruta}`);
+      else bien(`C.1 «💰 Cobrar el resto» · pregunta y, al confirmar, POST ${p.ruta}`);
     }
   }
   await page.close();
@@ -774,11 +804,44 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
   await page.close();
 }
 
+// ═══ G.4 · EL FILTRO DE TÉCNICO CABE EN SU BARRA (SCRUM-1757) ════════════════════════════════
+// A 320 px el desplegable «Todos los técnicos» llegaba a x=357: se salía de su caja sin que la página
+// desbordara, así que «sin scroll horizontal» (G) no lo veía. Se mide contra el interior de la barra.
+titulo('G.4 · el filtro de técnico cabe en su barra, a 320, 390 y 1280');
+for (const [ancho, alto] of [[320, 700], [390, 844], [1280, 900]]) {
+  const { page } = await abrirLista('/t', ancho, alto);
+  const m = await page.evaluate(() => {
+    const barra = document.querySelector('.jobs-pantalla .jobs-barra');
+    if (!barra) return null;
+    const derecha = barra.getBoundingClientRect().right - parseFloat(getComputedStyle(barra).paddingRight);
+    const mide = () => [...barra.querySelectorAll('label, input, select')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: el.id || el.tagName.toLowerCase(), x: r.left, ancho: r.width, fin: r.right, alto: r.height };
+    });
+    const piezas = mide();
+    // CONTROL POSITIVO: el mismo medidor, con un desplegable que seguro no cabe, tiene que verlo.
+    const sel = barra.querySelector('#jobs-filtro-tecnico-select');
+    let sembrado = false;
+    if (sel) {
+      sel.style.setProperty('min-width', '2000px', 'important');
+      sembrado = mide().some((p) => p.fin > derecha + 0.5);
+      sel.style.removeProperty('min-width');
+    }
+    return { derecha, piezas, sembrado };
+  });
+  await page.close();
+  if (!m || !m.piezas.some((p) => p.id === 'jobs-filtro-tecnico-select')) { nosupe(`a ${ancho} px no encontré el desplegable de técnicos en la barra`); continue; }
+  if (!m.sembrado) { nosupe(`a ${ancho} px el medidor no ve un desplegable de 2000 px: su «cabe» no vale`); continue; }
+  const cotas = m.piezas.map((p) => `${p.id} ${p.x.toFixed(1)}→${p.fin.toFixed(1)}`).join(' · ');
+  const fuera = m.piezas.filter((p) => p.fin > m.derecha + 0.5);
+  if (fuera.length) mal(`G.4 a ${ancho} px, ${fuera.map((p) => `${p.id} se sale ${(p.fin - m.derecha).toFixed(1)} px`).join(' · ')} (la barra acaba en ${m.derecha.toFixed(1)}; ${cotas})`);
+  else bien(`G.4 a ${ancho} px, las ${m.piezas.length} piezas caben (la barra acaba en ${m.derecha.toFixed(1)}; ${cotas})`);
+}
 await browser.close();
 srv.close();
 
 di('');
-di(`población: ${comprobaciones} comprobaciones sobre ${TRABAJOS.length} trabajos + 200 + 2 monedas + sin equipo · a 1280 y 390`);
+di(`población: ${comprobaciones} comprobaciones sobre ${TRABAJOS.length} trabajos + 200 + 2 monedas + sin equipo · a 1280 y 390 (el filtro, también a 320)`);
 if (ciego) console.error(`🔴 NO SUPE MIRAR en ${ciego} sitio(s): un silencio así no es un verde.`);
 if (fallos) console.error(`🔴 ${fallos} de ${comprobaciones} comprobaciones en rojo.`);
 // SCRUM-1320 · el veredicto sale de las DOS cuentas (`_hallazgos-y-ciegos.mjs`): el hallazgo da el

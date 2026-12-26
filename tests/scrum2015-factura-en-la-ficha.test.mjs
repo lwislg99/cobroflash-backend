@@ -155,7 +155,7 @@ const ids = (invoices) => (invoices ?? []).map((i) => i.id);
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     cae: 'SCRUM-2015 · origen PRESUPUESTO: la factura del presupuesto sale en la ficha y en la lista (control de que el banco ve algo)',
-    de: 'juntarFacturas(facturasDePresupuesto, facturasPorDocumento)', a: 'juntarFacturas([], facturasPorDocumento)' },
+    de: 'juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, ', a: 'juntarFacturas<FacturaDelDinero>([], ' },
   { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
     cae: 'SCRUM-2015 · 🔴 origen PARTE (1780c): la factura del parte sale en la ficha y en la lista',
     de: 'partes.filter((p) => p.jobId === t.id && p.merchantId === t.merchantId),', a: '[],' },
@@ -176,13 +176,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: 'where: { merchantId: { in: merchants }, jobId: { in: jobIds }, invoiceId: { not: null } }, // regla 2',
     a: 'where: { jobId: { in: jobIds }, invoiceId: { not: null } },' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea',
-    de: 'totalFacturadoDe(facturasDePresupuesto), // SCRUM-2015\n', a: 'totalFacturadoDe(facturasDelTrabajo),\n' },
+    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el eje es su factura (SCRUM-2016b: el cobrado ya la ve)',
+    // SCRUM-2016b · las dos mutaciones se invierten: el eje ya es de TODAS las del trabajo, y quitarle
+    // las que no son de presupuesto (lo que había antes) es lo que ahora tumba el caso.
+    de: 'totalFacturadoDe(facturasDelTrabajo), // SCRUM-2016b: el eje\n', a: 'totalFacturadoDe(facturasDePresupuesto),\n' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea',
-    de: 'totalFacturadoDe(facturasDePresupuesto), // SCRUM-2015: el EJE', a: 'totalFacturadoDe(facturasDelTrabajo), // el EJE' },
+    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el eje es su factura (SCRUM-2016b: el cobrado ya la ve)',
+    de: 'totalFacturadoDe(facturasDelTrabajo), // SCRUM-2016b (chip)', a: 'totalFacturadoDe(facturasDePresupuesto), // (chip)' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea',
+    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el eje es su factura (SCRUM-2016b: el cobrado ya la ve)',
     de: 'if (quotesDelTrabajo.length === 0 && base.invoices.length === 0) {', a: 'if (quotesDelTrabajo.length === 0) {' },
 ];
 
@@ -253,23 +255,24 @@ test('SCRUM-2015 · 🔴 regla 2: ni la factura de otro merchant, ni la que apun
 
 // ═══ ④ EL DINERO DEL TRABAJO ══════════════════════════════════════════════════════════════
 
-// 🔴 LA FRONTERA DE ESTE ARREGLO. La factura sin presupuesto entra en `invoices` —la ficha pinta su fila,
-// suma lo Facturado y avisa si está sin cobrar, todo por documento—, pero NO en el eje del chip de
-// cobro: el COBRADO del trabajo solo suma facturas pagadas con `quoteId` (`recalcJobCobradoForJob`), así
-// que con ella en el eje el chip diría «Pendiente» para siempre aunque se cobrara (SCRUM-363). Cuando
-// el cobrado la vea (camino de cobro, STOP del fundador), este caso se re-especifica a 48,40 € y
-// «Pendiente»: ver docs/master/SCRUM-2015.md.
-test('SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea', async () => {
+// 🔴 LA FRONTERA DE ESTE ARREGLO, Y CÓMO SE MOVIÓ. La factura sin presupuesto entra en `invoices` —la
+// ficha pinta su fila, suma lo Facturado y avisa si está sin cobrar, todo por documento—. Hasta SCRUM-2016
+// NO entraba en el eje del chip de cobro: el COBRADO del trabajo solo sumaba facturas pagadas con
+// `quoteId`, y con ella en el eje el chip habría dicho «Pendiente» para siempre aunque se cobrara
+// (SCRUM-363). Aquí quedó escrito que, cuando el cobrado la viera, este caso se re-especificaba a
+// 48,40 € y «Pendiente». SCRUM-2016 p.1 (#3627) hizo que `recalcJobCobradoForJob` la sume, y SCRUM-2016
+// p.2 la mete en el eje: re-especificado tal cual (cobrado 0 → «Pendiente»). Ver docs/master/SCRUM-2016.md.
+test('SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el eje es su factura (SCRUM-2016b: el cobrado ya la ve)', async () => {
   const { data } = await ficha(JOB_78);
   assert.deepEqual(ids(data.invoices), [506], `🔴 la ficha del trabajo sin presupuesto no trae su factura: ${JSON.stringify(ids(data.invoices))}`);
   assert.equal(data.invoices[0].total, 48.4, '🔴 la fila sale sin su importe: lo Facturado de la ficha no la sumaría');
-  assert.equal(data.importeReferencia, null, '🔴 el eje cuenta una factura que el cobrado no ve: el chip mentiría al cobrarla');
-  assert.equal(data.estadoCobro, null, '🔴 chip de cobro sobre una factura que el cobrado no ve');
+  assert.equal(data.importeReferencia, 48.4, '🔴 el eje no ve la factura del trabajo sin presupuesto, y el cobrado sí la ve');
+  assert.equal(data.estadoCobro, 'Pendiente', '🔴 sin chip de cobro con 48,40 € facturados y nada cobrado');
   const { filas } = await lista();
   const f = filas.get(78);
   assert.deepEqual(ids(f.invoices), [506], '🔴 la lista no trae la factura que trae la ficha');
-  assert.equal(f.importeReferencia, null, '🔴 la lista y la ficha no dicen lo mismo del eje');
-  assert.equal(f.estadoCobro, null, '🔴 la lista y la ficha no dicen lo mismo del chip');
+  assert.equal(f.importeReferencia, data.importeReferencia, '🔴 la lista y la ficha no dicen lo mismo del eje');
+  assert.equal(f.estadoCobro, data.estadoCobro, '🔴 la lista y la ficha no dicen lo mismo del chip');
 });
 
 test('SCRUM-2015 · CONTROL: un trabajo sin nada facturado sigue sin facturas y sin eje', async () => {

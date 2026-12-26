@@ -147,8 +147,7 @@ function renderQuotesView(container, template, documentoSuelto) {
   function setAlert(type, msg) {
     alertBox.textContent = msg || "";
     alertBox.className = "alert";
-    if (type === "success") alertBox.classList.add("success");
-    if (type === "error") alertBox.classList.add("error");
+    if (['success', 'error', 'warning', 'info'].includes(type)) alertBox.classList.add(type);
     alertBox.style.display = (type || msg) ? "block" : "none";
   }
 
@@ -325,7 +324,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
             customer_missing_email: "Este cliente no tiene email; añádelo en su ficha.",
             pending_approval: "Pendiente de aprobación: no se puede enviar todavía.",
           };
-          throw new Error(known[body.error] || "No se pudo enviar el email. Inténtalo de nuevo.");
+          throw errorParaPersona(known[body.error] || "No se pudo enviar el email. Inténtalo de nuevo.");
         }
         // SCRUM-126: hallado en el barrido — este botón (distinto del de la línea ~280)
         // miraba body.ok, que ya no es la señal del envío. waSendFailed mira sent.
@@ -335,10 +334,10 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
           setResult({ quote_id: quoteId, number: displayNum, status: "SENT", sent: true });
           markDone(emailBtn, "✓ Enviado por email"); // la modal sigue abierta
         } else {
-          throw new Error(body.message || "No se pudo enviar el email.");
+          throw errorParaPersona(body.message || "No se pudo enviar el email.");
         }
       } catch (err) {
-        setAlert("error", err.message || "Error enviando el email.");
+        setAlert("error", mensajeParaPersona(err, "Error enviando el email."));
         copiarAvisoALaModal();
         emailBtn.disabled = false;
         emailBtn.textContent = "✉ Enviar por email";
@@ -373,7 +372,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
             customer_missing_phone: "Este cliente no tiene teléfono; añádelo para enviar por WhatsApp.",
             invalid_phone_format: "El teléfono del cliente no tiene un formato válido.",
           };
-          throw new Error(known[errData && errData.error] || ("No se pudo enviar por WhatsApp (" + res.status + "). Inténtalo de nuevo."));
+          throw errorParaPersona(known[errData && errData.error] || ("No se pudo enviar por WhatsApp (" + res.status + "). Inténtalo de nuevo."));
         }
         const body = await res.json();
         // P3-2: si Meta rechazó, el backend devuelve 200 + sent:false con un mensaje claro.
@@ -390,7 +389,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
           sendBtn.textContent = "Enviar por WhatsApp";
         }
       } catch (err) {
-        setAlert("error", err.message || "Error enviando por WhatsApp.");
+        setAlert("error", mensajeParaPersona(err, "Error enviando por WhatsApp."));
         copiarAvisoALaModal();
         sendBtn.disabled = false;
         sendBtn.textContent = "Enviar por WhatsApp";
@@ -457,7 +456,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
   // `leftCard.appendChild` dentro de una función y el censo dejaría de ver el formulario —
   // habría que retocar el censo para que aceptase justo esta forma, que es medir contra lo que
   // uno acaba de escribir. Se paga la repetición y el censo sigue siendo independiente.
-  // `TITULO_PENDIENTE` se BORRA el 17-ago-2026: el fundador aprobó los cuatro títulos de bloque y
+  // `TITULO_PENDIENTE` se BORRA el 17-ago-2026: el fundador aprobó los cuatro títulos de bloque (docs/MICROCOPY_APROBADA_SIN_APLICAR.md:93) y
   // la fábrica se quedó sin consumidores. Un marcador sin usar es el que alguien vuelve a enchufar.
 
   // ═══════════════════════════════════════════════════════════════════════════════════════
@@ -1064,7 +1063,7 @@ descWrapper.appendChild(descLabel);
     stagesWrapper.style.cssText = "display:none;margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)";
     const stagesHeader = document.createElement("div");
     stagesHeader.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px";
-    stagesHeader.innerHTML = '<span style="font-size:13px;font-weight:700;color:var(--ink)">Tramos de cobro</span>';
+    stagesHeader.innerHTML = '<span class="pq-tramos-titulo">Tramos de cobro</span>';
     const addStageBtn = document.createElement("button");
     addStageBtn.type = "button";
     addStageBtn.className = "btn btn-secondary btn-sm";
@@ -2602,7 +2601,13 @@ descWrapper.appendChild(descLabel);
     // Normalizamos campos por si el backend cambia ligeramente
     const quoteId = data.quote_id || data.quoteId || data.id;
     const displayNum = data.number ?? quoteId; // A1.2: número por merchant
-    const status = (data.status || "draft").toUpperCase();
+    // SCRUM-2028 · LA ETIQUETA DE LA LISTA, NO EL IDENTIFICADOR EN MAYÚSCULAS. Aquí se hacía
+    // `status.toUpperCase()` y el panel decía «DRAFT» mientras la lista decía «BORRADOR» del mismo
+    // presupuesto. Se lee de `quoteStatusMeta` (api.js, SCRUM-820), la única copia, con su clase de
+    // píldora: mismo estado, mismo rótulo y mismo color en las dos pantallas. Lo que entra es el
+    // ESTADO (`draft`, `sent`, `pending_approval`), nunca un rótulo ya escrito: un rótulo no es un
+    // estado y la pieza lo pintaría «—».
+    const meta = window.quoteStatusMeta(data.status || "draft");
     const sent =
       typeof data.sent !== "undefined"
         ? !!data.sent
@@ -2616,8 +2621,8 @@ descWrapper.appendChild(descLabel);
     header.appendChild(idText);
   
     const statusPill = document.createElement("span");
-    statusPill.className = "status-pill";
-    statusPill.textContent = status;
+    statusPill.className = "status-pill " + meta.pillClass;
+    statusPill.textContent = meta.label;
     header.appendChild(statusPill);
   
     resultBox.appendChild(header);
@@ -2921,6 +2926,16 @@ descWrapper.appendChild(descLabel);
     return { costeUnitario: n };
   }
 
+  // SCRUM-27/1545f · abre el editor de tramos con los que trae un borrador o una copia. Uno solo para los dos.
+  function ponerTramos(d) {
+    if (d.paymentTerms !== "CUSTOM" || !Array.isArray(d.customStages)) return;
+    stages.length = 0;
+    stagesRows.innerHTML = "";
+    d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
+    stagesWrapper.style.display = "block";
+    recalcStagesSum();
+  }
+
   function draftKey() {
     const mid = currentMerchant && currentMerchant.id ? String(currentMerchant.id) : "x";
     return `pf_quote_draft_${mid}`;
@@ -3058,13 +3073,7 @@ descWrapper.appendChild(descLabel);
       ponerClausulasExcluidas(d.clausulasExcluidas); // SCRUM-1180
       if (d.paymentTerms) paymentSelect.value = d.paymentTerms;
       // SCRUM-27: restaurar el editor de tramos si el borrador era "Personalizado".
-      if (d.paymentTerms === "CUSTOM" && Array.isArray(d.customStages)) {
-        stages.length = 0;
-        stagesRows.innerHTML = "";
-        d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
-        stagesWrapper.style.display = "block";
-        recalcStagesSum();
-      }
+      ponerTramos(d);
       // customerId se aplica tras cargar la lista de clientes (en loadInitialData)
       return d.customerId || true;
     } catch (_e) { return false; }
@@ -3153,6 +3162,7 @@ descWrapper.appendChild(descLabel);
       const enBlanco =
         !line.conceptInput.value.trim() && !String(line.priceInput.value || "").trim();
       line.totalCell.textContent = enBlanco ? "—" : fmtMoneyEs(lineBase + lineVat, cur);
+      line.totalLabel.textContent = rotuloDelTotal(lineVat); // SCRUM-2033
       line.row.classList.toggle("quote-line--vacia", enBlanco);
       filasParaApartados.push({ total: lineBase + lineVat, vatPerc: safeVat, enBlanco });
 
@@ -3335,6 +3345,90 @@ descWrapper.appendChild(descLabel);
   let resalteArrastrado = [];
   let pintadosQuietosDeGracia = 0;
 
+  // SCRUM-2160 · los apartados agrupados que la persona ha desplegado. El documento se rehace a cada
+  // tecla: sin esto se le cerrarían mientras escribe.
+  const apartadosDesplegados = new Set();
+
+  /**
+   * SCRUM-2160 · LAS FILAS POR APARTADOS, como en la página de firma (`filasDeLaTabla`,
+   * `quoteDecisionLanding.routes.ts`, SCRUM-1807g): desglosado, la cabecera, sus líneas y «Total del
+   * apartado»; agrupado, una fila que se despliega. De qué apartado es cada línea lo dice
+   * `numerarLineas`; aquí no se agrupa ni se suma nada.
+   */
+  function pintarFilasPorApartados(cuerpo, filas, resaltadas, currency) {
+    const conDescripcion = !!(descCheck && descCheck.checked);
+    const importe = (l) => formatMoney(
+      window.quoteDescuentos.importeDeLinea(l.qty, l.price, null, l.tax).base, currency
+    );
+    const nodo = (etiqueta, clase, txt) => {
+      const n = document.createElement(etiqueta);
+      if (clase) n.className = clase;
+      if (txt != null) n.textContent = txt;
+      return n;
+    };
+    const concepto = (etiqueta, l) => {
+      const n = nodo(etiqueta, "", l.concept);
+      if (conDescripcion && l.description) n.appendChild(nodo("div", "preview-apartado-desc", l.description));
+      return n;
+    };
+    const fila = (clase, celdas) => {
+      const tr = nodo("tr", clase);
+      celdas.forEach((c) => tr.appendChild(c));
+      cuerpo.appendChild(tr);
+    };
+    const filaDeLinea = (l, i) => fila(
+      resaltadas.indexOf(i) >= 0 ? "preview-line--editada" : "",
+      window.esApartado(l)
+        ? [concepto("td", l), nodo("td"), nodo("td")]
+        : [concepto("td", l), nodo("td", "", String(l.qty)), nodo("td", "preview-apartado-importe", importe(l))]
+    );
+
+    const marcas = window.numerarLineas(filas);
+    filas.forEach((l, i) => {
+      if (!marcas[i].cabecera) {
+        if (marcas[i].apartado === null) filaDeLinea(l, i);
+        return;
+      }
+      const numero = marcas[i].apartado;
+      const suyas = marcas.filter((m) => m.apartado === numero && !m.cabecera).map((m) => m.indice);
+      const total = formatMoney(window.totalDelApartadoSinIva(suyas.map((k) => filas[k])), currency);
+
+      if (l.agrupado !== true) {
+        filaDeLinea(l, i);
+        suyas.forEach((k) => filaDeLinea(filas[k], k));
+        fila("preview-apartado-total", [
+          nodo("td", "", "Total del apartado"), nodo("td"), nodo("td", "preview-apartado-importe", total),
+        ]);
+        return;
+      }
+
+      const detalle = nodo("details");
+      detalle.open = apartadosDesplegados.has(numero);
+      detalle.addEventListener("toggle", () => {
+        if (detalle.open) apartadosDesplegados.add(numero);
+        else apartadosDesplegados.delete(numero);
+      });
+      const resumen = nodo("span", "preview-apartado-resumen");
+      resumen.appendChild(concepto("span", l));
+      resumen.appendChild(nodo("span", "preview-apartado-importe", total));
+      const summary = nodo("summary");
+      summary.appendChild(resumen);
+      detalle.appendChild(summary);
+      suyas.forEach((k) => {
+        const sub = nodo("div", "preview-apartado-sublinea");
+        sub.appendChild(concepto("span", filas[k]));
+        sub.appendChild(nodo("span", "", String(filas[k].qty)));
+        sub.appendChild(nodo("span", "preview-apartado-importe", importe(filas[k])));
+        detalle.appendChild(sub);
+      });
+      const celda = nodo("td");
+      celda.colSpan = 3;
+      celda.appendChild(detalle);
+      const tocada = [i].concat(suyas).some((k) => resaltadas.indexOf(k) >= 0);
+      fila("preview-apartado-agrupado" + (tocada ? " preview-line--editada" : ""), [celda]);
+    });
+  }
+
   function renderPreview() {
     previewBox.innerHTML = "";
 
@@ -3352,10 +3446,15 @@ descWrapper.appendChild(descLabel);
     const totals = recalcTotals();
 
     // Filtrar líneas válidas
-    // SCRUM-1807e · la vista previa sigue enseñando sólo las líneas que cobran: pintar aquí el
-    // apartado sería un quinto sitio que agrupa (PDF, firma, portal, editor) y no es este tramo.
-    const previewLines = lineasQueCobran()
+    // SCRUM-2160 · con las cabeceras en su sitio, tal como viajan (`cabeceraParaPayload`): la que no
+    // tiene concepto no viaja, y tampoco sale aquí.
+    const filasPreview = lines
       .map((line) => {
+        if (line.esApartado) {
+          return window.cabeceraParaPayload(
+            line.conceptInput.value, line.descInput.value, false, line.agrupadoSelect.value === "agrupado"
+          );
+        }
         const concept = line.conceptInput.value.trim();
         const qty = parseFloat(
           String(line.qtyInput.value || "").replace(",", ".")
@@ -3381,9 +3480,10 @@ descWrapper.appendChild(descLabel);
         // (`cant × precio × (1 + IVA)`): 241,52 € con un 15 % puesto, mientras la fila del editor
         // decía 205,29 €. Ahora es la misma cuenta que la fila del editor. El precio de la columna
         // «Precio» sigue siendo el escrito, igual que en el editor.
-        const totalLine = window.quoteDescuentos.importeDeLinea(
+        const importe = window.quoteDescuentos.importeDeLinea(
           safeQty, finalPrice, line.dtoInput && line.dtoInput.value, safeVat / 100
-        ).total;
+        );
+        const totalLine = importe.total;
 
         return {
           concept,
@@ -3392,12 +3492,17 @@ descWrapper.appendChild(descLabel);
           description: (line.descInput && line.descInput.value) || "",
           qty: safeQty,
           price: finalPrice,
+          cuota: importe.cuota,
           vatPerc: safeVat,
+          tax: safeVat / 100,
           totalLine,
         };
         
       })
       .filter(Boolean);
+    const previewLines = filasPreview.filter((l) => !window.esApartado(l));
+    // Sin ninguna línea que cobre no hay presupuesto que enseñar: se queda el hueco de siempre.
+    const conApartados = previewLines.length > 0 && previewLines.length < filasPreview.length;
 
     // Encabezado de empresa
     const header = document.createElement("div");
@@ -3553,11 +3658,17 @@ descWrapper.appendChild(descLabel);
 
     // Tabla de líneas
     const linesTable = document.createElement("table");
-    linesTable.className = "preview-lines-table";
+    linesTable.className = "preview-lines-table" + (conApartados ? " preview-lines-table--apartados" : "");
 
     const ptHead = document.createElement("thead");
     const ptr = document.createElement("tr");
-    ["Concepto", "Cant.", "Precio", "Total"].forEach((h) => {
+    // SCRUM-2033 · la columna lo dice en cuanto UNA línea lleva IVA (firma c.24151).
+    const mayorCuota = Math.max(0, ...previewLines.map((l) => l.cuota));
+    // SCRUM-2160 · con apartados, las columnas de la página de firma: el importe va SIN IVA.
+    const columnas = conApartados
+      ? ["Concepto", "Cant.", "Importe"]
+      : ["Concepto", "Cant.", "Precio", rotuloDelTotal(mayorCuota)];
+    columnas.forEach((h) => {
       const th = document.createElement("th");
       th.textContent = h;
       ptr.appendChild(th);
@@ -3589,7 +3700,7 @@ descWrapper.appendChild(descLabel);
     // existía, y el fuente se leía perfectamente bien. Por eso una marca sobrevive UN pintado sin
     // cambios, y sólo uno: al segundo quieto se apaga, que es lo que la diferencia de un resalte
     // pegado para siempre.
-    const firmas = previewLines.map((l) => [l.concept, l.qty, l.price, l.totalLine].join("\u0001"));
+    const firmas = filasPreview.map((l) => [l.concept, l.qty, l.price, l.totalLine, l.agrupado].join("\u0001"));
     let resaltadas = [];
     if (yaSePintoUnaVez) {
       // Una fila que antes no existía cuenta como cambio: es la fila recién añadida del prototipo.
@@ -3619,6 +3730,8 @@ descWrapper.appendChild(descLabel);
       tdEmpty.textContent = "Aquí aparecerán los conceptos que añadas.";
       trEmpty.appendChild(tdEmpty);
       ptBody.appendChild(trEmpty);
+    } else if (conApartados) {
+      pintarFilasPorApartados(ptBody, filasPreview, resaltadas, currency);
     } else {
       previewLines.forEach((l, i) => {
         const tr = document.createElement("tr");
@@ -3760,6 +3873,10 @@ tr.appendChild(tdConcept);
     let box = null;
     let timer = null;
     let lastQ = "";
+    // SCRUM-2164 · solo pinta la búsqueda VIGENTE. Salir del campo o cambiar el texto la caducan: si no,
+    // su respuesta reabría el recuadro encima de Cantidad y Precio, o pisaba la de otra más nueva.
+    let vigente = 0;
+    const olvidarBusqueda = () => { vigente += 1; clearTimeout(timer); };
     let suppressOpenOnce = false;
     let activeIndex = -1;
     let isOpen = false;
@@ -3858,7 +3975,7 @@ tr.appendChild(tdConcept);
 
     function renderLoading() {
       const b = ensureBox();
-      b.innerHTML = `<div style="padding:10px;font-size:13px;color:#6b756f;">Buscando…</div>`;
+      b.innerHTML = `<div class="pq-buscador-nota">Buscando…</div>`;
       placeBox();
       b.style.display = "block";
       isOpen = true;
@@ -3868,7 +3985,7 @@ tr.appendChild(tdConcept);
     
     function renderEmpty(msg) {
       const b = ensureBox();
-      b.innerHTML = `<div style="padding:10px;font-size:13px;color:#6b756f;">${msg || "Sin resultados"}</div>`;
+      b.innerHTML = `<div class="pq-buscador-nota">${msg || "Sin resultados"}</div>`;
       placeBox();
       b.style.display = "block";
       isOpen = true;
@@ -4129,6 +4246,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
     async function onInput() {
       console.log('[autocomplete] input:', conceptInput.value, 'merchant:', currentMerchant && currentMerchant.id);
+      olvidarBusqueda(); // el texto ha cambiado
       if (suppressOpenOnce) return;
 
       const q = (conceptInput.value || "").trim();
@@ -4148,7 +4266,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
       placeBox();
 
-      clearTimeout(timer);
+      const esta = vigente;
       timer = setTimeout(async () => {
         try {
           // evita pintar resultados viejos
@@ -4165,6 +4283,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
           renderLoading();
           const items = await fetchItems(qNow);
           cache.set(key, items);
+          if (esta !== vigente) return;
           if (!items || items.length === 0) {
             renderEmpty("Sin resultados");
             return;
@@ -4174,7 +4293,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
           
         } catch (_e) {
-          hide();
+          if (esta === vigente) hide();
         }
       }, 150);
     }
@@ -4198,6 +4317,7 @@ conceptInput.addEventListener("input", () => {
     conceptInput.addEventListener("focus", onInput);
 
     conceptInput.addEventListener("blur", () => {
+      olvidarBusqueda(); // al salir del campo
       // pequeño delay para permitir seleccionar con mouse
       setTimeout(() => hide(), 120);
     });
@@ -4360,6 +4480,15 @@ conceptInput.addEventListener("input", () => {
     // SCRUM-598 · la hoja enfocaba el campo del margen, que ya no existe. Se enfoca el que
     // ha pasado a ser el primero. NO se reordena nada ni se toca ningún rótulo (regla 30).
     try { line.vatInput.focus({ preventScroll: true }); } catch (_e) {}
+  }
+
+  /**
+   * SCRUM-2033 · el importe de cada línea lleva el IVA dentro y el rótulo lo DICE (texto firmado,
+   * c.24151). Solo si hay cuota, la condición de SCRUM-1431: al 0 %, en un suplido o en un renglón
+   * en blanco no hay IVA que incluir y sigue siendo «Total».
+   */
+  function rotuloDelTotal(cuota) {
+    return Math.round(cuota * 100) > 0 ? "Total · IVA incluido" : "Total";
   }
 
   function campoLinea(etiqueta, clase) {
@@ -4775,6 +4904,7 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
     totalTd.className = "quote-line__total";
     totalTd.textContent = "0.00";
     const totalWrap = campoLinea("Total", "quote-line__totalwrap");
+    const totalLabel = totalWrap.firstChild; // SCRUM-2033: lo escribe `recalcTotals`, con la cuota delante
     totalWrap.appendChild(totalTd);
 
     const actionsTd = document.createElement("div");
@@ -4984,6 +5114,7 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
       // payload y el borrador, igual que `costeInput`.
       dtoInput,
       totalCell: totalTd,
+      totalLabel,
             // SCRUM-139 F4 — dónde viven margen e IVA y quién abre su hoja. Las claves de arriba
       // NO cambia: `vatInput` sigue siendo el mismo elemento.
       ajustesCampos,
@@ -5305,6 +5436,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
    *   · sin plantillas  → sin fichas; el botón se queda, que es quien explica cómo crear una.
    *   · hasta 3         → fichas y NADA MÁS: el botón abriría un modal con esas mismas tres.
    *   · más de 3        → 3 fichas + el botón, ya como "ver las N".
+   * SCRUM-1545d · una plantilla con opciones no tiene ficha: mientras haya una, el botón se queda.
    * Si la petición falla no se avisa de nada: es un atajo, no una función que el usuario haya
    * pedido; el camino del modal sigue entero y molestar con un error sería ruido.
    */
@@ -5313,6 +5445,14 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     plantillasRotulo.textContent = editorEnBlanco()
       ? 'Empieza con una plantilla'
       : 'Añadir una plantilla';
+  }
+
+  // SCRUM-1545d · las plantillas que este editor ofrece, las de opciones AL FINAL: a una factura suelta no van, y la que
+  // el presupuesto rápido no sabe representar no se ofrece en ningún sitio (aquí solo se cargaría una opción).
+  function plantillasQueSeOfrecen(todas) {
+    const { trae, seOfrece } = window.plantillaConOpciones;
+    const conOpciones = esDocumentoSuelto ? [] : todas.filter((tpl) => trae(tpl) && seOfrece(tpl));
+    return todas.filter((tpl) => !trae(tpl)).concat(conOpciones);
   }
 
   async function pintarPlantillasRapidas() {
@@ -5324,7 +5464,11 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     }
     if (!Array.isArray(templates) || templates.length === 0) return;
 
-    const visibles = templates.slice(0, 3);
+    templates = plantillasQueSeOfrecen(templates);
+    if (templates.length === 0) { useTemplateBtn.hidden = true; return; } // abriría una lista vacía
+    // SCRUM-1545d · las fichas rápidas AÑADEN líneas: una plantilla con opciones no puede ir aquí.
+    const visibles = templates.slice(0, 3).filter((tpl) => !window.plantillaConOpciones.trae(tpl));
+    if (visibles.length === 0) return;
     plantillasRapidas.innerHTML = '';
 
     // El rótulo dice la VERDAD en los dos estados. "Empieza con una plantilla" sobre un
@@ -5354,7 +5498,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     });
 
     plantillasRapidas.hidden = false;
-    if (templates.length > 3) useTemplateBtn.innerHTML = `📋 Ver las ${templates.length}`;
+    if (templates.length > visibles.length) useTemplateBtn.innerHTML = `📋 Ver las ${templates.length}`;
     else useTemplateBtn.hidden = true;
   }
 
@@ -5438,14 +5582,17 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       return;
     }
 
+    templates = plantillasQueSeOfrecen(templates); // SCRUM-1545d
+    if (templates.length === 0) { useTemplateBtn.hidden = true; return; }
+
     // Modal de selección
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
-      <div class="modal" style="max-width:480px">
+      <div class="modal pq-modal-usar">
         <div class="modal-body">
-          <p style="font-size:13px;color:var(--neutral-500);margin:0 0 12px">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaUsarPlantilla() : 'Elige una plantilla para cargar sus líneas en el presupuesto actual.'}</p>
-          <div style="display:flex;flex-direction:column;gap:8px" id="tpl-list"></div>
+          <p class="pq-entradilla">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaUsarPlantilla() : 'Elige una plantilla para cargar sus líneas en el presupuesto actual.'}</p>
+          <div class="pq-plantillas" id="tpl-list"></div>
         </div>
       </div>
     `;
@@ -5461,20 +5608,22 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     templates.forEach(function (tpl) {
       const lineCount = Array.isArray(tpl.lines) ? tpl.lines.length : 0;
       const btn = document.createElement('button');
-      btn.className = 'btn-secondary';
+      btn.className = 'btn-secondary pq-plantilla';
       btn.style.cssText = 'width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:12px 14px';
       btn.innerHTML = `
         <span>
-          <strong style="color:var(--neutral-900)">${tpl.name}</strong>
-          <span style="display:block;font-size:12px;color:var(--neutral-400);margin-top:2px">${lineCount} línea${lineCount !== 1 ? 's' : ''} · ${tpl.currency}</span>
+          <strong class="pq-plantilla-nombre">${escTpl(tpl.name)}</strong>
+          <span class="pq-plantilla-detalle">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount !== 1 ? 's' : ''}`} · ${escTpl(tpl.currency)}</span>
         </span>
-        <span style="font-size:12px;color:var(--green-600);font-weight:600">Usar →</span>
+        <span class="pq-plantilla-usar">Usar →</span>
       `;
       btn.onclick = function () {
         // SCRUM-139 F6: un ÚNICO camino de carga, el mismo que usan las fichas rápidas. Antes
         // esta lógica vivía suelta aquí dentro; con dos disparadores, duplicarla era garantizar
         // que uno de los dos se quedara sin la lectura cruda de `l.tax` (SCRUM-132) o sin el
         // "vaciar solo si está en blanco" (F2).
+        // SCRUM-1545d · con opciones, al presupuesto rápido: aquí se perderían dos.
+        if (window.plantillaConOpciones.usar(tpl)) { closeOverlay(); return; }
         cargarPlantilla(tpl);
         closeOverlay();
       };
@@ -5529,16 +5678,16 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
-      <div class="modal" style="max-width:400px">
+      <div class="modal pq-modal-guardar">
         <div class="modal-body">
-          <p style="font-size:13px;color:var(--neutral-500);margin:0 0 12px">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaGuardarPlantilla() : 'Dale un nombre a esta plantilla para reutilizarla en futuros presupuestos.'}</p>
+          <p class="pq-entradilla">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaGuardarPlantilla() : 'Dale un nombre a esta plantilla para reutilizarla en futuros presupuestos.'}</p>
           <div class="alert" id="save-tpl-alert"></div>
           <div class="field">
             <label>Nombre de la plantilla</label>
             <input type="text" id="tpl-name-input" placeholder="Ej. Revisión caldera estándar" />
           </div>
-          <p style="font-size:12px;color:var(--neutral-400);margin:4px 0 0">${templateLines.length} línea${templateLines.length !== 1 ? 's' : ''} se guardarán.</p>
-          <button class="btn-primary" id="save-tpl-btn" style="width:100%;margin-top:4px">Guardar plantilla</button>
+          <p class="pq-cuenta">${templateLines.length} línea${templateLines.length !== 1 ? 's' : ''} se guardarán.</p>
+          <button class="btn-primary pq-guardar" id="save-tpl-btn">Guardar plantilla</button>
         </div>
       </div>
     `;
@@ -5609,10 +5758,10 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
           // `paymentTerms` viaja SIEMPRE, también a `null`: desde SCRUM-1188c el `null` VACÍA el cobro
           // guardado. Sin eso, sustituir una plantilla 50/50 desde un plan personalizado dejaría el
           // 50/50 viejo debajo del aviso que dice «guardada sin el plan de cobro».
-          // `tiers` no viaja: este editor no tiene opciones, y lo que no se manda no se toca.
           await apiRequest(`/admin/templates/${laQueYaTiene.id}`, {
             method: 'PUT',
-            body: JSON.stringify({ currency, lines: templateLines, paymentTerms }),
+            // SCRUM-1545d · si la sustituida tenía opciones, se vacían (este editor no las tiene): si no, mandarían las viejas.
+            body: JSON.stringify(Object.assign({ currency, lines: templateLines, paymentTerms }, laQueYaTiene.tiers ? { tiers: null } : {})),
           });
           // Las fichas rápidas guardan la plantilla TAL COMO ERA al montar el editor: sin esto, la
           // ficha de la recién sustituida seguiría cargando las líneas y los precios viejos. Se
@@ -5637,7 +5786,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // sigue siendo verdad (la plantilla queda guardada sin plan de cobro) y es lo que más importa.
         // Esa firma era para CREAR; el comentario 19400 la extiende a sustituir y firma el de
         // «actualizada» de la línea siguiente.
-        if (paymentSelect.value === 'CUSTOM') setAlert('aviso', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
+        if (paymentSelect.value === 'CUSTOM') setAlert('warning', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
         else if (laQueYaTiene) setAlert('success', `Plantilla "${name}" actualizada.`);
         else setAlert('success', `Plantilla "${name}" guardada. Puedes usarla con el botón "📋 Usar plantilla".`);
       } catch {
@@ -5684,6 +5833,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // Las condiciones de pago: el editor NACE en `FULL_UPFRONT`, así que no restaurarlas no
         // dejaba el campo vacío —eso se ve— sino puesto en OTRA COSA, que no se ve. SCRUM-1219: `''` también.
         if (template.paymentTerms || (template.paymentTerms === '' && !esDocumentoSuelto)) paymentSelect.value = template.paymentTerms;
+        ponerTramos(template); // SCRUM-1545f
         // SCRUM-1186 · y los dos textos del documento (cabecera y Observaciones), que «Duplicar»
         // copia desde SCRUM-1186. Una plantilla del catálogo no los trae y el campo queda vacío.
         ponerTextosDelDocumento(template);
@@ -5772,7 +5922,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       refrescarPropuestaDeFormaDePago();
       renderPreview();
     } catch (err) {
-      setAlert("error", "Error cargando datos: " + err.message);
+      const motivo = mensajeParaPersona(err, "");
+      setAlert("error", "Error cargando datos" + (motivo ? ": " + motivo : "."));
       merchantInfo.textContent = "Error cargando datos de empresa.";
     }
   }
@@ -6535,12 +6686,13 @@ payloadLines.push(lineaParaPayload({
       setResult({
         quote_id: quoteId,
         number: quoteNumber,
-        status: pendingApproval ? "Pendiente de aprobación" : "DRAFT",
+        status: pendingApproval ? "pending_approval" : "draft",
         sent: false,
       });
       clearDraft(); // el presupuesto ya está creado, descartamos el borrador local
     } catch (err) {
-      setAlert("error", "Error generando presupuesto: " + err.message);
+      const motivo = mensajeParaPersona(err, "");
+      setAlert("error", "Error generando presupuesto" + (motivo ? ": " + motivo : "."));
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Generar presupuesto";

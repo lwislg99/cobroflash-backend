@@ -236,12 +236,14 @@ jobs:
           fi
           gh pr comment "$NUM" --body-file "$RUNNER_TEMP/respuesta.md"
 
-      # ── SCRUM-1263 · SI LO DESPERTÓ EL AVISADOR, CLAUDE NO EMPUJA: EMPUJA EL WORKFLOW, Y SOLO EN VERDE ──
+      # ── SCRUM-1263 · SI LO DESPERTÓ EL AVISADOR, NO EMPUJA NADIE: SE PROPONE EL PARCHE (SCRUM-1724) ──
       #
       # MEDIDO (PR #1944, 28-sep-2026): despertado por `scrum525d` en rojo, Claude empujó `6787a7f0`
       # (`:848 -> :847`, y `:847` es una línea en blanco) y se fue. El guard SIGUIÓ ROJO. No podía
       # comprobarlo: dentro de la acción solo tiene `git add/commit/rm` y el envoltorio de push, no
       # `node`. Decisión del fundador (opción C): solo se empuja con el guard que cayó ya en VERDE.
+      # 🔴 CAMBIADA el 24-dic-2026 (SCRUM-1724): tampoco en VERDE. El robot comenta el parche y lo aplica
+      # quien lleva la rama; su push pisaba a la sesión viva.
       #
       # El envoltorio de push de la acción (`scripts/git-push.sh`) solo acepta `origin <ref>` SIN
       # flags, así que no hay `--no-verify`: un `pre-push` por `core.hooksPath` GLOBAL —fuera del
@@ -263,7 +265,7 @@ jobs:
           if printf '%s\n' "$SALIDA" | grep -qx 'avisador=si'; then
             node "$P" gancho "$RUNNER_TEMP/ganchos-1263"
             git config --global core.hooksPath "$RUNNER_TEMP/ganchos-1263"
-            echo "- **GANCHO** — lo despertó el avisador: Claude deja su arreglo en local y el workflow lo empuja solo si el guard que cayó sale en VERDE." >> "$GITHUB_STEP_SUMMARY"
+            echo "- **GANCHO** — lo despertó el avisador: Claude deja su arreglo en local y el workflow lo propone en el PR, sin empujarlo." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - uses: anthropics/claude-code-action@v1
@@ -278,21 +280,22 @@ jobs:
           # caso vuelve el defecto conocido, y por eso el paso de arriba lo declara.
           github_token: ${{ steps.token.outputs.token || github.token }}
 
-      # ── SCRUM-1263 · LA OTRA MITAD: ¿SALE EN VERDE EL GUARD QUE CAYÓ? SOLO ENTONCES SE EMPUJA ─────
+      # ── SCRUM-1263 · LA OTRA MITAD: ¿SALE EN VERDE EL GUARD QUE CAYÓ? SE DICE, CON EL PARCHE ─────
       #
       # Qué cayó se LEE del log del job rojo que nombra el aviso (el resumen «failing tests» de
       # `node --test`), no se supone. Se corre ESE fichero sobre una COPIA del árbol de Claude sin
       # credenciales (ejecuta código del PR) y se mira ESE test, por NOMBRE: un test saltado (sin
-      # banco, los de BD se saltan aquí) o que no aparece NO es verde, y entonces no se empuja.
-      # Sin log legible, sin commits contables o con la rama movida debajo: tampoco. Si no se
-      # empuja, se dice en el PR con el parche, para que lo recoja quien lleve la rama.
+      # banco, los de BD se saltan aquí) o que no aparece NO es verde.
+      # Desde SCRUM-1724 `decidir` no manda empujar en ningún caso del avisador: se dice en el PR con
+      # el parche, para que lo recoja quien lleve la rama. El `push` de abajo queda detrás de esa
+      # decisión y hoy no se alcanza.
       - uses: actions/setup-node@v4
         if: always() && steps.origen.outputs.avisador == 'si'
         with:
           node-version: '24'
 
       - id: empuje
-        name: ¿Se empuja el arreglo? Solo con el guard que cayó en VERDE (SCRUM-1263)
+        name: ¿Sale en VERDE el guard que cayó? Se propone el parche, no se empuja (SCRUM-1724)
         if: always() && steps.origen.outputs.avisador == 'si'
         env:
           GH_TOKEN: ${{ github.token }}

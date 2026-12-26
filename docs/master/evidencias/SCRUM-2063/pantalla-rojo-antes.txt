@@ -1,0 +1,45 @@
+# node --test tests/scrum2063-lista-de-espera-pantalla.test.mjs, ANTES del código de la pantalla (rama sobre 4f7562cef)
+✖ SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en palabras y nada de más (1.3378ms)
+✖ SCRUM-2063 ④ · la ventana: un día (P6), meses distintos, sin fecha (P8) y «Fecha actualizada» (P9) (0.2014ms)
+✖ SCRUM-2063 ④ · atendida (P27): se lee, sin fotos nuevas ni urgencia; con 10 fotos, el botón dice P15 (0.1971ms)
+✖ SCRUM-2063 ④ · un enlace que no existe y uno mal formado dan la misma página de «no disponible» (P29) (0.1539ms)
+✖ SCRUM-2063 ④ · el guion y el CSS: constantes, con huella, sin textos visibles ni innerHTML (0.2654ms)
+✖ SCRUM-2063 ④ · el guion: la urgencia con su motivo, su contador y lo que contesta el servidor (0.2992ms)
+✖ SCRUM-2063 ④ · el guion enseña el mensaje del servidor TAL CUAL (P27, P28) y no sube lo que no es foto (0.2812ms)
+✖ SCRUM-2063 ④ · la tarjeta: urgente con su motivo, fotos, visita y días esperando (P50-P55) (87.439ms)
+✖ SCRUM-2063 ④ · apuntar, la fecha y el enlace son SOLO de admin; el técnico ve la tarjeta igual (39.3176ms)
+✖ SCRUM-2063 ④ · «Apuntar en espera»: valida con P43-P47 y manda lo que la ruta lee (40.2672ms)
+✖ SCRUM-2063 ④ · «Apuntar en espera»: «Aún sin fecha», el cliente que ya existía (P49) y los rechazos del servidor (37.8032ms)
+✖ SCRUM-2063 ④ · «Poner fecha» / «Cambiar fecha» mandan la ventana por el PATCH (36.0666ms)
+✖ SCRUM-2063 ④ · el enlace: wa.me al número del cliente con P61, o «Copiar enlace» (P60); YaQu no envía (36.0491ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 669.1252
+✖ failing tests:
+✖ SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en palabras y nada de más (1.3378ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · la ventana: un día (P6), meses distintos, sin fecha (P8) y «Fecha actualizada» (P9) (0.2014ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · atendida (P27): se lee, sin fotos nuevas ni urgencia; con 10 fotos, el botón dice P15 (0.1971ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · un enlace que no existe y uno mal formado dan la misma página de «no disponible» (P29) (0.1539ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · el guion y el CSS: constantes, con huella, sin textos visibles ni innerHTML (0.2654ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · el guion: la urgencia con su motivo, su contador y lo que contesta el servidor (0.2992ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · el guion enseña el mensaje del servidor TAL CUAL (P27, P28) y no sube lo que no es foto (0.2812ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la ruta GET /espera/:token no existe
+✖ SCRUM-2063 ④ · la tarjeta: urgente con su motivo, fotos, visita y días esperando (P50-P55) (87.439ms)
+  AssertionError [ERR_ASSERTION]: 🔴 CIEGO: la tarjeta no lleva `data-solicitud`
+✖ SCRUM-2063 ④ · apuntar, la fecha y el enlace son SOLO de admin; el técnico ve la tarjeta igual (39.3176ms)
+  AssertionError [ERR_ASSERTION]: P30 para el admin
+✖ SCRUM-2063 ④ · «Apuntar en espera»: valida con P43-P47 y manda lo que la ruta lee (40.2672ms)
+✖ SCRUM-2063 ④ · «Apuntar en espera»: «Aún sin fecha», el cliente que ya existía (P49) y los rechazos del servidor (37.8032ms)
+✖ SCRUM-2063 ④ · «Poner fecha» / «Cambiar fecha» mandan la ventana por el PATCH (36.0666ms)
+✖ SCRUM-2063 ④ · el enlace: wa.me al número del cliente con P61, o «Copiar enlace» (P60); YaQu no envía (36.0491ms)

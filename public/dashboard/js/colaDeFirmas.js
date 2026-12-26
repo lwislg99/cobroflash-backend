@@ -160,6 +160,172 @@ async function retirarLaMarcaSiNoQuedaNada() {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-307 (T4) · PARAR EL TIEMPO SIN COBERTURA
+//
+// Se guarda aquí ANTES de mandarlo, como la firma, y con la hora a la que se pulsó. Repetirlo no hace daño:
+// va con el número del tramo, y si ese tramo ya no corre el servidor contesta `tramo_no_corriendo`.
+//
+// 🔴 LA HORA. Al servidor no le llega la del móvil, que puede ir mal: le llega CUÁNTO HACE que se pulsó, y él
+// lo resta de su reloj. Y comprueba que cae después del inicio y en el mismo día.
+//
+// 🔴 EL PARO VA ANTES QUE LA FIRMA DE ESE PARTE. Firmado, el servidor ya no deja parar y el tiempo quedaría
+// corriendo para siempre. Mientras un paro no suba, la firma de su parte espera en la cola.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+/** Lo que no cambia reintentando. Lo demás (sin red, 5xx, sesión caducada) se queda guardado. */
+const PAROS_QUE_NO_VALEN = [
+  '400:invalid_id', '400:tramo_hora_invalida', '400:tramo_fin_en_el_futuro', '400:tramo_pide_hora_de_fin',
+  '400:tramo_fin_antes_que_inicio', '404:not_found', '409:parte_locked',
+];
+
+/** Un intento. `subido`, `no_vale` (el servidor lo ha leído y dice que no) o `pendiente`. */
+async function intentarElParo(paro, pedir) {
+  const cuerpo = { tramoId: paro.tramoId };
+  if (paro.fin) cuerpo.fin = paro.fin; else cuerpo.haceMs = Date.now() - paro.pulsadoEn;
+  try {
+    const r = await pedir(`/admin/partes/${paro.parteId}/tramos/parar`, { method: 'POST', body: JSON.stringify(cuerpo) });
+    // Sin `tiempo` no es nuestro servidor quien contesta: el HTML de un portal cautivo, por ejemplo.
+    return r && r.tiempo ? { como: 'subido', tiempo: r.tiempo } : { como: 'pendiente' };
+  } catch (error) {
+    if (error && error.code === 'tramo_no_corriendo') return { como: 'subido', tiempo: error.data && error.data.tiempo };
+    const noVale = !!error && PAROS_QUE_NO_VALEN.includes(error.status + ':' + error.code);
+    return { como: noVale ? 'no_vale' : 'pendiente', error, tiempo: error && error.data && error.data.tiempo };
+  }
+}
+
+/** Los que se han quedado por subir desde esta misma página, por si el almacén deja de contestar. */
+const parosDeEstaPagina = new Map();
+async function olvidarElParo(clave) {
+  parosDeEstaPagina.delete(clave);
+  await window.quitarParoPendiente(clave);
+}
+
+/** Los guardados, o `null` si no se han podido leer. Sin almacén en el navegador no puede haber ninguno. */
+async function parosDeEsteMovil() {
+  try {
+    if (typeof window.leerParosPendientes !== 'function' || !window.indexedDB) return [];
+    const r = await window.leerParosPendientes();
+    return r.estado === window.GUARDADO ? r.paros : null;
+  } catch (_e) {
+    return null;
+  }
+}
+const losQueSeSabe = async () => (await parosDeEsteMovil()) || [...parosDeEstaPagina.values()];
+const esDelParte = (parteId) => (p) => String(p.parteId) === String(parteId);
+
+/**
+ * El botón «Parar». Devuelve `{ tiempo }` si ha llegado o `{ pendiente }` si queda guardado en este móvil.
+ * Lanza si el servidor dice que no, o si ni llega ni se ha podido guardar: entonces no se ha parado nada.
+ */
+async function pararConRedDeSeguridad(paro, pedir) {
+  const nuevo = { ...paro, pulsadoEn: Date.now() };
+  let guardado = null;
+  try { guardado = await window.guardarParoPendiente(nuevo); } catch (_e) { /* sin red de seguridad, como antes */ }
+  const aSalvo = !!guardado && guardado.estado === window.GUARDADO;
+  const r = await intentarElParo(nuevo, pedir);
+  if (r.como === 'pendiente') {
+    if (aSalvo) {
+      const pendiente = { ...guardado.paro, mio: true };
+      parosDeEstaPagina.set(pendiente.clave, pendiente);
+      return { pendiente };
+    }
+    throw r.error || new Error('paro_sin_guardar');
+  }
+  if (aSalvo) await olvidarElParo(guardado.paro.clave);
+  if (r.como === 'no_vale') throw r.error;
+  return { tiempo: r.tiempo };
+}
+
+const oyentesDeParos = new Set();
+/** Avisa de lo que ha pasado con un paro guardado: `{ parteId, tiempo?, noVale? }`. Devuelve cómo dejar de oír. */
+function alSubirseUnParo(fn) {
+  oyentesDeParos.add(fn);
+  return () => { oyentesDeParos.delete(fn); };
+}
+
+let subiendoParos = null;
+/** Sube los de esta cuenta. De uno en uno, y una sola pasada a la vez. No lanza nunca. */
+function subirParosPendientes() {
+  if (!subiendoParos) subiendoParos = subirLosParos().catch(() => {}).finally(() => { subiendoParos = null; });
+  return subiendoParos;
+}
+async function subirLosParos() {
+  for (const paro of await losQueSeSabe()) {
+    if (!paro.mio || paro.rechazado) continue;
+    const r = await intentarElParo(paro, window.apiRequest);
+    if (r.como === 'pendiente') continue;
+    // Uno que no vale se queda, marcado: la firma de ese parte sigue esperando y la ficha lo dice. Con el parte
+    // ya firmado, o que ya no es suyo, no queda nada que arreglar.
+    if (r.como === 'no_vale' && r.error.status === 400) {
+      const { mio, ...suyo } = paro;
+      if (parosDeEstaPagina.has(paro.clave)) parosDeEstaPagina.set(paro.clave, { ...paro, rechazado: r.error.code });
+      await window.guardarParoPendiente({ ...suyo, rechazado: r.error.code });
+    } else {
+      await olvidarElParo(paro.clave);
+    }
+    if (r.tiempo && typeof window.apuntarEnLaCopia === 'function') window.apuntarEnLaCopia(paro.parteId, { tiempo: r.tiempo }).catch(() => {});
+    for (const fn of [...oyentesDeParos]) {
+      try { fn({ parteId: paro.parteId, tiempo: r.tiempo, noVale: r.como === 'no_vale' ? r.error.code : null }); } catch (_e) { /* el de al lado sigue */ }
+    }
+  }
+}
+
+/** Antes de mandar la firma de un parte, su paro. Si no sube, la firma tampoco: se queda en la cola, como sin red. */
+async function elParoVaPrimero(documentoId, tipo) {
+  if (tipo !== 'parte' && tipo !== 'parte-tecnico') return;
+  const suyo = async () => (await losQueSeSabe()).some((p) => p.mio && esDelParte(documentoId)(p));
+  if (!(await suyo())) return;
+  await subirParosPendientes();
+  if (await suyo()) throw Object.assign(new Error('paro_pendiente'), { sinRed: true });
+}
+
+/**
+ * Al vaciar la cola, ¿qué firmas de parte esperan? Las que tienen un paro sin subir. Y si no se ha podido mirar,
+ * todas, pero SOLO DOS PASADAS seguidas: a la tercera suben. Una firma de cliente que no sube nunca es peor que un
+ * tiempo que sigue corriendo. Entre pasada y pasada, medio minuto, o antes si vuelve la red o la pantalla.
+ */
+const PASADAS_A_CIEGAS = 3;
+let aCiegas = 0;
+async function firmasDeParteQueEsperan(firmas) {
+  const deParte = (f) => String(f.tipo).startsWith('parte');
+  if (!firmas.some(deParte)) return () => false;
+  const leidos = await parosDeEsteMovil();
+  aCiegas = leidos ? 0 : aCiegas + 1;
+  const todas = !leidos && aCiegas < PASADAS_A_CIEGAS;
+  if (todas) {
+    const reloj = setTimeout(drenarSiNoSeEstaDrenando, 30000);
+    if (reloj && reloj.unref) reloj.unref();
+  }
+  const paros = leidos || [...parosDeEstaPagina.values()];
+  return (f) => deParte(f) && (todas || paros.some(esDelParte(f.albaranId)));
+}
+
+/** SCRUM-307 (T5) · el almacén no contestó a tiempo: cuando conteste, y si fue bien, se hace lo que quedó pendiente. */
+function cuandoConteste(r, hacer) {
+  if (r && r.alFinal) r.alFinal.then((fin) => (fin && fin.estado === window.GUARDADO ? hacer() : null)).catch(() => {});
+}
+
+/**
+ * SCRUM-307 (T5) · El servidor ya ha dicho qué hace con esta firma: fuera de la cola.
+ *
+ * Si guardarla no contestó a tiempo, puede entrar DESPUÉS y se volvería a mandar. Se quita cuando entre, sin que nadie
+ * espere, y solo ESA: si entre tanto se ha vuelto a firmar, la nueva se queda.
+ */
+async function sacarDeLaCola(clave, encolado, encoladaEn, habiaCola) {
+  if (encolado && encolado.alFinal) {
+    // Si antes no había ninguna, ya no queda nada que perder. Dejar la marca, si YaQu se cierra ahora, avisaría de
+    // firmas borradas que no hubo.
+    if (!habiaCola && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
+    cuandoConteste(encolado, async () => {
+      await window.quitarFirmaPendiente(clave, encoladaEn);
+      await retirarLaMarcaSiNoQuedaNada();
+    });
+    return;
+  }
+  const quitada = await window.quitarFirmaPendiente(clave);
+  cuandoConteste(quitada, retirarLaMarcaSiNoQuedaNada);
+}
+
 async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   const clave = claveDeFirma(documentoId, tipo);
   if (!clave) {
@@ -174,11 +340,16 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   // el aviso aprobado dice «Conéctate para subir las que tienes pendientes», y con la cola vacía
   // (el disco lo llenó otra cosa) sería falso — entonces se encola como siempre.
   const sinEspacio = await noCabeOtraFirma(clave, cuerpo);
-  const encolado = sinEspacio ? null : await encolarFirma(documentoId, cuerpo, tipo);
+  const encoladaEn = Date.now();
+  const habiaCola = typeof window.huboColaAlgunaVez === 'function' && window.huboColaAlgunaVez();
+  const encolado = sinEspacio ? null : await encolarFirma(documentoId, { ...cuerpo, encoladaEn }, tipo);
+  // Sin contestar no se dice «guardada»: puede que entre, y puede que no.
+  const puedeEntrar = Boolean(encolado && encolado.alFinal);
   const encolada = Boolean(encolado && encolado.estado === window.GUARDADO);
 
   let respuesta;
   try {
+    await elParoVaPrimero(documentoId, tipo);
     respuesta = await subir();
   } catch (error) {
     // 🔴 SCRUM-1302 · EL 409 `albaran_locked` / `parte_locked` TAMBIÉN AQUÍ ES «YA LA TIENE». El
@@ -190,15 +361,15 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
     // puede venir de uno anterior, con la misma clave. Sin `respuesta`: las vistas repintan
     // pidiendo el documento al servidor, que es quien sabe con qué firma se quedó.
     if (elServidorYaLaTiene(error)) {
-      await window.quitarFirmaPendiente(clave);
+      await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
       await olvidarElRechazo(clave);
-      await retirarLaMarcaSiNoQuedaNada();
+      if (!puedeEntrar) await retirarLaMarcaSiNoQuedaNada();
       return { estado: window.FIRMA_A_SALVO, encolada, yaLaTenia: true };
     }
     // SCRUM-890 · el servidor ha LEÍDO la firma y la rechaza por el documento: reintentarla da el
     // mismo no. Sale de la cola; el trazo sigue en pantalla porque la vista relanza el error.
     if (elServidorLaRechaza(error)) {
-      if (encolada) await window.quitarFirmaPendiente(clave);
+      if (encolada || puedeEntrar) await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
       return { estado: window.FIRMA_SOLO_EN_ESTE_MOVIL, encolada, error, rechazada: true };
     }
     // No se desencola: es justo el caso para el que existe la cola.
@@ -217,9 +388,9 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   // Confirmada: fuera de la cola. Si el desencolado fallara, queda un fantasma —y el 409
   // `albaran_locked` del servidor lo para—, pero el estado que se devuelve es el que el servidor
   // ya ha declarado: la firma ESTÁ a salvo, y eso no depende de que el móvil sepa olvidarla.
-  if (encolada) await window.quitarFirmaPendiente(clave);
+  if (encolada || puedeEntrar) await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
   await olvidarElRechazo(clave);
-  await retirarLaMarcaSiNoQuedaNada();
+  if (!puedeEntrar) await retirarLaMarcaSiNoQuedaNada();
   return { estado: window.FIRMA_A_SALVO, encolada, respuesta };
 }
 
@@ -310,6 +481,9 @@ function elServidorYaLaTiene(error) {
  */
 const RECHAZOS_DEFINITIVOS = [
   '409:parte_vacio',
+  // SCRUM-307 (T2) · el parte ya no es el que se vio al firmar. Reintentar no lo devuelve: hay que
+  // enseñarlo como está y firmar otra vez. Sólo lo recibe una firma que lleva su `huella`.
+  '409:parte_cambiado',
   '400:firma_invalida',
   '400:firma_sin_nombre',
   '400:calidad_firmante_invalida',
@@ -416,6 +590,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
 
   const cola = await window.leerFirmasPendientes();
   if (!cola || cola.estado !== window.GUARDADO || !Array.isArray(cola.firmas)) {
+    // SCRUM-307 (T5) · en cuanto el almacén conteste se vuelve a intentar, sin esperar a que vuelva la red.
+    cuandoConteste(cola, () => esperarDrenadosEnVuelo().then(drenarSiNoSeEstaDrenando));
     return {
       estado: (cola && cola.estado) || window.FALLO,
       subidas: 0, yaEstaban: 0, quedan: null, fallidas: [], rechazadas: [],
@@ -428,8 +604,15 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   const confirmada = (firma) => confirmadas.push({ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId });
   const fallidas = [];
   const rechazadas = [];
+  let resueltas = 0; // SCRUM-307 (T5) · el servidor ya ha dicho qué hace con ellas, hayan salido de la cola o no
+
+  const espera = await firmasDeParteQueEsperan(cola.firmas); // SCRUM-307 (T4)
 
   for (const firma of ordenDeDrenado(cola.firmas)) {
+    if (espera(firma)) {
+      fallidas.push({ clave: firma.claveIdempotencia, motivo: 'paro_pendiente' });
+      continue;
+    }
     // 🔴 UNA QUE FALLA NO BLOQUEA A LAS DEMÁS — pero tampoco se salta EN SILENCIO: cae en
     // `fallidas` con su motivo, para que quien mire pueda decir cuál y por qué.
     const r = await window.esperarLoQueLaRed(Promise.resolve().then(() => subirFirma(firma)), plazo);
@@ -442,6 +625,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
       if (elServidorYaLaTiene(r.error)) {
         // Ya está a salvo: sale de la cola igual que si la hubiéramos subido nosotros.
         const quitada = await window.quitarFirmaPendiente(firma.claveIdempotencia);
+        resueltas += 1;
+        cuandoConteste(quitada, () => avisarDeFirmasConfirmadas([{ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId }]));
         await olvidarElRechazo(firma.claveIdempotencia);
         if (quitada && quitada.estado === window.GUARDADO) { yaEstaban += 1; confirmada(firma); }
         else fallidas.push({ clave: firma.claveIdempotencia, motivo: 'el servidor la tiene y no se pudo sacar de la cola' });
@@ -456,6 +641,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
           continue;
         }
         const quitada = await window.quitarFirmaPendiente(firma.claveIdempotencia);
+        resueltas += 1;
         if (quitada && quitada.estado === window.GUARDADO) {
           rechazadas.push({ clave: firma.claveIdempotencia, codigo: r.error.code || null });
         } else {
@@ -474,6 +660,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
 
     // CONFIRMADA. Sólo aquí sale de la cola.
     const quitada = await window.quitarFirmaPendiente(firma.claveIdempotencia);
+    resueltas += 1;
+    cuandoConteste(quitada, () => avisarDeFirmasConfirmadas([{ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId }]));
     await olvidarElRechazo(firma.claveIdempotencia);
     if (quitada && quitada.estado === window.GUARDADO) { subidas += 1; confirmada(firma); }
     else fallidas.push({ clave: firma.claveIdempotencia, motivo: 'subió y no se pudo sacar de la cola' });
@@ -492,7 +680,10 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   // y si llegaba al arranque antes que `detectarDesalojo` una pérdida real salía «sin pérdida». La
   // marca de una cola vacía es del detector, que es quien la consume al avisar.
   const teniaAlgo = cola.firmas.length > 0;
-  if (teniaAlgo && quedan === 0 && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
+  // SCRUM-307 (T5) · y si el almacén no contesta al releer, pero el servidor ya ha respondido a TODAS, tampoco queda nada
+  // que perder. Dejarla avisaría de firmas borradas que están en YaQu.
+  const nadaQuePerder = quedan === 0 || Boolean(despues && despues.alFinal && resueltas === cola.firmas.length);
+  if (teniaAlgo && nadaQuePerder && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
   avisarDeFirmasConfirmadas(confirmadas);
   return { estado: window.GUARDADO, subidas, yaEstaban, quedan, fallidas, rechazadas };
 }
@@ -510,10 +701,13 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
  * `/admin/partes/:id/firmar-tecnico` (`partes.routes.ts`). Sin él, la firma del técnico encolada
  * sin cobertura subía sin nombre, el servidor la rechazaba (400) y salía de la cola como rechazada:
  * se perdía. Las firmas de albarán y de cliente no lo llevan, así que para ellas nada cambia.
+ *
+ * SCRUM-307 (T2) · `huella` es la del contenido que se vio al firmar un PARTE, tal cual la dio el
+ * servidor. Una firma guardada antes no la lleva, y sube como siempre.
  */
 function subirFirmaDeLaCola(firma) {
   const cuerpo = { signatureData: firma.signatureData };
-  for (const campo of ['firmadoPorNombre', 'firmadoPorCalidad', 'firmadoPorCalidadOtro', 'firmadoTecnicoNombre']) {
+  for (const campo of ['firmadoPorNombre', 'firmadoPorCalidad', 'firmadoPorCalidadOtro', 'firmadoTecnicoNombre', 'huella']) {
     if (firma[campo] !== undefined) cuerpo[campo] = firma[campo];
   }
   // 🔴 A SU ENDPOINT, y el default importa: una firma encolada por una versión ANTERIOR a
@@ -575,9 +769,13 @@ function drenarAlAbrir() {
 }
 
 async function drenarAlAbrirDeVerdad() {
+  // SCRUM-307 (T3) · leer las copias de los partes borra las caducadas. Aquí, para que se vayan al abrir YaQu
+  // aunque nadie abra un parte. Nadie espera por ello.
+  if (typeof window.leerCopiasDePartes === 'function') window.leerCopiasDePartes().catch(() => {});
   if (typeof window.leerFirmasPendientes !== 'function') return null;
   let r = null;
   try {
+    await subirParosPendientes(); // SCRUM-307 (T4) · primero los paros: con el parte firmado ya no entran
     r = await drenarFirmasPendientes(subirFirmaDeLaCola);
   } catch (_e) {
     r = null;   // el drenado es best-effort; lo que NO puede es quedarse a medias sin decirlo
@@ -623,6 +821,10 @@ function activarDrenadoAlVolver(win, doc) {
   return true;
 }
 
+window.pararConRedDeSeguridad = pararConRedDeSeguridad;   // SCRUM-307 (T4)
+window.subirParosPendientes = subirParosPendientes;
+window.olvidarElParo = olvidarElParo;
+window.alSubirseUnParo = alSubirseUnParo;
 window.subirFirmaDeLaCola = subirFirmaDeLaCola;
 window.drenarAlAbrir = drenarAlAbrir;
 window.esperarDrenadosEnVuelo = esperarDrenadosEnVuelo;   // SCRUM-1354

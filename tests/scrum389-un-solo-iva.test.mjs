@@ -25,6 +25,10 @@ const URL_BANCO = process.env.LIBRO_PG_URL || '';
 const ENABLED = URL_BANCO !== '';
 const PROHIBIDAS = ['railway', 'yaqu_dev', 'yaqu_dev_javier', 'postgres', 'staging', 'prod'];
 const SELLO = `u${process.pid}`;
+// SCRUM-1911 · el trimestre es el de la zona del COMERCIO (SCRUM-1872b), no la de la máquina que corre el test.
+// Con las fechas en hora local, este fichero pasaba en el CI (UTC) y caía en un equipo en hora de Madrid, por
+// los 50,00 € de «Borde ini». El comercio declara Madrid y los bordes van como instantes: vale en cualquier TZ.
+const ZONA = 'Europe/Madrid';
 const r2 = (n) => Math.round(n * 100) / 100;
 
 function exigirBancoDesechable(url) {
@@ -64,7 +68,8 @@ async function lasTres(prisma, merchantId, { año = 2026, trimestre = 2 } = {}) 
   const { leerLibroRegistro } = await import('../dist/modules/invoicing/domain/libroRegistro.repo.js');
   const { leerModelo303 } = await import('../dist/modules/fiscal/modelo303/modelo303.repo.js');
   const { rangoTrimestre } = await import('../dist/modules/fiscal/modelo303/modelo303.js');
-  const { desde, hasta } = rangoTrimestre(año, trimestre);
+  const { zonaDelMerchantParaElLibro } = await import('../dist/modules/invoicing/domain/zonaDelLibro.js');
+  const { desde, hasta } = rangoTrimestre(año, trimestre, await zonaDelMerchantParaElLibro(prisma, merchantId));
 
   const informes = await llamarVat(await routerDeInformes(), merchantId, año, trimestre);
   const libro = await leerLibroRegistro(prisma, { merchantId, desde, hasta });
@@ -120,9 +125,9 @@ const JUEGO = [
   { lines: [{ concept: 'Horas',        qty: 11, price: 7.77, tax: 0.21 }] },
   { lines: [{ concept: 'Exento?',      qty: 1, price: 150, tax: 0 }] },   // sin calificación
   { lines: [] },                                                          // sin desglose
-  // Los bordes: primero y último instante del 2T.
-  { lines: [{ concept: 'Borde ini', qty: 1, price: 50, tax: 0.21 }], createdAt: new Date(2026, 3, 1, 0, 0, 0, 0) },
-  { lines: [{ concept: 'Borde fin', qty: 1, price: 60, tax: 0.10 }], createdAt: new Date(2026, 5, 30, 23, 59, 59, 999) },
+  // Los bordes: primero y último instante del 2T EN MADRID (UTC+2 en verano).
+  { lines: [{ concept: 'Borde ini', qty: 1, price: 50, tax: 0.21 }], createdAt: new Date('2026-03-31T22:00:00.000Z') },
+  { lines: [{ concept: 'Borde fin', qty: 1, price: 60, tax: 0.10 }], createdAt: new Date('2026-06-30T21:59:59.999Z') },
 ];
 
 test('SCRUM-389 · LAS TRES PANTALLAS dan la MISMA cifra del mismo trimestre, al céntimo',
@@ -136,7 +141,7 @@ test('SCRUM-389 · LAS TRES PANTALLAS dan la MISMA cifra del mismo trimestre, al
     const prisma = new PrismaClient({ datasourceUrl: URL_BANCO });
 
     try {
-      await withMerchant(prisma, { name: `QA 389 ${SELLO}`, email: `u389.${SELLO}@qa.invalid` }, async (m) => {
+      await withMerchant(prisma, { name: `QA 389 ${SELLO}`, email: `u389.${SELLO}@qa.invalid`, timezone: ZONA }, async (m) => {
         const cli = await prisma.customer.create({ data: { merchantId: m.id, name: 'c', phone: `+34655${String(m.id).padStart(6, '0')}` } });
         await sembrar(prisma, m.id, cli.id, JUEGO);
 
@@ -184,7 +189,7 @@ test('SCRUM-389 · CONTROL POSITIVO: Informes sigue enseñando lo mismo, campo p
     process.env.DATABASE_URL = URL_BANCO;
     const prisma = new PrismaClient({ datasourceUrl: URL_BANCO });
     try {
-      await withMerchant(prisma, { name: `QA 389b ${SELLO}`, email: `u389b.${SELLO}@qa.invalid` }, async (m) => {
+      await withMerchant(prisma, { name: `QA 389b ${SELLO}`, email: `u389b.${SELLO}@qa.invalid`, timezone: ZONA }, async (m) => {
         const cli = await prisma.customer.create({ data: { merchantId: m.id, name: 'c', phone: `+34666${String(m.id).padStart(6, '0')}` } });
         await sembrar(prisma, m.id, cli.id, JUEGO);
         const vat = await llamarVat(await routerDeInformes(), m.id, 2026, 2);
@@ -203,7 +208,8 @@ test('SCRUM-389 · CONTROL POSITIVO: Informes sigue enseñando lo mismo, campo p
         assert.deepEqual(vat.excluded, { count: 1, total: 0 },
           '🔴 el aviso de «facturas no incluidas en el cuadro» ha cambiado.');
         assert.equal(vat.currency, 'EUR');
-        assert.equal(vat.from, new Date(2026, 3, 1, 0, 0, 0, 0).toISOString().slice(0, 10));
+        assert.equal(vat.from, '2026-04-01');
+        assert.equal(vat.to, '2026-06-30');
         assert.equal(vat.year, 2026);
         assert.equal(vat.quarter, 2);
       });

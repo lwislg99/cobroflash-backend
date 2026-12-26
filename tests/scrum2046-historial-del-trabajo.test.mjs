@@ -312,7 +312,7 @@ test('SCRUM-2046 · ⑥ cambios, gastos y horas, del más nuevo al más viejo, c
   const r = await b.historial();
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const israel = { teamMemberId: ISRAEL, nombre: 'Israel' };
-  const dueno = { teamMemberId: null, nombre: 'Luis Pérez' };
+  const dueno = { teamMemberId: null, nombre: 'Reformas Pérez' }; // SCRUM-2046d: el comercial (c.23867)
   const horas = (id, d, minutos, origen) => ({ tipo: 'horas', id, fecha: dia(d).toISOString(), quien: israel, horas: { parteId: 60, parteNumero: 'PT-2026-001', minutos, origen } });
   const cambio = (id, d, quien, accion, antes, despues) => ({ tipo: 'cambio', id, fecha: dia(d).toISOString(), quien, accion, antes, despues });
   assert.deepEqual(r.data, { movimientos: [

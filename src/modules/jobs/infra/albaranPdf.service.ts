@@ -6,9 +6,11 @@
 // SCRUM-65 (albarán VALORADO): puede llevar precios — sigue SIN validez fiscal
 // (docs/legal/INVESTIGACION_ALBARANES.md §1.3). SCRUM-67: rotulación legal reforzada
 // en AMBOS modos (fechas de emisión Y entrega, receptor, referencia al Trabajo).
+import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCRUM-1668b
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
+import { exigirImagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { albaranesDir } from '../../../core/storage/dirs';
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import type { AlbaranLinea, AlbaranModoValoracion, FirmaEvidencia } from '../domain/albaran.service';
@@ -19,7 +21,8 @@ import { TITULO_OBSERVACIONES } from '../../invoicing/infra/pdf/pdf.service'; //
 import { partirConceptoYDescripcion } from '../../invoicing/infra/pdf/conceptoLinea'; // SCRUM-603 (DOC-13)
 import { documentoEnsenaPrecios } from '../domain/albaranPrecios'; // SCRUM-607 (ALB-02)
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
-import { zonaDelMerchant } from '../../../core/zonaDelMerchant'; // SCRUM-1445: el sitio unico de la zona
+import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-1445 · SCRUM-2187: sin zona, España es Madrid
+import { selloTemporal } from '../../invoicing/domain/selloTemporal'; // SCRUM-2187c
 
 export async function generateAlbaranPdf(params: {
   merchantId: number; // SCRUM-48: prefija el nombre de archivo (mata la colisión entre merchants)
@@ -54,8 +57,9 @@ export async function generateAlbaranPdf(params: {
     logoUrl?: string | null;
     whatsappPhone?: string | null;
     // SCRUM-1445 · la zona del negocio, para imprimir sus fechas en SU día. Mismo cajón: el sello
-    // no la nombra. Ausente = `ZONA_POR_DEFECTO` (UTC), que es lo que el papel hacía hasta hoy.
+    // no la nombra. Ausente: Madrid si `country` es `ES` (SCRUM-2187) y, si no, `ZONA_POR_DEFECTO` (UTC).
     timezone?: string | null;
+    country?: string | null;
   };
   customer: { taxId?: string | null };
   // ── LOS CINCO QUE EL SOBRE CONGELA, YA RESUELTOS POR EL LLAMADOR ───────────────────────────
@@ -82,6 +86,7 @@ export async function generateAlbaranPdf(params: {
   fechaEntrega?: Date | null;
   lineas: AlbaranLinea[];
   totales: { base: number; cuota: number; total: number } | null; // solo en modo VALORADO
+  ivaPorTipo?: IvaDeUnTipo[] | null; // SCRUM-1668b · null = firmado sin la línea de IVA
   notas?: string | null;
   // SCRUM-593 (DOC-03) · el texto libre de CABECERA. El PIE ya existe aqui: es `notas`, y NO se
   // duplica con otro campo. Multilinea: PDFKit respeta los saltos en `doc.text`.
@@ -137,12 +142,12 @@ export async function generateAlbaranPdf(params: {
   //
   // Un INSTANTE (la emisión, `fecha`, la firma) se imprime en la zona del negocio: con el proceso
   // en UTC, un albarán hecho a las 00:30 del día 5 en España salía con la víspera. La zona sale del
-  // sitio único (`zonaDelMerchant`), igual que el PDF del presupuesto (`pdf.service.ts`, «Firmado el»).
+  // sitio único de lo que se pinta (`zonaAlPintar`), igual que el PDF del presupuesto (`pdf.service.ts`, «Firmado el»).
   //
   // Un DÍA (`fechaEntrega`) llega del editor como `AAAA-MM-DD` y se guarda a las 00:00 UTC
   // (`jobDetailView.js`, `<input type=date>`). Ése se imprime en UTC: en la zona del negocio, uno
   // al oeste de Greenwich (`America/Lima`) imprimiría el día ANTERIOR al que escribió.
-  const zonaDelNegocio = zonaDelMerchant(params.merchant);
+  const zonaDelNegocio = zonaAlPintar(params.merchant);
   function fmtInstante(d: Date | null | undefined) {
     return d ? new Date(d).toLocaleDateString('es-ES', { timeZone: zonaDelNegocio, day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
   }
@@ -171,7 +176,7 @@ export async function generateAlbaranPdf(params: {
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
   if (logoBuf) {
-    try { doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
   }
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
     .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
@@ -337,10 +342,11 @@ export async function generateAlbaranPdf(params: {
   doc.x = M;
   doc.moveDown(1);
 
-  // ── Totales orientativos (solo VALORADO) — base + total, SIN desglose de cuota ──
+  // ── Totales orientativos (solo VALORADO) — base, IVA por tipo (SCRUM-1668b) y total ──
   if (valorado && params.totales) {
     doc.font('Helvetica').fontSize(10).fillColor(BODY)
       .text(`Base: ${fmtMoney(params.totales.base)}`, M, doc.y, { width: W, align: 'right' });
+    for (const iva of params.ivaPorTipo ?? []) doc.text(textoIvaAlbaran(iva), M, doc.y, { width: W, align: 'right' });
     doc.font('Helvetica-Bold').fontSize(12).fillColor(INK)
       .text(`Total: ${fmtMoney(params.totales.total)}`, M, doc.y, { width: W, align: 'right' });
     doc.fillColor('#000').font('Helvetica').fontSize(9).fillColor(MUTED)
@@ -394,6 +400,7 @@ export async function generateAlbaranPdf(params: {
       // ⚠️ GEMELO sin tocar: `pdf.service.ts` (firma del presupuesto, J1) tiene el mismo `moveDown(5)`.
       // (La línea de `doc.image` queda idéntica: es el ancla de F14 en tests/_censo-dos-fronts.mjs.)
       const arribaFirma = doc.y;
+      exigirImagenLegible(imgBuffer); // SCRUM-2196
       doc.image(imgBuffer, M, doc.y, { width: 180, height: 70, fit: [180, 70] });
       doc.y = arribaFirma + 70 + 4;
       // SCRUM-300 (C5): el trazo deja de ir sin nombre. Cada línea solo se pinta si HAY dato —
@@ -444,14 +451,10 @@ export async function generateAlbaranPdf(params: {
     if (doc.y + 120 > doc.page.height - doc.page.margins.bottom) doc.addPage();
     doc.moveDown(0.8);
     const boxY = doc.y;
-    const sello = new Date(ev.firmadoAt).toLocaleString('es-ES', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
     const canalTxt = ev.canal === 'remoto' ? 'Firma remota (enlace por WhatsApp)' : 'Firma presencial (in situ)';
     const rows: Array<[string, string]> = [
       ['Firmante', ev.firmante || 'Cliente'],
-      ['Sello temporal', `${sello} (hora del servidor)`],
+      ['Sello temporal', selloTemporal(ev.firmadoAt, zonaDelNegocio)], // SCRUM-2187c · como el del presupuesto
       ['Canal', canalTxt],
       ['Integridad', `SHA-256: ${ev.contentHash}`],
     ];

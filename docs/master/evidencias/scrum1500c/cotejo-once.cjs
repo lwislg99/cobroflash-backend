@@ -125,6 +125,13 @@ const ONCE = [
       { tipo: 'consts', fichero: 'src/modules/fiscal/plazos/plazos.ts', nombres: ['ESTADO_LLEVADO_ASESOR'] },
     ],
     master: { ancla: /\*\*FiscalPlazoEstado\.estado:\*\* `/, lista: /\*\*FiscalPlazoEstado\.estado:\*\* `([^`]+)`/ } },
+  { campo: 'ConexionIa.estado',
+    // SCRUM-2151 · la Parte L lo nombra desde el 24-dic-2026 (SCRUM-2170), en la misma línea que Merchant.status.
+    fuentes: [
+      { tipo: 'prisma', delegado: 'conexionIa' },
+      { tipo: 'fabrica', fichero: 'src/core/conexiones/almacenEnBase.ts', funcion: 'columnas', propiedad: 'estado' },
+    ],
+    master: { ancla: /\*\*ConexionIa\.estado:\*\* `/, lista: /\*\*ConexionIa\.estado:\*\* `([^`]+)`/ } },
 ];
 
 // CONTROLES. Viajan en cada pasada. Los de CERO no pueden salir «coincide»; el POSITIVO tiene que.

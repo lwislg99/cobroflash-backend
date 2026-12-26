@@ -6,15 +6,8 @@
 
 // SCRUM-30: el pill de cobro usa el helper compartido cobroPillClass (api.js); antes duplicado aquí.
 
-// Estado de factura → status-pill (mismo mapeo que invoicesView.js:296-297).
-function jobDetInvPill(st) {
-  const s = String(st || '').toLowerCase();
-  return s === 'paid' ? 'status-pill-accepted' : s === 'expired' ? 'status-pill-rejected' : 'status-pill-pending';
-}
-function jobDetInvEstado(st) {
-  const s = String(st || '').toLowerCase();
-  return s === 'paid' ? 'Pagada' : s === 'expired' ? 'Vencida' : 'Pendiente';
-}
+// SCRUM-2183: el estado de la factura lo dice `invoiceStatusMeta` (api.js); la copia que vivía aquí
+// pintaba «Pendiente» una factura anulada.
 // Tipo de documento (copy ya usado en invoiceDetailView).
 //
 // SCRUM-319 (G4): el RÓTULO se queda aquí —es microcopy— pero la CLASIFICACIÓN se delega en
@@ -67,6 +60,19 @@ const TEXTOS_ELIMINAR_TRABAJO = Object.freeze({
     gasto: 'Gastos',             // título de su sección en esta ficha
     cobro: 'Cobros',             // nombre de la pantalla de Cobros (`COBROS_COPY.titulo`)
   }),
+});
+
+// ── SCRUM-2127b · ARCHIVAR EL TRABAJO (la pantalla; el servidor es #3787) ───────────────────────────────
+// Los rótulos (T6) los firmó el fundador; el resto, el orquestador con la delegación. Literales.
+const TEXTOS_ARCHIVAR_TRABAJO = Object.freeze({
+  archivar: 'Archivar', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  desarchivar: 'Desarchivar', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  confirmar: '¿Archivar este trabajo? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  aviso: 'Trabajo archivado. No sale en tu lista de trabajos.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  archivado: 'Trabajo archivado.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  desarchivado: 'Trabajo desarchivado.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  errorArchivar: 'No se pudo archivar el trabajo. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  errorDesarchivar: 'No se pudo desarchivar el trabajo. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
 });
 
 // ── S2 · SCRUM-1768 (vuelta 2, c.22113) · LA FICHA DEL TRABAJO, POR PESTAÑAS ─────────────────────────
@@ -582,7 +588,7 @@ function destinoEnFila(id, alb) {
 // tiene aprobados. Escribirlos otra vez sería la segunda lista de siempre, y divergirían el día que
 // alguien retoque una. `albaranDetailView.js` se carga ANTES que este fichero en `index.html` y hay
 // guard de ese orden: si alguien lo cambia, sale rojo en vez de dejar la columna muda.
-// MICROCOPY APROBADA por el fundador el 5-ago-2026 (regla 30), los cinco tal cual. Ya no llevan
+// PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión los dio por buenos el 5-ago-2026, los cinco tal cual, y SCRUM-304 no tiene firma. Ya no llevan
 // `[PENDIENTE microcopy oficial]`, y el guard compara contra el texto aprobado uno a uno.
 //
 // ⚠️ Y NO ERA SOLO UN RÓTULO: con el marcador, la cabecera medía 29 caracteres de más POR COLUMNA
@@ -661,7 +667,7 @@ const ALB_AVISO_TONO = {
   descartadas: 'warning',              // …y algo se ha quedado fuera (SCRUM-271)
 };
 
-// MICROCOPY APROBADA por el fundador el 5-ago-2026 (regla 30). Ya NO lleva el marcador
+// PROCEDENCIA NO CONSTA (SCRUM-1652): SCRUM-303 c.12446 (5-ago-2026) los da por buenos sin decir quién. Ya NO lleva el marcador
 // `[PENDIENTE microcopy oficial]`: los siete textos están decididos y el guard los compara uno a
 // uno, así que reescribir uno «que suene mejor» sale rojo. Cambiarlos es cambiar copy aprobada.
 const ALB_CREAR_COPY = {
@@ -680,6 +686,10 @@ const ALB_CREAR_COPY = {
   presupuesto_ilegible: 'No se ha podido leer el presupuesto, así que no se ha rellenado nada. Puedes escribir las líneas a mano.',
   presupuesto_sin_lineas: 'El presupuesto no tiene ninguna línea que se pueda entregar.',
 };
+
+// SCRUM-1695 · N13, de dónde salen las líneas del albarán que se va a crear.
+// APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+const rotuloDesdeElParte = (numero) => `Desde el parte ${numero}`;
 
 function decidirAperturaAlbaran({ modoValoracion, tieneQuote, quoteLeido, lineasQuote }) {
   // VALORADO: `validarLineas` EXIGE precio en todas las líneas y las del presupuesto llegan sin él
@@ -773,7 +783,8 @@ function lineasDeQuoteParaAlbaran(lines) {
 
 /**
  * @param altaAlbaran SCRUM-606 (ALB-01) · `{quoteId}` cuando se llega desde el buscador de «Nuevo
- *   albarán» de la pestaña Albaranes, `null` en todas las demás navegaciones. Es un argumento de
+ *   albarán» de la pestaña Albaranes, `{parteId}` cuando se llega de «Hacer albarán con este parte»
+ *   (SCRUM-1695), `null` en todas las demás navegaciones. Es un argumento de
  *   UN SOLO USO (no vive en `appState`), y lo único que hace es abrir aquí la hoja de alta que ya
  *   existe — no crea nada por su cuenta ni cambia lo que se pinta.
  */
@@ -894,7 +905,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   page.appendChild(cuerpo);
   const body = document.createElement('div');
   cuerpo.appendChild(body);
-  body.innerHTML = '<div class="detail-section"><p style="color:var(--muted);font-size:13px;margin:0">Cargando trabajo…</p></div>';
+  body.innerHTML = '<div class="detail-section"><p class="trabf-cargando">Cargando trabajo…</p></div>';
 
   let job;
   try {
@@ -949,7 +960,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // La referencia del presupuesto de origen, si lo hay. Un Trabajo puede no tenerlo
   // (`Job.quoteId` es `Int?`), y por eso pasa por `unirCon` como una parte más: si falta, no
   // cuelga ningún separador.
-  const refPresupuesto = job.quote?.number != null ? `Presupuesto #${job.quote.number}` : '';
+  // SCRUM-1444i · el número lo manda HECHO el servidor, con su revisión y su almohadilla («#12.1»).
+  const numPresupuesto = job.quote?.numeroVisible || (job.quote?.number != null ? `#${job.quote.number}` : '');
+  const refPresupuesto = numPresupuesto ? `Presupuesto ${numPresupuesto}` : '';
 
   h2.textContent = nombreTrabajo || nombreCliente || 'Trabajo';
   // SCRUM-1672 · textos firmados en SCRUM-1656 c.21408 (tanda c.21405, entradas 1 y 2): la fecha
@@ -972,24 +985,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   cita.textContent = cuandoCita ? `Cita: ${cuandoCita}` : '';
   cita.style.display = cuandoCita ? '' : 'none';
 
-  // SCRUM-57: "Responsable" en la cabecera = autoría del operario (job.operario, ya en el
-  // serializer tras SCRUM-22). Si el Trabajo es del propietario (operario null), el nombre del
-  // NEGOCIO — que se trae de /admin/merchant (window.appUserName NO vale: es el usuario logueado).
-  let responsableName = job.operario?.name || null;
-  if (!responsableName) {
-    try {
-      const m = await apiRequest('/admin/merchant');
-      responsableName = m?.name || m?.legalName || 'Propietario';
-    } catch { responsableName = 'Propietario'; }
-  }
-  // SCRUM-318 (G3): el nombre se sigue resolviendo igual, pero se pinta en el rail (bloque
-  // RESPONSABLE). En la cabecera competía con el título y con la acción primaria.
+  // SCRUM-2029 · RESPONSABLE (bloque del rail) dice los ASIGNADOS, o «Sin asignar»: lo mismo que la línea
+  // «Quién lo ejecuta» y que la lista. Antes decía quién lo creó (`job.operario`, SCRUM-57), y el mismo
+  // trabajo tenía dos responsables en la misma pantalla. El dato sigue llegando; aquí ya no se pinta.
+  const responsableName = resumenDeQuien({ nombres: nombresDeAsignados(job.asignados) });
 
   const cur = job.quote?.currency || 'EUR';
   const aceptado = Number(job.totalAceptado || 0);
   const cobrado = Number(job.totalCobrado || 0);
-  const pendiente = Math.max(0, aceptado - cobrado);
-  const pct = aceptado > 0 ? Math.min(100, Math.round((cobrado / aceptado) * 100)) : 0;
+  // SCRUM-2016 p.2 · lo que falta se mide contra el MAYOR de lo aceptado y lo facturado (opción A del
+  // fundador, c.23713). La regla vive en `importesDeCobro` (jobCobroHuecos.js), la misma que pinta
+  // «Qué falta para cobrar» y su aviso: una decisión de producto no vive en una vista (SCRUM-831).
+  const dineroDeLaFicha = importesDeCobro(job);
+  const referencia = dineroDeLaFicha.referencia;
+  const pendiente = quedaPorCobrar(referencia, cobrado); // SCRUM-1451d: la misma resta que la lista (terminadoSinCobrar.js)
+  const pct = referencia > 0 ? (pendiente > 0 ? Math.min(100, Math.round((cobrado / referencia) * 100)) : 100) : 0;
   const cobroCls = cobroPillClass(job.estadoCobro);
   const jobMeta = jobStatusMeta(job.status); // SCRUM-31 (F1): estado del Trabajo, hoy invisible en el detalle
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: veta de acciones de dinero (admin-only, 403 backend)
@@ -1119,7 +1129,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       rot.textContent = pendiente > 0 ? 'Te falta por cobrar' : 'Cobrado del todo';
       const gr = document.createElement('div');
       gr.className = 'detail-dinero__grande' + (pendiente > 0 ? '' : ' detail-dinero__grande--ok');
-      gr.textContent = fmtMoneyEs(pendiente > 0 ? pendiente : aceptado, cur);
+      // SCRUM-2016 p.2 · «Cobrado del todo» enseña aquello contra lo que se midió: el trabajo 77 decía
+      // «Cobrado del todo 1,21 €» con 72,60 € facturados y cobrados.
+      gr.textContent = fmtMoneyEs(pendiente > 0 ? pendiente : referencia, cur);
       foco.append(rot, gr);
     }
 
@@ -1161,7 +1173,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       barra.setAttribute('aria-valuemax', '100');
       barra.setAttribute('aria-valuenow', String(Math.round(pct)));
       // El lector de pantalla SÍ necesita el texto que la vista ya no repite.
-      barra.setAttribute('aria-label', `Cobrado ${fmtMoneyEs(cobrado, cur)} de ${fmtMoneyEs(aceptado, cur)}`);
+      // SCRUM-2016 p.2 · el «de» es la misma referencia que el porcentaje (`pct`), no otra cifra.
+      barra.setAttribute('aria-label', `Cobrado ${fmtMoneyEs(cobrado, cur)} de ${fmtMoneyEs(referencia, cur)}`);
       const relleno = document.createElement('i');
       relleno.className = 'detail-dinero__barra-relleno';
       relleno.style.width = Math.max(0, Math.min(100, pct)) + '%';
@@ -1227,8 +1240,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const cli = job.customer || {};
         const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
           que: queSeEnvia, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: cta,
+          antes: nextAct.kind === 'cobrar' ? window.antesDeCobrar(job) : '', // SCRUM-2169 · cobrar además crea la factura
         });
         if (!confirmado) return;
+      }
+      // SCRUM-1748 (c.22021) · emitir no manda nada, pero fija los datos del cliente: también se pregunta.
+      if (nextAct.kind === 'emitir') {
+        const emitir = typeof window.confirmarEmision === 'function' && await window.confirmarEmision({ junto: cta });
+        if (!emitir) return;
       }
       cta.disabled = true;
       const orig = cta.textContent;
@@ -1454,6 +1473,56 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         emitir: (cuerpo) => apiRequest(`/admin/jobs/${job.id}/facturar`, { method: 'POST', body: JSON.stringify(cuerpo) }),
       });
     });
+  }
+
+  // ── SCRUM-2127b · «ARCHIVAR» Y EL AVISO CON «DESARCHIVAR» ────────────────────────────────────────
+  // Archivar es una cuestión de VISTA: saca el trabajo de la lista y nada más (ni estado, ni dinero, ni
+  // documentos). Vale en cualquier estado. Las dos rutas son SOLO de admin; a otro rol no se le ofrece el
+  // botón, porque a su 403 no le sirve «Inténtalo de nuevo». El aviso sí lo ve: es cierto para él también.
+  const puedeArchivar = window.appUserRole === 'admin'; // SCRUM-2127b · solo el jefe
+  let archivando = false; // `disabled` solo no basta (SCRUM-1780)
+  const cambiarArchivoDelTrabajo = async (archivar, boton) => {
+    if (archivando) return;
+    if (archivar && !window.confirm(TEXTOS_ARCHIVAR_TRABAJO.confirmar)) return;
+    archivando = true;
+    boton.disabled = true;
+    try {
+      await apiRequest(`/admin/jobs/${job.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
+      showToast(archivar ? TEXTOS_ARCHIVAR_TRABAJO.archivado : TEXTOS_ARCHIVAR_TRABAJO.desarchivado);
+      refresh();
+    } catch (err) {
+      // Un POST vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
+      if (err && err.incierto) { refresh(); return; }
+      archivando = false;
+      boton.disabled = false;
+      setStatus('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
+    }
+  };
+  if (job.archivedAt) {
+    const avisoArchivado = document.createElement('div');
+    avisoArchivado.className = 'alert info job-archivado';
+    avisoArchivado.setAttribute('data-archivo', 'aviso');
+    const textoArchivado = document.createElement('span');
+    textoArchivado.textContent = TEXTOS_ARCHIVAR_TRABAJO.aviso;
+    avisoArchivado.appendChild(textoArchivado);
+    if (puedeArchivar) {
+      const desarchivarBtn = document.createElement('button');
+      desarchivarBtn.type = 'button';
+      desarchivarBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44';
+      desarchivarBtn.setAttribute('data-archivo', 'desarchivar');
+      desarchivarBtn.textContent = TEXTOS_ARCHIVAR_TRABAJO.desarchivar;
+      desarchivarBtn.addEventListener('click', () => cambiarArchivoDelTrabajo(false, desarchivarBtn));
+      avisoArchivado.appendChild(desarchivarBtn);
+    }
+    page.insertBefore(avisoArchivado, cuerpo);
+  } else if (puedeArchivar) {
+    const archivarBtn = document.createElement('button');
+    archivarBtn.type = 'button';
+    archivarBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    archivarBtn.setAttribute('data-archivo', 'archivar');
+    archivarBtn.textContent = TEXTOS_ARCHIVAR_TRABAJO.archivar;
+    archivarBtn.addEventListener('click', () => cambiarArchivoDelTrabajo(true, archivarBtn));
+    enCabecera('btnArchivarTrabajo', archivarBtn);
   }
 
   // ── SCRUM-2007b · «ELIMINAR TRABAJO» (T3) ───────────────────────────────────────────────────────
@@ -1759,9 +1828,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // motor, la tabla `job_assignees` y el filtro de los tres ejes ya estaban en producción: lo que
   // faltaba era el sitio donde el jefe los mete sin tener que elegir a uno y apañarse.
   //
-  // ⚠️ NO ES EL BLOQUE «RESPONSABLE» del rail. Aquél pinta `job.operario` — la AUTORÍA, congelada
-  // al aceptar el presupuesto (SCRUM-52). Esto es QUIÉN EJECUTA (SCRUM-10). Un presupuesto lo
-  // redacta uno y lo ejecutan tres, y mezclarlos es el fallo que este bloque tiene prohibido.
+  // ⚠️ NO ES LA AUTORÍA (`job.operario`, congelada al aceptar el presupuesto, SCRUM-52). Esto es QUIÉN
+  // EJECUTA (SCRUM-10): un presupuesto lo redacta uno y lo ejecutan tres. Desde SCRUM-2029 el bloque
+  // «RESPONSABLE» del rail dice lo mismo que esto, en solo lectura.
   //
   // Va en «Datos» y no en el rail: el rail es contexto de SOLO LECTURA (patrón B2, regla 4) y su
   // guard prohíbe que cree un `input`. Aquí se ESCRIBE.
@@ -1825,7 +1894,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
         sel.casillas.forEach((casilla) => {
           casilla.addEventListener('change', async () => {
-            const antes = sel.casillas.map((c) => c.checked);
+            // El navegador ya ha cambiado ESTA casilla: lo de antes es su contrario (SCRUM-2029).
+            const antes = sel.casillas.map((c) => (c === casilla ? !c.checked : c.checked));
             try {
               // El cuerpo lo arma el módulo: manda SIEMPRE `assignedUserIds` (la lista), que es la
               // que puede llevar tres. Nunca `operarioId`.
@@ -1904,9 +1974,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     card.type = 'button';
     card.setAttribute('aria-pressed', String(c.value === tipoActual));
     card.innerHTML =
-      `<div style="font-size:20px;line-height:1">${c.icon}</div>` +
-      `<div style="font-weight:700;color:var(--ink);font-size:14px;margin-top:6px">${esc(c.title)}</div>` +
-      `<div style="color:var(--muted);font-size:12px;margin-top:2px">${esc(c.desc)}</div>`;
+      `<div class="trabf-tipo-icono">${c.icon}</div>` +
+      `<div class="trabf-tipo-titulo">${esc(c.title)}</div>` +
+      `<div class="trabf-tipo-detalle">${esc(c.desc)}</div>`;
     card.addEventListener('click', async () => {
       if (c.value === tipoActual) { tipoCollapse(); return; } // re-elegir el mismo = solo cerrar
       const prev = tipoActual;
@@ -2160,7 +2230,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   };
   // SCRUM-85: payToken (Charge.receiptToken), NUNCA el chargeId — /pay/invoice ya no acepta el id.
   // SCRUM-1233h: sin token, `null` — la barra no ofrece copiar. Antes copiaba la portada.
-  const invWaFallback = (inv, payToken, onRetry) => {
+  const invWaFallback = (inv, payToken, onRetry, rechazo) => {
     const token = payToken || inv.payToken;
     statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
     statusBox.appendChild(waFallbackBar({
@@ -2170,6 +2240,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // S2 · SCRUM-1907b · el correo de respaldo enseña a quién va antes de salir.
       confirmarCorreo: { que: 'factura', nombre: job.customer?.name, contacto: job.customer?.email },
       onRetry,
+      rechazo, // SCRUM-2190e
     }));
   };
 
@@ -2534,10 +2605,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     const card = document.createElement('div');
     card.style.cssText = 'background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 18px 40px -16px rgba(16,24,40,.3)';
     card.innerHTML =
-      `<h3 style="margin:0 0 6px;font-size:17px;color:var(--ink)">Consolidar en factura</h3>` +
-      `<p style="margin:0 0 4px;font-size:14px;color:var(--body,#3f4a45)">Has seleccionado ${sel.length} ${sel.length === 1 ? 'parte' : 'partes'} de ${nF} ${nF === 1 ? 'mes' : 'meses distintos'}.</p>` +
-      `<p style="margin:0 0 12px;font-size:13px;color:var(--muted)">La ley solo permite agrupar partes del mismo mes en una factura, así que se crearán <strong>${nF} factura${nF > 1 ? 's' : ''}</strong>:</p>` +
-      `<ul style="margin:0 0 16px;padding-left:18px;font-size:14px;color:var(--ink)">` +
+      `<h3 class="trabf-consolidar-titulo">Consolidar en factura</h3>` +
+      `<p class="trabf-consolidar-cuenta">Has seleccionado ${sel.length} ${sel.length === 1 ? 'parte' : 'partes'} de ${nF} ${nF === 1 ? 'mes' : 'meses distintos'}.</p>` +
+      `<p class="trabf-consolidar-porque">La ley solo permite agrupar partes del mismo mes en una factura, así que se crearán <strong>${nF} factura${nF > 1 ? 's' : ''}</strong>:</p>` +
+      `<ul class="trabf-consolidar-lista">` +
       grupos.map((g) => `<li><strong>${esc(g.label)}</strong> — ${g.count} ${g.count === 1 ? 'parte' : 'partes'} · ${esc(fmtMoneyEs(g.total, cur))}</li>`).join('') +
       `</ul>`;
     const btnRow = document.createElement('div');
@@ -2590,7 +2661,16 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
    * Es exactamente el defecto que SCRUM-366 documentó en este fichero: lo que no se puede nombrar
    * se reescribe distinto. Por eso el alta se nombra UNA vez y los dos botones la llaman.
    */
-  async function abrirAltaAlbaran(modoValoracion) {
+  async function abrirAltaAlbaran(modoValoracion, parteId) {
+    // SCRUM-1695 · con un parte ELEGIDO, el albarán sale de ÉSE y no del último: el alta manda su id y las
+    // líneas, los precios y si se puede los decide el servidor. Si no está en este trabajo no se abre
+    // nada: seguir por el camino de abajo crearía el albarán de otro parte.
+    if (parteId !== undefined) {
+      const parteElegido = (Array.isArray(job.partes) ? job.partes : []).find((p) => p && p.id === parteId);
+      if (!parteElegido) return;
+      openAlbCrearSheet({ lineas: [], descartadas: 0, motivo: null, desdeParte: parteElegido, parteId }, modoValoracion);
+      return;
+    }
     // SCRUM-1740 (c.21982) · con el último parte FIRMADO, las líneas las pone el SERVIDOR: la hoja
     // se abre sin prellenar desde el presupuesto, para que el POST salga SIN `lineas` (con ellas no
     // precarga). Sigue sin crearse nada hasta guardar (SCRUM-303).
@@ -2740,9 +2820,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       siguienteEl.hidden = false;
     }).catch(() => {});
 
+    // SCRUM-1695 · N13: la hoja se abre en blanco porque las líneas las pone el servidor; esto dice cuáles.
+    const origenEl = document.createElement('p');
+    origenEl.className = 'alb-origen-parte';
+    origenEl.hidden = !(decision.desdeParte && decision.desdeParte.numero);
+    if (!origenEl.hidden) {
+      origenEl.setAttribute('data-alb-origen-parte', String(decision.desdeParte.id));
+      origenEl.textContent = rotuloDesdeElParte(decision.desdeParte.numero);
+    }
+
     const bodyEl = document.createElement('div');
     bodyEl.className = 'modal-body';
-    modal.append(header, siguienteEl, errEl, avisoEl, bodyEl);
+    modal.append(header, siguienteEl, origenEl, errEl, avisoEl, bodyEl);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
@@ -2799,6 +2888,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       ? crypto.randomUUID()
       : `alb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
     function crearAlbaran(cuerpo) {
+      // SCRUM-1695 · en el único POST, para que valga con los dos botones y también con líneas propias.
+      if (decision.parteId) cuerpo.parteId = decision.parteId;
       return apiRequest(`/admin/jobs/${job.id}/albaranes`, {
         method: 'POST',
         body: JSON.stringify({ ...cuerpo, claveIdempotencia: claveAlta }),
@@ -2807,8 +2898,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
     buildAlbEditor(bodyEl, enBlanco, {
       onClose: close,
-      onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
+      onError: (msg) => decirEnLaHoja(errEl, msg),
       textoGuardar: ALB_CREAR_COPY.guardar,
+      sinCasillaPrecios: !!decision.parteId, // SCRUM-1695: con un parte elegido, los precios los decide el parte
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
       textoDestinatario: fraseDestinatarioAlbaran, // SCRUM-1907b
       onGuardar: async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
@@ -3045,6 +3137,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // SCRUM-31 (F5): cada factura es una fila .job-doc-row de la lista fusionada (no una sección aparte).
   invoices.forEach((inv) => {
       const paid = String(inv.status).toLowerCase() === 'paid';
+      const anulada = String(inv.status).toLowerCase() === 'annulled';
+      const estadoFactura = window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
       const item = document.createElement('div');
       item.className = 'job-doc-row';
       const when = paid ? (inv.paidAt || inv.createdAt) : inv.createdAt;
@@ -3053,16 +3147,22 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       const pillCobroCancelado = inv.estadoDelCobro === 'cancelled'
         ? '<span class="status-pill status-pill-draft">Cobro cancelado</span>'
         : '';
+      // SCRUM-2016c · una recapitulativa junta varios trabajos: la fila sigue con el importe del documento
+      // («Marcar pagada» cobra la factura entera) y dice cuánto es de éste, que es lo que suma la franja.
+      const notaVariosTrabajos = juntaVariosTrabajos(inv)
+        ? `<div class="job-doc-row__meta">${esc(avisoVariosTrabajos(fmtMoneyEs(importeEnElTrabajo(inv), inv.currency || cur)))}</div>`
+        : '';
       item.innerHTML =
         `<div class="job-doc-row__icon" aria-hidden="true">${paid ? '💰' : '🧾'}</div>` +
         `<div class="job-doc-row__body">` +
           `<div class="job-doc-row__title">${inv.stageLabel ? esc(inv.stageLabel) + ' · ' : ''}${jobDetDocLabel(inv)} ${esc(inv.number)}</div>` +
           `<div class="job-doc-row__meta">` +
-            `<span class="status-pill ${jobDetInvPill(inv.status)}">${jobDetInvEstado(inv.status)}</span>` +
+            `<span class="status-pill ${estadoFactura.pillClass}">${esc(estadoFactura.label)}</span>` +
             pillCobroCancelado +
             `<span>${esc(docDate(when))}</span>` +
             `<span class="job-doc-row__amount">${fmtMoneyEs(inv.total, inv.currency || cur)}</span>` +
           `</div>` +
+          notaVariosTrabajos +
           `<div class="jobdet-inv-actions job-doc-row__actions"></div>` +
         `</div>`;
             docs.push({
@@ -3085,7 +3185,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         banda.textContent = avisoEnvio.texto;
         acts.before(banda);
       }
-      if (!paid) {
+      // SCRUM-2190: una anulada no se cobra, no se recuerda y no se reenvía, como en la ficha de factura
+      // (`invoiceActionsRegistry.js`, columna `annulled`).
+      if (!paid && !anulada) {
+        // SCRUM-2190h: si una rectificativa se llevó el importe entero (lo dice el servidor), ya no se debe: ni marcar, ni recordar,
+        // ni reenviar. Se quedan «Cancelar cobro» y «Confirmar Bizum recibido»: el dinero que ya entró no se esconde.
+        const seDebe = !inv.rectificadaPorElTotal;
         // SCRUM-1804 (PARTE S de SCRUM-1316) · con alguna línea al 10 %, decir cómo se cobró es
         // OBLIGATORIO (SCRUM-1316 c.22438). Lo dice el SERVIDOR (`conIvaAlDiez`, de `llevaLineaAlDiez`)
         // y lo hace cumplir él (422); aquí se adelanta. Es el contrato de la ficha de factura
@@ -3095,6 +3200,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const conIvaAlDiez = inv.conIvaAlDiez === true;
         let selMetodo = null;
         let errorMetodo = null;
+        let inpFechaCobro = null; // SCRUM-1832 · la fecha de cobro, con la pieza de SCRUM-1618
         // Marcar como PAGADA → PUT /admin/invoices/:id/status. Verificación de importe A21.2:
         // si el importe recibido no cuadra → payment-anomaly y la factura NO se marca pagada.
         const marcarBtn = mkBtn('Marcar como PAGADA', async () => {
@@ -3124,9 +3230,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
           }
           try {
             // SCRUM-1804 · el método viaja SOLO si se eligió (`cuerpoConMetodo`); sin selector, el de siempre.
-            const cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
+            let cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
               ? window.cuerpoConMetodo({ status: 'paid' }, selMetodo)
               : { status: 'paid' };
+            // SCRUM-1832 · la fecha, con la misma regla: solo si se escribió. Cuál vale lo dice el servidor.
+            if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpoPagada = window.cuerpoConFechaDeCobro(cuerpoPagada, inpFechaCobro);
             await apiRequest(`/admin/invoices/${inv.id}/status`, { method: 'PUT', body: JSON.stringify(cuerpoPagada) });
             refresh(); // el semáforo/barra/timeline actualizados = feedback (como invoice-detail)
           } catch (e) {
@@ -3138,8 +3246,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // SCRUM-1840 · y solo con el cobro `pending` (el único que el servidor deja confirmar; con otro
         // estado su POST da 409 `charge_not_pending` DESPUÉS de dos toques). Sin `estadoDelCobro`
         // servido cae CERRADO, como «Cancelar cobro» (SCRUM-1808b).
+        // SCRUM-1855 · y solo con Bizum manual ENCENDIDO, como la ficha de factura (SCRUM-402): apagado, el POST da 409.
         let bizumBtn = null;
-        if (inv.chargeId && inv.estadoDelCobro === 'pending') {
+        if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {
           const amountTxt = fmtMoneyEs(inv.total, inv.currency || cur);
           const custName = job.customer?.name || 'el cliente';
           const bz = document.createElement('button');
@@ -3218,7 +3327,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // SCRUM-126: este botón (distinto del de la CTA del héroe, arriba) nunca miró el
         // resultado del envío — mostraba "✓ Recordatorio enviado" aunque hubiera fallado.
         // Mismo bug que SCRUM-115 arregló en otro sitio del mismo fichero; este quedó fuera.
-        const recordarBtn = job.customer?.phone ? mkBtn('Recordar pago', async () => {
+        const recordarBtn = seDebe && job.customer?.phone ? mkBtn('Recordar pago', async () => {
           // S2 · SCRUM-1907b · el destinatario a la vista antes del POST.
           const okRecordar = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
             que: 'recordatorio', canal: 'whatsapp', nombre: job.customer.name, contacto: window.numeroDeWhatsApp(job.customer), junto: recordarBtn, donde: acts,
@@ -3257,14 +3366,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
               refresh();
             }
           } catch (e) {
-            setStatus('error', e?.data?.message || ('No se pudo enviar por WhatsApp: ' + (e?.data?.error || 'desconocido')));
-            invWaFallback(inv, e?.data?.pay_token, () => wa.click());
+            setStatus('error', mensajeParaPersona(e, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233l
+            invWaFallback(inv, e?.data?.pay_token, () => wa.click(), e?.data);
             wa.disabled = false; wa.textContent = orig;
           }
         });
         // Enlace de pago público (ya existía; NO es acción de cobro). SCRUM-85: payToken, no chargeId.
         let payLink = null;
-        if (inv.payToken) {
+        // SCRUM-2190g: sin enlace si una rectificativa se llevó el importe entero (lo dice el servidor); su página ya no cobra.
+        if (inv.payToken && !inv.rectificadaPorElTotal) {
           payLink = document.createElement('a');
           payLink.className = 'btn-ghost btn-sm job-toolbar-btn-44';
           payLink.style.textDecoration = 'none';
@@ -3276,14 +3386,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // Enlace)). Técnico = TODAS las de dinero VISIBLES pero DESHABILITADAS + UNA explicación por grupo
         // (no ocultar: que aprenda que el cobro es del admin); el "Enlace de pago" (no es dinero) sí es suyo.
         if (isTecnico) {
-          [marcarBtn, bizumBtn, recordarBtn, wa, cancelarCobroBtn].filter(Boolean).forEach((b) => acts.appendChild(lockActionForRole(b)));
-          acts.appendChild(roleLockedNote());
+          const bloqueados = [seDebe && marcarBtn, bizumBtn, recordarBtn, seDebe && wa, cancelarCobroBtn].filter(Boolean);
+          bloqueados.forEach((b) => acts.appendChild(lockActionForRole(b)));
+          if (bloqueados.length) acts.appendChild(roleLockedNote());
           if (payLink) acts.appendChild(payLink);
         } else {
           // SCRUM-1804 · «¿Cómo lo has cobrado?» encima de las acciones, solo con línea al 10 %, con la
           // pieza común (`selectorMetodoCobro.js`, opciones servidas). Sin opciones servidas devuelve
           // `null` y la fila queda como hoy (el servidor sigue exigiendo el medio).
-          if (conIvaAlDiez && typeof window.pintarSelectorMetodo === 'function') {
+          if (conIvaAlDiez && seDebe && typeof window.pintarSelectorMetodo === 'function') {
             const zonaMetodo = document.createElement('div');
             zonaMetodo.className = 'job-doc-row__aviso';
             acts.parentNode.insertBefore(zonaMetodo, acts);
@@ -3316,9 +3427,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
               });
             }
           }
-          acts.appendChild(marcarBtn);
+          // SCRUM-1832 · la fecha de cobro, debajo del método si lo hay (mismo orden que la ficha de
+          // factura) y en toda factura pendiente: no depende del IVA. Textos: `COPY_FECHA_DE_COBRO`.
+          if (seDebe && String(inv.status).toLowerCase() === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
+            const zonaFecha = document.createElement('div');
+            zonaFecha.className = 'job-doc-row__aviso';
+            acts.parentNode.insertBefore(zonaFecha, acts);
+            inpFechaCobro = window.pintarFechaDeCobro(zonaFecha, { id: 'fecha-cobro-inv-' + inv.id });
+          }
+          if (seDebe) acts.appendChild(marcarBtn);
           if (bizumBtn) acts.appendChild(bizumBtn);
-          addSecondary(acts, [recordarBtn, wa, payLink, cancelarCobroBtn]);
+          addSecondary(acts, [recordarBtn, seDebe ? wa : null, payLink, cancelarCobroBtn]);
         }
       }
   });
@@ -3331,7 +3450,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     item.innerHTML =
       `<div class="job-doc-row__icon" aria-hidden="true">📝</div>` +
       `<div class="job-doc-row__body">` +
-        `<div class="job-doc-row__title">Presupuesto #${esc(job.quote.number)}</div>` +
+        `<div class="job-doc-row__title">Presupuesto ${esc(numPresupuesto)}</div>` +
         `<div class="job-doc-row__meta"><span>${esc(docDate(job.createdAt))}</span><span class="job-doc-row__amount">${fmtMoneyEs(job.quote.total, cur)}</span></div>` +
         `<div class="job-doc-row__actions"></div>` +
       `</div>`;
@@ -3491,8 +3610,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // el trabajo que se hace (lo que falta, partes, albaranes, facturas); a la derecha el contexto (el
   // rail) y los datos del trabajo («El trabajo»), con «+ Nuevo presupuesto» junto al presupuesto.
   // `lateral` NO es el rail: el rail sigue siendo el `aside` de solo lectura (patrón B2, regla 4) y
-  // va dentro tal cual. En móvil `lateral` se disuelve (styles.css, bloque «S2 · SCRUM-1768») y el
-  // orden de 390 queda el de antes: rail arriba, «El trabajo» al final.
+  // va dentro tal cual. En móvil `lateral` se disuelve (styles.css, bloque «S2 · SCRUM-1768»): las
+  // pestañas primero y el rail detrás del panel abierto (SCRUM-2031); «El trabajo» es la última pestaña.
   const lateral = document.createElement('div');
   lateral.className = 'detail-lateral';
   if (bloquesRail.length) {
@@ -3555,7 +3674,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // Así que el presupuesto elegido y el del prellenado son el mismo por construcción. Si el
   // Trabajo no tuviera ninguno, `decidirAperturaAlbaran` ya lo dice con su texto aprobado.
   if (altaAlbaran && typeof abrirAltaAlbaran === 'function') {
-    abrirAltaAlbaran('SIN_VALORAR');
+    abrirAltaAlbaran('SIN_VALORAR', altaAlbaran.parteId); // SCRUM-1695: con `parteId`, de ESE parte
   }
 }
 
@@ -3644,7 +3763,7 @@ const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO =
 const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_EMITIR =
   'No se pudo completar la entrega. El albarán queda en borrador en este trabajo.';
 
-function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario } = {}, ctx = {}) {
+function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario, sinCasillaPrecios } = {}, ctx = {}) {
   // SCRUM-386 · lo que antes venía del ámbito de `renderJobDetailView`. Se desestructura con
   // los MISMOS nombres a propósito: así el cuerpo de abajo no cambia ni un carácter, y la
   // mudanza se puede comprobar comparando textos en vez de leyendo.
@@ -3661,7 +3780,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
   const modoRow = document.createElement('div');
   modoRow.style.cssText = 'margin-bottom:10px';
   // Técnico en borrador: ni casilla ni rótulo (el «modo congelado tras emitir» mentiría ahí).
-  if (modoEditable && !esTecnico) {
+  if (modoEditable && !esTecnico && !sinCasillaPrecios) {
     const lbl = document.createElement('label');
     lbl.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer';
     const chk = document.createElement('input');
@@ -3830,18 +3949,18 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
       const overlay = document.createElement('div');
       overlay.className = 'modal-overlay';
       overlay.innerHTML = `
-        <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="voz-t">
+        <div class="modal trabf-voz" role="dialog" aria-modal="true" aria-labelledby="voz-t">
           <div class="modal-body">
-            <p style="font-size:13px;color:var(--muted);margin:0 0 10px">
+            <p class="trabf-voz-entradilla">
               Cuenta lo que has hecho, como se lo contarías a un compañero. Luego lo repasas.
             </p>
-            <textarea id="voz-txt" rows="4" class="input" style="width:100%;resize:vertical"
+            <textarea id="voz-txt" rows="4" class="input trabf-voz-texto"
               placeholder="Ej: he cambiado dos grifos monomando y he estado tres horas"></textarea>
-            <button class="btn-primary" id="voz-gen" style="width:100%;margin-top:10px;min-height:44px">
+            <button class="btn-primary trabf-voz-generar" id="voz-gen">
               Convertir en líneas
             </button>
-            <div class="alert" id="voz-err" style="display:none;margin-top:10px"></div>
-            <div id="voz-res" style="margin-top:12px"></div>
+            <div class="alert trabf-voz-error" id="voz-err"></div>
+            <div id="voz-res" class="trabf-voz-propuesta"></div>
           </div>
         </div>`;
       // SCRUM-446: la cabecera sale del constructor compartido.
@@ -3916,8 +4035,8 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
           // enseñar un precio que luego no se guarda sería peor que no enseñarlo.
           const detalle = `${l.cantidad} ${l.unidad}`
             + (modo === 'VALORADO' && l.precioUnitario != null && !esTecnico ? ` · ${l.precioUnitario} €/ud` : '');
-          txt.innerHTML = `<div style="font-weight:600;color:var(--ink)">${escVoz(l.concepto)}</div>`
-            + `<div style="color:var(--muted);font-size:13px">${escVoz(detalle)}</div>`;
+          txt.innerHTML = `<div class="trabf-voz-concepto">${escVoz(l.concepto)}</div>`
+            + `<div class="trabf-voz-detalle">${escVoz(detalle)}</div>`;
 
           // ── SCRUM-772 · QUE EL RECHAZO DEL IVA SE VEA ─────────────────────────────────────
           //
@@ -4124,6 +4243,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     // `firmado` responderia 409 aunque el valor no cambiara, asi que ni se ofrece ni se manda.
     if (ocultarEditable) body.ocultarPreciosEnDocumento = ocultarPrecios;
     save.disabled = true;
+    if (onError) onError(''); // SCRUM-1762ab · el fallo de antes no se queda puesto mientras se reintenta
     try {
       // SCRUM-303: en creación, ÉSTE es el único sitio del que sale el POST — y por eso no hay
       // albarán ni número hasta aquí. En edición no cambia nada: sigue siendo el PATCH de antes.
@@ -4252,6 +4372,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     confirmContinuar.addEventListener('click', async () => {
       confirmContinuar.disabled = true;
       confirmCancelar.disabled = true;
+      if (onError) onError(''); // SCRUM-1762ab
       try {
         await onEntregarYFirmar(leerDatosDeCreacion());
         if (onClose) onClose();
@@ -4273,6 +4394,14 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
   saveRow.appendChild(cancelEd);
   box.appendChild(saveRow);
   if (confirmBox) box.appendChild(confirmBox);
+}
+
+// SCRUM-1762z · la caja va arriba de la hoja y «Guardar», al final: con varias líneas el fallo quedaba fuera de la vista.
+function decirEnLaHoja(caja, msg) {
+  caja.textContent = msg;
+  caja.style.display = msg ? 'block' : 'none';
+  if (!msg) return;
+  if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
 }
 
 function openAlbEditorSheet(alb, ctx) {
@@ -4307,7 +4436,7 @@ function openAlbEditorSheet(alb, ctx) {
 
   buildAlbEditor(bodyEl, alb, {
     onClose: close,
-    onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
+    onError: (msg) => decirEnLaHoja(errEl, msg),
   }, ctx);
   // Foco al primer campo (Concepto) para teclear directo; si no hay, al botón de cerrar.
   (bodyEl.querySelector('.input') || closeBtn).focus();
@@ -4358,8 +4487,8 @@ function openFacturarParcialSheet(alb, ctx) {
     const izq = document.createElement('div');
     izq.style.cssText = 'min-width:0;flex:1';
     izq.innerHTML =
-      `<div style="font-weight:600">${esc(p.concepto || 'Sin concepto')}</div>` +
-      `<div style="font-size:12px;color:var(--muted)">Servido ${p.servida}${p.unidad ? ' ' + esc(p.unidad) : ''}` +
+      `<div class="trabf-entregado-concepto">${esc(p.concepto || 'Sin concepto')}</div>` +
+      `<div class="trabf-entregado-cuenta">Servido ${p.servida}${p.unidad ? ' ' + esc(p.unidad) : ''}` +
       (p.facturada > 0 ? ` · ya facturado ${p.facturada}` : '') +
       ` · queda <strong>${p.pendiente}</strong></div>`;
     const inp = document.createElement('input');

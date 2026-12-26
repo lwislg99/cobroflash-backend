@@ -8,6 +8,7 @@ import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp';
 import { rescatarSiVentanaCerrada } from './rescateDeAvisos';
 import { zonaDelMerchant, diaNaturalEn, mesNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
 import { WA_TEMPLATES } from '../../../integrations/whatsappTemplates';
+import { getEntitlements } from '../../../core/entitlements';
 
 // Coste estimado por plantilla Utility en España (tarifas Meta 2026, master J1 ~0,023 €).
 // Los service messages (dentro de ventana 24h) son gratis.
@@ -16,7 +17,7 @@ export const WA_UTILITY_COST_ES = 0.023;
 // 'template' = plantilla pagada · 'service' = texto/interactivo en ventana (0 €) ·
 // 'inbound' = mensaje ENTRANTE del cliente (A5.2: abre/renueva la ventana de 24 h)
 export type WaMsgType = 'template' | 'service' | 'inbound';
-export type WaRelatedType = 'quote' | 'invoice' | 'charge' | 'albaran' | 'review'; // SCRUM-47: albarán firmado · SCRUM-227: petición de reseña Google
+export type WaRelatedType = 'quote' | 'invoice' | 'charge' | 'albaran' | 'review' | 'parte'; // SCRUM-47: albarán firmado · SCRUM-227: petición de reseña Google · SCRUM-1688: parte firmado
 
 export interface RecordWaMessageInput {
   merchantId: number;
@@ -120,10 +121,18 @@ type ClienteDeLaBase = typeof prisma;
  * devuelve el hueco, así que no es una plantilla de hoy para ninguno de los dos.
  */
 function plantillasDeHoy(merchantId: number, zona: string, ahora: Date) {
+  return plantillasDesde(merchantId, inicioDelDiaEn(diaNaturalEn(ahora, zona), zona));
+}
+
+/**
+ * Lo mismo desde el instante que se pida. Lo usan «hoy» y «este mes» (el uso razonable de W2,
+ * SCRUM-2120): una sola definición de qué plantilla cuenta, para que las dos cuentas no se separen.
+ */
+function plantillasDesde(merchantId: number, desde: Date) {
   return {
     merchantId,
     type: 'template',
-    createdAt: { gte: inicioDelDiaEn(diaNaturalEn(ahora, zona), zona) },
+    createdAt: { gte: desde },
     OR: [{ waMessageId: { not: null } }, { status: 'queued' }],
   };
 }
@@ -432,6 +441,12 @@ export interface WhatsAppMetrics {
   alert: { active: boolean; deliveryRate7d: number | null; sample: number; minimo: number };
   // A5.4: plantilla (pagada) vs ventana (0 €) — el ahorro es argumento de venta interno
   channel: { templateToday: number; windowToday: number; windowMonth: number; savedEurMonth: number };
+  /**
+   * W2 · uso razonable del mes contra el tope del PLAN (SCRUM-2120). Es para AVISAR: nadie corta con
+   * esto. `null` = no se pudo contar, que no es «0 usadas». Incluye los avisos al profesional, que
+   * también se pagan (SCRUM-1597 c.20635).
+   */
+  fairUse: { used: number; limit: number } | null;
 }
 
 /**
@@ -484,11 +499,12 @@ export async function getWhatsAppMetrics(merchantId: number, now = new Date()): 
     byTemplate: [],
     alert: { active: false, deliveryRate7d: null, sample: 0, minimo: MIN_MUESTRA_ALERTA },
     channel: { templateToday: 0, windowToday: 0, windowMonth: 0, savedEurMonth: 0 },
+    fairUse: null, // SCRUM-2120
   };
   try {
     // El día y el mes son los del COMERCIO, como en el tope (SCRUM-1522, c.19157): con el reloj del
     // proceso, lo enviado en la primera hora o dos del día —y del mes— caía en el anterior.
-    const comercio = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true } });
+    const comercio = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, plan: true } });
     const zona = zonaDelMerchant(comercio);
     const monthStart = inicioDelDiaEn(`${mesNaturalEn(now, zona)}-01`, zona);
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
@@ -514,6 +530,11 @@ export async function getWhatsAppMetrics(merchantId: number, now = new Date()): 
       windowToday: windowRows.filter((r) => r.createdAt >= dayStart).length,
       windowMonth: windowRows.length,
       savedEurMonth: Math.round(windowRows.length * WA_UTILITY_COST_ES * 1000) / 1000,
+    };
+
+    const fairUse = {
+      used: await prisma.whatsAppMessage.count({ where: plantillasDesde(merchantId, monthStart) }),
+      limit: getEntitlements(comercio?.plan, { merchantId }).waFairUseMonthly,
     };
 
     const m = aggregateWaRows(rows); // funnel + coste del mes
@@ -551,7 +572,7 @@ export async function getWhatsAppMetrics(merchantId: number, now = new Date()): 
       minimo: MIN_MUESTRA_ALERTA,
     };
 
-    return { month: m, byTemplate, alert, channel };
+    return { month: m, byTemplate, alert, channel, fairUse };
   } catch (err: any) {
     console.error('[WA-0b/J8] getWhatsAppMetrics omitido:', err?.message || err);
     return empty;

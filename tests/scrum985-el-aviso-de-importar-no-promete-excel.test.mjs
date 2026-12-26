@@ -50,8 +50,19 @@ const EXCEL_PERMITIDO = [
   // SCRUM-1905b: la vista previa que sustituye a ese modal pinta LOS MISMOS tres fragmentos firmados, y su
   // servidor (`/import/analizar`, `leerFichero`) también lee `.xlsx`. Aprobado por el orquestador (r41).
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
-  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx,.ods,.docx"' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
+  // SCRUM-2050f: los mismos textos firmados (SCRUM-2050 c.23629), en la pantalla de clientes.
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.' },
+  // SCRUM-2050: el importador de productos y proveedores. Su servidor lee `.xlsx` con el mismo `leerFichero`
+  // (`importadorCatalogo/peticion.ts:41`). Inventario aprobado por el orquestador (17-dic-2026, r41).
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'accept=".csv,.txt,.xlsx,.ods,.docx"' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: "titulo: '⬆ Importar productos desde CSV o Excel'" },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: "titulo: '⬆ Importar proveedores desde CSV o Excel'" },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.' },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
   // SCRUM-1959 (copy con firma nominal del fundador, 4-dic-2026): «Migración desde tus Excel» en la
@@ -91,24 +102,35 @@ test('SCRUM-985 · el tooltip de importar clientes dice exactamente el texto fir
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // La pantalla que ve el profesional deja de ofrecer el `.xlsx` que el servidor sí lee.
     fichero: 'public/dashboard/js/importadorVistaPrevia.js',
-    de: '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx" hidden/>',
-    a: '<input type="file" id="imp-fichero" accept=".csv,.txt" hidden/>',
-    cae: 'SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx' },
+    de: 'accept=".csv,.txt,.xlsx,.ods,.docx"', a: 'accept=".csv,.txt,.ods,.docx"', cae: 'SCRUM-985 · SCRUM-1022c · SCRUM-2050f — los dos selectores ofrecen exactamente lo que el servidor lee' },
+  { // SCRUM-2050f · Clientes deja de ofrecer el `.ods` y el `.docx` que el servidor sí lee.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js',
+    de: 'accept=".csv,.txt,.xlsx,.ods,.docx"', a: 'accept=".csv,.txt,.xlsx"', cae: 'SCRUM-985 · SCRUM-1022c · SCRUM-2050f — los dos selectores ofrecen exactamente lo que el servidor lee' },
+  { // SCRUM-2050f · Productos y proveedores ofrecen un `.xls`, que el servidor rechaza.
+    fichero: 'public/dashboard/js/importadorCatalogo.js',
+    de: 'accept=".csv,.txt,.xlsx,.ods,.docx"', a: 'accept=".csv,.txt,.xlsx,.ods,.docx,.xls"', cae: 'SCRUM-985 · SCRUM-1022c · SCRUM-2050f — los dos selectores ofrecen exactamente lo que el servidor lee' },
 ];
 
 // SCRUM-1962 (10-dic-2026, S3): el selector que se mide es el de la vista previa, la pantalla que abre el
 // botón «Importar» desde SCRUM-1905b. Hasta hoy se medía el del modal viejo (`csvImport.js`), que
 // SCRUM-1955 dejó sin quien lo abra: el `accept` que ve el profesional no lo vigilaba nadie (hallazgo de
 // J2 en SCRUM-1962). Misma pregunta, misma igualdad de conjunto; cambia el fichero.
-const SELECTOR_DE_IMPORTAR = 'public/dashboard/js/importadorVistaPrevia.js';
+//
+// SCRUM-2050f (17-dic-2026, OK del orquestador) · CAMBIÓ LO QUE SE LEE, NO EL GUARD: el fundador dijo sí a `.ods`
+// y `.docx` (SCRUM-1956 c.23747) y el motor los lee desde SCRUM-1956t. Productos y proveedores usan el mismo
+// lector, así que se miden los dos selectores, con la misma igualdad de conjunto.
+const SELECTORES_DE_IMPORTAR = ['public/dashboard/js/importadorVistaPrevia.js', 'public/dashboard/js/importadorCatalogo.js'];
+const LO_QUE_SE_LEE = ['.csv', '.docx', '.ods', '.txt', '.xlsx'];
 
-test('SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx', () => {
-  const src = leer(SELECTOR_DE_IMPORTAR);
-  const m = src.match(/type="file"[^>]*\baccept="([^"]*)"/);
-  assert.ok(m, `🔴 no encuentro el \`accept\` del \`<input type="file">\` de ${SELECTOR_DE_IMPORTAR}`);
-  const aceptados = m[1].split(',').map((s) => s.trim()).filter(Boolean);
-  // Igualdad de CONJUNTO: ni falta el .xlsx (función invisible) ni sobra un .xls/.ods que no se lee.
-  assert.deepEqual(aceptados.sort(), ['.csv', '.txt', '.xlsx']);
+function loQueOfrece(selector) {
+  const m = leer(selector).match(/type="file"[^>]*\baccept="([^"]*)"/);
+  assert.ok(m, `🔴 no encuentro el \`accept\` del \`<input type="file">\` de ${selector}`);
+  return m[1].split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+test('SCRUM-985 · SCRUM-1022c · SCRUM-2050f — los dos selectores ofrecen exactamente lo que el servidor lee', () => {
+  // Igualdad de CONJUNTO: ni falta uno que se lee (función invisible) ni sobra un .xls o un .pdf que no se lee.
+  for (const selector of SELECTORES_DE_IMPORTAR) assert.deepEqual(loQueOfrece(selector).sort(), LO_QUE_SE_LEE, selector);
 
   // La condición que hace verdad el `.xlsx`: el lector del servidor mira la firma del fichero.
   // Sin esto, el `accept` volvería a prometer lo que no se lee, que es lo que este fichero impide.
@@ -118,6 +140,23 @@ test('SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el serv
   const llamadas = motor.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l) && /\bpareceXlsx\(bytes\)/.test(l));
   assert.equal(llamadas.length, 1,
     `🔴 el lector del importador (importadorClientes/motor.ts) debería mirar la firma del .xlsx; veo ${llamadas.length}`);
+});
+
+// Lo que hace verdad al selector es el motor, no la lista de arriba: se le dan ficheros de verdad, hechos con LibreOffice.
+test('SCRUM-2050f · el motor lee el .ods y el .docx que se ofrecen, y el .xls y el .pdf ni se leen ni se ofrecen', async () => {
+  const { leerFichero } = await import('../dist/modules/system/domain/importadorClientes/motor.js');
+  const muestra = (n) => fs.readFileSync(path.join(RAIZ, 'tests/fixtures/scrum1956t', n));
+  for (const [nombre, origen] of [['clientes.ods', 'ods'], ['tabla.docx', 'docx']]) {
+    const tabla = await leerFichero(muestra(nombre));
+    assert.equal(tabla.origen, origen, nombre);
+    assert.ok(JSON.stringify(tabla).includes('Ana Gómez'), `🔴 ${nombre}: se abre, pero sin sus datos`);
+  }
+  for (const nombre of ['clientes.xls', 'tabla.pdf']) {
+    await assert.rejects(leerFichero(muestra(nombre)), (e) => e.constructor.name === 'FormatoNoAdmitido', nombre);
+    for (const selector of SELECTORES_DE_IMPORTAR) {
+      assert.ok(!loQueOfrece(selector).includes(path.extname(nombre)), `🔴 ${selector} ofrece ${path.extname(nombre)}, que el motor rechaza`);
+    }
+  }
 });
 
 test('SCRUM-985 · SCRUM-1022 — el lector de hojas de cálculo es el autorizado', () => {

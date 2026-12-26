@@ -1,5 +1,6 @@
 // src/core/validation/schemas.ts
 import { z } from 'zod';
+import { logoLegible } from '../imagenes/imagenLegible'; // SCRUM-2196
 import { validarNifEspanol } from './nifEspanol'; // SCRUM-575 (CONT-02)
 import { invalidTipoIva, invalidPrefijoSerie } from './fiscalInput'; // SCRUM-217
 import { esTipoRetencionValido } from '../../modules/invoicing/domain/retencionIrpf'; // SCRUM-1269
@@ -297,7 +298,7 @@ export const CreateQuoteSchema = z.object({
    */
   docFields: z.object({
     name: z.boolean(), phone: z.boolean(), taxId: z.boolean(), email: z.boolean(),
-    usarRazonSocial: z.boolean(),
+    usarRazonSocial: z.boolean(), fotos: z.boolean(), // SCRUM-1999: ¿van las fotos en el PDF?
   }).partial().nullable().optional(),
   /**
    * SCRUM-594 (DOC-04) · el descuento GLOBAL del presupuesto, en EUROS.
@@ -485,6 +486,7 @@ export const merchantProfileUpdateSchema = z.object({
   // dejaba pasar un `data:` de cualquier tipo y tamaño, saltándose el tope de la rama de abajo.
   // Lo ya guardado que no cumple esto se trata en `sinLogoHeredadoIntacto`.
   logoUrl: z.string().regex(/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/).max(1_500_000)
+    .refine(logoLegible) // SCRUM-2196: el que no se puede leer no entra
     .nullable().optional(),
   whatsappPhone: z.string().min(6).max(20).optional(),
   // C1-4: móvil para Bizum manual (default en UI: whatsappPhone)

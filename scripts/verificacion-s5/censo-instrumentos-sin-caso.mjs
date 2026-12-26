@@ -44,6 +44,8 @@ function arbolDe(fuente) {
 
 /** Los nombres de las funciones que el módulo EXPORTA de verdad: declaraciones de primer nivel. */
 export function exportadasDe(fuente) {
+  // SCRUM-2088 · Sin la palabra en el texto no hay nada exportado: no se analiza. Es casi toda `tests/`.
+  if (!fuente.includes('export')) return [];
   return arbolDe(fuente).statements
     .filter((s) => ts.isFunctionDeclaration(s) && s.name
       && (s.modifiers || []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
@@ -321,9 +323,10 @@ function moduloDemuestraQueVe(fuenteModulo, censadas, exportadas, corpusDado) {
   if (censadas.some(conCaso)) return 'propio';
   const mapa = aristasDe(fuenteModulo);
   for (const h of exportadas.filter((f) => !censadas.includes(f))) {
-    if (!conCaso(h)) continue;
+    // Hacen falta las dos cosas, y la arista se mira antes: es una consulta al mapa, y buscar el caso
+    // recorre los ~2.500 ficheros (SCRUM-2088).
     const hayArista = censadas.some((f) => (mapa.get(f) || new Set()).has(h) || (mapa.get(h) || new Set()).has(f));
-    if (hayArista) return 'hermana';
+    if (hayArista && conCaso(h)) return 'hermana';
   }
   return null;
 }

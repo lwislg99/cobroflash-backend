@@ -33,6 +33,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { arbolTs } from './_alcance-dominio.mjs';
 import { grafoInterno } from './_huerfanos-en-modulos-vivos.mjs';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 
@@ -96,7 +97,7 @@ function ficheros(dir, out = []) {
 function indiceDeImportadores(raiz) {
   const out = new Map();
   for (const p of [...ficheros(path.join(raiz, 'src')), ...ficheros(path.join(raiz, 'tests'))]) {
-    const sf = ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const sf = arbolTs(p);
     const anota = (n) => {
       if (!out.has(n)) out.set(n, new Set());
       out.get(n).add(rel(raiz, p));

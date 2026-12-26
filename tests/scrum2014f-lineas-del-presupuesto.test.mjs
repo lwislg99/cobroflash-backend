@@ -11,7 +11,7 @@
 // router REAL de trabajos, con `emitInvoice` DE VERDAD (`dist/`) y el banco con estado de la casa:
 //   ① EL PRESUPUESTO SALE: con sus líneas (las que su factura de siempre llevaría: dto aplicado), su número
 //     y los gastos que valora. CONTROL NEGATIVO: sin presupuesto, o sin aceptar, la respuesta es la de antes.
-//   ② SU REGLA: no se ofrece si ya tiene factura (también anulada), si es de otro cliente, si se cobra por
+//   ② SU REGLA: no se ofrece si ya tiene factura que valga (anulada, no: SCRUM-2195), si es de otro cliente, si se cobra por
 //     tramos, con el descuento C, sin importe, con suplidos, con causa, o si valora un gasto ya cobrado o ajeno.
 //   ③ SE FACTURA CON ÉL: la factura lleva su `quoteId` (lo que cuentan C3 y C4), las líneas son LAS DEL
 //     EDITOR, y se marcan los partes y gastos elegidos y los gastos que el presupuesto valora.
@@ -50,7 +50,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/jobs/domain/facturableDelTrabajo.ts',
     de: "if (primera) return { ...fila, motivo: 'facturado', documento: { tipo: 'factura', id: primera.id, numero: primera.number } };",
     a: '',
-    cae: 'SCRUM-2014f · ② no se ofrece si ya tiene una factura suya, aunque esté anulada (lo que cuentan C3 y C4)',
+    cae: 'SCRUM-2014f · ② no se ofrece si ya tiene una factura suya viva; anulada, se vuelve a ofrecer (lo que cuentan C3 y C4)',
   },
   {
     fichero: 'src/modules/invoicing/domain/facturaDelTrabajo.ts',
@@ -243,14 +243,17 @@ test('SCRUM-2014f · ① CONTROL NEGATIVO: sin presupuesto, o sin aceptar, la re
 });
 
 // ── ② SU REGLA ─────────────────────────────────────────────────────────────────────────────────
-test('SCRUM-2014f · ② no se ofrece si ya tiene una factura suya, aunque esté anulada (lo que cuentan C3 y C4)', async () => {
+test('SCRUM-2014f · ② no se ofrece si ya tiene una factura suya viva; anulada, se vuelve a ofrecer (lo que cuentan C3 y C4)', async () => {
+  // SCRUM-2195 · «que al anular o rectificar entera una factura se pueda volver a facturar lo mismo» (fundador,
+  // 24-dic-2026, SCRUM-1656 c.24898). La anulada pedía aquí lo mismo que la viva.
   for (const status of ['pending', 'annulled']) {
     reiniciarFacturas();
     banco.tablas.invoice.push({ id: 950, merchantId: M_ES, customerId: CLIENTE, quoteId: Q, number: 'F-0950', total: '100', status, currency: 'EUR' });
     const p = (await facturable(JOB)).body.presupuesto;
-    assert.equal(p.seleccionable, false, status);
-    assert.equal(p.motivo, 'facturado', status);
-    assert.deepEqual(p.documento, { tipo: 'factura', id: 950, numero: 'F-0950' });
+    const viva = status !== 'annulled';
+    assert.equal(p.seleccionable, !viva, status);
+    assert.equal(p.motivo, viva ? 'facturado' : undefined, status);
+    assert.deepEqual(p.documento, viva ? { tipo: 'factura', id: 950, numero: 'F-0950' } : undefined, status);
   }
 });
 function reiniciarFacturas() { banco.tablas.invoice.length = 0; }

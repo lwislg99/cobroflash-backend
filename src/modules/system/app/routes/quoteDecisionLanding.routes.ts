@@ -10,6 +10,7 @@ import { ERROR_PRESUPUESTO_YA_DECIDIDO } from '../../../quotes/domain/decisionDe
 // SCRUM-806 · la MISMA puerta que usa la ruta de admin para armar el PDF: si el documento del
 // cliente se armara por otro sitio, serían dos documentos distintos con el mismo nombre.
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
+import { fotosParaElPdf } from '../../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { calcVatBreakdown } from '../../../invoicing/domain/vat.service';
 import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-1001
 import { pieDePresupuesto } from '../../../quotes/domain/presentacionIva'; // SCRUM-888 punto 1
@@ -81,9 +82,12 @@ const CONSEJO_DE_REINTENTAR = 'Inténtalo más tarde.';
  */
 const COPY_RESPUESTA_SIN_CONFIRMAR = 'No hemos podido confirmar tu respuesta. Vuelve a abrir el enlace para ver si se ha guardado.'; // APROBADO · SCRUM-1302 comentario 19719
 
+/** SCRUM-2105 · el pie. No va en el aviso de versión antigua, que no lleva ningún enlace (SCRUM-1302p). */
+const PIE_HECHO_CON_YAQU = `<p class="pie-yaqu">Hecho con <a href="${BASE_URL}/?src=presupuesto">YaQu</a></p>`;
+
 // SCRUM-1646d · `conOpciones`: la cara de firmar enlaza también la hoja de las opciones, la última de
 // la cascada como lo era su `<style>` en el cuerpo (base → marca → opciones).
-function renderPage(title: string, body: string, brandColor?: string | null, conOpciones = false): string {
+function renderPage(title: string, body: string, brandColor?: string | null, conOpciones = false, conPie = true): string {
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -100,7 +104,8 @@ function renderPage(title: string, body: string, brandColor?: string | null, con
   ${enlaceDeLaHojaDeMarca(brandColor)}${conOpciones ? `
   <link rel="stylesheet" href="${HREF_PRESUPUESTO_OPCIONES_CSS}"/>` : ''}
 </head>
-<body><div class="card">${body}</div></body>
+<body><div class="card">${body}</div>${conPie ? `
+${PIE_HECHO_CON_YAQU}` : ''}</body>
 </html>`;
 }
 
@@ -170,7 +175,7 @@ function paginaDeVersionAntigua(
   return renderPage(locale.quoteUpdatedTitle, escapandoLoInterpolado`<div class="status-ok centrado" data-version-antigua="1">
     <strong>${locale.quoteHasNewer}</strong><br/>
     ${fraseDeLaVersionAntigua(negocio)}
-  </div>`, brandColor);
+  </div>`, brandColor, false, false);
 }
 
 async function loadQuote(token: string) {
@@ -224,7 +229,7 @@ function importeDeLinea(l: any, fmt: (n: number) => string): string {
  * suma, sin `dto`, la «Base imponible» (o la «Suma de líneas» con descuentos) del pie de esta página.
  * El portal suma CON IVA porque su columna va con IVA; no se igualan.
  *
- * Las tarjetas de opciones (`renderTierCards`) no se tocan.
+ * Las tarjetas de opciones (`renderTierCards`) no pasan por aquí.
  */
 function filasDeLaTabla(lines: any[], money: (n: number) => string): string {
   const filaDeLinea = (l: any) => `
@@ -252,6 +257,55 @@ function filasDeLaTabla(lines: any[], money: (n: number) => string): string {
   }).join('');
 }
 
+/**
+ * El desglose que va encima del total: lo comparten la página y la tarjeta de cada opción (SCRUM-1433), que
+ * enseñaba la línea sin IVA y el total con él, y no sumaba. Sin cuota ni descuento no pinta nada.
+ */
+function desgloseDeTotales(lines: any[], descuentoGlobal: any, totalGuardado: number | null, money: (n: number) => string): string {
+  const vat = calcVatBreakdown(lines);
+  const hasVat = vat.cuota > 0;
+  // ── SCRUM-888 (punto 1) · CON DESCUENTOS, LA MISMA CUENTA QUE EL PIE DEL PDF ────────────────
+  // Aquí se pintaban base e IVA de las líneas SIN descuentos bajo un total que SÍ los lleva: C3-B
+  // firmaba 559,70 y la página sumaba 652,78. Con descuento, las filas salen de `pieDePresupuesto`,
+  // la fuente del pie del documento que el cliente recibe, y base + IVA suman el total firmado.
+  // Firma: SCRUM-888 comentario 15788 · (a) «Suma de líneas», «Descuento» y «Descuento global»
+  // (rótulos de SCRUM-594, sin dos puntos) · (b) el IVA con el rótulo de esta página, «IVA (21%)»
+  // · (c) siempre en modo «sumar», como antes: «IVA no incluido» es un hueco declarado.
+  //
+  // 🔴 SIN DESCUENTO NO SE PASA POR EL PIE, y es a propósito: `pieDePresupuesto` redondea la cuota
+  // sobre la base del tipo y `calcVatBreakdown` la acumula línea a línea, así que pasar todo por el
+  // pie movería céntimos de páginas que hoy están bien. Sin descuento, la página es byte a byte la
+  // de antes (huella en `tests/scrum888d-firma-con-descuentos.test.mjs`).
+  const pie = pieDePresupuesto({
+    lineas: lines, modo: 'sumar', nombreImpuesto: 'IVA', descuentoGlobal,
+  });
+  const conDescuento = pie.filas.some((f) => f.etiqueta === 'Suma de líneas:');
+  const rotuloEnLaPagina = (etiqueta: string) => {
+    // SCRUM-1636 · el pie ya trae el tipo con coma («IVA 7,5%:»); sin `,\d+` caía al rótulo crudo.
+    const iva = /^IVA (\d+(?:,\d+)?)%:$/.exec(etiqueta);
+    return iva ? `IVA (${iva[1]}%)` : etiqueta.replace(/:$/, '');
+  };
+  // SCRUM-1439 · 1.850,50 € al 21 % son 388,605 €: `calcVatBreakdown` lo deja en 388,60 y `calcTotal` guarda
+  // 2.239,11, así que se leería 1.850,50 + 388,60 = 2.239,11. Donde el cliente ELIGE una opción, con UN solo tipo, ese
+  // céntimo va a la cuota, como en el editor (`totalesConDescuento`). La página SIN opciones pasa `null` y sigue igual:
+  // su céntimo es el «punto 4» de SCRUM-888, dejado a propósito y con huella en `scrum888d`.
+  const conCuota = vat.entries.filter((e) => e.rate > 0);
+  const queda = totalGuardado === null ? 0 : Math.round(totalGuardado * 100) - Math.round(vat.base * 100) - Math.round(vat.cuota * 100);
+  const centimo = conCuota.length === 1 && Math.abs(queda) === 1 ? queda / 100 : 0;
+  return conDescuento
+    ? `<div class="totals-block">
+        ${pie.filas.map((f) => `
+        <div class="totals-row"><span>${esc(rotuloEnLaPagina(f.etiqueta))}</span><span>${money(f.importe)}</span></div>`).join('')}
+      </div>`
+    : hasVat
+    ? `<div class="totals-block">
+        <div class="totals-row"><span>Base imponible</span><span>${money(vat.base)}</span></div>
+        ${conCuota.map((e) => `
+        <div class="totals-row"><span>IVA (${rotuloDeTipo(e.rate)}%)</span><span>${money(e.cuota + centimo)}</span></div>`).join('')}
+      </div>`
+    : '';
+}
+
 function renderTierCards(tiers: any[], token: string, locale: ReturnType<typeof getLocale>): string {
   return `
     <div id="tier-cards">
@@ -268,7 +322,7 @@ function renderTierCards(tiers: any[], token: string, locale: ReturnType<typeof 
                 <span>${esc(l.concept)}</span>
                 <span>${importeDeLinea(l, (n) => formatMoneyEs(n, tier.currency))}</span>
               </div>`).join('')}
-          </div>
+          </div>${desgloseDeTotales(tier.lines || [], null, Number(tier.total), (n) => formatMoneyEs(n, tier.currency))}
           <div class="tier-total">${formatMoneyEs(tier.total, tier.currency)}</div>
           ${calcVatBreakdown(tier.lines || []).cuota > 0 ? `<div class="tier-vat-note">IVA incluido</div>` : '' /* SCRUM-1431: la MISMA condición que SCRUM-212 puso al rótulo grande (`hasVat`): sin cuota no se afirma nada sobre el IVA */}
           <button class="btn-tier">
@@ -339,39 +393,7 @@ function renderQuoteDetail(
   const vat = calcVatBreakdown(lines);
   const hasVat = vat.cuota > 0;
 
-  // ── SCRUM-888 (punto 1) · CON DESCUENTOS, LA MISMA CUENTA QUE EL PIE DEL PDF ────────────────
-  // Aquí se pintaban base e IVA de las líneas SIN descuentos bajo un total que SÍ los lleva: C3-B
-  // firmaba 559,70 y la página sumaba 652,78. Con descuento, las filas salen de `pieDePresupuesto`,
-  // la fuente del pie del documento que el cliente recibe, y base + IVA suman el total firmado.
-  // Firma: SCRUM-888 comentario 15788 · (a) «Suma de líneas», «Descuento» y «Descuento global»
-  // (rótulos de SCRUM-594, sin dos puntos) · (b) el IVA con el rótulo de esta página, «IVA (21%)»
-  // · (c) siempre en modo «sumar», como antes: «IVA no incluido» es un hueco declarado.
-  //
-  // 🔴 SIN DESCUENTO NO SE PASA POR EL PIE, y es a propósito: `pieDePresupuesto` redondea la cuota
-  // sobre la base del tipo y `calcVatBreakdown` la acumula línea a línea, así que pasar todo por el
-  // pie movería céntimos de páginas que hoy están bien. Sin descuento, la página es byte a byte la
-  // de antes (huella en `tests/scrum888d-firma-con-descuentos.test.mjs`).
-  const pie = pieDePresupuesto({
-    lineas: lines, modo: 'sumar', nombreImpuesto: 'IVA', descuentoGlobal: (quote as any).discountGlobalAmount,
-  });
-  const conDescuento = pie.filas.some((f) => f.etiqueta === 'Suma de líneas:');
-  const rotuloEnLaPagina = (etiqueta: string) => {
-    // SCRUM-1636 · el pie ya trae el tipo con coma («IVA 7,5%:»); sin `,\d+` caía al rótulo crudo.
-    const iva = /^IVA (\d+(?:,\d+)?)%:$/.exec(etiqueta);
-    return iva ? `IVA (${iva[1]}%)` : etiqueta.replace(/:$/, '');
-  };
-  const vatHtml = conDescuento
-    ? `<div class="totals-block">
-        ${pie.filas.map((f) => `
-        <div class="totals-row"><span>${esc(rotuloEnLaPagina(f.etiqueta))}</span><span>${money(f.importe)}</span></div>`).join('')}
-      </div>`
-    : hasVat
-    ? `<div class="totals-block">
-        <div class="totals-row"><span>Base imponible</span><span>${money(vat.base)}</span></div>
-        ${vat.entries.filter((e) => e.rate > 0).map((e) => `
-        <div class="totals-row"><span>IVA (${rotuloDeTipo(e.rate)}%)</span><span>${money(e.cuota)}</span></div>`).join('')}
-      </div>`
-    : '';
+  const vatHtml = desgloseDeTotales(lines, (quote as any).discountGlobalAmount, tiersInfo ? Number(quote.total) : null, money);
 
   const terms = (quote as any).paymentTerms ?? null;
   const condiciones = condicionesDePago(quote, !!tiersInfo, money); // SCRUM-888g
@@ -395,7 +417,7 @@ function renderQuoteDetail(
   // tienen título y texto), así que la página y el papel no pueden decir cosas distintas.
   // Rótulos: ninguno nuevo. La cabecera va SIN rótulo y el pie con «Observaciones», como en el PDF
   // (decisión del fundador, 2-sep-2026); cada cláusula lleva el título que escribió el profesional.
-  const delDocumento = paramsDePresupuestoParaPdf({ quote, merchant: quote.merchant, customer: quote.customer ?? {} });
+  const delDocumento = paramsDePresupuestoParaPdf({ quote, merchant: quote.merchant, customer: quote.customer ?? {}, fotos: [] }); // sin fotos: aquí solo se leen textos, no se pinta el PDF
   const conTexto = (t: unknown) => (t != null && String(t).trim() !== '' ? String(t) : null);
   const cabecera = conTexto(delDocumento.docHeaderText);
   const observaciones = conTexto(delDocumento.docFooterText);
@@ -640,7 +662,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
   // (quitado en Ajustes, o sin contacto que pasar) se queda el «Compartir por WhatsApp» de antes, tal cual.
   const recomendar = recomendacionDeLaPagina(loadedQuote.merchant, locale);
   // SCRUM-1001 · sin cobro por YaQu (modo `receipt`: ES real con INVOICING_ES_ENABLED OFF) la página no
-  // ofrece pagar, así que tras aceptar dice quién se ocupa. Literal FIRMADO por Javier el 21-sep-2026.
+  // ofrece pagar, así que tras aceptar dice quién se ocupa. SCRUM-2102b: ya no habla de la factura.
   // SCRUM-1594 · sin `as any`: con él el compilador no exigía los campos de `MerchantLike`, y un
   // campo que faltara en el `select` de `loadQuote` cambiaría el modo EN SILENCIO en esta página.
   const sinBotonDePago = getEmissionMode(loadedQuote.merchant) === 'receipt';
@@ -711,7 +733,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
         yFirmado: ` y firmad${qg}`,
         cierreTitulo: '!',
         confirmacion: `${shareName} ya tiene tu confirmación.`,
-        sinPago: sinBotonDePago ? 'El profesional te enviará la factura y las instrucciones de pago por su cuenta.' : null,
+        sinPago: sinBotonDePago ? 'El profesional te dirá cómo pagar.' : null,
         compartir: recomendar ? TEXTOS_RECOMENDAR.boton(recomendar.negocio) : 'Compartir por WhatsApp',
         compartirSub: recomendar ? TEXTOS_RECOMENDAR.subtitulo : null,
         sinConfirmar: COPY_RESPUESTA_SIN_CONFIRMAR,
@@ -804,7 +826,8 @@ quoteDecisionLandingRouter.post('/quote/:token/reject', express.urlencoded({ ext
     no_longer_needed: 'Ya no necesito el servicio',
     other: 'Otro motivo',
   };
-  const reasonLabel = reason ? (REASON_LABELS[String(reason)] || String(reason)) : '';
+  // SCRUM-1580 · `hasOwn`: el motivo lo escribe el cliente, y `constructor` no es una etiqueta nuestra.
+  const reasonLabel = reason ? (Object.hasOwn(REASON_LABELS, String(reason)) ? REASON_LABELS[String(reason)] : String(reason)) : '';
   const commentText = comment ? String(comment).trim() : '';
 
   // Locale del merchant para usar su término (presupuesto/cotización) — P1-5. También
@@ -897,13 +920,13 @@ quoteDecisionLandingRouter.get('/quote/:token/pdf', async (req: Request, res: Re
 
     const { generateQuotePdf } = await import('../../../../lib/pdf');
     const pdf = await generateQuotePdf(paramsDePresupuestoParaPdf({
-      quote, merchant: quote.merchant, customer: quote.customer,
+      quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
     }));
 
     // 🔴 NO se escribe `quote.pdfUrl`: la ruta de admin lo hace con su propia URL y ésta no
     // tiene por qué pisarla. Ese ida y vuelta es justo lo que creó el defecto.
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${quote.quoteNumber ?? quote.id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${numeroQueImprimeElPapel(quote)}.pdf"`);
     // SCRUM-822 · `root` obligatorio: sin él `send` aplica su regla de dotfiles a la ruta
     // ABSOLUTA entera y devuelve 404 si el árbol vive bajo un directorio con punto.
     return res.sendFile(path.basename(pdf.outPath), { root: path.dirname(pdf.outPath) });

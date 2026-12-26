@@ -150,10 +150,19 @@ test('SCRUM-1349 · 🔴 los que prestan el entorno son EXACTAMENTE los declarad
 // sólo lo quita probar cada PR contra la punta en el momento de entrar—; evita que el rojo haya
 // que investigarlo.
 
+// SCRUM-2088 · Cada pregunta, UNA vez: la historia no cambia durante el test, y la misma orden se
+// lanzaba dos y tres veces por entrada de la lista (33 de los 35 s del fichero, medido).
+const respuestas = new Map();
 const git = (...args) => {
-  try {
-    return execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch { return null; }
+  const pregunta = args.join('\0');
+  if (!respuestas.has(pregunta)) {
+    let dice = null;
+    try {
+      dice = execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch { /* null: «no lo sé», y quien pregunta lo dice */ }
+    respuestas.set(pregunta, dice);
+  }
+  return respuestas.get(pregunta);
 };
 
 /**

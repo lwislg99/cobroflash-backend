@@ -194,3 +194,161 @@ mismo código, mismo texto.
 
 **PDF:** de momento no se lee (decisión del orquestador del 15-dic sobre la propuesta de la S1). Un PDF recibe
 `formato_no_admitido`. Leerlo con Gemini de pago se decide junto con el primer merchant real.
+
+## SCRUM-2050e · S1 · la fila con `precio_dudoso` dice el valor de la celda
+
+**Medido contra:** `origin/main` = `83b209afb975c8514a9968252714d7c620f72945` · 2026-12-17T17:27Z
+
+A9: sin fallo que generalice — cambio de una línea, con la prueba en rojo delante.
+
+Encargo del orquestador del 17-dic, pedido por la S2 para su pantalla (SCRUM-2050d): la pregunta firmada lleva
+«{valor}», y la fila salía con `dudas: []`. Ahora trae `{ motivo: 'precio_dudoso', valor: <la celda> }`, sea la de
+`precio` o la de `precio_con_iva`. Es aditivo: el estado (`rechazada`) y el motivo de la fila no cambian, y los demás
+motivos de precio siguen sin duda. Ni textos, ni esquema, ni dependencias.
+
+- Commit del test en rojo, antes que el del arreglo: `dudas` salía `[]` (14 de 15). Después, 15 de 15.
+- Las dos mutaciones nuevas mueren, con la BASE en verde: sin la duda, y con la duda en todos los motivos.
+
+Mutaciones: catálogo → `tests/scrum2050-importar-tarifa.test.mjs`
+
+### Para S2 (texto: NO se ha tocado)
+
+El valor va con lo que escribió la persona, símbolo incluido: «1.234 €». Y **una celda con coma también es dudosa**
+(«1,234»: `leerSinSigno` en `importeEs.ts`), pero la pregunta firmada dice «¿el punto separa los miles o los
+decimales?». Con una coma no encaja: hace falta otra firma, o que la pantalla no la use en ese caso.
+
+| aceptación (encargo) | dónde se ve |
+|---|---|
+| la fila con `precio_dudoso` lleva en `dudas` el motivo y la celda tal cual | `tests/scrum2050-importar-tarifa.test.mjs`, caso `SCRUM-2050e` |
+| es aditivo y no cambia ningún texto | el mismo caso (los demás motivos, sin duda) y el diff |
+| la pantalla hace la pregunta con el valor | NO HECHO → S2, SCRUM-2050d |
+
+## SCRUM-2050d · S2 · parte B: la PANTALLA del importador de productos y de proveedores · rama `scrum-2050d-pantalla-importador`
+
+**Medido contra:** `origin/main` = `a9e266a98d79fdb634f47859e7010f4761fc1f0f` · 2026-12-17T17:19:10Z (cabecera `Date:` de GitHub)
+
+A9: aviso → cicatriz S2 «Di por bueno que nada desbordaba a 390 midiendo la página, y la tarjeta recortaba el botón nuevo: lo vio la foto, no la medida» — no se pudo comprobar: el banco de navegador no corre en el CI
+
+**Skill UI:** cargada (`yaqu-premium-ui`, antes del primer cambio en `public/`).
+
+Mutaciones: catálogo → `tests/scrum2050d-pantalla-importador.test.mjs`
+
+### Qué había y qué hay
+
+| | antes | ahora |
+|---|---|---|
+| Productos | «⬆ Importar CSV»: elegir un CSV en inglés y, sin vista previa, un recuento | «⬆ Importar productos»: fichero (.csv o .xlsx), preguntas, vista previa editable, importar |
+| Proveedores | nada | «⬆ Importar proveedores», la misma pantalla con sus columnas |
+
+Un fichero nuevo, `public/dashboard/js/importadorCatalogo.js`, con las clases `.imp-*` y los textos ya firmados del importador
+de clientes, que se los presta (`abrirImportadorVistaPrevia.comun`): un texto firmado no se escribe dos veces. Las preguntas usan
+el control segmentado de siempre (`.segmented`, radios de verdad). El servidor no se toca.
+
+### Cómo se comporta
+
+- **Primero la pregunta, después el recuento** (el aviso de 2050c). Con una pregunta pendiente no se ven ni el recuento, ni las
+  filas, ni el botón de importar.
+- **«PVP»:** la respuesta ES la columna, precio con IVA o sin él. Si ya hay otra columna de precio, no se pregunta.
+- **Qué IVA:** los tipos de `tiposDeIva.js` sin el 0. Ninguno sale elegido (SCRUM-646).
+- **«1.234» o «1,234»:** las dos respuestas enseñan el valor del fichero leído de cada forma. Con coma, la pregunta habla de la coma. El
+  valor lo manda el servidor con la fila (SCRUM-2050e), tal cual está en el archivo; las 5 muestras de la columna son el respaldo.
+  Los importes pasan por `api.js` (`fmtMoneyEsSinRedondear`, nueva: «1.234,00 €» y «1,234 €»), como pide scrum436.
+- **Columnas sin arreglar** (falta el nombre o el precio, o una repetida): se dice y no se llama al servidor.
+- **Si falla un recálculo**, el recuento y el botón del plan anterior se quitan: no se puede importar algo que no se ve.
+
+### Quién dice sí
+
+- **Errores y preguntas:** SCRUM-2050 c.23629. Ficha `docs/microcopy/2026-12-15-SCRUM-2050-errores-y-preguntas.md`.
+- **Botones, columnas, motivos, dudas y la variante con coma:** firmado por el orquestador con la delegación general, 17-dic,
+  SCRUM-1656 c.23743. Ficha `docs/microcopy/2026-12-17-SCRUM-2050-importador-catalogo.md`.
+- **Se retira el test de microcopy del import de SCRUM-339** (OK del orquestador, 17-dic): vigilaba el aviso «CSV importado… Con
+  errores» del importador viejo, que desaparece de `productsView.js`. Lo sustituye el caso ① del test nuevo, con una mutación que
+  lo tumba. El del servidor (`scrum339-importador-productos.test.mjs`) se queda.
+- **`EXCEL_PERMITIDO` de scrum985** declara las seis frases nuevas que nombran Excel (OK del orquestador, 17-dic): el servidor lee
+  `.xlsx` con el mismo `leerFichero` que clientes (`importadorCatalogo/peticion.ts:41`).
+
+### Lo que arrastra el cambio de rótulo
+
+- **La portada** (`public/index.html`) lleva una réplica del panel con el botón de Productos: pasa a «⬆ Importar productos», el
+  mismo texto firmado. Lo exige `tests/scrum2057-demo-erp-proximamente.test.mjs` ④ («la réplica se ha quedado atrás»).
+- `tests/scrum1559j-productos-44px.test.mjs` y el ④ de scrum2057 buscan el botón por su rótulo nuevo; no cambia lo que miden.
+- `tests/scrum713c-trinquete-de-estilos-en-js.test.mjs`: el techo baja de 319 a 318 (un `style.cssText` menos).
+- `tests/scrum514-aprobado-y-aplicado.test.mjs` (OK del orquestador, 17-dic): «Precio sin IVA» sale de `APARCADOS` porque ya se
+  pinta, y entra «Con errores», que se queda sin pantalla.
+- `tests/scrum690-contraste-segmented.test.mjs`: el importador entra en la lista de consumidores de `.segmented`, medido.
+- `tests/scrum698-vistas-que-no-se-miden.test.mjs`: Productos monta 175 nodos y no 176 (sale el `input` del CSV viejo).
+- `scripts/_sin-consumir-declarados.json`: las cuatro rutas nuevas ya tienen quien las llame; la vieja queda declarada (punto 1 de
+  «Queda abierto»).
+
+### Medido
+
+- **Navegador**, `docs/master/evidencias/SCRUM-2050/banco-pantalla.mjs` a 390 × 844 y 1280 × 800: panel de yaqu.app con la cuenta
+  +qa (46), front de esta rama y motor de `dist/`; no escribe nada en producción. Cero errores de página y cero desbordes. Los
+  botones nuevos caben en su cabecera. Respuestas y desplegables a 44 px o más; contraste mínimo de las preguntas, 4,51:1. Con el
+  teclado, el foco se queda en la pregunta. Cifras en `medida.json`, fotos al lado.
+- A 390 px el texto nuevo del botón se cortaba en la cabecera de Productos: esa fila ahora parte línea (`.acciones-cabecera`).
+- Por debajo de 44 px quedan la «?» y la «×» de la cabecera del modal (componente compartido) y, en escritorio, los botones a 36:
+  igual que en el importador de clientes.
+
+### Queda abierto
+
+1. **`POST /admin/products/import`** (el CSV viejo) se queda sin pantalla que la llame: pendiente de retirar (S1).
+2. Deshacer una importación y la sugerencia de la IA siguen como los dejó la parte A.
+
+## SCRUM-2050f · S2 · clientes dice qué hacer con un archivo que no se lee, y los dos selectores ofrecen `.ods` y `.docx` · rama `scrum-2050f-clientes-formato-no-admitido`
+
+**Medido contra:** `origin/main` = `39a8d0acc6d1443e692127dc2037262bbd75105d` · 2026-12-17T19:26:25Z (cabecera `Date:` de GitHub)
+
+A9: sin fallo que generalice — el guion de QA esperaba una pregunta que su propio fichero contestaba; cayó al ejecutarlo, antes de escribir nada, y está corregido
+
+**Skill UI:** cargada (`yaqu-premium-ui`, después de escribir el cambio y antes de empujarlo: solo toca un texto firmado y el `accept`).
+
+Mutaciones: catálogo → `tests/scrum1905b-vista-previa-importador.test.mjs`
+Mutaciones: catálogo → `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs`
+
+### Qué cambia
+
+| | antes | ahora |
+|---|---|---|
+| Clientes, con un `.xls`, un `.doc`, un PDF o una foto | el texto genérico «No hemos podido leer el archivo.» | «Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.» |
+| Clientes, con un archivo roto | el mismo texto genérico | «No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.» |
+| Selector de archivos de clientes y el de productos y proveedores | `.csv`, `.txt`, `.xlsx` | los mismos, más `.ods` y `.docx` |
+
+El servidor es de SCRUM-1956t (S1, PR #3735): lee `.ods` y `.docx` y contesta `formato_no_admitido` a lo demás. Productos y proveedores
+usan el mismo lector (`importadorCatalogo/peticion.ts`), así que su selector tenía el mismo hueco.
+
+**El archivo roto, en clientes, depende de SCRUM-2085** (S1, PR #3737, abierto el 17-dic): hasta que entre, el servidor de clientes no manda
+`fichero_ilegible` y la pantalla sigue con el texto genérico. El caso nuevo no molesta mientras tanto.
+
+### Quién dice sí
+
+- **Los dos textos:** SCRUM-2050 c.23629, los mismos que ya pintan productos y proveedores. El de `fichero_ilegible` lo pidió el
+  orquestador el 17-dic (viene de SCRUM-2085, S1). Ningún texto nuevo: «Sube el .csv o el .xlsx de
+  tu Excel» se queda como estaba (orquestador, 17-dic).
+- **`tests/scrum985-…` cambia porque ha cambiado lo que se lee, no para quitar un rojo** (OK del orquestador, 17-dic; el sí del fundador a
+  `.ods` y `.docx`, SCRUM-1956 c.23747). Sigue siendo igualdad exacta de conjunto y ahora mide los DOS selectores. Se le añade un caso
+  que da al motor de `dist/` las muestras de LibreOffice de SCRUM-1956t: `.ods` y `.docx` se leen con sus datos; `.xls` y `.pdf` se
+  rechazan, y ningún selector los ofrece.
+- **`EXCEL_PERMITIDO`:** dos líneas nuevas, las de los dos textos de clientes, y los dos `accept` al día. OK del orquestador a cada una, 17-dic; la firma del texto es c.23629.
+
+### QA en yaqu.app de la pantalla de SCRUM-2050d (PR #3734)
+
+`https://yaqu.app/version` = `642198d55a8acd7795c90a2d966cff8755f6b622` · 2026-12-17, 18:24Z · cuenta +qa (46) · `qa-pantalla.mjs`, fichero sintético.
+
+- **Orden:** pregunta si «PVP» lleva IVA, después qué IVA y después cómo leer «1.234». Hasta contestar las tres no hay recuento ni botón.
+- **Recuento:** «Entraron 4 filas → se importarán 2 · rechazadas 1 · ignoradas 1», igual a 390 y a 1280.
+- **Importado por la pantalla, a 390:** 2 productos, a 9,92 € y 1.019,83 € (12 y 1.234 con el 21 % dentro), y 1 proveedor. A 1280 no se importa.
+- **Cuenta:** 7 productos y 0 proveedores antes; 9 y 1 después. `destino-qa.mjs limpiar` borra el proveedor y desactiva los 2 productos
+  (la app no los borra): quedan 9 productos en la lista.
+- 0 errores de página y 0 px de desborde de página. Fotos `qa-390-2-recuento.png`, `qa-390-3-final.png` y `qa-1280-2-recuento.png`.
+- **El guion falló en su primera pasada, y era suyo:** su fichero llevaba «12,10», y con esa pista el servidor ya sabe que «1.234» son miles
+  y no pregunta. Comprobado con y sin pista contra `/import/analizar`. Ahora el fichero no lleva comas; y el guion mira también a 1280.
+- Dos roces a 390 px, a `docs/BUGS.md`: «Referencia (SKU)» cortado en su desplegable y el botón de los acentos, 2 px fuera de su margen.
+
+### Aceptación → dónde se ve
+
+| aceptación | dónde se ve |
+|---|---|
+| clientes dice qué hacer con un archivo que no se lee | `tests/scrum1905b-vista-previa-importador.test.mjs`, los dos casos «SCRUM-2050f · ⑤» |
+| los dos selectores ofrecen exactamente lo que el servidor lee | `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs` |
+| lo mismo, en yaqu.app | NO HECHO → S2, cuando se despliegue esta rama: `docs/master/evidencias/SCRUM-2050/qa-2050f.mjs` (solo analiza, no importa) |

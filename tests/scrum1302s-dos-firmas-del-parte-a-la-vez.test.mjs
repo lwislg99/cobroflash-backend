@@ -12,6 +12,7 @@
 // Prisma. Un doble que escribe siempre no ve ni el arreglo ni su ausencia.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
@@ -36,7 +37,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const copia = (x) => JSON.parse(JSON.stringify(x));
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-const trazo = (q) => `data:image/png;base64,${Buffer.from(`trazo de ${q}`).toString('base64')}`;
+const trazo = firmaDePrueba;
 
 const parteSinFirmas = () => ({
   id: 1302, merchantId: MERCHANT, jobId: null, customerId: null,

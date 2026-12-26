@@ -128,6 +128,8 @@ const MODELOS_POR_MERCHANT = [
   'teamMember',
   // SCRUM-914 · `equipment` es FK-RESTRICT hacia `customer` y `merchant`: va antes de los dos.
   'equipment',
+  // SCRUM-2151 · la conexión de IA y sus usos: COLUMNA SUELTA, sin FK. Del grupo MUDO.
+  'conexionIa', 'usoIa',
   'customer',
 ];
 

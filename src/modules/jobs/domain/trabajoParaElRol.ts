@@ -20,7 +20,7 @@
 // pero SIN la tarjeta "Por cobrar" ni los filtros de cobro del negocio.» Alcance (c.21556 ①):
 // `invoices` (lleva status 'paid') NO sale — el operario ve el IMPORTE, no su estado de cobro.
 //   · SE QUEDAN: `totalAceptado`, `importeReferencia`, `quote.total` — el importe.
-//   · SALEN «vacíos»: `totalCobrado`, `estadoCobro`, `remaining`, `nextStage`, `pendingStagesCount`,
+//   · SALEN «vacíos»: `totalCobrado`, `totalFacturado` (SCRUM-2032), `estadoCobro`, `remaining`, `nextStage`, `pendingStagesCount`,
 //     `hasCustomPlan`, `invoices` y, en el detalle, `charge` — lo cobrado, lo pendiente y el plan
 //     de cobro, que es de lo que comen la tarjeta «Por cobrar» y los filtros Pendiente/Parcial/Pagado.
 //   · Los `albaranes` que viajan DENTRO del detalle pasan por `albaranParaElRol`: son la misma API
@@ -34,6 +34,7 @@ import { albaranParaElRol, type AlbaranSerializado } from './albaranParaElRol';
 export interface TrabajoSerializado {
   notes?: string | null;
   totalCobrado?: unknown;
+  totalFacturado?: unknown;
   estadoCobro?: unknown;
   remaining?: unknown;
   nextStage?: unknown;
@@ -52,7 +53,8 @@ export interface TrabajoSerializado {
  */
 function parteSinDatosDeOficina(p: any): any {
   if (!p || typeof p !== 'object') return p;
-  const { invoiceId: _f, sinValorar: _v, ...resto } = p;
+  // SCRUM-1695 · «Hacer albarán con este parte» es sólo de la oficina.
+  const { invoiceId: _f, sinValorar: _v, situacionAlbaran: _s, puedeHacerAlbaran: _h, ...resto } = p;
   return resto;
 }
 
@@ -77,6 +79,7 @@ export function trabajoParaElRol<T extends TrabajoSerializado>(trabajo: T, rol: 
     invoices: [],
   };
   if ('charge' in trabajo) out.charge = null;
+  if ('totalFacturado' in trabajo) out.totalFacturado = null; // SCRUM-2032: con el importe, diría lo que falta por facturar
   if (Array.isArray(trabajo.albaranes)) {
     out.albaranes = trabajo.albaranes.map((a: AlbaranSerializado) => albaranParaElRol(a, rol));
   }

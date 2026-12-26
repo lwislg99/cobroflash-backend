@@ -162,8 +162,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     // un número por clave, escrito a mano dentro de un test. Las claves repetidas del JSON del 402
     // las caza su cargador, y esa mutación la declara `tests/scrum1293-cargador-de-marcadores`.
     fichero: 'tests/scrum644-trinquete-mensaje-crudo.test.mjs',
-    de: "  'api.js': 1,",
-    a: "  'api.js': 1,\n  'api.js': 1,",
+    // SCRUM-1233k: era `api.js`, que ha salido de esa tabla (1 → 0). Misma mutación, otra clave.
+    de: "  'app.js': 1,",
+    a: "  'app.js': 1,\n  'app.js': 1,",
     cae: 'NINGÚN objeto literal del árbol repite una clave',
   },
   {

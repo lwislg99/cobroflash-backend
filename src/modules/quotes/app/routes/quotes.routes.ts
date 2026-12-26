@@ -24,6 +24,8 @@ function calcTierTotal(lines: QuoteLine[]): number {
 import { sendWhatsAppText } from '../../../../integrations/whatsapp';
 import { notifyMerchantAlert } from '../../../../integrations/whatsappNotifications';
 import { resolveBillingPlan, distributeStageAmounts, validateCustomBillingPlan } from '../../domain/billingPlan';
+import { tramosDelPlan } from '../../domain/facturasQueValen'; // SCRUM-2195
+import { rectificadasEntre } from '../../domain/facturasQueValen.repo';
 import { allocateQuoteNumber, displayQuoteNumber } from '../../domain/quoteNumber.service';
 import { numeroVisibleDelPresupuesto } from '../../domain/revision'; // SCRUM-1444c
 import { isQuoteExpired } from '../../domain/expire.service';
@@ -73,6 +75,7 @@ import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaE
 import { normalizarDireccionObra, normalizarModoDireccionObra } from '../../../../core/documentos/direccionObra';
 // SCRUM-734 · el ÚNICO sitio donde se decide qué lleva el PDF del presupuesto.
 import { paramsDePresupuestoParaPdf } from '../../domain/presupuestoParaPdf';
+import { fotosParaElPdf } from '../../domain/fotosEnElPdf'; // SCRUM-1999
 import { firmaTieneTrazo, ERROR_FIRMA_VACIA, COPY_FIRMA_VACIA } from '../../domain/firmaConTrazo';
 import { ESTADOS_DECIDIBLES_POR_EL_CLIENTE, ERROR_PRESUPUESTO_YA_DECIDIDO, mensajeYaDecidido } from '../../domain/decisionDelCliente'; // SCRUM-1276
 import { tieneVersionMasReciente, mensajeDeVersionMasReciente, ERROR_VERSION_NO_VIGENTE } from '../../domain/versionMasReciente'; // SCRUM-1302r
@@ -267,6 +270,7 @@ router.post('/create', async (req, res) => {
         sendWhatsAppText({
           to: adminPhone,
           merchantId: quote.merchantId, // V0-2: demo solo a DEMO_SAFE_NUMBERS
+          exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1961: va al teléfono del merchant, no a un cliente
           text: `📋 Nuevo presupuesto ${displayQuoteNumber(quote, merchant)} por ${formatMoneyEs(totalNum, quote.currency) /* SCRUM-1288: «1.234,50 €», no «1234.50 EUR» */} pendiente de tu aprobación antes de enviarlo al cliente. Revísalo en tu panel de YaQu.`,
         }).catch(() => {});
       }
@@ -279,7 +283,7 @@ router.post('/create', async (req, res) => {
         // claves: se le pasa de dónde salen. Si mañana el documento estrena un campo, el
         // constructor deja de compilar hasta que alguien decida de dónde sale — que es antes de
         // que llegue, no después.
-        quote, merchant, customer,
+        quote, merchant, customer, fotos: await fotosParaElPdf(prisma, quote),
       }));
 
       await prisma.quote.update({
@@ -551,7 +555,7 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
             // la fila ANTERIOR — el cliente firmaba la opción «Better» y el papel que quedaba
             // guardado enseñaba el total viejo. La firma tampoco hace falta pasarla aparte: el
             // `update` de arriba ya dejó `signatureUrl` y `acceptedAt` en la fila.
-            quote: updatedQuote, merchant, customer,
+            quote: updatedQuote, merchant, customer, fotos: await fotosParaElPdf(prisma, updatedQuote),
           }));
           await prisma.quote.update({ where: { id: quote.id }, data: { pdfUrl: pdf.publicUrlPath } });
         } catch (e) {
@@ -575,7 +579,9 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
       // SCRUM-27: plan efectivo del Quote (custom si lo tiene, si no el preset); selección por
       // conteo igual que antes (misma semántica que getNextBillingStage).
       const plan = resolveBillingPlan(updatedQuote);
-      const stage = plan[existingInvoices.length] ?? null;
+      // SCRUM-2195 · la misma regla que las demás puertas: solo ocupan tramo las que siguen valiendo.
+      const rectificadas = await rectificadasEntre(quote.merchantId, existingInvoices);
+      const stage = plan[tramosDelPlan(updatedQuote, existingInvoices, rectificadas).siguiente ?? plan.length] ?? null;
 
       // SCRUM-1027 · regla 24 (enmienda SCRUM-612c): con el interruptor en OFF, en España, no se
       // emite NINGÚN documento ni se cobra por YaQu. La aceptación de arriba YA está commiteada y

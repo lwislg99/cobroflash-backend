@@ -240,6 +240,8 @@ export const CENSO = {
   'src/lib/invoicing.ts::invoice.findFirst#1': { veredicto: 'CLAVE', nota: 'idempotencia al crear desde un charge que YA tiene quote' },
   'src/modules/billing/app/routes/psp.routes.ts::invoice.findFirst#1': { veredicto: 'CLAVE', nota: 'OR chargeId/quoteId; el quoteId entra por spread condicional solo si hay quote' },
   'src/modules/billing/app/routes/chargesAdmin.routes.ts::invoice.findFirst#1': { veredicto: 'CLAVE', nota: 'SCRUM-1732 facturaDelCobro: el mismo criterio que psp (OR chargeId/quoteId, el quoteId solo si hay quote); la suelta entra por chargeId' },
+  'src/modules/billing/domain/cobroDeFacturaAnulada.ts::invoice.findFirst#1': { veredicto: 'CLAVE', nota: 'SCRUM-2191: el quoteId solo si ese cobro tiene presupuesto; la suelta entra antes, por chargeId' },
+  'src/modules/billing/domain/cobroDeFacturaAnulada.ts::invoice.findFirst#2': { veredicto: 'CLAVE', nota: 'SCRUM-2191: la pareja de la anterior, con la factura anulada' },
   'src/modules/billing/app/routes/receipt.routes.ts::invoice.findFirst#1': { veredicto: 'CLAVE', nota: 'guardado por `if (quote)`, con camino alternativo por evento' },
   'src/modules/billing/app/routes/receipt.routes.ts::invoice.findFirst#2': { veredicto: 'CLAVE', nota: 'idéntico al anterior, en la otra ruta de recibo' },
   'src/modules/expenses/domain/expenses.service.ts::expense.findMany#1': { veredicto: 'PROYECCION', nota: 'lista de gastos; include quote solo para el id' },
@@ -264,9 +266,16 @@ export const CENSO = {
   'src/modules/invoicing/domain/libroRegistro.repo.ts::invoice.findMany#1': { veredicto: 'OPACO', nota: 'libro por caja: merchantId + un rango de paidAt o createdAt en un spread; NO ata al origen — la suelta SALE, con presupuestoId null' },
   'src/modules/invoicing/domain/libroRegistro.repo.ts::invoice.findMany#2': { veredicto: 'OPACO', nota: 'libro de registro: spread condicional de fechas; NO ata al origen — la suelta SALE, con presupuestoId null' },
   'src/modules/jobs/domain/job.service.ts::invoice.aggregate#1': { veredicto: 'POBLACION', nota: 'totalCobrado de un Job = facturas de SUS quotes. Una suelta no pertenece a ningún Job' },
+  // SCRUM-2195 · volver a facturar lo que llevaba una factura anulada o rectificada entera.
+  'src/modules/jobs/domain/job.service.ts::invoice.findMany#1': { veredicto: 'POBLACION', nota: 'SCRUM-2195: la misma población que el aggregate de al lado (cobradas de SUS quotes), solo para saber si hay una R1 de algo no cobrado y no restarla. Las sueltas las lee facturasSinSuPresupuesto' },
+  'src/modules/jobs/domain/soltarLoFacturado.ts::expense.findMany#1': { veredicto: 'OPACO', nota: 'SCRUM-2195: where { merchantId, invoiceId } en una constante; los gastos de ESA factura. NO ata al origen: quoteId solo se lee para saber de qué trabajo era un gasto histórico' },
+  'src/modules/jobs/domain/soltarLoFacturado.ts::expense.updateMany#1': { veredicto: 'OPACO', nota: 'SCRUM-2195: el mismo where { merchantId, invoiceId }: suelta los gastos de ESA factura, con presupuesto o sin él' },
+  'src/modules/jobs/domain/sustitutasSinEnviar.ts::invoice.findMany#1': { veredicto: 'TRATADO', nota: 'SCRUM-2195: quién volvió a facturar el tramo de un presupuesto. La que no lleva presupuesto se busca aparte, por los partes, gastos y albaranes que soltó la vieja' },
+  'src/modules/jobs/domain/sustitutasSinEnviar.ts::expense.findMany#1': { veredicto: 'OPACO', nota: 'SCRUM-2195: where de del(): merchantId + los id que soltó la vieja + invoiceId posterior. NO ata al origen' },
   'src/modules/maintenance/domain/maintenance.service.ts::invoice.findMany#1': { veredicto: 'POBLACION', nota: '€ nacidos del ciclo de mantenimientos (quote.origin); una suelta nunca nació de uno' },
-  'src/modules/metrics/domain/metrics.service.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «facturadas». Filtro simétrico con «cobradas» y razonado en SCRUM-236' },
-  'src/modules/metrics/domain/metrics.service.ts::invoice.count#2': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «cobradas». La asimetría con la anterior es EL bug que cerró SCRUM-236' },
+  'src/modules/metrics/domain/metrics.service.ts::invoice.count#1': { veredicto: 'TRATADO', nota: 'SCRUM-2138: globo de Facturas del Operario, con el recorte de su lista (whereFacturasVisibles). El presupuesto es UNO de los caminos del OR: una factura suelta entra si se la han asignado o es de su Trabajo, igual que en la lista' },
+  'src/modules/metrics/domain/metrics.service.ts::invoice.count#2': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «facturadas». Filtro simétrico con «cobradas» y razonado en SCRUM-236' },
+  'src/modules/metrics/domain/metrics.service.ts::invoice.count#3': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «cobradas». La asimetría con la anterior es EL bug que cerró SCRUM-236' },
   'src/modules/metrics/domain/metrics.service.ts::invoice.findMany#1': { veredicto: 'TRATADO', nota: 'rendimiento del equipo: SCRUM-236 quitó el quoteId:{not:null}; lo no atribuible se ve en «Sin asignar»' },
   'src/modules/reports/app/routes/reports.routes.ts::invoice.findMany#1': { veredicto: 'TRATADO', nota: 'P&L: trae TODAS y usa quoteId para separar «no atribuible» de «del propietario» (SCRUM-228)' },
   // SCRUM-814 · los recuentos que cierran la carrera de tramos, DENTRO de la transacción y bajo el
@@ -275,8 +284,10 @@ export const CENSO = {
   // nació de ningún presupuesto, así que quedar fuera no es un hueco: es la definición de la
   // población. El tercero, en `quotesAdmin.routes.ts`, lo declara su propia entrada.
   'src/modules/jobs/app/routes/jobs.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al «cobrar el resto» (SCRUM-814)' },
+  'src/modules/jobs/domain/facturasDeAlbaran.ts::invoice.findMany#1': { veredicto: 'TRATADO', nota: 'SCRUM-2016 p.3: quoteId: null A PROPÓSITO. Trae las de albarán SIN presupuesto (parcial y recapitulativa); la de convertir-en-factura lleva presupuesto y ya llega por él: con ella dentro se contaría dos veces' },
   'src/modules/jobs/domain/facturasPorSuDocumento.ts::expense.findMany#1': { veredicto: 'TRATADO', nota: 'SCRUM-2015: gastos FACTURADOS del trabajo, por su jobId O por sus presupuestos (los históricos sin job_id, SCRUM-1898). El quoteId solo AÑADE población (OR); un gasto con su jobId entra sin presupuesto' },
   'src/modules/jobs/domain/facturasPorSuDocumento.ts::invoice.findMany#1': { veredicto: 'OPACO', nota: 'SCRUM-2015: where de whereFacturasMarcadas(): merchantId + id/rectifiesId de las marcas de parte y gasto. NO ata al origen: trae justo las facturas SIN presupuesto del trabajo (1980, 1780c)' },
+  'src/modules/quotes/domain/facturasQueValen.repo.ts::invoice.findMany#1': { veredicto: 'POBLACION', nota: 'SCRUM-2195: las facturas DE ESTE presupuesto, para saber qué tramo quedó libre. Una suelta no ocupa ningún tramo' },
   'src/modules/quotes/app/routes/quotes.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al aceptarlo el cliente (SCRUM-814)' },
   // SCRUM-2014f · el mismo candado en la «Factura del trabajo» que lleva el presupuesto aceptado: dentro de la tx y
   // bajo el cerrojo de serie, ANTES de pedir número. Una factura suelta no es de ningún presupuesto: quedar fuera es

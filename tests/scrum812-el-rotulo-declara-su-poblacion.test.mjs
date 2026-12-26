@@ -284,9 +284,50 @@ function tituladosQueDeclaran() {
  * COBERTURA HA SUBIDO a 50 (el suelo decía 49)») y otra vez en local con este mismo test sobre la rama
  * `scrum-1960-el-bot-pasa-customerid` tras mergear `origin/main` = `bdd3c0322d58b9bcf2e48d0419a58fc6ec1c7ce2`:
  * el mismo 50, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **51** (SCRUM-2084, 17-dic-2026, S5): entra `scrum2084-contraste-mide-en-reposo.test.mjs`, que se
+ * titula guard y declara sus mutaciones. Medido en el `pre-push` local («LA COBERTURA HA SUBIDO a 51 (el
+ * suelo decía 50)») sobre la rama `scrum-2084-contraste-espera-por-estado` tras mergear `origin/main` =
+ * `83b209afb975c8514a9968252714d7c620f72945`: 51, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **52** (SCRUM-2031b, 21-dic-2026, S3): entra `scrum2031b-la-partida-fija-no-caduca.test.mjs`, que nombra
+ * al guard en su título y declara sus mutaciones. Medido en el `pre-push` local («LA COBERTURA HA SUBIDO a 52
+ * (el suelo decía 51)») sobre `origin/main` = `e7a71c1789201fbfdef36f2187be8a276b689776`: 52, con el fichero
+ * nuevo en la lista.
+ *
+ * ⬆️ **53** (SCRUM-2129, 23-dic-2026, S3): entra `scrum2129-plazo-por-avance.test.mjs`, que nombra a los guards
+ * en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 53 (el suelo decía 52)»)
+ * sobre `origin/main` = `141ab98a38b53c43d1866da24e914359ff610268`: 53, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **54** (SCRUM-1603d, 23-dic-2026, S3): entra `scrum1603d-el-guard-imprime-la-caja.test.mjs`, que nombra al
+ * guard en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 54 (el suelo decía 53)»)
+ * sobre `origin/main` = `c3488b3da5bcbd266fcff09e5bcc029534f64f94`: 54, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **55** (SCRUM-1603e, 23-dic-2026, S3): entra `scrum1603e-la-cifra-de-un-guard-verde-sale-en-el-log.test.mjs`,
+ * que nombra al guard en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 55 (el
+ * suelo decía 54)») sobre la rama de 1603d, `79b8fdcc1af239dcef355373b2ba29d8344a4681`: 55, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **55** (SCRUM-1887, 23-dic-2026, S5): `scrum932-el-turno-tiene-mecanismo.test.mjs`, que ya nombraba al guard de
+ * host en un título, pasa a declarar su mutación. Medido en local tras el merge («LA COBERTURA HA SUBIDO a 55 (el
+ * suelo decía 54)») sobre `origin/main` = `13b8c10dd841b4f96b542567003c475088c9d1c1`: 55, con ese fichero en la lista.
+ *
+ * ⬆️ **56** (SCRUM-1887, 23-dic-2026, merge con main): las dos subidas a 55 de arriba se hicieron por separado
+ * (1603e en main, 1887 en su rama) y cada una contaba su fichero sin el del otro; al juntarlas entran los dos,
+ * `scrum1603e-la-cifra-de-un-guard-verde-sale-en-el-log.test.mjs` y `scrum932-el-turno-tiene-mecanismo.test.mjs`.
+ * Medido en local con este mismo test sobre el merge de la rama `5ad09ead40565ba8b8898247ee11919950426123` con
+ * `origin/main` = `3b17532318a1bbe8c172dfa2a387611278f520e3` («LA COBERTURA HA SUBIDO a 56 (el suelo decía 55)»):
+ * 56, con los dos ficheros en la lista.
+ *
+ * ⬆️ **57** (SCRUM-2148, 23-dic-2026, S3): entra `scrum2148-preparado-cae-sin-envio.test.mjs`, que nombra a los
+ * guards en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 57 (el suelo decía
+ * 56)») sobre `origin/main` = `26d4ac4da71e1cdbb84454caf886517ae02f75cb`: 57, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **58** (SCRUM-2004, 24-dic-2026, S5): entra `scrum2004-vigilantes-de-consultoria.test.mjs`, que nombra a los
+ * guards en un título y ahora declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 58 (el suelo
+ * decía 57)») sobre `origin/main` = `30528cce9724cdf48442ffbec9b6276f0ecb4f75`: 58, con ese fichero en la lista.
  * ═════════════════════════════════════════════════════════════════════════════════════════════
  */
-export const SUELO_GUARD_QUE_DECLARAN = 50;
+export const SUELO_GUARD_QUE_DECLARAN = 58;
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // ① SUELO · ¿he mirado algo? Un cero de población no es «no hay»: es «no he mirado».
@@ -487,8 +528,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // ④ El trinquete se afloja una unidad: deja hueco para que la cobertura baje sin aviso.
     fichero: 'tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs',
-    de: 'export const SUELO_GUARD_QUE_DECLARAN = 50;',
-    a: 'export const SUELO_GUARD_QUE_DECLARAN = 49;',
+    de: 'export const SUELO_GUARD_QUE_DECLARAN = 58;',
+    a: 'export const SUELO_GUARD_QUE_DECLARAN = 57;',
     cae: 'SCRUM-812 · 🔴 EL TRINQUETE del GUARD: la cobertura auto-declarada NO BAJA',
   },
   {

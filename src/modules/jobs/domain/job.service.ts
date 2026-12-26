@@ -7,6 +7,8 @@
 import { prisma } from '../../../core/db/prisma';
 import { Prisma } from '@prisma/client';
 import { facturasPorSuDocumento } from './facturasPorSuDocumento'; // SCRUM-2016
+import { facturasDeAlbaran, trabajosDeLaFacturaDeAlbaran } from './facturasDeAlbaran'; // SCRUM-2016 p.3
+import { trabajosDeLaSoltada } from './soltarLoFacturado'; // SCRUM-2195
 import { recordAudit } from '../../system/audit.service';
 
 export const JOB_STATES = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'] as const;
@@ -365,23 +367,34 @@ export async function quotesDelJob(jobId: number, prismaClient = prisma): Promis
  * Sigue siendo idempotente por diseño (recalcula el total ENTERO cada vez → un evento
  * duplicado no cuenta dos veces) y best-effort: nunca lanza.
  */
-export async function recalcJobCobradoForJob(jobId: number, prismaClient = prisma): Promise<void> {
+export async function recalcJobCobradoForJob(jobId: number, prismaClient = prisma, tuvoFacturas = false): Promise<void> {
   try {
     if (!Number.isInteger(jobId)) return;
     const quoteIds = await quotesDelJob(jobId, prismaClient);
     const sueltas = await facturasSinSuPresupuesto(jobId, quoteIds, prismaClient);
     // Sin quotes NI facturas sueltas no se toca el total: un Job manual (SCRUM-51) puede no tener
     // ninguno, y escribir 0 ahí borraría un cobro registrado por otra vía.
-    if (quoteIds.length === 0 && sueltas.length === 0) return;
+    // SCRUM-2195 · `tuvoFacturas`: las tuvo y se soltaron al rectificarlas enteras. Con su R1 suman cero, y ahí sí se escribe.
+    if (!tuvoFacturas) {
+      if (quoteIds.length === 0 && sueltas.length === 0) return;
+    }
+    // SCRUM-2195 · sin la R1 de una factura que nunca se cobró: nace `paid` en negativo y restaría un dinero
+    // que no entró. Vuelta a facturar y cobrada, el trabajo diría «cobrado 0». Cuáles son lo dice SCRUM-2190.
+    // Solo se pregunta si hay alguna R1, que es lo raro.
+    const cobradas = quoteIds.length === 0 ? [] : await prismaClient.invoice.findMany({
+      where: { quoteId: { in: quoteIds }, status: 'paid' }, select: { merchantId: true, type: true },
+    });
+    const r1 = cobradas.find((f) => f.type === 'R1');
+    const sinCobro = r1 ? await (await import('../../billing/domain/rectificadaEntera')).r1DeLoNoCobrado(r1.merchantId) : [];
     const agg = quoteIds.length === 0 ? null : await prismaClient.invoice.aggregate({
-      where: { quoteId: { in: quoteIds }, status: 'paid' },
+      where: { quoteId: { in: quoteIds }, status: 'paid', ...(sinCobro.length ? { id: { notIn: sinCobro } } : {}) },
       _sum: { total: true },
     });
     const cobradasSueltas = sueltas.filter((f) => f.status === 'paid');
     // Sin sueltas cobradas se escribe EXACTAMENTE lo de antes: el camino del presupuesto no cambia.
     const totalCobrado = cobradasSueltas.length === 0
       ? agg?._sum.total ?? 0
-      : cobradasSueltas.reduce((s, f) => s.plus(String(f.total)), new Prisma.Decimal(String(agg?._sum.total ?? 0)));
+      : cobradasSueltas.reduce((s, f) => s.plus(String(f.importe)), new Prisma.Decimal(String(agg?._sum.total ?? 0)));
     await prismaClient.job.update({ where: { id: jobId }, data: { totalCobrado } });
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForJob:', err?.message || err);
@@ -395,36 +408,76 @@ export async function recalcJobCobradoForJob(jobId: number, prismaClient = prism
  * cobrado del trabajo. Mismo criterio que la ficha (`facturasPorSuDocumento`, SCRUM-2015): ata por la
  * marca, con su rectificativa, y solo del merchant del trabajo (regla 2). La que ADEMÁS es de un
  * presupuesto del trabajo ya la cuenta el `aggregate`, y aquí se salta: no se cuenta dos veces.
+ *
+ * SCRUM-2016 p.3 (fundador, c.23713) · Y LAS DE ALBARÁN, cada una por lo que le toca a ESTE trabajo: una
+ * recapitulativa junta varios, y su total entero contaría el mismo dinero en cada uno. Por eso lo que se
+ * suma es `importe`, no `total`.
  */
 async function facturasSinSuPresupuesto(jobId: number, quoteIds: number[], prismaClient: typeof prisma) {
   const job = await prismaClient.job.findUnique({ where: { id: jobId }, select: { merchantId: true } });
   if (!job) return [];
   const porDocumento = await facturasPorSuDocumento(prismaClient, [{ id: jobId, merchantId: job.merchantId, quoteIds }]);
-  return (porDocumento.get(jobId) ?? []).filter((f) => f.quoteId == null || !quoteIds.includes(f.quoteId));
+  const deAlbaran = (await facturasDeAlbaran(prismaClient, [{ id: jobId, merchantId: job.merchantId }])).get(jobId) ?? [];
+  const deDocumento = (porDocumento.get(jobId) ?? []).filter((f) => f.quoteId == null || !quoteIds.includes(f.quoteId));
+  return [
+    ...deDocumento.map((f) => ({ status: f.status, importe: f.total })),
+    ...deAlbaran.map((f) => ({ status: f.status, importe: f.parteDelTrabajo })),
+  ];
 }
 
 /**
- * SCRUM-2016 · Recalcula el trabajo de una factura SIN presupuesto: el de la marca que la ata (parte o
+ * SCRUM-2016 · El trabajo de una factura SIN presupuesto: el de la marca que la ata (parte o
  * gasto). Una rectificativa se busca por la marca de la factura que rectifica. Las marcas, del merchant
  * de la factura (regla 2). Un gasto histórico (`job_id` NULL, SCRUM-1898) llega por su presupuesto.
+ * Una de albarán puede tocar a VARIOS trabajos (p.3): van todos.
  */
-async function recalcPorLaMarcaDeLaFactura(
+async function trabajosPorLaMarcaDeLaFactura(
   invoiceId: number,
   inv: { merchantId: number; rectifiesId: number | null },
   prismaClient: typeof prisma,
-): Promise<void> {
+): Promise<number[]> {
   const marcada = inv.rectifiesId ?? invoiceId;
   const parte = await prismaClient.parteTrabajo.findFirst({
     where: { invoiceId: marcada, merchantId: inv.merchantId, jobId: { not: null } }, // regla 2
     select: { jobId: true },
   });
-  if (parte?.jobId != null) return recalcJobCobradoForJob(parte.jobId, prismaClient);
+  if (parte?.jobId != null) return [parte.jobId];
   const gasto = await prismaClient.expense.findFirst({
     where: { invoiceId: marcada, merchantId: inv.merchantId }, // regla 2
     select: { jobId: true, quoteId: true },
   });
-  if (gasto?.jobId != null) return recalcJobCobradoForJob(gasto.jobId, prismaClient);
-  if (gasto?.quoteId != null) return recalcJobCobradoForQuote(gasto.quoteId, prismaClient);
+  if (gasto?.jobId != null) return [gasto.jobId];
+  if (gasto?.quoteId != null) return trabajosDelQuote(gasto.quoteId, prismaClient);
+  return [...await trabajosDeLaFacturaDeAlbaran(prismaClient, marcada, inv.merchantId)];
+}
+
+/** El trabajo de un presupuesto (o ninguno). */
+async function trabajosDelQuote(quoteId: number, prismaClient: typeof prisma): Promise<number[]> {
+  // SCRUM-195 (rebanada 1) · SE RESUELVE POR `Quote.jobId`, que es lo que anunciaba este
+  // comentario. El fallo que cierra: con el `findUnique` por `Job.quoteId`, un ADICIONAL daba
+  // `null` y la función se iba muda — cobrar el extra no movía el total del Trabajo.
+  const quote = await prismaClient.quote.findUnique({ where: { id: quoteId }, select: { jobId: true } });
+  if (quote?.jobId != null) return [quote.jobId];
+  // Sentido viejo, mientras conviven: par anterior al backfill. Misma razón que en
+  // `quotesDelJob` — sin esto, durante la ventana previa al backfill se dejaría de
+  // recalcular y el total se quedaría congelado tras un cobro.
+  const job = await prismaClient.job.findUnique({ where: { quoteId }, select: { id: true } });
+  return job ? [job.id] : []; // sin Job: el Quote no tiene
+}
+
+/** SCRUM-2190l · Los trabajos que toca una factura: por su presupuesto o, sin él, por su marca (SCRUM-2016). */
+async function trabajosDeLaFactura(invoiceId: number, prismaClient: typeof prisma): Promise<number[]> {
+  const inv = await prismaClient.invoice.findUnique({
+    where: { id: invoiceId }, select: { quoteId: true, merchantId: true, rectifiesId: true },
+  });
+  if (!inv) return [];
+  return inv.quoteId ? trabajosDelQuote(inv.quoteId, prismaClient) : trabajosPorLaMarcaDeLaFactura(invoiceId, inv, prismaClient);
+}
+
+/** SCRUM-2195 · Una rectificativa que ya no llega a ningún trabajo: las marcas de su original se soltaron. Los dice la auditoría. */
+async function trabajosDeSuOriginalSoltada(invoiceId: number, prismaClient: typeof prisma): Promise<number[]> {
+  const inv = await prismaClient.invoice.findUnique({ where: { id: invoiceId }, select: { merchantId: true, rectifiesId: true } });
+  return inv?.rectifiesId == null ? [] : trabajosDeLaSoltada(prismaClient, inv.rectifiesId, inv.merchantId);
 }
 
 /**
@@ -434,20 +487,7 @@ async function recalcPorLaMarcaDeLaFactura(
 export async function recalcJobCobradoForQuote(quoteId: number, prismaClient = prisma): Promise<void> {
   try {
     if (!Number.isInteger(quoteId)) return;
-    // SCRUM-195 (rebanada 1) · SE RESUELVE POR `Quote.jobId`, que es lo que anunciaba este
-    // comentario. El fallo que cierra: con el `findUnique` por `Job.quoteId`, un ADICIONAL daba
-    // `null` y la función se iba muda — cobrar el extra no movía el total del Trabajo.
-    const quote = await prismaClient.quote.findUnique({ where: { id: quoteId }, select: { jobId: true } });
-    let jobId = quote?.jobId ?? null;
-    if (jobId == null) {
-      // Sentido viejo, mientras conviven: par anterior al backfill. Misma razón que en
-      // `quotesDelJob` — sin esto, durante la ventana previa al backfill se dejaría de
-      // recalcular y el total se quedaría congelado tras un cobro.
-      const job = await prismaClient.job.findUnique({ where: { quoteId }, select: { id: true } });
-      jobId = job?.id ?? null;
-    }
-    if (jobId == null) return; // el Quote no tiene Job
-    await recalcJobCobradoForJob(jobId, prismaClient);
+    for (const jobId of await trabajosDelQuote(quoteId, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient);
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForQuote:', err?.message || err);
   }
@@ -468,7 +508,9 @@ export async function recalcJobCobradoForCharge(chargeId: number, prismaClient =
     }
     if (quoteId) await recalcJobCobradoForQuote(quoteId, prismaClient);
     // SCRUM-2016: la factura del cobro no es de un presupuesto (1980, 1780c) → por su marca.
-    else if (inv) await recalcPorLaMarcaDeLaFactura(inv.id, inv, prismaClient);
+    else if (inv) {
+      for (const jobId of await trabajosPorLaMarcaDeLaFactura(inv.id, inv, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient);
+    }
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForCharge:', err?.message || err);
   }
@@ -479,24 +521,43 @@ export async function recalcJobCobradoForCharge(chargeId: number, prismaClient =
 export async function recalcJobCobradoForInvoice(invoiceId: number, prismaClient = prisma): Promise<void> {
   try {
     if (!Number.isInteger(invoiceId)) return;
-    const inv = await prismaClient.invoice.findUnique({
-      where: { id: invoiceId }, select: { quoteId: true, merchantId: true, rectifiesId: true },
-    });
-    if (inv?.quoteId) await recalcJobCobradoForQuote(inv.quoteId, prismaClient);
-    // SCRUM-2016: sin presupuesto (1980, 1780c) → el trabajo de la marca que la ata.
-    else if (inv) await recalcPorLaMarcaDeLaFactura(invoiceId, inv, prismaClient);
+    const jobIds = await trabajosDeLaFactura(invoiceId, prismaClient);
+    for (const jobId of jobIds) await recalcJobCobradoForJob(jobId, prismaClient);
+    if (jobIds.length > 0) return;
+    for (const jobId of await trabajosDeSuOriginalSoltada(invoiceId, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient, true);
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForInvoice:', err?.message || err);
   }
+}
+
+/** SCRUM-2190l · El cobro manual por LOTE: lo mismo que de una en una, pero UNA vez por trabajo aunque varias
+ * facturas sean suyas. Si una factura no se puede atar o un trabajo no se recalcula, los demás siguen. */
+export async function recalcJobCobradoForInvoices(invoiceIds: number[], prismaClient = prisma): Promise<void> {
+  const jobIds = new Set<number>();
+  for (const id of invoiceIds) {
+    try {
+      for (const jobId of await trabajosDeLaFactura(id, prismaClient)) jobIds.add(jobId);
+    } catch (err: any) {
+      console.error('[jobs] recalcJobCobradoForInvoices:', err?.message || err);
+    }
+  }
+  for (const jobId of jobIds) await recalcJobCobradoForJob(jobId, prismaClient); // captura su propio error
 }
 
 /**
  * SCRUM-13: semáforo de cobro derivado (lo pinta SCRUM-11). Regla del brief:
  *   cobrado <= 0                      → 'Pendiente'
  *   0 < cobrado < aceptado            → 'Parcial'
- *   cobrado >= aceptado (aceptado>0)  → 'Pagado'
+ *   cobrado >= aceptado (aceptado>0)  → 'Pagado' (hasta 0,02 € de menos: SCRUM-1451d)
  */
 export type EstadoCobro = 'Pagado' | 'Parcial' | 'Pendiente';
+
+/**
+ * SCRUM-1451d · las facturas de un presupuesto partido pueden sumar 1 o 2 céntimos menos que lo aceptado
+ * (SCRUM-141): con todas pagadas no queda nada que cobrar. Es el margen que `cobradoDeMas` ya aplica por
+ * arriba (`jobCobroHuecos.js`). En céntimos enteros: 3,40 − 3,38 en decimales sueltos pasa de 0,02.
+ */
+const MARGEN_DE_COBRO_CENTIMOS = 2;
 
 /**
  * SCRUM-363 · EL IMPORTE DE REFERENCIA contra el que se mide el cobro. `null` = **este Trabajo no
@@ -512,13 +573,23 @@ export type EstadoCobro = 'Pagado' | 'Parcial' | 'Pendiente';
  * faltaba — y la pestaña «Pagado» no lo enseñaba nunca, así que perseguía un pago que ya tenía.
  * Y no es un caso raro: es el camino nuevo (Trabajos sin presupuesto, SCRUM-51; y la factura
  * suelta de A0 los multiplica).
+ *
+ * 🔴 SCRUM-2016 p.2 · EL MAYOR, NO EL PRIMERO. Decidido por el fundador (opción A, SCRUM-2016
+ * c.23713): con los dos, manda el mayor de lo aceptado y lo facturado. Medido en +qa/46, trabajo 77:
+ * aceptado 1,21 €, facturado y cobrado 72,60 € → con «el primero» la ficha decía «Cobrado del todo
+ * 1,21 €» y avisaba de un cobro de más que era exactamente lo facturado. El tercer caso no cambia:
+ * sin ninguno de los dos, no hay eje. La MISMA regla la aplica la pantalla (`importesDeCobro`,
+ * jobCobroHuecos.js), para que la ficha y la lista no se contradigan.
  */
 export function importeDeReferencia(aceptado: unknown, facturado?: unknown): number | null {
+  let ref: number | null = null;
   const a = Number(aceptado);
-  if (Number.isFinite(a) && a > 0) return a;
+  if (Number.isFinite(a) && a > 0) ref = a;
   const f = Number(facturado);
-  if (Number.isFinite(f) && f > 0) return f;
-  return null;
+  if (Number.isFinite(f) && f > 0) {
+    if (ref === null || f > ref) ref = f;
+  }
+  return ref;
 }
 
 /**
@@ -536,7 +607,8 @@ export function estadoCobroFor(
   const referencia = importeDeReferencia(aceptado, facturado);
   if (referencia === null) return null;
   const c = Number(cobrado) || 0;
-  if (c >= referencia) return 'Pagado';
+  const faltanCentimos = Math.round(referencia * 100) - Math.round(c * 100);
+  if (c > 0 && faltanCentimos <= MARGEN_DE_COBRO_CENTIMOS) return 'Pagado';
   if (c > 0) return 'Parcial';
   return 'Pendiente';
 }

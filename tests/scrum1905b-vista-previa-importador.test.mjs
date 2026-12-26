@@ -26,10 +26,15 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy, literalesAprobados } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
+// Los retrasos A PROPÓSITO (respuesta lenta, «mientras recalcula») sí son de reloj.
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Cada una imita un defecto que esta pantalla promete no tener, y tumba el caso que nombra. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -55,6 +60,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { // El error de la ejecución se traga con un texto genérico.
     fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "case 'fichero_distinto':", a: "case 'fichero_distinto_x':",
     cae: 'SCRUM-1905b · ⑤ 409 fichero_distinto al ejecutar → su texto y el botón vuelve' },
+  { // SCRUM-2050f · Un archivo que no es una hoja de cálculo sale con el texto genérico, sin decir qué hacer.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "case 'formato_no_admitido':", a: "case 'formato_no_admitido_x':",
+    cae: 'SCRUM-2050f · ⑤ formato_no_admitido al analizar → su texto, que dice qué hacer' },
+  { // SCRUM-2050f · Un archivo roto sale con el texto genérico, sin decir qué hacer.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "case 'fichero_ilegible':", a: "case 'fichero_ilegible_x':",
+    cae: 'SCRUM-2050f · ⑤ fichero_ilegible al analizar → su texto, que dice qué hacer' },
 ];
 
 // El motor de S1. Si no está en este árbol, cada caso que lo usa lo dice con su nombre.
@@ -132,7 +143,7 @@ function servidor({ cerebro, retraso, fallo } = {}) {
     const cuerpo = opts && opts.body ? JSON.parse(opts.body) : {};
     const ruta = String(url).replace(/^.*\/admin\/customers/, '');
     peticiones.push({ ruta, cuerpo });
-    if (retraso) { const ms = retraso(ruta, cuerpo); if (ms) await espera(ms); }
+    if (retraso) { const ms = retraso(ruta, cuerpo); if (ms) await pausa(ms); }
     if (fallo) { const f = fallo(ruta, cuerpo); if (f) return f; }
     const m = motor();
     if (ruta === '/import/analizar') {
@@ -161,7 +172,7 @@ function servidor({ cerebro, retraso, fallo } = {}) {
       json: async () => r.body, text: async () => JSON.stringify(r.body), blob: async () => ({}),
     };
   };
-  return { peticiones, db, red: { fetch } };
+  return { peticiones, db, red: { fetch: vuelo.vigilar(fetch) } };
 }
 
 /** Abre la pantalla, pega `csv` y espera la vista previa. */
@@ -273,6 +284,8 @@ const REUTILIZADOS = [
   '⬆ Importar clientes desde CSV o Excel', 'Continuar', 'Cerrar', '— o pega el contenido —', 'nombre;telefono;email',
   'Leyendo el archivo…', 'Importando…', 'No sabemos qué es esta columna. Elige un campo o déjala fuera.',
   'No hemos recibido ningún archivo. Vuelve a elegirlo.', 'No hemos podido leer el archivo.', 'No hemos podido importar el archivo.',
+  'Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.',
+  'No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.',
 ];
 
 test('SCRUM-1905b · ① los textos y rótulos REUTILIZADOS constan firmados en alguna ficha', async () => {
@@ -404,9 +417,9 @@ test('SCRUM-1905b · ④ dos reasignaciones seguidas con la primera LENTA: manda
   });
   const s = selectDe(body, 0);
   s.value = 'notas'; s.disparar('change');
-  await espera(5);
+  await pausa(5);
   s.value = 'nombre'; s.disparar('change');
-  await espera(200);
+  await espera();
   const propuesto = await planDelMotor(COMUNIDADES);
   const columnas = [...propuesto.mapeo.columnas]; columnas[0] = 'nombre';
   const bueno = await planDelMotor(COMUNIDADES, { filaCabecera: propuesto.mapeo.filaCabecera, columnas });
@@ -425,13 +438,13 @@ test('SCRUM-1905b · ④ mientras recalcula, se DICE y no se puede ejecutar (aun
   assert.equal(btn.disabled, false, 'CONTROL: con 5 importables el botón está activo');
   const s = selectDe(body, 1);
   s.value = 'notas'; s.disparar('change');
-  await espera(5);
+  await pausa(5);
   // `textoDeNodo`: el mini-DOM no agrega `textContent` de los hijos (el navegador sí).
   assert.match(textoDeNodo(body.querySelector('#imp-recuento')), /Recalculando…/, '🔴 no se dice que se está recalculando');
   assert.equal(btn.disabled, true, '🔴 se puede ejecutar mientras el recuento está viejo');
   await btn.onclick();
   assert.equal(peticiones.filter((p) => p.ruta === '/import/ejecutar').length, 0, '🔴 se ejecutó con el recuento viejo');
-  await espera(200);
+  await espera();
   assert.equal(btn.disabled, false, 'al llegar el recálculo, el botón vuelve');
 });
 
@@ -460,6 +473,26 @@ test('SCRUM-1905b · ⑤ demasiadas_filas al analizar → su texto con el máxim
   await body.querySelector('#imp-seguir').onclick();
   await espera();
   assert.equal(texto(body.querySelector('#imp-alert')), 'El archivo tiene más de 5000 filas. Pártelo en varios.');
+});
+
+/** Lo que dice la alerta cuando /analizar contesta ese error. */
+async function avisoAlAnalizar(error) {
+  const srv = servidor({ fallo: () => ({ status: 400, body: { error } }) });
+  const { ctx } = cargarDashboard(RAIZ, { red: srv.red, rol: 'admin' });
+  ctx.abrirImportadorVistaPrevia();
+  const body = ctx.document.body;
+  body.querySelector('#imp-pegar').value = 'Nombre;Teléfono\nAna;612345678';
+  await body.querySelector('#imp-seguir').onclick();
+  await espera();
+  return texto(body.querySelector('#imp-alert'));
+}
+
+test('SCRUM-2050f · ⑤ formato_no_admitido al analizar → su texto, que dice qué hacer', async () => {
+  assert.equal(await avisoAlAnalizar('formato_no_admitido'), 'Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.');
+});
+
+test('SCRUM-2050f · ⑤ fichero_ilegible al analizar → su texto, que dice qué hacer', async () => {
+  assert.equal(await avisoAlAnalizar('fichero_ilegible'), 'No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════

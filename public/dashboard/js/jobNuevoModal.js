@@ -30,16 +30,19 @@ function abrirModalTrabajoNuevo(alCrear) {
   var overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.innerHTML =
-    '<div class="modal" style="max-width:480px">' +
+    '<div class="modal tnm-modal">' +
       '<div class="modal-body">' +
-        '<div class="alert" id="tn-alert" style="display:none"></div>' +
+        '<div class="alert" id="tn-alert"></div>' +
         '<div class="field">' +
           '<label for="tn-cliente">Cliente</label>' +
-          '<select id="tn-cliente" style="width:100%"></select>' +
+          '<input id="tn-buscar-cliente" type="search" class="input quote-buscador-cliente" autocomplete="off" hidden/>' +
+          '<p id="tn-cliente-nota" class="tn-cliente-nota" role="status" hidden></p>' +
+          '<ul id="tn-cliente-lista" class="quote-clientes tn-cliente-lista" hidden></ul>' +
+          '<select id="tn-cliente"></select>' +
         '</div>' +
         '<div class="field">' +
           '<label for="tn-tipo">Tipo de intervención</label>' +
-          '<select id="tn-tipo" style="width:100%">' +
+          '<select id="tn-tipo">' +
             '<option value="">Sin especificar</option>' +
             // 🔴 SIN LISTA AQUI: los tipos llegan del servidor (`/admin/me`). Escribirlos en el
             // navegador seria una SEGUNDA fuente del vocabulario cerrado, y el guard de fuente
@@ -51,13 +54,13 @@ function abrirModalTrabajoNuevo(alCrear) {
         '</div>' +
         '<div class="field">' +
           '<label for="tn-direccion">Dirección de la obra</label>' +
-          '<input id="tn-direccion" type="text" style="width:100%" maxlength="500"/>' +
+          '<input id="tn-direccion" type="text" maxlength="500"/>' +
         '</div>' +
         '<div class="field">' +
           '<label for="tn-descripcion">Qué hay que hacer</label>' +
-          '<textarea id="tn-descripcion" rows="4" style="width:100%" maxlength="2000"></textarea>' +
+          '<textarea id="tn-descripcion" rows="4" maxlength="2000"></textarea>' +
         '</div>' +
-        '<button class="btn-primary" id="tn-crear" style="width:100%;margin-top:8px">Abrir trabajo</button>' +
+        '<button class="btn-primary tnm-crear" id="tn-crear">Abrir trabajo</button>' +
       '</div>' +
     '</div>';
   overlay.querySelector('.modal').prepend(
@@ -119,17 +122,71 @@ function abrirModalTrabajoNuevo(alCrear) {
     selectorDeSitios.cerrar();
     selectorDeSitios.boton.hidden = !clienteElegido();
   };
+  // SCRUM-1906 · sin nombre, el número POR EMPRESA; nunca el `id` de la tabla.
+  var nombreDe = function (c) { return c.name || (c.numero != null ? '#' + c.numero : '—'); };
+
+  // SCRUM-1769c · BUSCAR AL CLIENTE ESCRIBIENDO. El desplegable solo saltaba por el principio del nombre: «Perez» o
+  // «Naki» no encontraban a nadie. Es el buscador del presupuesto (sus textos y sus botones), encima del desplegable de
+  // siempre, que sigue guardando el valor y llevando «+ Nuevo cliente». Pulsar un botón ELIGE en el desplegable;
+  // teclear nunca elige ni quita al que ya estaba. La regla de los parecidos vive en `clienteContado.js`.
+  var buscar = overlay.querySelector('#tn-buscar-cliente');
+  var nota = overlay.querySelector('#tn-cliente-nota');
+  var coincidencias = overlay.querySelector('#tn-cliente-lista');
+  var hayBuscador = !!(buscar && nota && coincidencias && window.buscadorDeClientes && window.clienteContado);
+  var pintarBusqueda = function () {
+    if (!hayBuscador) return;
+    buscar.hidden = !lista.length; // sin clientes no hay a quién buscar: lo dice el aviso de arriba
+    var tecleado = buscar.value.trim();
+    var r = tecleado && lista.length ? window.clienteContado.buscar(lista, tecleado) : null;
+    nota.textContent = !r || r.tipo === 'coinciden' ? ''
+      : r.tipo === 'parecidos' ? 'No hay ningún «' + tecleado + '». ¿Es alguno de estos?'
+        : window.buscadorDeClientes.TEXTOS.sinResultados;
+    nota.hidden = !nota.textContent;
+    coincidencias.innerHTML = '';
+    (r ? r.clientes : []).slice(0, window.buscadorDeClientes.MAX_COINCIDENCIAS).forEach(function (c) {
+      var li = document.createElement('li');
+      var boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'quote-cliente-opcion';
+      var nombre = document.createElement('b');
+      nombre.textContent = nombreDe(c);
+      boton.appendChild(nombre);
+      var detalle = [c.phone, c.internalRef].filter(Boolean).join(' · ');
+      if (detalle) {
+        var small = document.createElement('small');
+        small.textContent = detalle;
+        boton.appendChild(small);
+      }
+      boton.addEventListener('click', function () {
+        sel.value = String(c.id);
+        previo = sel.value;
+        sitiosDelCliente();
+        buscar.value = '';
+        pintarBusqueda();
+        sel.focus();
+      });
+      li.appendChild(boton);
+      coincidencias.appendChild(li);
+    });
+    coincidencias.hidden = !(r && r.clientes.length);
+  };
+  if (hayBuscador) {
+    buscar.placeholder = window.buscadorDeClientes.TEXTOS.placeholder;
+    buscar.setAttribute('aria-label', window.buscadorDeClientes.TEXTOS.placeholder);
+    buscar.addEventListener('input', pintarBusqueda);
+  }
+
   var pintarClientes = function (elegido) {
     sel.innerHTML =
       '<option value="">' + escHtml('Selecciona un cliente…') + '</option>' +
       '<option value="' + VALOR_ALTA + '">' + escHtml('+ Nuevo cliente') + '</option>' +
       lista.map(function (c) {
-        // SCRUM-1906 · sin nombre, el número POR EMPRESA; nunca el `id` de la tabla (el `value` sí lo es).
-        return '<option value="' + c.id + '">' + escHtml(c.name || (c.numero != null ? '#' + c.numero : '—')) + '</option>';
+        return '<option value="' + c.id + '">' + escHtml(nombreDe(c)) + '</option>';
       }).join('');
     sel.value = elegido ? String(elegido) : '';
     previo = sel.value;
     sitiosDelCliente();
+    pintarBusqueda();
   };
   sel.addEventListener('change', function () {
     if (sel.value !== VALOR_ALTA) { previo = sel.value; sitiosDelCliente(); return; }
@@ -141,6 +198,7 @@ function abrirModalTrabajoNuevo(alCrear) {
       alGuardar: function (cliente) {
         if (!cliente || !cliente.id) return;
         lista.unshift(cliente);
+        if (hayBuscador) buscar.value = '';
         pintarClientes(cliente.id);
         btn.disabled = false;
         aviso('');

@@ -24,6 +24,7 @@ import { saveQuoteRequestPhoto } from '../../quoteRequests/domain/attachment.ser
 import { isFlagEnabled } from '../../../core/flags';
 import { sinTildes } from '../../../core/texto/sinTildes';
 import { ensureChargeReceiptToken } from '../../../lib/invoicing';
+import { cobroDeFacturaAnulada } from '../../billing/domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { ensureQuoteDecisionToken } from '../../quotes/domain/quoteToken.service'; // SCRUM-95
 import { reservarNumeroDeCliente } from '../../system/numeroDeCliente'; // SCRUM-1906
 
@@ -607,18 +608,24 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   }
 
   if (listId === 'bot_pay') {
-    const charges = await prisma.charge.findMany({
+    const pendientes = await prisma.charge.findMany({
       where: { customerId: customer.id, merchantId, status: 'pending' },
       orderBy: { createdAt: 'desc' },
-      take: 3,
       select: { id: true, amount: true, currency: true, concept: true },
     });
+    // SCRUM-2191 · el de una factura anulada no se ofrece: su enlace ya no deja pagar.
+    const charges: typeof pendientes = [];
+    for (const c of pendientes) {
+      if (charges.length === 3) break;
+      if (!(await cobroDeFacturaAnulada({ id: c.id, merchantId }))) charges.push(c);
+    }
     if (!charges.length) {
-      // A8.1: tras "estás al día", el menú — que la conversación nunca muera
+      // A8.1: tras «no me consta», el menú — que la conversación nunca muera. No dice «estás al día»:
+      // aquí solo se ven los cobros hechos en YaQu (SCRUM-1236).
       await sendWhatsAppText({
       log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
-      exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', to: from, text: `🎉 ¡Estás al día! No tienes ningún pago pendiente con ${businessName}.` });
+      exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', to: from, text: `Por aquí no me consta ningún pago pendiente con ${businessName}.` });
       await sendMenu(from, merchantId, businessName, clienteDelMensaje);
     } else {
       // A23: un botón-enlace "Pagar [importe]" por cobro (pago seguro y cifrado en la página).
@@ -629,7 +636,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
         to: from,
         text: charges.length === 1
           ? `Esto tienes pendiente de pago con *${businessName}* 👇`
-          : `Tienes *${charges.length}* pagos pendientes con *${businessName}* 👇`,
+          : `Estos son tus últimos pagos pendientes con *${businessName}* 👇`,
       });
       for (const c of charges) {
         const amount = formatMoneyEs(c.amount, c.currency);

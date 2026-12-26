@@ -54,6 +54,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '    const sinLeer = [];',
     cae: 'SCRUM-1511h · 🔴 POSITIVO SEMBRADO: un par que nadie ha leído no ancla',
   },
+  { // SCRUM-1591 · el defecto original: vale cualquier literal de 14 caracteres, también un código de error.
+    fichero: 'tests/_respaldo-de-firma.mjs',
+    de: '  if (!frase || frase.length < 25) return false;',
+    a: '  if (frase) return frase.length >= 14;',
+    cae: 'SCRUM-921c · 🔴 SEMBRADO: un código de error al lado de la marca no la respalda',
+  },
 ];
 
 // ── LOS DOS EJES AMPLIADOS ───────────────────────────────────────────────────────────────────
@@ -143,7 +149,7 @@ const VENTANA = 45;
 //
 // ⚠️ Y NO es el 27 de `_censo-firmas-autorizacion.mjs`: aquél cuenta sobre `docs/` incluido y con
 // otra marca. Que los dos rondaran 27 es casualidad, y por eso se dice aquí.
-export const SIN_RESPALDO = 8; // SCRUM-1502t: 11 → 8, salen customersView.js:1063, scrum715:147 y seed-video.mjs:1, tres comentarios que no afirmaban firma, reescritos (SCRUM-1502 c.21915). SCRUM-1502o: 20 → 13, siete marcas de tests/ ancladas a su firma real (SCRUM-1502 c.20834, SCRUM-593 c.14262). SCRUM-1502p: 13 → 12, sale scrum377:72 (SCRUM-1502 c.20853). SCRUM-1502q: 12 → 11, sale botFlow.service.ts:1 (SCRUM-1502 c.20834, P22).
+export const SIN_RESPALDO = 5; // SCRUM-1591: 6 → 5, quotesAdmin.routes.ts anclado a su firma real (SCRUM-1502 c.20514). SCRUM-1590: 8 → 6, reportsView.js y jobRailBlocks.js anclados a su firma real (SCRUM-1502 c.20514). SCRUM-1502t: 11 → 8, salen customersView.js:1063, scrum715:147 y seed-video.mjs:1, tres comentarios que no afirmaban firma, reescritos (SCRUM-1502 c.21915). SCRUM-1502o: 20 → 13, siete marcas de tests/ ancladas a su firma real (SCRUM-1502 c.20834, SCRUM-593 c.14262). SCRUM-1502p: 13 → 12, sale scrum377:72 (SCRUM-1502 c.20853). SCRUM-1502q: 12 → 11, sale botFlow.service.ts:1 (SCRUM-1502 c.20834, P22).
 
 // Procedencias que apuntan a un documento que NO EXISTE. Peor que no tener procedencia: parece
 // rastreable, así que nadie va a mirar. Se congela con nombre y apellidos, y NO se arregla aquí
@@ -345,12 +351,24 @@ test('SCRUM-921c · 🔴 sólo PROSA respalda: un código de error no es una mic
   assert.equal(esProsaDistintiva('ALB-2026-097'), false);
   assert.equal(esProsaDistintiva('La factura se creó pero no se pudo registrar.'), true);
 
-  // Y el caso real: sigue acusado, como lo verificó la clasificación a mano.
+  // Y el caso real: sigue acusado, como lo verificó la clasificación a mano. El otro, `quotesAdmin.routes.ts`,
+  // ya dice dónde consta (SCRUM-1591): lo que probaba lo prueba el caso sembrado de abajo.
   const acusadas = new Set(sinRespaldo().map((v) => v.donde));
-  assert.ok([...acusadas].some((d) => d.startsWith('src/modules/system/app/routes/quotesAdmin.routes.ts:')),
-    '🔴 el guard ha vuelto a ABSOLVER a quotesAdmin.routes.ts, verificada a mano como sin respaldo.');
   assert.ok([...acusadas].some((d) => d.startsWith('src/modules/jobs/domain/parteDictado.ts:')),
     '🔴 el guard absuelve a parteDictado.ts, verificada a mano como sin respaldo.');
+});
+
+test('SCRUM-921c · 🔴 SEMBRADO: un código de error al lado de la marca no la respalda', () => {
+  // La forma de `quotesAdmin.routes.ts` antes de SCRUM-1591, sin depender del árbol: una marca que no dice dónde
+  // consta, con un código de error entre sus literales, y una fuente que atribuye y contiene ese código.
+  const PROSA = 'El presupuesto se guardó, pero todavía no ha salido.';
+  const b = caso('// Microcopy aprobada por el fundador el 30-jul-2026.');
+  assert.equal(b.length, 1, '🔴 CIEGO: el lector no ve la marca sembrada, y el veredicto no habla de ella.');
+  const fuente = [{ ruta: 'docs/master/sembrada.md', texto: `Literal del fundador: «${PROSA}» · error internal_error`, atribuye: true }];
+  const nivel = (literales) => respaldoDe({ ...b[0], literales }, fuente).nivel;
+  assert.equal(nivel(['internal_error']), 'sin-respaldo', '🔴 un código de error ha vuelto a ABSOLVER a una marca sin respaldo.');
+  // CONTROL: la misma marca y la misma fuente, con la frase de verdad, sí queda respaldada.
+  assert.equal(nivel(['internal_error', PROSA]), 'documental');
 });
 
 test('SCRUM-921c · el trinquete no sube: una firma nueva nace diciendo dónde consta', () => {

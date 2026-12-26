@@ -40,6 +40,90 @@ export interface EmailLayoutOpts {
   /** SCRUM-967b · párrafo en HTML (ya escapado por quien llama) entre el CTA y la nota. Opcional:
    *  sin él, el correo sale byte a byte igual que antes. */
   bajoElBotonHtml?: string;
+  /** SCRUM-2102b · el negocio no factura ni cobra por YaQu (modo `receipt`): el pie no nombra el cobro.
+   *  Opcional: sin él, el correo sale byte a byte igual que antes. */
+  sinCobro?: boolean;
+}
+
+// ── SCRUM-1794c · la tabla de líneas de la factura, vestida para el correo ─────────────────────
+const FUENTE = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const CABECERA = `${FUENTE};font-size:12px;line-height:1.4;font-weight:600;color:${MUTED};padding:4px;border-bottom:1px solid ${BORDER}`;
+const CELDA = `${FUENTE};font-size:13px;line-height:1.4;color:${INK};padding:6px 4px;border-bottom:1px solid ${BORDER};vertical-align:top`;
+const PIE = `${FUENTE};font-size:13px;line-height:1.4;padding:3px 4px`;
+// Concepto · Cant. · Importe. Con `table-layout:fixed` el concepto se queda lo que sobra y parte
+// línea: a 360 px no hay desplazamiento lateral.
+const COLUMNAS = [
+  'text-align:left;overflow-wrap:break-word;word-break:break-word',
+  'width:44px;text-align:right;overflow-wrap:break-word;word-break:break-word',
+  'width:96px;text-align:right;white-space:nowrap',
+];
+const COLUMNAS_DEL_PIE = [
+  `text-align:left;color:${MUTED}`,
+  `text-align:right;white-space:nowrap;font-weight:600;color:${BODY}`,
+];
+
+/**
+ * Viste para el correo el HTML de `detalleDeLaFactura` (SCRUM-1794b), que trae CLASES: Gmail y Outlook
+ * las ignoran, así que cada celda lleva aquí su estilo EN LÍNEA. Las filas del desglose (`div` con dos
+ * `span`, que la página alinea con flex) pasan a filas de tabla, porque Outlook no entiende flex.
+ *
+ * Lista CERRADA de etiquetas: si aparece una que no está (una clase renombrada, una columna de más),
+ * devuelve `''` y el correo sale como antes de tener tabla, nunca con la tabla a medio vestir. Que eso
+ * no pase en silencio lo sujeta `tests/scrum1794c-correo-con-lineas.test.mjs` (④).
+ *
+ * Partir por `<` es seguro porque el texto de la factura llega ya escapado: un `<` es siempre etiqueta.
+ */
+export function detalleParaCorreo(html: string): string {
+  const [antes, ...trozos] = html.split('<');
+  let salida = antes;
+  let columna = 0;
+  let enFilaDelPie = false;
+  for (const trozo of trozos) {
+    const fin = trozo.indexOf('>');
+    const etiqueta = trozo.slice(0, fin);
+    let nueva: string | null = null;
+    switch (etiqueta) {
+      case 'table class="lines-table"':
+        nueva = 'table width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;border-collapse:collapse;margin:16px 0 6px"';
+        break;
+      case 'div class="totals-block"':
+        nueva = 'table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse"';
+        break;
+      case 'tr':
+        columna = 0;
+        nueva = 'tr';
+        break;
+      case 'div class="totals-row"':
+        columna = 0;
+        enFilaDelPie = true;
+        nueva = 'tr';
+        break;
+      case 'th':
+      case 'td': {
+        const ancho = COLUMNAS[columna++];
+        if (ancho) nueva = `${etiqueta} style="${etiqueta === 'th' ? CABECERA : CELDA};${ancho}"`;
+        break;
+      }
+      case 'span': {
+        const estilo = COLUMNAS_DEL_PIE[columna++];
+        if (enFilaDelPie && estilo) nueva = `td style="${PIE};${estilo}"`;
+        break;
+      }
+      case '/span':
+        nueva = '/td';
+        break;
+      case '/div':
+        nueva = enFilaDelPie ? '/tr' : '/table';
+        enFilaDelPie = false;
+        break;
+      case 'thead': case '/thead': case 'tbody': case '/tbody': case '/tr': case '/th': case '/td': case '/table':
+        nueva = etiqueta;
+        break;
+    }
+    if (nueva === null) return '';
+    salida += `<${nueva}${trozo.slice(fin)}`;
+  }
+  return salida;
 }
 
 /** Envuelve el contenido en la plantilla de marca. Devuelve el HTML completo. */
@@ -76,7 +160,7 @@ export function renderEmailLayout(opts: EmailLayoutOpts): string {
         </td></tr>
         <!-- Pie -->
         <tr><td style="padding:16px 6px 0;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:${MUTED}">
-          Enviado con <a href="${BASE_URL}" style="color:${BRAND_DARK};text-decoration:none;font-weight:600">YaQu</a> — presupuestos, firma y cobro por WhatsApp<br/>
+          Enviado con <a href="${BASE_URL}" style="color:${BRAND_DARK};text-decoration:none;font-weight:600">YaQu</a> — ${opts.sinCobro ? 'presupuestos y firma por WhatsApp' : 'presupuestos, firma y cobro por WhatsApp'}<br/>
           <a href="${BASE_URL}/privacidad" style="color:${MUTED}">Privacidad</a> · <a href="${BASE_URL}/terminos" style="color:${MUTED}">Términos</a>
         </td></tr>
       </table>

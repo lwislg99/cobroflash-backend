@@ -310,13 +310,16 @@ const DEL_MODAL_RETIRADO = [
   'Trabajo o material',
   'Concepto de la línea',
   'Cantidad de unidades',
-  'Precio sin IVA',
   'Precio por unidad, sin IVA',
   'Quitar esta línea',
 ];
 
 const APARCADOS = [
   ...DEL_MODAL_RETIRADO.map((texto) => ({ texto, motivo: MOTIVO_MODAL_RETIRADO })),
+  { texto: 'Con errores',
+    motivo: 'RETIRADO CON SU PANTALLA (SCRUM-2050, OK del orquestador del 17-dic-2026): era el contador del importador '
+      + 'CSV viejo de Productos; lo sustituye el recuento «… · rechazadas {Y} · ignoradas {Z}», firmado en SCRUM-1656 c.23156 '
+      + '(`docs/microcopy/2026-12-03-SCRUM-1905-vista-previa-importador.md`). No se desaprueba.' },
   {
     texto: 'Volver a generar el PDF',
     motivo: 'RETIRADO POR DECISIÓN DEL FUNDADOR (SCRUM-665 c.21182 punto 3, 27-oct-2026). Era el '
@@ -402,6 +405,21 @@ const APARCADOS = [
       + 'Aparcado con autorización del fundador en SCRUM-1783 c.22282 (antes, la etiqueta y dos '
       + 'opciones del selector de `customersView.js`). Registro: `docs/master/SCRUM-1783.md`.',
   })),
+  // SCRUM-2149 (23-dic-2026): seis frases de la consultoría que otra firma del fundador sustituye en su MISMO sitio.
+  ...[
+    'Si un proceso no tiene sentido, no se automatiza: se rediseña.', 'Cinco fases,', 'un solo cable.',
+    'Tu oficina, conectada a YaQu IA.', 'No es un chat de moda. Es tu empresa, aprendida.',
+    'Casos reales delante. Si no aprueba, no se enciende.',
+  ].map((texto) => ({
+    texto,
+    motivo: 'SUSTITUIDO POR UNA FIRMA POSTERIOR (SCRUM-2149, fundador, 23-dic-2026: «Sí, las 10»). No se desaprueba. '
+      + 'Ficha: `docs/microcopy/2026-12-23-SCRUM-2149-diez-frases-de-las-webs.md`.',
+  })),
+  ...['El enfoque', 'Al final del cable', 'Desde el primer día'].map((texto) => ({
+    texto,
+    motivo: 'RETIRADO CON SU RÓTULO (SCRUM-2149, 23-dic-2026): era el letrero pequeño encima del titular de su sección en '
+      + '`/consultoria/`; el aspecto A que eligió el fundador (eventos.log 777) no los lleva. No se desaprueba.',
+  })),
 ];
 
 /**
@@ -439,7 +457,8 @@ const MOTIVO_DE_1443 = 'LA PALABRA DEL PAÍS ES UN DATO (SCRUM-1443 comentarios 
 const MOTIVO_DE_915 ='FORMATO DEL RESUMEN DE UN PASO CERRADO (SCRUM-915 comentario 15868): `N`, el '
   + 'total, la condición de pago y la fecha son datos, y la ficha lo dice debajo de la cita. Leído '
   + 'en `quotesView.js` (los `texto` de los pasos), no ejecutado: vive dentro del editor.';
-const MOTIVO_DE_917 = 'SINGULAR QUE EL CÓDIGO ELIGE CON N = 1 (SCRUM-917 comentario 15938): '
+// SCRUM-2032 (c.24058 y c.24060) · sustituye a las dos citas de SCRUM-917 (c.15938), cuyo texto ya no se pinta.
+const MOTIVO_DE_2032 = 'SINGULAR QUE EL CÓDIGO ELIGE CON N = 1 (SCRUM-2032 comentario 24060): '
   + '`pintarCifrasDeLaLista` compone el pie de «Por cobrar» con el número y la palabra en singular o '
   + 'plural. Leído en `jobsView.js`, no ejecutado: necesita el DOM de la lista.';
 const MOTIVO_DE_974 = 'EJEMPLO DEL DETALLE CON SUS PLURALES (SCRUM-974 comentario 16056): '
@@ -453,9 +472,6 @@ const MOTIVO_DE_1215_HOJA = 'EL NÚMERO DEL ALBARÁN ES UN DATO (SCRUM-1215 come
 const NO_SE_CRUZAN = [
   { ficha: '2026-09-17-SCRUM-887-descuento-global-varios-iva-facturar.md', clase: 'compuesta',
     fichero: 'src/modules/quotes/domain/descuentoGlobalConVariosIva.ts',
-    partes: ['No se puede facturar: ', REMEDIO_DE_887], motivo: MOTIVO_DE_887 },
-  { ficha: '2026-09-17-SCRUM-887-descuento-global-varios-iva-facturar.md', clase: 'compuesta',
-    fichero: 'src/modules/quotes/domain/descuentoGlobalConVariosIva.ts',
     partes: ['No se puede crear una revisión: ', REMEDIO_DE_887], motivo: MOTIVO_DE_887 },
   { ficha: '2026-09-18-SCRUM-915-pasos-del-editor.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/quotesView.js',
@@ -463,12 +479,9 @@ const NO_SE_CRUZAN = [
   { ficha: '2026-09-18-SCRUM-915-pasos-del-editor.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/quotesView.js',
     partes: [dato('…'), ' · válido hasta ', dato('dd/mm/aaaa')], motivo: MOTIVO_DE_915 },
-  { ficha: '2026-09-18-SCRUM-917-lista-singulares.md', clase: 'compuesta',
+  { ficha: '2026-12-23-SCRUM-2032-de-que-esta-hecho-por-cobrar.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/jobsView.js',
-    partes: ['en ', dato('1'), ' ', 'trabajo', ' sin cerrar'], motivo: MOTIVO_DE_917 },
-  { ficha: '2026-09-18-SCRUM-917-lista-singulares.md', clase: 'compuesta',
-    fichero: 'public/dashboard/js/jobsView.js',
-    partes: [dato('1'), ' sin importe de referencia, ', 'no entra'], motivo: MOTIVO_DE_917 },
+    partes: [dato('1'), ' ', 'trabajo', ' sin importe'], motivo: MOTIVO_DE_2032 },
   { ficha: '2026-09-21-SCRUM-974-firmado-sin-facturar.md', clase: 'compuesta',
     fichero: 'src/modules/messaging/domain/weeklyDigest.service.ts',
     partes: [dato('1'), ' ', 'parte firmado', ' de ', dato('1'), ' ', 'cliente'], motivo: MOTIVO_DE_974 },
@@ -515,6 +528,12 @@ const NO_SE_CRUZAN = [
   { ficha: '2026-10-06-SCRUM-1215-hoja-facturar-lo-entregado.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/jobDetailView.js',
     partes: ['Facturar lo entregado del albarán ', dato('{número}')], motivo: MOTIVO_DE_1215_HOJA },
+  { ficha: '2026-11-11-SCRUM-1695-albaran-de-este-parte.md', clase: 'compuesta',
+    fichero: 'public/dashboard/js/jobDetailView.js',
+    partes: ['Desde el parte ', dato('PT-2026-005')],
+    motivo: 'Lleva el número del parte detrás de la parte fija (`rotuloDesdeElParte`). Ejecutado el 23-dic-2026 '
+      + 'en el banco de vistas (`tests/scrum1695-pantalla-albaran-de-este-parte.test.mjs`): lo pintado es la '
+      + 'cita con el número de ese parte.' },
 ].map((d) => ({ ...d, texto: textoDe(d.partes) }));
 
 /** A partir de aquí un «dato» deja de ser un número, una fecha o un hueco, y es una frase. */

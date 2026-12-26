@@ -117,6 +117,9 @@ marcaría cada día.
 
 ## Cómo se corre
 
+**Cada cuánto:** al cerrar cada versión, y como mucho cada 15 días; la lanza el orquestador con un ayudante
+de solo lectura (decisión del orquestador, SCRUM-1300).
+
 1. Una sesión baja los cierres de la ventana con el conector de Jira y los deja en un fichero (la forma
    exacta, en la cabecera de `scripts/auditoria-cierres.mjs` y en `docs/master/SCRUM-1372.md`). El script
    no tiene credenciales. Esta vez: un agente, 2 minutos, unos 100.000 tokens.

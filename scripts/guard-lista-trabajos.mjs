@@ -90,8 +90,37 @@ const RUTAS = [
 // 1562g le da A PROPÓSITO a cada fila un botón «Ver detalle» en su propia columna (firma del fundador
 // en SCRUM-1562 c.21125; declaración autorizada en c.21143), así que su hash cambia. Sale de aquí y
 // se le exige lo de Clientes: quitadas sus piezas, IDÉNTICO a la base. Presupuestos sigue por hash.
+//
+// ── SCRUM-1762p · PRESUPUESTOS, IDÉNTICO SALVO SUS PIEZAS ───────────────────────────────────────────
+// 1762p le quita A PROPÓSITO los estilos en línea y le pone clases, así que su HTML cambia. Se le exige que, puestas
+// esas piezas en la base, salga IDÉNTICO: cada una con su forma exacta y las veces que tiene que aparecer (`filas` = una
+// por presupuesto). Cuando la base ya las trae, se compara tal cual.
+// Permiso del fundador, 24-dic-2026 13:47:37Z, uuid c1b9a8df-dc57-46bf-be5f-60247b4b7be3 (registro en SCRUM-1656):
+// «me gusta la lista de Presupuestos, súbela y apunta sus cambios en el vigilante».
+const CAJA_DE_ERROR = '<div class="alert error" role="alert" hidden=""></div>';
+const PIEZAS_1762P = [
+  ['<div class="data-card">', '<div class="data-card" data-lista="presupuestos">', 1],
+  ['<h2 style="margin: 0px; font-size: 18px;">', '<h2>', 1],
+  ['<p id="quotes-count" style="margin: 2px 0px 0px; font-size: 13px; color: var(--muted);">', '<p id="quotes-count">', 1],
+  ['<div style="display: flex; align-items: center; gap: 8px;">', '<div class="quotes-lista-acciones">', 1],
+  ['class="btn-secondary btn-sm" title="Exportar presupuestos a CSV">⬇ CSV<', 'class="btn-secondary btn-sm con-icono con-icono--descargar" title="Exportar presupuestos a CSV">CSV<', 1],
+  ['<input type="text" class="input" placeholder="Buscar por cliente, ID o teléfono…" style="min-width: 160px; flex: 1 1 0%;">', '<input type="text" class="input quotes-lista-buscar" placeholder="Buscar por cliente, ID o teléfono…">', 1],
+  ['<select class="input" style="width: auto;">', '<select class="input">', 1],
+  ['<select class="input" hidden="" style="width: auto; max-width: 220px;">', '<select class="input" hidden="">', 1],
+  ['<input type="date" class="input" title="Desde" style="width: 140px;">', '<input type="date" class="input" title="Desde">', 1],
+  ['<input type="date" class="input" title="Hasta" style="width: 140px;">', '<input type="date" class="input" title="Hasta">', 1],
+  ['<div class="table-scroll">', CAJA_DE_ERROR + '<div class="table-scroll">', 1],
+  ['<div class="alert error" style="margin: 12px 0px 0px; display: none;"></div>', '', 1],
+  ['<th style="text-align:right">Importe', '<th class="quotes-lista-importe">Importe', 1],
+  ['<tr style="cursor: pointer;">', '<tr class="quotes-fila">', 'filas'],
+  ['<td class="cell-client">Cliente sin nombre</td>', '<td class="cell-client"><span class="quotes-fila-cliente" title="Cliente sin nombre">Cliente sin nombre</span></td>', 'filas'],
+  ['<td class="cell-date" style="color: var(--muted);">', '<td class="cell-date">', 'filas'],
+  ['<td class="amount cell-amount" style="text-align: right;">', '<td class="amount cell-amount">', 'filas'],
+  ['<td class="col-hide-mobile" style="color: var(--muted);">', '<td class="col-hide-mobile">', 'filas'],
+  ['<div style="display: flex; gap: 6px; align-items: center;">', '<div class="quotes-fila-acciones">', 'filas'],
+];
 const HERMANAS = [
-  { ruta: '/presupuestos', rotulo: 'Presupuestos' },
+  { ruta: '/presupuestos', rotulo: 'Presupuestos', piezas: PIEZAS_1762P, yaLasTrae: 'data-lista="presupuestos"' },
 ];
 
 const { srv, puerto } = await servirListas(PUBLICO, RUTAS);
@@ -120,10 +149,21 @@ const RETRATO = `(() => {
   };
 })()`;
 
+// SCRUM-2010 · la lista abre en «Por hacer», que desde el 23-dic enseña solo lo no empezado (c.24184): los
+// trabajos en curso de la muestra están en otra pestaña. Este guard mide la lista ENTERA, así que pulsa «Todos»
+// con el control del producto, como hace guard-lista-trabajos-917 desde SCRUM-2009. Ningún mínimo cambia.
+async function abrirLista(ruta, ancho, alto) {
+  const v = await abrirVista(browser, puerto, ruta, ancho, alto);
+  const todas = await v.page.$('#jobs-filter .data-card-tab[data-tab="all"]');
+  if (!todas) nosupe('   🔴 NO SUPE MIRAR: no hay pestaña «Todos» que pulsar.');
+  else await todas.evaluate((b) => b.click());
+  return v;
+}
+
 // ═══ ⓪ SUELO ════════════════════════════════════════════════════════════════════════════════
 titulo('⓪ SUELO · ¿hay pantalla que medir, y hay desplegable que pulsar?');
 {
-  const { page, errores } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page, errores } = await abrirLista('/trabajos20', 1280);
   const r = await page.evaluate(`(() => ({
     filas: document.querySelectorAll('${SEL_FILA}').length,
     resumenes: document.querySelectorAll('${SEL_RESUMEN}').length,
@@ -146,7 +186,7 @@ titulo('⓪ SUELO · ¿hay pantalla que medir, y hay desplegable que pulsar?');
 // ═══ ① EL CLIC EN EL DESPLEGABLE ASIGNA Y NO NAVEGA ═════════════════════════════════════════
 titulo('① 🔒 el clic en el DESPLEGABLE asigna y NO navega');
 {
-  const { page } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page } = await abrirLista('/trabajos20', 1280);
   const antes = await page.evaluate(RETRATO);
   di(`   antes · resumen: «${antes.resumen}»  ·  PATCH: ${antes.patches}  ·  navegaciones: ${antes.navegaciones}`);
 
@@ -191,7 +231,7 @@ titulo('① 🔒 el clic en el DESPLEGABLE asigna y NO navega');
 // ═══ ② EL CLIC EN LA FILA NAVEGA Y NO ASIGNA ════════════════════════════════════════════════
 titulo('② 🔒 el clic en la FILA navega y NO asigna a nadie');
 {
-  const { page } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page } = await abrirLista('/trabajos20', 1280);
   const antes = await page.evaluate(RETRATO);
   await page.click(SEL_FILA + ' td.cell-client');
   const despues = await page.evaluate(RETRATO);
@@ -249,7 +289,7 @@ titulo('③ 🔴 guardado FALLIDO → lo dice y REVIERTE lo que se ve');
 // ═══ ④ VARIOS TÉCNICOS, Y CON CERO LO DICE ══════════════════════════════════════════════════
 titulo('④ aguanta VARIOS técnicos · con cero dice «Sin asignar» · sin equipo, no hay adorno');
 {
-  const { page } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page } = await abrirLista('/trabajos20', 1280);
   await page.click(SEL_RESUMEN);
   // Se marcan TODAS las casillas de la primera fila: un Trabajo puede llevar tres.
   const marcadas = await page.evaluate(`(async () => {
@@ -293,7 +333,7 @@ titulo('④ aguanta VARIOS técnicos · con cero dice «Sin asignar» · sin equ
 titulo('⑤ ancho y scroll horizontal · page.setViewport REAL · 390 y 1280, con 20 y con 1');
 for (const ancho of [390, 1280, 1700]) {
   for (const [ruta, rotulo] of [['/trabajos20', '20 trabajos'], ['/trabajos1', '1 trabajo']]) {
-    const { page } = await abrirVista(browser, puerto, ruta, ancho, ancho === 390 ? 844 : 900);
+    const { page } = await abrirLista(ruta, ancho, ancho === 390 ? 844 : 900);
     const m = await page.evaluate(`(() => {
       const t = document.querySelector('#view-container table.table');
       return {
@@ -373,6 +413,13 @@ titulo('⑥ las hermanas: TRES idénticas por hash · Albaranes trae LO DECLARAD
       if (filasA < 2) {
         nosupe(`   🔴 NO SUPE MIRAR · ${h.rotulo}: la pantalla de origin/main pintó ${filasA} <tr> (${a.largo} caracteres).\n`
           + '      Dos pantallas de error también salen idénticas: eso no es un control, es un vacío.');
+      } else if (a.sha !== b.sha && h.piezas && !a._html.includes(h.yaLasTrae)) {
+        const filas = (a._html.match(/<td class="cell-id"/g) || []).length;
+        const noCuadran = h.piezas.filter(([de, , n]) => a._html.split(de).length - 1 !== (n === 'filas' ? filas : n)).map(([de]) => de);
+        const conPiezas = h.piezas.reduce((html, [de, pasaA]) => html.split(de).join(pasaA), a._html);
+        if (noCuadran.length) nosupe(`   🔴 NO SUPE MIRAR · ${h.rotulo}: piezas que no salen en la base las veces declaradas: ${noCuadran.join(' · ')}`);
+        else if (conPiezas !== b._html) mal(`   🔴 ${h.rotulo} HA CAMBIADO en algo más que sus piezas declaradas · base con ellas (${conPiezas.length}) ≠ hoy ${b.sha} (${b.largo})`);
+        else di(`   ✅ ${h.rotulo} · ${b.sha} · idéntico a la base salvo sus ${h.piezas.length} piezas declaradas`);
       } else if (a.sha !== b.sha) {
         mal(`   🔴 ${h.rotulo} HA CAMBIADO · origin/main ${a.sha} (${a.largo}) ≠ hoy ${b.sha} (${b.largo})`);
       } else {

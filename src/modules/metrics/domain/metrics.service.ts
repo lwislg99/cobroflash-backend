@@ -1,6 +1,10 @@
 import type { Prisma } from '@prisma/client'; // SCRUM-1555: el tipo del recorte
+import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2046d
 import { prisma } from '../../../core/db/prisma';
+import { originalesRectificadas, rectificadasSinCobrar } from '../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { aceptadoSinFacturarDelNegocio } from '../../jobs/domain/aceptadoSinFacturar'; // SCRUM-2150
 import { estadoCobroFor } from '../../jobs/domain/job.service'; // SCRUM-24: mismo semáforo que la lista de Trabajos
+import { calcularEmbudoDelDueno, leerListasDelEmbudo, semanasHasta } from './embudoDelDueno'; // SCRUM-2100
 import { isFieldMember } from '../../../core/http/roleCapabilities'; // SCRUM-147
 import { ensamblarMetricasEquipo } from './metricasEquipo'; // SCRUM-236
 import { ensamblarActividadEquipo } from './actividadEquipo'; // SCRUM-1341
@@ -9,22 +13,27 @@ import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision'; // S
 export async function getHomeMetrics(merchantId: number) {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  // La R1 nace pagada y en negativo: de lo cobrado solo resta si su original se cobró.
+  const parejas = await rectificadasSinCobrar([merchantId]);
+  const rectificadas = parejas.map((p) => p.originalId);
+  const r1SinCobro = parejas.map((p) => p.r1Id);
 
   const [pendingInvoices, sentQuotes, paidThisMonth, recentQuotes, topCustomers, topServices, expensesThisMonth, pendingRequests] = await Promise.all([
+    // SCRUM-2139 · sin justificantes: no son facturas, y la lista que abre esta cifra no los enseña.
     prisma.invoice.aggregate({
-      where: { merchantId, status: 'pending' },
+      where: { merchantId, id: { notIn: rectificadas }, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas
       _sum: { total: true },
       _count: { id: true },
     }),
     // A2.6 (Parte E): también el IMPORTE de los presupuestos vivos — el héroe
     // del Home es "dinero en juego" = pendiente de cobrar + esperando el sí.
     prisma.quote.aggregate({
-      where: { merchantId, status: 'sent' },
+      where: { merchantId, status: 'sent', archivedAt: null }, // SCRUM-2144: lo que enseña la lista, sin los archivados
       _sum: { total: true },
       _count: { id: true },
     }),
     prisma.invoice.aggregate({
-      where: { merchantId, status: 'paid', paidAt: { gte: startOfMonth } },
+      where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: startOfMonth } },
       _sum: { total: true },
     }),
     prisma.quote.findMany({
@@ -36,7 +45,7 @@ export async function getHomeMetrics(merchantId: number) {
     // Top 5 clientes por facturación total
     prisma.invoice.groupBy({
       by: ['customerId'],
-      where: { merchantId, status: 'paid' },
+      where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid' },
       _sum: { total: true },
       _count: { id: true },
       orderBy: { _sum: { total: 'desc' } },
@@ -68,7 +77,9 @@ export async function getHomeMetrics(merchantId: number) {
   const nameMap = Object.fromEntries(customerNames.map((c) => [c.id, c.name]));
 
   // Calcular top servicios desde las líneas de quotes
-  const conceptCount: Record<string, { count: number; revenue: number }> = {};
+  // SCRUM-1580 · sin prototipo: la clave la escribe una persona, y con `{}` un concepto «__proto__» escribía
+  // en `Object.prototype`, o sea en los objetos de todos los negocios.
+  const conceptCount: Record<string, { count: number; revenue: number }> = Object.create(null);
   for (const q of topServices) {
     const lines = Array.isArray(q.lines) ? q.lines as any[] : [];
     for (const l of lines) {
@@ -92,8 +103,8 @@ export async function getHomeMetrics(merchantId: number) {
   const [quotesThisWeek, quotesLastWeek, collectedThisWeekAgg, collectedLastWeekAgg, last7Quotes, decidedRecent] = await Promise.all([
     prisma.quote.count({ where: { merchantId, status: { not: 'draft' }, createdAt: { gte: weekAgo } } }),
     prisma.quote.count({ where: { merchantId, status: { not: 'draft' }, createdAt: { gte: twoWeeksAgo, lt: weekAgo } } }),
-    prisma.invoice.aggregate({ where: { merchantId, status: 'paid', paidAt: { gte: weekAgo } }, _sum: { total: true } }),
-    prisma.invoice.aggregate({ where: { merchantId, status: 'paid', paidAt: { gte: twoWeeksAgo, lt: weekAgo } }, _sum: { total: true } }),
+    prisma.invoice.aggregate({ where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: weekAgo } }, _sum: { total: true } }),
+    prisma.invoice.aggregate({ where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: twoWeeksAgo, lt: weekAgo } }, _sum: { total: true } }),
     prisma.quote.findMany({ where: { merchantId, createdAt: { gte: weekAgo } }, select: { createdAt: true } }),
     prisma.quote.findMany({
       where: { merchantId, status: { in: ['accepted', 'rejected'] }, createdAt: { gte: thirtyAgo } },
@@ -128,10 +139,11 @@ export async function getHomeMetrics(merchantId: number) {
   // ⚠️ El paso «Que tu cliente firme» mira `signatureUrl`, no `acceptedAt`: aceptar y FIRMAR no
   // son lo mismo, y el valor del paso está justo en la firma — es la prueba si el cliente dice
   // luego que no lo pidió.
-  const [conPrecios, conFirma, conCobro] = await Promise.all([
+  const [conPrecios, conFirma, conCobro, acceptedUninvoicedAmount] = await Promise.all([
     prisma.product.count({ where: { merchantId } }),
     prisma.quote.count({ where: { merchantId, signatureUrl: { not: null } } }),
     prisma.charge.count({ where: { merchantId, status: 'paid' } }),
+    aceptadoSinFacturarDelNegocio(prisma, merchantId), // SCRUM-2150
   ]);
 
   return {
@@ -151,6 +163,7 @@ export async function getHomeMetrics(merchantId: number) {
     pendingCount: pendingInvoices._count.id,
     quotesAwaiting: sentQuotes._count.id,
     awaitingAmount: Number(sentQuotes._sum.total ?? 0), // A2.6: € en presupuestos vivos
+    acceptedUninvoicedAmount, // SCRUM-2150: € aceptados y sin factura, los del pie de Trabajos (null = dos monedas)
     collectedThisMonth: Number(paidThisMonth._sum.total ?? 0),
     recentActivity: recentQuotes.map((q) => ({
       type: 'quote' as const,
@@ -210,13 +223,36 @@ function monthRange(offset = 0) {
  *     negocio). Es la decisión de la TARDE del 1-oct-2026, «autor o asignado», que en la tabla
  *     «Qué VE el Técnico en Inicio» de la Parte S1 del máster sustituye a la de la mañana
  *     (SCRUM-1337, «la ve»). Los mismos que ya ve en su pantalla de Presupuestos (SCRUM-1403).
- *   ⚠️ Los RECUENTOS de arriba NO se recortan: no son documentos y la decisión no los nombra
- *     (SCRUM-1555 c.19622). Recortarlos sería ampliar una decisión que no es nuestra.
+ *   · SCRUM-2138: el recuento de FACTURAS cuenta lo que enseña la lista que abre el globo
+ *     (`listInvoicesAdmin`): sin justificantes y con el recorte de quien pregunta
+ *     (`recorteFacturas`, de `whereFacturasVisibles`; `null` = ve todo el negocio). Sin valor por
+ *     defecto a propósito: quien llame tiene que decir de quién es la cifra.
+ *   · SCRUM-2140: y el de PRESUPUESTOS, lo que enseña la suya (`listQuotesAdmin`): sin los archivados y
+ *     con el mismo `recorte` que la actividad reciente.
+ *   ⚠️ El otro RECUENTO (solicitudes) NO se recorta: ninguna decisión lo nombra (SCRUM-1555 c.19622).
+ *     Recortarlo sería ampliar una decisión que no es nuestra.
  */
-export async function getInicioOperario(merchantId: number, recorte: Prisma.QuoteWhereInput | null = null) {
+export async function getInicioOperario(
+  merchantId: number,
+  recorte: Prisma.QuoteWhereInput | null,
+  recorteFacturas: Prisma.InvoiceWhereInput | null,
+) {
+  const rectificadas = await originalesRectificadas([merchantId]);
   const [pendingCount, quotesAwaiting, pendingRequests, recentQuotes] = await Promise.all([
-    prisma.invoice.count({ where: { merchantId, status: 'pending' } }),
-    prisma.quote.count({ where: { merchantId, status: 'sent' } }),
+    prisma.invoice.count({
+      where: {
+        merchantId, status: 'pending',
+        type: { not: 'JUST' }, // los del globo del Técnico
+        id: { notIn: rectificadas },
+        ...(recorteFacturas ? { AND: [recorteFacturas] } : {}),
+      },
+    }),
+    prisma.quote.count({
+      where: {
+        merchantId, status: 'sent', archivedAt: null, // sin los archivados: su lista no los enseña
+        ...(recorte ? { AND: [recorte] } : {}), // el globo de Presupuestos
+      },
+    }),
     prisma.quoteRequest.count({ where: { merchantId, status: 'pending' } }),
     prisma.quote.findMany({
       where: recorte ? { merchantId, AND: [recorte] } : { merchantId },
@@ -316,7 +352,7 @@ export async function getFunnelMetrics(merchantId: number) {
   ]);
 
   // Motivos de rechazo más frecuentes (mes actual)
-  const reasonCount: Record<string, number> = {};
+  const reasonCount: Record<string, number> = Object.create(null); // SCRUM-1580: la clave la escribe el cliente
   for (const r of rejectedRows) {
     const reason = String(r.rejectionReason || '').trim() || 'Sin motivo';
     reasonCount[reason] = (reasonCount[reason] || 0) + 1;
@@ -345,7 +381,7 @@ export async function getServiceMetrics(merchantId: number) {
   });
 
   type Stat = { name: string; quoted: number; accepted: number; revenue: number; priceSum: number };
-  const stats: Record<string, Stat> = {};
+  const stats: Record<string, Stat> = Object.create(null); // SCRUM-1580: la clave es el concepto de la línea
 
   for (const q of quotes) {
     const lines = Array.isArray(q.lines) ? (q.lines as any[]) : [];
@@ -387,10 +423,20 @@ export async function getServiceMetrics(merchantId: number) {
 // quote_created_via ('text' | 'voice').
 // ──────────────────────────────────────────────────────────────────────────
 
-export async function getPlatformFunnel() {
-  const [merchants, quoteAgg, sentAgg, acceptedAgg, paidCharges, viaAgg] = await Promise.all([
+/** SCRUM-2100: cuántas semanas enseña la serie de activos (la actual incluida). */
+const SEMANAS_DEL_EMBUDO = 12;
+
+export async function getPlatformFunnel(ahora: Date = new Date()) {
+  // SCRUM-2100: la ventana de la serie de activos empieza el lunes de la semana más antigua.
+  const inicioVentana = new Date(`${semanasHasta(ahora, SEMANAS_DEL_EMBUDO)[0]}T00:00:00.000Z`);
+  const [merchants, quoteAgg, sentAgg, acceptedAgg, paidCharges, viaAgg,
+    envios, primerosEnvios, trabajos, primerosPartes, cobrosPorCharge, cobrosPorFactura] = await Promise.all([
     prisma.merchant.findMany({
-      select: { id: true, name: true, createdAt: true, acquisitionSource: true, plan: true },
+      select: {
+        id: true, name: true, createdAt: true, acquisitionSource: true, plan: true,
+        // SCRUM-2100: quién es (fuera del embudo) y quién paga.
+        email: true, isPlatformOwner: true, subscriptionStatus: true, stripeSubscriptionId: true,
+      },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.quote.groupBy({ by: ['merchantId'], _count: { id: true } }),
@@ -407,6 +453,22 @@ export async function getPlatformFunnel() {
       _sum: { amount: true },
     }),
     prisma.quote.groupBy({ by: ['createdVia'], _count: { id: true } }),
+    // ── SCRUM-2100 (cómo se mide cada cosa: cabecera de `embudoDelDueno.ts`) ──
+    prisma.customerEvent.findMany({
+      where: { type: 'quote_sent', createdAt: { gte: inicioVentana } },
+      select: { merchantId: true, createdAt: true },
+    }),
+    prisma.customerEvent.groupBy({ by: ['merchantId'], where: { type: 'quote_sent' }, _min: { createdAt: true } }),
+    prisma.job.findMany({ where: { quoteId: { not: null } }, select: { id: true, merchantId: true, quoteId: true } }),
+    prisma.parteTrabajo.groupBy({ by: ['jobId'], where: { jobId: { not: null } }, _min: { createdAt: true } }),
+    prisma.quote.findMany({
+      where: { chargeId: { not: null }, charge: { is: { status: 'paid', paidAt: { not: null } } } },
+      select: { id: true, charge: { select: { paidAt: true } } },
+    }),
+    prisma.invoicePayment.findMany({
+      where: { anulaId: null, anuladaPor: { is: null }, invoice: { is: { quoteId: { not: null } } } },
+      select: { fechaCobro: true, invoice: { select: { quoteId: true } } },
+    }),
   ]);
 
   const toMap = (rows: Array<{ merchantId: number; _count: { id: number } }>) =>
@@ -428,9 +490,40 @@ export async function getPlatformFunnel() {
     paidViaTotals[via].amount += Number(r._sum.amount ?? 0);
   }
 
+  // ── SCRUM-2100: el bloque del dueño ──
+  const primerCobro = new Map<number, Date>();
+  const anotarCobro = (quoteId: number | null | undefined, fecha: Date | null | undefined) => {
+    if (!quoteId || !fecha) return;
+    const ya = primerCobro.get(quoteId);
+    if (!ya || fecha.getTime() < ya.getTime()) primerCobro.set(quoteId, fecha);
+  };
+  for (const q of cobrosPorCharge) anotarCobro(q.id, q.charge?.paidAt);
+  for (const p of cobrosPorFactura) anotarCobro(p.invoice?.quoteId, p.fechaCobro);
+  const inicioDe = new Map<number, Date>();
+  for (const p of primerosPartes) if (p.jobId !== null && p._min.createdAt) inicioDe.set(p.jobId, p._min.createdAt);
+  const embudo = calcularEmbudoDelDueno({
+    ahora,
+    semanas: SEMANAS_DEL_EMBUDO,
+    cuentas: merchants.map((m) => ({
+      id: m.id, email: m.email, createdAt: m.createdAt, isPlatformOwner: m.isPlatformOwner,
+      plan: m.plan, subscriptionStatus: m.subscriptionStatus, stripeSubscriptionId: m.stripeSubscriptionId,
+    })),
+    envios,
+    primerEnvio: new Map(
+      primerosEnvios.filter((p) => p._min.createdAt).map((p) => [p.merchantId, p._min.createdAt as Date]),
+    ),
+    trabajos: trabajos.flatMap((t) => {
+      const inicio = inicioDe.get(t.id);
+      return inicio ? [{ merchantId: t.merchantId, inicio, primerCobro: primerCobro.get(t.quoteId as number) ?? null }] : [];
+    }),
+    listas: leerListasDelEmbudo(),
+  });
+
   const rows = merchants.map((m) => {
     const collected = collectedBy.get(m.id);
     return {
+      ...embudo.filas.get(m.id), // SCRUM-2100
+
       id: m.id,
       name: m.name,
       registeredAt: m.createdAt,
@@ -472,7 +565,7 @@ export async function getPlatformFunnel() {
     .map(([source, v]) => ({ source, ...v }))
     .sort((a, b) => b.registered - a.registered);
 
-  return { steps, paidVia: paidViaTotals, quoteCreatedVia, bySource, merchants: rows };
+  return { steps, paidVia: paidViaTotals, quoteCreatedVia, bySource, merchants: rows, dueno: embudo.dueno };
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -521,7 +614,7 @@ export async function getTeamMetrics(merchantId: number) {
     members,
     monthQuotes,
     paidInvoices,
-    nombrePropietario: merchant?.legalName || merchant?.name || 'Tu (propietario)',
+    nombrePropietario: nombreQueFirma(merchant, 'Tu (propietario)'),
     weekAgo,
   });
 }
@@ -561,7 +654,7 @@ export async function getActividadEquipo(merchantId: number) {
     monthQuotes,
     // Sin el «Tu (propietario)» de `getTeamMetrics`: quien lee esta pantalla NO es el propietario.
     // `name` es obligatorio en el esquema; si viniera vacío, la fila conserva su rol debajo.
-    nombrePropietario: merchant?.legalName || merchant?.name || '',
+    nombrePropietario: nombreQueFirma(merchant, ''),
     weekAgo,
   });
 }

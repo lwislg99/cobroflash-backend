@@ -43,18 +43,37 @@ async function capasDelRouter(rel) {
   }));
 }
 
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// 🔴 SCRUM-2121 (21-dic-2026) · ESTE GUARD HA CAMBIADO DE RUTA, NO DE EXIGENCIA.
+//
+// `POST /import` (el CSV viejo) se RETIRÓ: desde SCRUM-2050d el tarifario se importa por
+// `POST /import/analizar` y `POST /import/ejecutar`, y la vieja no la llamaba nadie. Lo que este guard
+// exige no cambia —toda escritura del tarifario EN BLOQUE declara admin y frena al resto—; cambia a qué
+// rutas se lo exige: a las que escriben en bloque HOY. Y se exige más que antes: eran dos rutas y son
+// tres. Que `/import` ya no esté montada lo prueba `scrum2121-import-csv-viejo-retirado` por la app real
+// (404 de «no montada»), y aquí se comprueba además que no ha vuelto al router sin gate.
+// ─────────────────────────────────────────────────────────────────────────────────────────
 const BULK = [
-  { ruta: '/import', metodo: 'POST' },
+  { ruta: '/import/analizar', metodo: 'POST' },
+  { ruta: '/import/ejecutar', metodo: 'POST' },
+  // SCRUM-2185 · y actualizar los precios de lo que ya estaba, con su vista previa y su deshacer.
+  { ruta: '/import/comparar', metodo: 'POST' },
+  { ruta: '/import/actualizar', metodo: 'POST' },
+  { ruta: '/import/actualizar/deshacer', metodo: 'POST' },
   { ruta: '/load-catalog', metodo: 'POST' },
 ];
 
 // ── EL GATE EXISTE ───────────────────────────────────────────────────────────────────────
 
+// (Los nombres de los casos siguen diciendo «las dos»: son su identidad desde SCRUM-365; ver SCRUM-2121 arriba.)
 test('SCRUM-365 · las dos rutas en bloque declaran admin', async () => {
   const capas = await capasDelRouter('modules/products/app/routes/products.routes.js');
   assert.ok(capas.length >= 8,
     `🔴 el router solo expone ${capas.length} rutas; se midieron 11. Si el análisis no las ve, ` +
     'su verde no dice nada de ninguna.');
+  // SCRUM-2121: la ruta del CSV viejo no vuelve. Si vuelve, que sea con decisión y con su gate aquí.
+  assert.equal(capas.filter((c) => c.ruta === '/import').length, 0,
+    '🔴 `POST /import` (el CSV viejo) ha vuelto al router de productos; SCRUM-2121 la retiró.');
 
   for (const { ruta, metodo } of BULK) {
     const capa = capas.find((c) => c.ruta === ruta && c.metodos.includes(metodo));
@@ -92,13 +111,15 @@ test('SCRUM-365 · NEGATIVO — tampoco pasa un rol desconocido o ausente', asyn
   // Fail-closed: lo que no es admin, no pasa. Un rol vacío o inventado no puede colarse por no
   // estar contemplado — que es como se cuelan.
   const capas = await capasDelRouter('modules/products/app/routes/products.routes.js');
-  const gate = capas.find((c) => c.ruta === '/import').gates[0];
-
-  for (const rol of ['tecnico', 'operario', '', undefined, null, 'ADMIN', 'superadmin']) {
-    let estado = null; let siguio = false;
-    gate({ userRole: rol }, { status(c) { estado = c; return this; }, json() { return this; } }, () => { siguio = true; });
-    assert.equal(siguio, false, `🔴 el rol ${JSON.stringify(rol)} atraviesa el gate de /import`);
-    assert.equal(estado, 403, `🔴 el rol ${JSON.stringify(rol)} no recibe 403 en /import`);
+  // SCRUM-2121: antes se miraba `/import` (retirada); ahora CADA ruta en bloque, no una de muestra.
+  for (const { ruta, metodo } of BULK) {
+    const gate = capas.find((c) => c.ruta === ruta && c.metodos.includes(metodo)).gates[0];
+    for (const rol of ['tecnico', 'operario', '', undefined, null, 'ADMIN', 'superadmin']) {
+      let estado = null; let siguio = false;
+      gate({ userRole: rol }, { status(c) { estado = c; return this; }, json() { return this; } }, () => { siguio = true; });
+      assert.equal(siguio, false, `🔴 el rol ${JSON.stringify(rol)} atraviesa el gate de ${metodo} ${ruta}`);
+      assert.equal(estado, 403, `🔴 el rol ${JSON.stringify(rol)} no recibe 403 en ${metodo} ${ruta}`);
+    }
   }
 });
 

@@ -90,21 +90,35 @@ const ANCLAS = [PRODUCTOR, 'src/modules/fiscal/verifactu/registro.builder.ts', S
  * cómo se crea ni se remite un registro. Va en un commit AISLADO para el GO del fundador con el diff
  * delante, pedido por el orquestador junto al ALTER de `expenses.invoice_id`; huella pegada de lo que
  * imprimió el mensaje de error (9-dic-2026).
+ * Y `selladoEstado.ts` otra vez (SCRUM-2117 por SCRUM-1585 c.21290): con `SIF_ENABLED` en OFF el PDF se
+ * congela al emitir, no al abrirlo. No cambia cómo se crea ni se remite un registro (con OFF no se crea
+ * ninguno). GO escrito del fundador, 2026-12-23T01:00:18.529Z, citado en docs/master/SCRUM-2117.md; sin
+ * subir la versión: no hay declaración responsable entregada. Huella pegada del mensaje de error.
+ * Y `sif.procesador.ts`, con cuatro ficheros que ENTRAN en el camino: `sif.candado.ts`, `sif.certificado.ts`,
+ * `sif.disparo.ts` y `sif.envio.ts` (SCRUM-2192 por SCRUM-1585 c.21290: el envío a la dirección de PRUEBAS,
+ * construido y sin nadie que lo dispare). SÍ toca cómo se remite, y por eso va con el GO escrito que lo nombra:
+ * «sube el envío a Hacienda en pruebas, apagado, y cambia esas dos pruebas sin subir la versión» (fundador,
+ * 2026-12-24T03:05:54.817Z, uuid c76c130a-ba18-4b95-a45f-f85b00f0b40b, citado en docs/master/SCRUM-2192.md).
+ * No hay declaración responsable entregada. Huellas pegadas del mensaje de error.
  */
 const VERSION_CONGELADA = '1.0.0';
 const HUELLAS_CONGELADAS = Object.freeze({
   'src/modules/fiscal/verifactu/instalacion.ts': '4e1c8389dc52ad24',
   'src/modules/fiscal/verifactu/productor.ts': 'd57941ac9e3d0797',
   'src/modules/fiscal/verifactu/registro.builder.ts': '7823fa3578a2e0ed',
+  'src/modules/fiscal/verifactu/sif.candado.ts': 'b5b543d2639557ea',
+  'src/modules/fiscal/verifactu/sif.certificado.ts': 'ba9b3e236328e218',
   'src/modules/fiscal/verifactu/sif.client.ts': '16065f4d390ab831',
   'src/modules/fiscal/verifactu/sif.cola.ts': '0f456c225b0e4350',
-  'src/modules/fiscal/verifactu/sif.procesador.ts': 'a817d5b83c318cab',
+  'src/modules/fiscal/verifactu/sif.disparo.ts': '022fe41055959e25',
+  'src/modules/fiscal/verifactu/sif.envio.ts': 'f92089ffd875b72c',
+  'src/modules/fiscal/verifactu/sif.procesador.ts': '84a39e7b3f555e1a',
   'src/modules/invoicing/domain/clienteCongelado.ts': 'b9acb99427984fc5',
   'src/modules/invoicing/domain/emisorCongelado.ts': 'f82c1d146a9e5c15',
   'src/modules/invoicing/domain/emission.service.ts': 'fb326e3f1fb6f79f',
   'src/modules/invoicing/domain/encolarRemision.ts': '9250c4d15ce607c2',
   'src/modules/invoicing/domain/invoiceNumber.service.ts': '0e2da9b2b42c04e2', // recongelada: SCRUM-1980 F2 por SCRUM-1585 c.21290 (origen 'C7-trabajo', mismo patrón que 'C7-parte' de SCRUM-1780 c.22280; commit aislado para el GO del fundador con el diff delante; el PR no se mergea sin ese GO)
-  'src/modules/invoicing/domain/selladoEstado.ts': 'd7419e27e7450aa1', // recongelada al juntar SCRUM-665e (congelar el PDF al emitir) con el 1779d de main: GO SCRUM-665 c.21182, orden de recongelar c.21584 ③, entrada c.21943, por SCRUM-1585 c.21290; pegado lo que imprimió el mensaje de error sobre el árbol fusionado (23-nov-2026)
+  'src/modules/invoicing/domain/selladoEstado.ts': 'cab71947910edd81', // recongelada: SCRUM-2117 por SCRUM-1585 c.21290 (era d7419e27e7450aa1); antes, al juntar SCRUM-665e (congelar el PDF al emitir) con el 1779d de main: GO SCRUM-665 c.21182, orden de recongelar c.21584 ③, entrada c.21943, por SCRUM-1585 c.21290; pegado lo que imprimió el mensaje de error sobre el árbol fusionado (23-nov-2026)
   'src/modules/invoicing/domain/tipoDocumento.ts': '09a9e00aeb1068de',
   'src/modules/invoicing/domain/vat.service.ts': '91d10ea9159cdc0c',
   'src/modules/invoicing/domain/verifactu.service.ts': '7433c5b8fb3af758',

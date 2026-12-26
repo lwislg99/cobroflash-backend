@@ -830,6 +830,10 @@ export const DECLARADOS = [
     cat: 'SUPLANTADO_POR_UNA_COPIA', desde: '2026-12-04',
     motivo: 'SCRUM-1955 parte 1 (J2): sin llamador desde que se retiraron POST /admin/customers/import y /import/preparar. El profesional SÍ importa clientes: lo sirven `importadorClientes/motor.ts` y `ejecutar.ts` por /import/analizar y /import/ejecutar (SCRUM-1905b). La parte 2 (11-dic-2026) borró `xlsxATextoCsv` (su único test pasó a `leerFichero` del motor) y deja estos tres: sus tests son la única cobertura de casos que el motor nuevo aún no prueba, y 810b no deja retirarlos sin equivalente.',
     exports: ['importarClientes', 'proponerMapeo', 'csvDeRechazos'] },
+  { modulo: 'src/modules/products/domain/products.service.ts',
+    cat: 'SUPLANTADO_POR_UNA_COPIA', desde: '2026-12-21',
+    motivo: 'SCRUM-2121 (S1): sin llamador desde que se retiró POST /admin/products/import, el CSV viejo. El profesional SÍ importa su tarifa: lo sirven `importadorCatalogo/` (peticion, productos, ejecutar) por /import/analizar y /import/ejecutar (SCRUM-2050). Se queda porque `scrum339` la sigue probando (recuento honesto, filas inválidas reportadas, ida y vuelta con `exportProductsCsv`); retirarla sin esos casos cubiertos en el motor nuevo dejaría de probar lo que prueban.',
+    exports: ['importProductsCsv'] },
   { modulo: 'src/modules/system/domain/puertaClienteReal.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-08-12',
     motivo: 'Constante exportada para ser la única fuente del término; hoy la lee su propio módulo y su test, no otro módulo.',
@@ -960,6 +964,20 @@ export const DECLARADOS = [
       + 'src/modules/jobs/domain/dictadoConElCerebro.ts, mismo esquema y mismo saneador); ésta es '
       + 'la versión Gemini, sin llamador desde la ruta, que dos tests todavía corren.',
     exports: ['suggestLineasDeParte'] },
+  // SCRUM-1926 · las rutas de /admin/ai preguntan al cerebro del comercio, no por Gemini. La usa por dentro
+  // el camino viejo (`aiComplete`), y la miran scrum1919 y scrum1247e. Se va con gemini.ts.
+  { modulo: 'src/modules/ai/domain/ai.service.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-24',
+    motivo: 'Código vivo de su propio módulo lo ejecuta; el `export` es superficie que hoy no consume nadie de fuera salvo su test.',
+    exports: ['isAiConfigured'] },
+  // ── SCRUM-2063 ④ · la lista de espera. `ordenDeEspera` es la comparación que usa `juntarPendientes`
+  // (GET «Pendientes»); `diaISO`, la fecha que pinta `vistaDelCliente`; `URGENTE_MOTIVO_MAX`, el tope que
+  // aplica `urgenciaDelCuerpo` (el VARCHAR(280) de la columna). Las tres corren en producción por esas.
+  { modulo: 'src/modules/quoteRequests/domain/listaDeEspera.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-21',
+    motivo: 'Vivas dentro de `juntarPendientes`, `vistaDelCliente` y `urgenciaDelCuerpo`; exportadas para que '
+      + 'tests/scrum2063-lista-de-espera-servidor.test.mjs fije el orden, la fecha y el tope desde la fuente.',
+    exports: ['URGENTE_MOTIVO_MAX', 'diaISO', 'ordenDeEspera'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */

@@ -77,6 +77,15 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // es lo mas importante que este inventario declara.
   'scrum324-cadena-hasta-el-libro.test.mjs': 2,
   'scrum244-supresion-y-anonimizado.test.mjs': 1,
+  // SCRUM-2158: dos empresas suprimidas seguidas. Lo que vigila es el índice ÚNICO de `merchants.email`,
+  // y solo lo hace cumplir el motor. Su mitad sin base (qué campos son únicos, leídos del esquema) corre
+  // siempre en el mismo fichero.
+  'scrum2158-correo-al-suprimir.test.mjs': 1,
+  // SCRUM-2167: los empleados y la dirección web. Mismo motivo: dos índices únicos que solo cumple el motor.
+  'scrum2167-suprimir-empleados.test.mjs': 1,
+  // SCRUM-2172: la sesión de antes, contra la app real, y que un fallo a mitad se deshaga entero. Que una
+  // transacción se deshaga solo lo sabe el motor. Qué filas se piden caducar corre siempre, en el mismo fichero.
+  'scrum2172-cerrar-accesos-al-suprimir.test.mjs': 2,
   // SCRUM-914: los equipos del cliente en el borrado y en el anonimizado. Necesitan banco porque lo
   // que vigilan son las FK RESTRICT de `equipments`, y ésas sólo las hace cumplir el motor.
   'scrum914-equipos-borrado-y-anonimizado.test.mjs': 2,
@@ -97,9 +106,12 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1695: el albarán que la oficina hace con UN parte (`parteId`), por la ruta real: sesión, bloqueo de
+  // la fila, reintento con clave y dos altas simultáneas. La regla y los precios (①) corren siempre.
+  'scrum1695-albaran-de-este-parte.test.mjs': 1,
   // SCRUM-1986: la doble factura parte ↔ albarán, por las rutas reales (alta del albarán, convertir-en-factura,
   // facturar el parte, parcial y recapitulativa). Necesita banco porque EMITE facturas de verdad: cinco filas
-  // (dos saltados con su motivo hasta la mitad de J1) y dos controles.
+  // y dos controles.
   'scrum1986-parte-y-albaran-no-facturan-dos-veces.test.mjs': 7,
   // SCRUM-1988: la vista previa de la recapitulativa (`GET /consolidables`) no ofrece el albarán facturado
   // a medias que `consolidar` rechaza. Necesita banco porque EMITE la parcial y la recapitulativa de verdad:
@@ -134,6 +146,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // contra el parte que nace y las puertas). Necesita banco: crea una factura de verdad y lo que mide es el
   // cerrojo del MOTOR. La lógica y las mutaciones, en la mitad determinista (corre siempre).
   'scrum2007-eliminar-trabajo-vacio.test.mjs': 5,
+  // SCRUM-2127: archivar un trabajo facturado, con la factura y el presupuesto de verdad en la tabla para medir que
+  // no cambian. La lógica, la puerta del rol y las mutaciones, en la mitad determinista (corre siempre).
+  'scrum2127-archivar-trabajo.test.mjs': 2,
   // SCRUM-2013: la carrera borrar-contra-crear (parte, albarán, gasto, gasto enlazado, adicional, foto, y al revés).
   // Necesita banco: lo que mide es que el `FOR KEY SHARE` del creador choca con el `FOR UPDATE` del borrado en el
   // MOTOR, con dos transacciones de verdad. El censo de creadores y el cerrojo, en la mitad determinista (corre siempre).
@@ -141,7 +156,12 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2016 (punto 1): el guion de recalcular el cobrado contra una base de verdad. Necesita banco: mide que la
   // transacción en seco es READ ONLY (Postgres la rechaza, 25006), y la escritura con su AuditLog. Lo demás (fuera de
   // Railway, argumentos, la 47 en la consulta, solo ids), en la mitad sin base.
-  'scrum2016-recalcular-cobrado-banco.test.mjs': 1,
+  // Y desde el punto 3, otro: que la consulta de verdad encuentra los trabajos de una recapitulativa y de una parcial, y
+  // que la función real les pone su parte. Necesita banco: es SQL sobre dos tablas y un reparto, no un texto.
+  'scrum2016-recalcular-cobrado-banco.test.mjs': 2,
+  // SCRUM-2016 (punto 3): una recapitulativa de tres trabajos y una parcial, emitidas, cobradas y rectificadas por
+  // sus rutas. Necesita banco: el total lo pone la emisión, y las partes tienen que sumarlo al céntimo.
+  'scrum2016c-cobrado-de-albaran-banco.test.mjs': 1,
   // SCRUM-2018: la segunda barrera contra cobrar un gasto dos veces. Necesita banco: emite de verdad por HTTP (C4, C1,
   // R1) y mide que el rechazo no deja factura ni consume número. El dominio y las rutas, en la mitad determinista.
   'scrum2018-gasto-facturado-servidor.test.mjs': 4,
@@ -269,7 +289,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // la tenencia y el desvínculo de quien apuntara al fusionado como su empresa. SCRUM-1291 sube de
   // 4 a 5: las direcciones de obra (`customer_sites`, FK RESTRICT) — el defecto era que el MOTOR
   // rechazaba el `DELETE`, y eso sólo lo prueba un Postgres de verdad.
-  'scrum1057b-fusion-clientes-postgres.test.mjs': 5,
+  // SCRUM-1775b: 5 -> 6. Los documentos del cliente no tienen FK y sus bytes son bytea: que se lean desde el
+  // principal despues de fusionar solo lo dice Postgres. La mitad sin base va en scrum1291 (casos 6 y 7).
+  'scrum1057b-fusion-clientes-postgres.test.mjs': 6,
   // SCRUM-1103: la cadena entera de la retención practicada (alta → se lee de vuelta con su
   // precisión Decimal → la LISTA la trae → `updateExpense` corrige sin borrar) y su control
   // negativo. Necesita banco porque lo que prueba es que el ALTER ya aplicado y el dominio
@@ -280,6 +302,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // encolado (se mira en `pg_locks`) y que su recuento, lanzado tras conseguir el cerrojo, ve la
   // fila que acaba de confirmar el primero. El banco en memoria de su test hermano no lo prueba.
   'scrum1333-carrera-del-encolado-postgres.test.mjs': 3,
+  // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
+  'scrum2192-dos-procesos-un-envio.test.mjs': 3,
   // SCRUM-1397: los DOS que ejercitan el recorte de facturas del Tecnico contra Prisma de verdad.
   // Necesitan banco porque lo que vigilan es el WHERE: que la puerta deje de devolver las facturas
   // del negocio y siga devolviendo las suyas por los tres ejes. Sin base no sirve un doble: medido
@@ -381,6 +405,7 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // manda con el recorte en AND, y que ese filtro deja fuera lo ajeno lo contesta Postgres. La
   // mitad sin base (nueve casos, con Prisma doblado) corre siempre.
   'scrum1489-la-busqueda-recorta-al-tecnico.test.mjs': 1,
+  'scrum2027-el-buscador-encuentra-trabajos-partes-gastos-y-telefono.test.mjs': 1, // SCRUM-2027 · LIBRO_PG_URL: corre en el check obligatorio
   // SCRUM-1346: los CUATRO que entran por la RUTA, con sesiones de verdad, y miran si el Tecnico
   // alcanza el presupuesto o la factura de un companero, si sigue alcanzando lo suyo y si la
   // administradora lo sigue alcanzando todo. Necesitan banco porque lo que vigilan es la consulta
@@ -405,6 +430,16 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // lo que vigilan es la CUENTA de documentos con el recorte de las dos puertas, y eso lo contesta
   // Postgres. Los dos casos AST corren siempre.
   'scrum1390e-el-portal-solo-lo-suyo.test.mjs': 4,
+  // SCRUM-1182 (24-dic-2026, permiso de Luis): eran 3; el del mensaje de la IA se retira con su ruta. Quedan 2.
+  // SCRUM-1582: los que piden un adjunto o un mensaje de la IA por la RUTA, con sesiones de verdad:
+  // el Tecnico no abre lo de un companero ni manda su presupuesto a la IA, lo suyo si, y la administradora
+  // y la duena sin cambios. Necesitan banco porque de quien es el presupuesto lo contesta la consulta de
+  // la puerta, y eso es Postgres. Los tres casos AST corren siempre.
+  'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 2,
+  // SCRUM-2086b: el aviso de lo ya facturado, por la RUTA y con la factura de varios trabajos sembrada en las tablas.
+  // Necesitan banco porque lo que vigilan es que las consultas encuentran los albaranes de la misma factura y que un
+  // Decimal que ha pasado por la base se reparte al centimo. La logica, con la base doblada, va en scrum2086.
+  'scrum2086b-aviso-ya-facturado-postgres.test.mjs': 2,
   // SCRUM-1599f (primer lote del diseño B de SCRUM-1599, c.20715): cuatro que hasta aquí SÓLO
   // corrían con `QA_DB_TEST=1` (staging) y que CI saltaba sin que nadie lo viera. Conservan
   // staging y ganan éste como segundo destino, con `_banco-libro.mjs`. Necesitan banco porque lo
@@ -418,6 +453,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1892: tenencia del proveedor en el alta y la edición de productos (el hueco de SCRUM-135 en
   // gastos). Necesita banco porque lo que mide es de QUIÉN es la fila del proveedor, con dos merchants.
   'scrum1892-proveedor-ajeno-en-productos.test.mjs': 3,
+  // SCRUM-2184: el buscador del presupuesto por código, por la RUTA. Necesita banco porque el orden, el
+  // corte a 10 y los comodines de ILIKE los decide Postgres. La lista, que filtra en el navegador, no.
+  'scrum2184-buscar-por-codigo.test.mjs': 6,
   // SCRUM-1599h (segundo lote del diseño B): siete más, con la misma forma. Necesitan banco porque
   // lo que vigilan lo contesta la base: los textos del documento que se guardan, se releen y salen
   // en el PDF (593d), y por la RUTA real con sesiones guardadas: el reenvío de la invitación que no
@@ -522,10 +560,34 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
   // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
   'scrum2003b-borrado-consultoria.test.mjs': 1,
+  // SCRUM-2151b: las conexiones de IA y el libro de usos sobre la base. Banco porque lo que mide es un cerrojo,
+  // filas que se van o se quedan y la copia de verdad; la exportación y los argumentos de pg_dump corren siempre.
+  'scrum2151b-conexiones-en-base.test.mjs': 11,
   // SCRUM-2049: el presupuesto por WhatsApp entero y por HTTP (enviar, abrir, firmar, aviso). Banco porque mide
   // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
   'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,
   'scrum2050-importar-en-base.test.mjs': 1,
+  // SCRUM-2102: con las facturas apagadas se presupuesta y se firma sin factura ni cobro. Banco porque lo que mide
+  // es que NO haya filas de factura ni de cobro, y su control, que con las facturas encendidas sí las haya.
+  'scrum2102-sin-facturas-no-cobra.test.mjs': 5,
+  // SCRUM-2185: actualizar precios al volver a importar, y deshacer. Banco porque lo que mide son las FILAS (producto,
+  // apunte, presupuesto, factura y plantilla) tras la transacción; sólo el desechable (LIBRO_PG_URL): crea y borra
+  // merchants. La comparación, que no escribe, corre siempre en scrum2185-comparar-precios.
+  'scrum2185-actualizar-precios-en-base.test.mjs': 7,
+  // SCRUM-2100: la cifra del embudo del dueño cuadra con sus filas. Banco porque lo que mide es que la fila de una
+  // cuenta creada con `withMerchant` coincide con un `SELECT` crudo de `customer_events`, `jobs`, `partes_trabajo`
+  // y `charges`; sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 4 casos con la base doblada corren siempre.
+  'scrum2100-embudo-del-dueno.test.mjs': 1,
+  // SCRUM-2113: borrar un cliente se lleva las fotos de sus solicitudes, con `deleteCustomer`, `borrarEnBloque` y
+  // `saveQuoteRequestPhoto` de verdad. Banco porque lo que mide son las FILAS y los bytes (`attachments.data`) que
+  // quedan tras la transacción; sólo el desechable (LIBRO_PG_URL): crea y borra merchants. Corre en «build + tests
+  // (con banco desechable)»: medido en el job 157042758886 del PR #3764, ✔ en 413 ms. Los casos con la base en
+  // memoria (incluidas las trampas de otro cliente, otro comercio y otro tipo) corren siempre.
+  'scrum2113-fotos-al-borrar-cliente.test.mjs': 1,
+  // SCRUM-2042: el canje de un enlace que llega con la suspensión del operario a medias. Banco porque lo que mide es
+  // el bloqueo de la fila: que la segunda escritura espere y vuelva a mirar el estado lo hace Postgres, no un doble.
+  // Sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
+  'scrum2042-suspendido-no-entra.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

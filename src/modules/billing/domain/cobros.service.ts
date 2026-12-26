@@ -140,8 +140,11 @@ export type Cobro = {
    * que ni siquiera llega a Resend (`invoice_pdf_unavailable`, o `ensureInvoicePdf` que lanza)
    * también deja su fila y esto lo ve; `invoice_not_found` sigue sin dejarla, porque sin factura
    * no hay merchant al que atribuirla (`docs/master/SCRUM-1243.md`).
+   *
+   * SCRUM-2169 · `nombre` y `correo` son a quién saldría el reenvío, para enseñarlo antes de mandar: el
+   * cliente del DOCUMENTO, el mismo que lee `POST /admin/invoices/:id/send-email`. `null` = no consta.
    */
-  correoNoSalio: { invoiceId: number; clase: string } | null;
+  correoNoSalio: { invoiceId: number; clase: string; nombre: string | null; correo: string | null } | null;
 };
 
 /** Lo que la fusión necesita de una fila de `email_messages`. */
@@ -383,11 +386,19 @@ export async function listarCobrosConCorreo(merchantId: number): Promise<Cobro[]
     select: { id: true, relatedId: true, kind: true, status: true, createdAt: true },
   });
   const sinSalir = documentosSinSalir(envios);
+  if (!sinSalir.size) return cobros;
+
+  // SCRUM-2169 · a quién saldría el reenvío. Solo lectura y filtrada por merchant (regla 2).
+  const destinos = await prisma.invoice.findMany({
+    where: { merchantId, id: { in: [...sinSalir.keys()] } },
+    select: { id: true, customer: { select: { name: true, email: true } } },
+  });
+  const clienteDe = new Map(destinos.map((d) => [d.id, d.customer]));
 
   return cobros.map((c) => {
     const id = documentoDe(c);
-    return id != null && sinSalir.has(id)
-      ? { ...c, correoNoSalio: { invoiceId: id, clase: sinSalir.get(id) as string } }
-      : c;
+    if (id == null || !sinSalir.has(id)) return c;
+    const cliente = clienteDe.get(id);
+    return { ...c, correoNoSalio: { invoiceId: id, clase: sinSalir.get(id) as string, nombre: cliente?.name ?? null, correo: cliente?.email ?? null } };
   });
 }

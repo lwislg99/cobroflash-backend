@@ -53,6 +53,7 @@ import { run } from 'node:test'; // SCRUM-745 (adopción): eventos, no reporter
 import { spawn } from 'node:child_process'; // SCRUM-1798c: un guard de navegador no es de node:test
 import ts from 'typescript';
 import { ejecutadoDirectamente } from './_puerta-de-entrada.mjs'; // SCRUM-765
+import { SEGUNDOS_DEL_GUARD, SEGUNDOS_POR_PASADA } from './_pesos-del-meta-guard.mjs'; // SCRUM-2069g
 // 🔴 SCRUM-808 · LA RED VIVE EN UNA PIEZA APARTE, y no por estética: `censo-mudez` tiene el mismo
 // defecto sobre un fichero VERSIONADO, y darle una red PARECIDA sería la regla 2 — dentro de seis
 // meses una de las dos estaría rota sin que nadie lo supiera. Se le da ÉSTA. Aquí se re-exporta lo
@@ -308,11 +309,14 @@ export function guardsCaros(costes, finS) {
   const medidos = costes.map((c, i) => ({ ...c, s: (i + 1 < costes.length ? costes[i + 1].inicioS : finS) - c.inicioS }));
   const caros = medidos.filter((c) => c.s > GUARD_CARO_S).sort((a, b) => b.s - a.s);
   const total = medidos.reduce((n, c) => n + c.s, 0);
+  // SCRUM-2069h · con el filtro, un guard hace más pasadas que «mutaciones + la limpia»: se dicen las que hizo.
+  const pasadasDe = (c) => c.pasadas ?? c.mutaciones + 1;
   return [
     `\ncoste por guard: ${medidos.length} guards medidos, ${Math.round(total)} s en total · `
       + `${caros.length} pasan de ${GUARD_CARO_S} s${caros.length ? ':' : ''}`,
-    ...caros.map((c) => `   ⏱ ${c.guard} · ${Math.round(c.s)} s (${c.mutaciones} mutaciones + la limpia, `
-      + `~${(c.s / (c.mutaciones + 1)).toFixed(1)} s por pasada)`),
+    ...caros.map((c) => `   ⏱ ${c.guard} · ${Math.round(c.s)} s (${c.mutaciones} mutaciones `
+      + `${pasadasDe(c) === c.mutaciones + 1 ? '+ la limpia' : `en ${pasadasDe(c)} pasadas`}, `
+      + `~${(c.s / pasadasDe(c)).toFixed(1)} s por pasada)`),
   ];
 }
 
@@ -338,8 +342,8 @@ export function mensajeDeCorte({ juzgadas, pendientes, transcurridoS, presupuest
  * más con la misma población: abaratar el guard más caro no da margen. Repartir, sí. Ni se sube el
  * techo ni sale una mutación del censo.
  *
- * `META_PARTE=i/K` (lo pone la matriz de `ci.yml`) juzga los guards del censo cuyo índice cumple
- * `n % K === i - 1`: por turno, que es el reparto que mejor equilibra los costes medidos. Sin
+ * `META_PARTE=i/K` (lo pone la matriz de `ci.yml`) juzga los guards que `partePorPeso` da a la
+ * parte i: el mismo número de guards en todas, y los caros repartidos por lo que tardan. Sin
  * `META_PARTE`, el censo entero: así corre en local, y así corría el CI antes de la matriz.
  * Los SUELOS del censo se aplican ANTES de repartir y sobre el censo ENTERO: una parte, que sólo ve
  * un trozo, no puede decir «ha encogido» del censo, ni callarse si encoge.
@@ -361,10 +365,28 @@ export function parteDelEntorno(env = {}) {
   return { parte: { i, k } };
 }
 
+/**
+ * SCRUM-2069g · A qué parte (0..k-1) va cada guard del censo. Por turno, los caros coincidían: el 24-dic una
+ * parte acababa en 1.150 s y otra se cortaba a los 1.695. De k en k, del más caro al más barato, el más caro de
+ * cada tanda va a la parte que menos lleva: todas acaban con los mismos guards, uno arriba o abajo.
+ */
+export function partePorPeso(censo, k, segundos = SEGUNDOS_DEL_GUARD) {
+  const peso = censo.map((c) => segundos[c.guard] ?? SEGUNDOS_POR_PASADA * ((c.mutaciones || []).length + 1));
+  const orden = censo.map((_, n) => n).sort((a, b) => peso[b] - peso[a] || a - b);
+  const lleva = Array(k).fill(0);
+  const parteDe = Array(censo.length);
+  for (let i = 0; i < orden.length; i += k) {
+    const libres = lleva.map((_, p) => p).sort((a, b) => lleva[a] - lleva[b] || a - b);
+    orden.slice(i, i + k).forEach((n, j) => { parteDe[n] = libres[j]; lleva[libres[j]] += peso[n]; });
+  }
+  return parteDe;
+}
+
 /** Los guards del censo que juzga la parte `{ i, k }`, en su orden. Sin parte, el censo entero. */
 export function parteDelCenso(censo, parte) {
   if (!parte) return censo;
-  return censo.filter((_, n) => n % parte.k === parte.i - 1);
+  const parteDe = partePorPeso(censo, parte.k);
+  return censo.filter((_, n) => parteDe[n] === parte.i - 1);
 }
 
 /** Qué parte es ésta y qué deja a las otras. Se dice SIEMPRE, también con el censo entero. */
@@ -717,6 +739,13 @@ export function rotuloDeNavegador({ poblacion, declarantes, declaraciones }) {
     + `${declaraciones} declaraciones (veredicto por código de salida: 0 base · 1 hallazgo · ≥ 2 CIEGO)`;
 }
 
+/** SCRUM-2069d · el motivo que escribió el guard ciego: desde su ÚLTIMO «🔴 NO …», recortado. */
+function motivoDelGuard(lineas) {
+  const desde = lineas.findLastIndex((l) => l.startsWith('🔴 NO '));
+  const motivo = (desde >= 0 ? lineas.slice(desde, desde + 6) : lineas.slice(-3)).join(' · ');
+  return motivo ? ` · dijo: ${motivo.slice(0, 600)}` : '';
+}
+
 /**
  * 🔴 SCRUM-1798c · UN GUARD DE NAVEGADOR NO ES UN FICHERO DE node:test: SU VEREDICTO ES SU CÓDIGO.
  *
@@ -736,7 +765,7 @@ export function resultadoDeNavegador({ status, signal = null, stdout = '', stder
   return {
     ...vacio,
     codigo: status ?? null,
-    ciegoDelGuard: `salió ${status ?? `sin código (${signal || 'plazo o señal'})`}: NO SUPO MEDIR`,
+    ciegoDelGuard: `salió ${status ?? `sin código (${signal || 'plazo o señal'})`}: NO SUPO MEDIR${motivoDelGuard(lineas)}`,
   };
 }
 
@@ -846,6 +875,35 @@ export function ambiguedadDelAncla(fuente, ancla, { seCitaASiMismo = false } = {
     lineas: posiciones.map((i) => fuente.slice(0, i).split('\n').length),
   };
 }
+
+/**
+ * Las mutaciones cuyo ancla `de` YA NO ESTÁ en el fichero que dicen mutar.
+ *
+ * Se compara contra los BYTES DE DISCO y no contra el blob de git (SCRUM-570): un fichero
+ * normalizado puede tener el blob limpio y el disco distinto, y lo que el meta-guard leerá
+ * cuando vaya a mutar es el disco.
+ *
+ * La usan `scrum836` (todas, en el CI) y el paso 4 de `pre-push` (sólo las de fuente, SCRUM-2142).
+ */
+export function anclasCaducadas(raiz = RAIZ, censo = null) {
+  const fuera = [];
+  for (const { guard, mutaciones } of (censo || censoDeDeclaraciones())) {
+    for (const mut of mutaciones) {
+      const abs = path.join(raiz, mut.fichero);
+      if (!fs.existsSync(abs)) {
+        fuera.push({ guard, fichero: mut.fichero, cae: mut.cae, motivo: 'el fichero NO EXISTE' });
+        continue;
+      }
+      if (!fs.readFileSync(abs, 'utf8').includes(mut.de)) {
+        fuera.push({ guard, fichero: mut.fichero, cae: mut.cae, motivo: 'el ancla `de` no está en el fichero' });
+      }
+    }
+  }
+  return fuera;
+}
+
+/** ¿Este ancla apunta a lo COMPILADO? Sin compilar no se puede juzgar, y con un `dist` viejo tampoco. */
+export const apuntaADist = (fichero) => /^(\.\/)?dist\//.test(String(fichero).replace(/\\/g, '/'));
 
 /** El motivo, ya escrito, de un ancla ambigua. Lo dicen igual el meta-guard y la criba de `npm test`. */
 export function motivoDeAnclaAmbigua(fichero, { veces, lineas }) {
@@ -1340,6 +1398,8 @@ export function mensajeDeMuerto({ cae, pasados, caidosConNombre, saltados, ausen
  * **renombrado o borrado** salía MUDA —acusaba al guard— y ahora sale CIEGA, que es lo que es.
  */
 export async function correr(guard, propias = null, opciones = {}) {
+  pasadasHechas += 1;
+  const tiempos = []; // SCRUM-2069h · lo que tardó cada test de primer nivel, para estimar qué ahorra correr uno solo
   const pasados = [];
   const caidos = [];
   // SCRUM-754c · los que node:test dio por «pasados» pero NO CORRIERON. Van aparte a propósito:
@@ -1413,6 +1473,8 @@ export async function correr(guard, propias = null, opciones = {}) {
     timeout: TIMEOUT_MS,
     // 🔴 SCRUM-1885 · el `timeout` de arriba lo cumple el HIJO; éste, el padre. Abortar mata al hijo.
     signal: corta.signal,
+    // SCRUM-2069h · sólo el caso que se juzga (ver `planDeFiltros`). Sin `soloEste`, el fichero entero.
+    ...(opciones.soloEste ? { testNamePatterns: [patronDelCaso(opciones.soloEste)] } : {}),
   });
   // ⚠️ EL FLUJO HAY QUE CONSUMIRLO. Con sólo suscribirse a `test:pass` no arranca: salen CERO
   // eventos y estado 0, que es un «no hay» indistinguible de un «no supe mirar». Cazado al
@@ -1449,6 +1511,9 @@ export async function correr(guard, propias = null, opciones = {}) {
     // `skip` puesto también). Un fallo es un fallo y sigue contando como caída: tratar ahí el
     // `skip` como ceguera se tragaría rojos de verdad. Sólo se corrige el `test:pass`.
     // ═══════════════════════════════════════════════════════════════════════════════════════
+    if ((ev.type === 'test:pass' || ev.type === 'test:fail') && ev.data.nesting === 0) {
+      tiempos.push({ nombre: ev.data.name, ms: ev.data.details?.duration_ms ?? 0 });
+    }
     if (ev.type === 'test:pass') {
       if (ev.data.skip) saltados.push({ nombre: ev.data.name, motivo: String(ev.data.skip) });
       else pasados.push(ev.data.name);
@@ -1479,8 +1544,129 @@ export async function correr(guard, propias = null, opciones = {}) {
     pasados, caidos, saltados, errores, movidos, sinVigilar: vigia.sinVigilar, vigilada: true,
     // SCRUM-1100: ver el comentario junto a `resumen` más arriba y `diagnosticoDeCorte`.
     // SCRUM-1885: `cortada` no nulo = lo de arriba NO es una pasada; nadie la juzga como tal.
-    resumen, duracionMs, timeoutMs: TIMEOUT_MS, cortada,
+    resumen, duracionMs, timeoutMs: TIMEOUT_MS, cortada, tiempos,
   };
+}
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * 🔴 SCRUM-2069h · CADA MUTACIÓN CORRE SÓLO EL CASO QUE TIENE QUE CAER.
+ *
+ * Medido el 25-dic-2026: 68 guards de 20 s o más se llevan 3.584 s, y en casi todos se corría el
+ * fichero ENTERO por cada mutación cuando el veredicto sólo mira un caso (`mut.cae`).
+ *
+ * El filtro no puede inventarse un veredicto, y por eso va entre dos redes:
+ *   · ANTES: la limpia entera, como siempre, y después una limpia de ESE caso solo. Vale si sale verde y
+ *     ha corrido exactamente ese caso. Cero casos no es verde: node:test da entonces el FICHERO por
+ *     pasado. Si no vale (el caso necesita a otro, por ejemplo), ese caso va con el fichero entero.
+ *   · DESPUÉS: si con el filtro no cae, se repite con el fichero entero, y juzga ésa. Un MUDO, un CIEGO
+ *     o un MUERTO salen siempre de una pasada entera (salvo la que se cortó o en la que se movió el árbol).
+ *
+ * ⚠️ Lo que ninguna de las dos ve: un caso que SOLO cae por correr solo y con la mutación puesta. Eso se
+ * midió comparando las dos formas, mutación por mutación (`docs/master/SCRUM-2069.md`, tramo 2069h).
+ *
+ * `META_ENTERO=1` lo apaga: el fichero entero por mutación, como antes.
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ */
+/** Por debajo de esto, contando la limpia y todas sus mutaciones, un guard corre entero: no merece otra pasada. */
+export const GUARD_LARGO_S = 20;
+
+/** Pasadas que ha hecho `correr()` en este proceso. */
+let pasadasHechas = 0;
+
+/** El patrón que casa con ESE nombre y con ningún otro. */
+export function patronDelCaso(nombre) {
+  return new RegExp(`^${String(nombre).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`);
+}
+
+/** El nombre completo del único test que casa con `cae` en la limpia entera, o `null` si no hay uno y sólo uno. */
+export function casoNombrado(limpia, cae) {
+  const casan = NOMBRES_DE(limpia).filter((n) => n.includes(cae));
+  return casan.length === 1 && (limpia?.pasados || []).includes(casan[0]) ? casan[0] : null;
+}
+
+/** ¿Sale a cuenta? La limpia del caso y sus `veces` mutaciones, contra esas mutaciones con el fichero entero. */
+export function saleACuenta({ enteraMs, soloMs, veces }) {
+  return (veces + 1) * (soloMs + GRACIA_MS) < veces * (enteraMs + GRACIA_MS);
+}
+
+/** `META_ENTERO` puesta a lo que sea menos vacío o «0» pide el modo entero: ante la duda, el de siempre. */
+export function modoEntero(env = {}) {
+  return !['', '0'].includes(String(env.META_ENTERO ?? '').trim());
+}
+
+/**
+ * Qué casos de este guard se intentan con filtro: `Map` de `cae` → `{ nombre, veces, vale }`. Dos `cae` que
+ * nombran el mismo caso comparten ficha. `vale` es `null` hasta que corra su limpia: aquí sólo se estima.
+ */
+export function planDeFiltros({ guard, limpia, mutaciones, env = {} }) {
+  const plan = new Map();
+  const enteraMs = limpia?.duracionMs;
+  if (modoEntero(env) || esGuardDeNavegador(guard) || !Number.isFinite(enteraMs)) return plan;
+  if (limpia.cortada || limpia.movidos?.length) return plan;
+  if ((mutaciones.length + 1) * (enteraMs + GRACIA_MS) < GUARD_LARGO_S * 1000) return plan;
+  const fichas = new Map();
+  for (const { cae } of mutaciones) {
+    const nombre = casoNombrado(limpia, cae);
+    if (!nombre) continue;
+    if (!fichas.has(nombre)) fichas.set(nombre, { nombre, veces: 0, vale: null });
+    fichas.get(nombre).veces += 1;
+    plan.set(cae, fichas.get(nombre));
+  }
+  for (const [cae, ficha] of plan) {
+    const losDemasMs = (limpia.tiempos || []).reduce((n, t) => n + (t.nombre === ficha.nombre ? 0 : t.ms), 0);
+    if (!saleACuenta({ enteraMs, soloMs: Math.max(0, enteraMs - losDemasMs), veces: ficha.veces })) plan.delete(cae);
+  }
+  return plan;
+}
+
+/** ¿Vale de base la limpia de un caso solo? Verde, en quieto, y con ESE caso y ninguno más. */
+export function limpiaDelCasoVale(solo, nombre) {
+  return !solo?.cortada && !solo?.movidos?.length && !solo?.caidos?.length && !solo?.saltados?.length
+    && solo?.pasados?.length === 1 && solo.pasados[0] === nombre;
+}
+
+/**
+ * Corre, una sola vez, la limpia del caso que nombra `cae` y apunta en su ficha si el filtro vale: si no es
+ * base, o si medido no ahorra, ese caso va entero. Devuelve la pasada, o `null` si no había nada que correr.
+ */
+export async function probarFiltro(guard, limpia, cae, corre = correr) {
+  const ficha = limpia?.filtros?.get(cae);
+  if (!ficha || ficha.vale !== null) return null;
+  const solo = await corre(guard, null, { soloEste: ficha.nombre });
+  ficha.vale = limpiaDelCasoVale(solo, ficha.nombre) && solo.duracionMs < limpia.duracionMs * 0.9;
+  return solo;
+}
+
+/**
+ * La pasada que juzga una mutación ya puesta. Con filtro, primero el caso solo; si no cae, el fichero entero,
+ * y es ésa la que se devuelve. `soloSuCaso` dice que del resto del fichero no se sabe nada.
+ */
+export async function correrMutada(guard, propias, limpia, cae, corre = correr) {
+  const ficha = limpia?.filtros?.get(cae);
+  if (ficha?.vale) {
+    const solo = await corre(guard, propias, { soloEste: ficha.nombre });
+    if (solo.cortada || solo.movidos?.length || cayo(solo, cae)) return { ...solo, soloSuCaso: true };
+  }
+  return corre(guard, propias);
+}
+
+/** Qué otros tests cayeron con la mutación. Si sólo corrió su caso, de los demás no se sabe nada: `null`, nunca un cero. */
+export function losQueCayeronAdemas(tras, cae) {
+  if (tras?.soloSuCaso) return { colaterales: null, colateralesNombres: null };
+  const colateralesNombres = (tras?.caidos || []).filter((n) => !n.includes(cae));
+  return { colaterales: colateralesNombres.length, colateralesNombres };
+}
+
+/** Las líneas del recuento de esos otros. El número va con las vivas en las que se pudo mirar, y las demás se dicen. */
+export function avisoDeColaterales({ colaterales, vivas, sinMirarElResto = 0 }) {
+  return [
+    ...(colaterales ? [`ℹ ${colaterales} test(s) cayeron ADEMÁS del nombrado`
+      + `${sinMirarElResto ? ` en las ${vivas - sinMirarElResto} vivas que corrieron el fichero entero` : ''}. `
+      + 'Ninguno cambia un veredicto: se cuentan porque hasta hoy eran invisibles.'] : []),
+    ...(sinMirarElResto ? [`ℹ En ${sinMirarElResto} de las ${vivas} vivas sólo corrió el caso nombrado: si caía algún otro, `
+      + 'NO SE MIDIÓ. Con META_ENTERO=1 se mide.'] : []),
+  ];
 }
 
 /**
@@ -1806,7 +1992,7 @@ export async function aplicarUna(mut, guard, limpia) {
     // no me denuncie a mí mismo — y para que sí denuncie si OTRO las toca mientras las uso.
     const propias = new Map([[abs, BYTES_MUTADOS]]);
     if (absDist) propias.set(absDist, fs.readFileSync(absDist));
-    const tras = await correr(guard, propias);
+    const tras = await correrMutada(guard, propias, limpia, mut.cae);
     // 🔴 SCRUM-1885 · ANTES que `cayo()`: un hijo abortado deja sus tests como `test:fail`
     // (testAborted), y mirados como caídos la mutación saldría VIVA sin que nadie la viera caer.
     if (tras.cortada) {
@@ -1856,10 +2042,9 @@ export async function aplicarUna(mut, guard, limpia) {
       // SCRUM-788: se devuelven también los NOMBRES. Un recuento dice CUÁNTOS y no deja
       // clasificarlos, y clasificarlos era la mitad del ticket: sin los nombres no se puede
       // distinguir la cobertura legítima del radio demasiado ancho.
-      const colateralesNombres = tras.caidos.filter((n) => !n.includes(mut.cae));
       // `tras` viaja entero para que quien mida pueda mirar de QUÉ murió cada caído sin repetir
       // la pasada. No lo usa ningún veredicto.
-      resultado = { ok: true, colaterales: colateralesNombres.length, colateralesNombres, tras };
+      resultado = { ok: true, ...losQueCayeronAdemas(tras, mut.cae), tras };
     } else if (murioElFichero(tras, guard)) {
       // 🔴 EL CUARTO VEREDICTO. No es MUDO: el guard se puso rojo. Pero tampoco se ha medido lo
       // que se quería medir, porque el test declarado no llegó a reportarse.
@@ -1951,11 +2136,37 @@ export function censoDeExposicionATypeScript(dir = DIR_TESTS, raiz = RAIZ) {
   return { poblacion: expuestas.length + noExpuestas.length, expuestas, noExpuestas };
 }
 
+const USO = `uso: node scripts/meta-guard-mutaciones.mjs [opción]
+  (sin opción)          corre TODAS las mutaciones declaradas: escribe en el árbol y lo devuelve; es lo que corre el CI
+  --solo-censo          cuenta las declaraciones y aplica los suelos; no muta nada
+  --juntar <dir> <K>    junta los resúmenes de las K partes en un veredicto; no muta nada
+  --help                esto
+entorno:
+  META_ENTERO=1         corre el fichero entero en cada mutación; sin ella, en los guards largos sólo el caso que debe caer (SCRUM-2069h)
+  META_PARTE=i/K        juzga sólo esa parte del censo
+  META_PRESUPUESTO_S=N  deja de empezar trabajo a los N segundos`;
+
+/** SCRUM-2073c · El primer argumento que nadie va a leer, o `null`. Un `--help` arrancaba la pasada entera. */
+export function argumentoDesconocido(args) {
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--juntar') { i += 2; continue; }
+    if (args[i] !== '--solo-censo') return args[i];
+  }
+  return null;
+}
+
 // 🔴 SCRUM-765 · LA PUERTA. Antes comparaba `import.meta.url` con `'file://' + argv[1]`, que en
 // Windows NUNCA casa, y arrancaba SÓLO por el respaldo `endsWith('meta-guard-mutaciones.mjs')`.
 // El respaldo comparaba por NOMBRE DE FICHERO: una copia renombrada salía exit 0 en 0,28 s sin
 // ejecutar una sola mutación. El respaldo se ha ido con la avería — era lo que la tapaba.
 if (ejecutadoDirectamente(import.meta.url)) {
+  if (process.argv.includes('--help')) { console.log(USO); process.exit(0); }
+  const desconocido = argumentoDesconocido(process.argv.slice(2));
+  if (desconocido !== null) {
+    console.error(`🔴 no conozco «${desconocido}», y no arranco: no se ha mutado nada.\n${USO}`);
+    process.exit(2);
+  }
+
   // `--solo-censo` abre esta misma puerta y aplica los suelos del censo SIN mutar nada. Existe
   // para que se pueda comprobar en un segundo que la puerta abre, en vez de tener que esperar
   // los ~76 s del trabajo entero. NO es el modo del CI: `npm run meta:mutaciones` no lo pasa.
@@ -2194,6 +2405,7 @@ if (ejecutadoDirectamente(import.meta.url)) {
   const muertos = [];
   let vivas = 0;
   let colaterales = 0;
+  let sinMirarElResto = 0; // SCRUM-2069h · vivas en las que sólo corrió su caso
   // 🔴 SCRUM-935d · el presupuesto se lee UNA vez, y se dice siempre: sin él en CI, el corte del job
   // vuelve a ser mudo, y eso se tiene que ver en el log aunque nadie corte.
   let ciYml = '';
@@ -2231,17 +2443,29 @@ if (ejecutadoDirectamente(import.meta.url)) {
     // La línea base se corre UNA VEZ por guard, no por mutación: es la misma pasada limpia para
     // todas las suyas y duplicarla sólo costaría reloj.
     const inicioGuard = process.uptime();
+    const pasadasAntes = pasadasHechas;
     dejarEnVuelo(`${guard} · la pasada LIMPIA`);
     const limpia = await correr(guard);
     if (limpia.cortada?.porPresupuesto) { // SCRUM-1885 · se nombra en el CORTO YO; no se muta nada
       corte = { guardIdx, desde: 0, transcurridoS: process.uptime(), enVuelo: `${guard} · la pasada LIMPIA` };
       break;
     }
-    costes.push({ guard, mutaciones: mutaciones.length, inicioS: inicioGuard });
+    const coste = { guard, mutaciones: mutaciones.length, inicioS: inicioGuard, pasadas: 1 };
+    costes.push(coste);
+    limpia.filtros = planDeFiltros({ guard, limpia, mutaciones, env: process.env }); // SCRUM-2069h
     for (const [desde, mut] of mutaciones.entries()) {
       if (debeCortar(process.uptime(), presupuesto)) {
         corte = { guardIdx, desde, transcurridoS: process.uptime() };
         break bucle;
+      }
+      // SCRUM-2069h · antes de la primera mutación de cada caso filtrable, la limpia de ese caso solo.
+      if (limpia.filtros.get(mut.cae)?.vale === null) {
+        dejarEnVuelo(`${guard} · la LIMPIA de «${mut.cae}»`);
+        const solo = await probarFiltro(guard, limpia, mut.cae);
+        if (solo?.cortada?.porPresupuesto) {
+          corte = { guardIdx, desde, transcurridoS: process.uptime(), enVuelo: `${guard} · la LIMPIA de «${mut.cae}»` };
+          break bucle;
+        }
       }
       juzgadas += 1;
       guardsJuzgados.add(guard);
@@ -2251,6 +2475,7 @@ if (ejecutadoDirectamente(import.meta.url)) {
       if (desde === 0) resumenDeLaParte.guardsJuzgados += 1;
       dejarEnVuelo(`${guard} · ${mut.cae}`);
       const r = await aplicarUna(mut, guard, limpia);
+      coste.pasadas = pasadasHechas - pasadasAntes;
       // 🔴 SCRUM-1885 · la pasada en vuelo se cortó porque se acababa el presupuesto: entra como CIEGA
       // con su motivo, y lo que queda detrás sale en el CORTO YO, nombrándola.
       if (r.cortada?.porPresupuesto) {
@@ -2262,8 +2487,10 @@ if (ejecutadoDirectamente(import.meta.url)) {
       if (r.ok) {
         vivas += 1;
         colaterales += r.colaterales || 0;
+        if (r.colaterales === null) sinMirarElResto += 1;
         console.log(`  ✔ ${guard} · ${mut.cae}`
-          + (r.colaterales ? `   (+${r.colaterales} test(s) más caídos)` : ''));
+          + (r.colaterales ? `   (+${r.colaterales} test(s) más caídos)` : '')
+          + (r.colaterales === null ? '   (sólo su caso)' : ''));
       } else if (r.muerto) { muertos.push(`${guard} · ${r.muerto}`); console.log(`  ☠ ${guard} · FICHERO MUERTO`); }
       else if (r.mudo) { mudos.push(`${guard} · ${r.mudo}`); console.log(`  ✖ ${guard} · MUDO`); }
       else { ciegos.push(`${guard} · ${r.ciego}`); console.log(`  ? ${guard} · CIEGO`); }
@@ -2302,10 +2529,8 @@ if (ejecutadoDirectamente(import.meta.url)) {
   // mira el test que la mutación NOMBRA; lo que le pase al resto del fichero no lo ve nadie. Esta
   // línea lo hace visible y NO cambia ningún veredicto: decidir qué hacer con los colaterales es
   // otro ticket, porque un colateral puede ser legítimo (dos tests que miran el mismo defecto).
-  if (colaterales) {
-    console.log(`ℹ ${colaterales} test(s) cayeron ADEMÁS del nombrado. Ninguno cambia un veredicto: `
-      + 'se cuentan porque hasta hoy eran invisibles.');
-  }
+  // SCRUM-2069h · y donde sólo corrió el caso nombrado, eso no se midió, y se dice.
+  for (const linea of avisoDeColaterales({ colaterales, vivas, sinMirarElResto })) console.log(linea);
 
   if (muertos.length) {
     console.error('☠ FICHEROS MUERTOS AL MUTAR — el guard se puso rojo, pero el test declarado '

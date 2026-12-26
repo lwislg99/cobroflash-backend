@@ -8,10 +8,9 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../core/db/prisma';
-import { validarNifEspanol } from '../../../../core/validation/nifEspanol';
 import { normalizeSearch } from '../../../products/domain/products.service';
 import { normalizarCabecera } from '../importarClientes.service';
-import { telefonosDe } from '../importadorClientes/motor';
+import { esCeldaTelefono, nifDe, telefonosDe } from '../importadorClientes/motor';
 import type { Duda, Ficha } from './motor';
 
 const ROLES = ['nombre', 'razon_social', 'nif', 'telefono', 'correo', 'notas'] as const;
@@ -24,6 +23,14 @@ export type ProveedorImportable = {
 /** Espacio de nombres del cerrojo (los demás: 1748-1754). `providers` no tiene índice único por nombre. */
 const PROVEEDORES_LOCK_NS = 1755;
 const esCorreo = (v: string): boolean => z.string().email().safeParse(v).success;
+/** SCRUM-2096 · Con «ES» delante también: es el mismo NIF, y se guarda sin él. */
+const esNif = (v: string): boolean => nifDe(v) !== null;
+/**
+ * SCRUM-2090 · Para DECIDIR que una columna es el teléfono hace falta más que para guardarlo: solo cifras, y que sean
+ * un número español o lleven su «+». Sin eso, un código de barras o una cuenta de diez cifras pasaría por teléfono.
+ */
+const esTelefonoClaro = (v: string): boolean =>
+  esCeldaTelefono(v) && (v.startsWith('+') || telefonosDe(v).every((t) => t.numero.startsWith('34')));
 
 export function fichaDeProveedores(): Ficha<RolProveedor, ProveedorImportable> {
   return {
@@ -37,26 +44,30 @@ export function fichaDeProveedores(): Ficha<RolProveedor, ProveedorImportable> {
       notas: ['notas', 'nota', 'observaciones', 'comentarios', 'notes'],
     },
     preguntas: new Map(),
+    comprobables: { nif: esNif, telefono: esTelefonoClaro, correo: esCorreo },
     ajustar: (roles) => roles,
     basta: (roles) => roles.includes('nombre') || roles.includes('razon_social'),
     claves: (p) => [`nombre:${normalizeSearch(p.name)}`, ...(p.taxId ? [`nif:${normalizarCabecera(p.taxId)}`] : [])],
     lector: () => (celda) => {
       const dudas: Duda[] = [];
-      const siVale = (rol: RolProveedor, motivo: string, vale: (v: string) => boolean): string | null => {
+      /** El valor que se guarda, o `null`; si había algo y no vale, se dice con lo que venía. */
+      const siVale = (rol: RolProveedor, motivo: string, lee: (v: string) => string | null): string | null => {
         const v = celda(rol);
-        if (v === '' || vale(v)) return v || null;
-        dudas.push({ motivo, valor: v });
-        return null;
+        if (v === '') return null;
+        const dato = lee(v);
+        if (dato === null) dudas.push({ motivo, valor: v });
+        return dato;
       };
+      const tal = (vale: (v: string) => boolean) => (v: string): string | null => (vale(v) ? v : null);
       const legalName = celda('razon_social') || null;
       const name = celda('nombre') || legalName || '';
       if (normalizarCabecera(name) === '') return { motivo: 'sin_nombre', dudas };
       return {
         datos: {
           name, legalName,
-          taxId: siVale('nif', 'nif_no_valido', (v) => validarNifEspanol(v).valido),
-          phone: siVale('telefono', 'telefono_no_valido', (v) => telefonosDe(v).length > 0),
-          email: siVale('correo', 'correo_no_valido', esCorreo),
+          taxId: siVale('nif', 'nif_no_valido', nifDe), // SCRUM-2096: limpio, sin «ES», puntos ni guiones
+          phone: siVale('telefono', 'telefono_no_valido', tal((v) => telefonosDe(v).length > 0)),
+          email: siVale('correo', 'correo_no_valido', tal(esCorreo)),
           notes: celda('notas') || null,
         },
         dudas,

@@ -36,6 +36,7 @@ import puppeteer from 'puppeteer-core';
 import { lanzarNavegador } from './_navegador.mjs';
 import { levantarServidor } from './_servidor.mjs';
 import { veredictoDe, recorrerCasos } from './_hallazgos-y-ciegos.mjs';
+import { medirEnReposo } from './_medir-en-reposo.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.join(AQUI, '..');
@@ -284,8 +285,9 @@ const recorrido = await recorrerCasos(paginas, async (ruta) => {
   await page.setViewport({ width: 1280, height: 900 });
   try {
     await page.goto(`http://127.0.0.1:${PUERTO}${ruta}`, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await new Promise((r) => setTimeout(r, 600));
-    const filas = await page.evaluate(medirEnPagina);
+    // SCRUM-2084 · se espera por el ESTADO (nada moviéndose), no por el reloj: con 600 ms fijos se leía
+    // a veces una cifra de /consultoria a mitad de su fundido. Si no se queda quieta, LANZA → ciego.
+    const filas = await medirEnReposo(page, medirEnPagina);
     nodos += filas.length;
     for (const f of filas) {
       todos.push({ ...f, pagina: ruta });   // TODOS, no solo los que fallan: los que pasan por

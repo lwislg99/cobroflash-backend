@@ -73,6 +73,7 @@ function mundo({ jobs, invoices, quotes }) {
     },
     parteTrabajo: { findMany: async () => [] },
     expense: { findMany: async () => [] },
+    albaran: { findMany: async () => [] }, albaranLineaFacturada: { findMany: async () => [] }, // SCRUM-2016 p.3: idem
     // SCRUM-195 (rebanada 1): la pertenencia se lee por `Quote.jobId`, asi que el doble
     // necesita el `findMany` que antes no hacia falta. Se ANADE, no se toca ninguna asercion:
     // lo que estos tests afirman —que `quotesDelJob` es el unico punto, que la agregacion pide

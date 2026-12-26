@@ -31,8 +31,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El albarán, igual.
     fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    de: '      await bloquearTrabajoParaHijo(tx, job.id, req.merchantId!);\n\n      if (clave) {',
-    a: '\n      if (clave) {',
+    de: '      await bloquearTrabajoParaHijo(tx, job.id, req.merchantId!);\n\n      // SCRUM-1695 · el parte elegido.',
+    a: '\n      // SCRUM-1695 · el parte elegido.',
     cae: 'SCRUM-2013 · ① cada sitio que cuelga un hijo de un trabajo toma el cerrojo del trabajo DENTRO de su transacción y ANTES del create',
   },
   {

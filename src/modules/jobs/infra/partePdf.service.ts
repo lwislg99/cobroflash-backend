@@ -19,6 +19,7 @@
 // No se guarda en disco: se genera en cada petición (un parte firmado no cambia, y así no hay copia vieja
 // que servir si el disco efímero de Railway se vacía).
 import PDFDocument from 'pdfkit';
+import { exigirImagenLegible, firmaLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import { formatNumeroEs } from '../../../core/utils/utils';
 import { ALBARAN_ROTULOS } from '../domain/albaranFirmante';
@@ -57,6 +58,8 @@ export const PARTE_PDF_ROTULOS = {
   sinApuntar: 'Sin apuntar',
   manoObra: 'Mano de obra',
   materiales: 'Materiales',
+  cantidad: 'Cant.', // APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 23940)
+  // La cabecera de antes de SCRUM-1683: la conservan los partes que ya estaban firmados (`cabeceraDeCantidad`).
   unds: 'UNDS',
   descripcion: 'Descripción',
   sinLineasCerrado: 'No se apuntó nada en este apartado.',
@@ -107,6 +110,22 @@ export interface PartePdfParams {
   fotos: FotoDelPapel[];
   firmas: FirmasParaVer;
   contenidoHash: string | null;
+}
+
+/**
+ * SCRUM-1683 · DESDE CUÁNDO LA CANTIDAD SE ROTULA «Cant.»: el 28-dic-2026 a las 00:00 de Madrid.
+ *
+ * Condición de la firma (SCRUM-1656 comentario 23940): el PDF de los partes YA FIRMADOS no cambia. Este papel
+ * no se guarda —se genera en cada petición—, así que la diferencia tiene que salir del propio parte, y lo que
+ * dice cuándo quedó cerrado su contenido es su PRIMERA firma. La fecha va por DELANTE del despliegue a
+ * propósito: con una anterior, un parte firmado entre ella y el despliegue habría salido con «UNDS» y después
+ * con «Cant.». No se mueve hacia atrás nunca, y hacia delante sólo antes de que llegue.
+ */
+const CANTIDAD_DESDE = Date.parse('2026-12-27T23:00:00.000Z');
+
+function cabeceraDeCantidad(firmas: FirmasParaVer): string {
+  const instantes = [firmas?.cliente?.at, firmas?.tecnico?.at].filter((at): at is string => !!at).map((at) => Date.parse(at));
+  return instantes.length && Math.min(...instantes) < CANTIDAD_DESDE ? PARTE_PDF_ROTULOS.unds : PARTE_PDF_ROTULOS.cantidad;
 }
 
 /** «1 h 15 min» — la misma forma que la ficha del parte (`enHorasYMinutos`). */
@@ -195,7 +214,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   // ── Cabecera: logo a la izquierda, título a la derecha (patrón del albarán) ──────────────────
   const hY = doc.y;
   if (logoBuf) {
-    try { doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
   }
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK).text(R.titulo, M, hY, { width: W, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
@@ -227,6 +246,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
 
   // ── Las líneas, por bloque y en el orden del papel: mano de obra y después materiales ────────
   const colUnds = 70;
+  const rotuloCantidad = cabeceraDeCantidad(p.firmas);
   const pad = 6;
   for (const [bloque, rotulo] of [['mano_obra', R.manoObra], ['materiales', R.materiales]] as const) {
     tituloDeSeccion(rotulo);
@@ -239,7 +259,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
     const yCab = doc.y;
     doc.save(); doc.rect(M, yCab, W, 20).fill(BG); doc.restore();
     doc.fontSize(9).font('Helvetica-Bold').fillColor(MUTED);
-    doc.text(R.unds, M + pad, yCab + 6, { width: colUnds - pad * 2, align: 'right' });
+    doc.text(rotuloCantidad, M + pad, yCab + 6, { width: colUnds - pad * 2, align: 'right' });
     doc.text(R.descripcion, M + colUnds + pad, yCab + 6, { width: W - colUnds - pad * 2 });
     doc.y = yCab + 20;
     for (const l of suyas) {
@@ -297,6 +317,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
       const x = M + col * (lado + hueco);
       let puesta = false;
       try {
+        exigirImagenLegible(f.data as any); // SCRUM-2196
         doc.image(Buffer.from(f.data as any), x, yFila, { fit: [lado, lado], align: 'center', valign: 'center' });
         puesta = true;
       } catch { /* formato que pdfkit no lee */ }
@@ -360,6 +381,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
       if (!pintar) y += ALTO_TRAZO + 4;
       else {
         try {
+          if (!firmaLegible(f.trazo)) throw new Error('imagen_ilegible'); // SCRUM-2196
           doc.image(Buffer.from(f.trazo.replace(/^data:image\/\w+;base64,/, ''), 'base64'), x, y, { fit: [Math.min(200, colFirma), ALTO_TRAZO] });
           y += ALTO_TRAZO + 4;
         } catch { /* trazo corrupto: la celda sale sin imagen */ }

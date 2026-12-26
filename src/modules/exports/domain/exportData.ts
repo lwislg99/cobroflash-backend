@@ -7,9 +7,11 @@
 // como respuesta (sendCsv) o lo mete en el ZIP (csvBody).
 import { prisma } from '../../../core/db/prisma';
 import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
+import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1595
 import { estadoCobroFor } from '../../jobs/domain/job.service';
 import { fechaDeCobroDeCharge } from '../../billing/domain/instanteDeCobro'; // SCRUM-397
 import type { Dataset } from './seleccionExport'; // SCRUM-138 (export selectivo)
+import { rotuloDeEstado, ROTULOS_COBRO, ROTULOS_FACTURA, ROTULOS_PRESUPUESTO, ROTULOS_TRABAJO } from './rotulosDeEstado'; // SCRUM-2180
 
 export interface Rango { from: Date | null; to: Date | null }
 export interface CsvData {
@@ -208,7 +210,11 @@ export async function buildClientesReferenciados(merchantId: number, ids: number
 // ── facturas.csv ──────────────────────────────────────────────────────────
 // Base e IVA desglosados con calcVatBreakdown sobre las líneas CONGELADAS de la
 // factura. Sin líneas → base = total e IVA = 0: no se inventa un tipo impositivo.
-export async function buildFacturas(merchantId: number, rango: Rango, status = 'all'): Promise<CsvData> {
+// SCRUM-1595 · `clienteCongelado`: el nombre que se congeló al emitir (si no lo hay, el de la ficha). Lo piden
+// `invoices.csv` y, desde SCRUM-1595e, el `facturas.csv` de `datos.zip`: los dos por decisión del fundador.
+export async function buildFacturas(
+  merchantId: number, rango: Rango, status = 'all', opciones: { clienteCongelado?: boolean } = {},
+): Promise<CsvData> {
   const invoices = await prisma.invoice.findMany({
     where: whereRango(merchantId, rango, 'createdAt', status !== 'all' ? { status } : {}),
     orderBy: { createdAt: 'desc' },
@@ -224,13 +230,15 @@ export async function buildFacturas(merchantId: number, rango: Rango, status = '
       return csvRow([
         inv.number,
         dia(inv.createdAt),
-        inv.customer?.name ?? '',
+        opciones.clienteCongelado && (inv.customerName != null || inv.customer)
+          ? clienteDelDocumento(inv, inv.customer).name
+          : inv.customer?.name ?? '',
         inv.customer?.email ?? '',
         csvNum(vat ? vat.base : total),
         csvNum(vat ? vat.cuota : 0),
         csvNum(total),
         inv.currency,
-        inv.status,
+        rotuloDeEstado(ROTULOS_FACTURA, inv.status),
         inv.paidAt ? dia(inv.paidAt) : '',
         inv.vfHash ? 'Sí' : 'No',
       ]);
@@ -269,7 +277,7 @@ export async function buildCobros(merchantId: number, rango: Rango, status = 'al
         csvNum(ch.amount),
         ch.currency,
         ch.method,
-        ch.status,
+        rotuloDeEstado(ROTULOS_COBRO, ch.status),
         cobradoEn ? dia(cobradoEn) : '',
         ch.reference ?? '',
       ]);
@@ -300,18 +308,21 @@ export async function buildTrabajos(merchantId: number, rango: Rango, status = '
     rows: jobs.map((j) => {
       const aceptado = j.totalAceptado != null ? Number(j.totalAceptado) : 0;
       const cobrado = Number(j.totalCobrado ?? 0);
+      const estado = estadoCobroFor(cobrado, aceptado); // mismo semáforo que la app
+      const falta = Math.round((aceptado - cobrado) * 100) / 100;
       return csvRow([
         j.id,
         j.titulo ?? '',
-        j.status,
+        rotuloDeEstado(ROTULOS_TRABAJO, j.status),
         customerName.get(j.customerId) ?? '',
         // operarioId null = propietario (SCRUM-22): se deja vacío, no se inventa nombre
         j.operarioId != null ? (operarioName.get(j.operarioId) ?? '') : '',
         j.scheduledAt ? dia(j.scheduledAt) : '',
         csvNum(aceptado),
         csvNum(cobrado),
-        csvNum(Math.round((aceptado - cobrado) * 100) / 100),
-        estadoCobroFor(cobrado, aceptado),   // mismo semáforo que la app
+        // SCRUM-1451e · «Pagado» por el margen de 1451d: esos céntimos no se deben. Lo cobrado de MÁS sigue en negativo.
+        csvNum(estado === 'Pagado' ? Math.min(falta, 0) : falta),
+        estado,
         dia(j.createdAt),
       ]);
     }),
@@ -386,7 +397,7 @@ export async function buildPresupuestos(merchantId: number, rango: Rango, status
       q.customer?.phone ?? '',
       csvNum(q.total),
       q.currency,
-      q.status,
+      rotuloDeEstado(ROTULOS_PRESUPUESTO, q.status),
       q.acceptedAt ? dia(q.acceptedAt) : '',
       (q as any).paymentTerms ?? '',
     ])),
@@ -525,6 +536,8 @@ export function construirLeeme(p: {
   to: Date | null;
   pdfsOk: number;
   pdfsTotal: number;
+  // SCRUM-1523: ¿hay en el paquete alguna fila antigua de tipo `JUST`? Ya no se emiten (SCRUM-1027).
+  llevaJustificantes: boolean;
   // SCRUM-82: lista de AÑOS realmente incluidos, no un booleano — el LEEME describe el
   // contenido real (facturas/verifactu_AAAA.xml por cada uno), nunca "sí/no" genérico.
   // [] = sin XML (flag OFF, o no aplica a este merchant).
@@ -536,7 +549,7 @@ export function construirLeeme(p: {
   // contenido" que SCRUM-82 prohibió para el XML.
   datasets?: Set<Dataset>;
 }): string {
-  const { nombre, generado, from, to, pdfsOk, pdfsTotal, xmlAnios, cabecera, datasets } = p;
+  const { nombre, generado, from, to, pdfsOk, pdfsTotal, llevaJustificantes, xmlAnios, cabecera, datasets } = p;
   const acotado = !!(from || to);
   const periodo = acotado ? 'el periodo seleccionado' : 'todo tu histórico';
   const lleva = (d: Dataset) => !datasets || datasets.has(d);
@@ -624,7 +637,7 @@ export function construirLeeme(p: {
     '  UTF-8 con BOM · separador ";" · decimales con coma (1234,50) · fechas AAAA-MM-DD.',
     '  Preparado para abrirse con doble clic en Excel con configuración regional española.',
     '',
-    `facturas/  ${pdfsOk} de ${pdfsTotal} PDF de factura/justificante`,
+    `facturas/  ${pdfsOk} de ${pdfsTotal} PDF de factura${llevaJustificantes ? '/justificante' : ''}`,
     // SCRUM-82: describe lo que HAY, nunca solo lo que falta. Los '' de arriba son
     // separación deliberada, así que NO se filtran vacíos en bloque.
     ...(xmlAnios.length > 0
@@ -660,7 +673,7 @@ export async function construirCsvsDelPaquete(
   // Solo se CONSULTA lo que se va a entregar: un export de "solo clientes" no debe leer las
   // facturas del merchant para luego tirarlas.
   const [facturas, cobros, trabajos, presupuestos, gastos] = await Promise.all([
-    quiere('facturas')     ? buildFacturas(merchantId, rango)     : null,
+    quiere('facturas')     ? buildFacturas(merchantId, rango, 'all', { clienteCongelado: true }) : null, // SCRUM-1595e
     quiere('cobros')       ? buildCobros(merchantId, rango)       : null,
     quiere('trabajos')     ? buildTrabajos(merchantId, rango)     : null,
     quiere('presupuestos') ? buildPresupuestos(merchantId, rango) : null,

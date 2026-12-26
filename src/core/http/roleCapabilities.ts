@@ -128,6 +128,20 @@ export function adminOnlyParteField(body: any): string | null {
 }
 
 /**
+ * SCRUM-2063 ④ · PONER FECHA a una solicitud en espera es del admin (gate por CAMPO, como SCRUM-1078).
+ * `PATCH /admin/quote-requests/:id` está abierto al técnico para marcarla gestionada; la ventana de
+ * visita (`visitaDesde`/`visitaHasta`) no, porque es lo que el cliente ve en su página (firma SCRUM-1656
+ * c.23793, punto 4). Basta que venga UNA de las dos, aunque sea `null`: vaciar la fecha también es
+ * ponerla. FAIL-CLOSED: la petición entera se rechaza. El handler le pasa sólo esos dos campos.
+ */
+export function adminOnlyQuoteRequestField(body: any): string | null {
+  if (!body || typeof body !== 'object') return null;
+  if (body.visitaDesde !== undefined) return 'visitaDesde';
+  if (body.visitaHasta !== undefined) return 'visitaHasta';
+  return null;
+}
+
+/**
  * SCRUM-1712 · VALORAR UN ALBARÁN es del admin (gate por CAMPO, hermano de `adminOnlyParteField`).
  *
  * Lo que escribe un importe en un albarán desde el cuerpo de `POST /admin/jobs/:id/albaranes` o
@@ -155,6 +169,8 @@ export function adminOnlyAlbaranField(body: any, modoActual: string = 'SIN_VALOR
     && (String(body.modoValoracion) !== 'SIN_VALORAR' || modoActual !== 'SIN_VALORAR')) {
     return 'modoValoracion';
   }
+  // SCRUM-1695 · elegir el parte del que sale el albarán es de la oficina: puede traer sus precios.
+  if (body.parteId !== undefined && body.parteId !== null) return 'parteId';
   if (Array.isArray(body.lineas)) {
     const presente = (v: unknown) => v !== undefined && v !== null && v !== '';
     for (const l of body.lineas) {

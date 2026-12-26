@@ -127,7 +127,7 @@ test('SCRUM-1919 · la puerta nace CERRADA (el valor por defecto es el que corre
 test('SCRUM-1919 · con la clave puesta y la puerta cerrada, la IA se declara NO disponible', async () => {
   await conClave(() => {
     assert.equal(gemini.isGeminiConfigured(), false, 'isGeminiConfigured dice que hay IA: las rutas la ofrecerían');
-    assert.equal(ai.isAiConfigured(), false, 'isAiConfigured dice que hay IA: suggest-quote, quote-message, albarán y dictado la usarían');
+    assert.equal(ai.isAiConfigured(), false, 'isAiConfigured dice que hay IA: suggest-quote, albarán y dictado la usarían');
   });
 });
 

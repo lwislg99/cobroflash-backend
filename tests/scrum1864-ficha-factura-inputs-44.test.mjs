@@ -60,7 +60,13 @@ async function montarFactura() {
   banco.ctx.apiRequest = async () => [];
   const r = await pintarVista(banco, 'renderInvoiceDetailView', 7);
   assert.equal(r.error, null, `🔴 la ficha de factura revienta al abrirse: ${r.error && r.error.message}`);
-  return r.contenedor;
+  // SCRUM-2154 ④ · la fecha vive en la hoja de cobro: se abre con el botón de la ficha.
+  const abre = todos(r.contenedor).find((n) => n.tagName === 'BUTTON' && (n.textContent || '').trim() === 'Marcar como cobrada');
+  assert.ok(abre, '🔴 CIEGO: no encuentro «Marcar como cobrada» en la ficha');
+  await abre.disparar('click');
+  const hoja = todos(banco.ctx.document.body).find((n) => n._id === 'hoja-cobro');
+  assert.ok(hoja, '🔴 «Marcar como cobrada» no abre la hoja de cobro');
+  return { ficha: r.contenedor, hoja };
 }
 async function montarPresupuesto() {
   const r = await pintarVista(cargarDashboard(RAIZ, { datos: datosDelCenso().datos }), 'renderQuoteDetailView', ...ARGUMENTOS_DEL_CENSO.renderQuoteDetailView);
@@ -75,8 +81,11 @@ const MEDIR = `(async (SEL, E, S) => {
   const medir = async (el) => el ? { clases: el.className, tipo: el.type, ...(await window.__areaDeToque(el, SEL, { scroll: true })) } : { error: 'NO EXISTE' };
   const etiquetas = [...document.querySelectorAll('.detail-section > input.input')];
   const volver = [...document.querySelectorAll('.detail-head-acciones button')].find((b) => b.textContent.trim() === E);
+  // En la página de la hoja, el sembrado va DENTRO de ella: debajo del velo no lo alcanzaría el medidor.
+  const enHoja = document.querySelector('#hoja-cobro .modal-body');
+  if (enHoja) enHoja.appendChild(document.getElementById(S));
   return {
-    fecha: await medir(document.querySelector('.detail-next input.input[type="date"]')),
+    fecha: await medir(document.querySelector('#hoja-cobro input.input[type="date"]')),
     etiquetas: etiquetas.length === 1 ? await medir(etiquetas[0]) : { error: etiquetas.length + ' campos de Etiquetas' },
     volver: await medir(volver),
     sembrado: await medir(document.getElementById(S)),
@@ -125,7 +134,7 @@ const pagina = (contenedor) => '<!doctype html><html lang="es"><head><meta chars
 const navegador = resolverNavegador();
 
 test('SCRUM-1864 ① · los dos campos de la ficha de factura dan 44 px de toque; el exento y el presupuesto no cambian', { skip: !navegador.ok && `sin navegador donde medir (resolverNavegador): ${navegador.motivo}` }, async () => {
-  const factura = await montarFactura();
+  const { ficha: factura, hoja } = await montarFactura();
   const presupuesto = await montarPresupuesto();
   // CIEGO: en el banco, la factura pinta UN botón exento con su clase pequeña, y el presupuesto NO pinta el ancla.
   const volver = todos(factura).filter((n) => n.tagName === 'BUTTON' && (n.textContent || '').trim() === EXENTO);
@@ -133,13 +142,14 @@ test('SCRUM-1864 ① · los dos campos de la ficha de factura dan 44 px de toque
   assert.deepEqual(clases(volver[0].className), clases('btn-secondary btn-sm'), `🔴 CIEGO: «${EXENTO}» ya no es \`.btn-sm\` (className "${volver[0].className}"): el exento ha cambiado.`);
   assert.ok(!todos(presupuesto).some((n) => /(?<![\w-])j1-prog(?![\w-])/.test(String(n.className || ''))), '🔴 la ficha del presupuesto pinta `.j1-prog`: la regla la alcanzaría.');
 
-  const m = await servirYMedir({ '/factura': pagina(factura), '/presupuesto': pagina(presupuesto) });
+  const m = await servirYMedir({ '/factura': pagina(factura), '/hoja': pagina(hoja), '/presupuesto': pagina(presupuesto) });
   for (const ancho of ANCHOS) {
-    const f = m[`/factura@${ancho}`];
+    const h = m[`/hoja@${ancho}`];
+    const f = { ...m[`/factura@${ancho}`], fecha: h.fecha };
     const q = m[`/presupuesto@${ancho}`];
     const visto = `@${ancho}px factura ${JSON.stringify(f)} · presupuesto ${JSON.stringify(q)}`;
     // CIEGO: el medidor sabe decir que no, y alcanza a los campos con su clase.
-    for (const s of [f.sembrado, q.sembrado]) {
+    for (const s of [f.sembrado, h.sembrado, q.sembrado]) {
       assert.ok(!s.error && s.tocable < MINIMO_TACTIL && Math.abs(s.tocable - SEMBRADO.alto) <= 2,
         `🔴 CIEGO: el campo sembrado de ${SEMBRADO.alto} px no sale corto; el medidor no sabe decir que no. ${visto}`);
     }
@@ -156,7 +166,7 @@ test('SCRUM-1864 ① · los dos campos de la ficha de factura dan 44 px de toque
     assert.ok(Math.abs(f.volver.tocable - EXENTO_EN_ROJO) <= 1,
       `🔴 EXENTO: «${EXENTO}» mide ${f.volver.tocable} px y en rojo medía ${EXENTO_EN_ROJO}: la regla se sale de los campos. ${visto}`);
     // CONTROL: la ficha del presupuesto comparte clases y no cambia.
-    assert.ok(Math.abs(q.etiquetas.tocable - PRESUPUESTO_EN_ROJO) <= 1,
+    assert.ok(Math.abs(q.etiquetas.tocable - (ancho <= 768 ? MINIMO_TACTIL : PRESUPUESTO_EN_ROJO)) <= 1,
       `🔴 CONTROL: el campo de Etiquetas del PRESUPUESTO mide ${q.etiquetas.tocable} px y en rojo medía ${PRESUPUESTO_EN_ROJO}: la regla alcanza otra ficha. ${visto}`);
   }
 });

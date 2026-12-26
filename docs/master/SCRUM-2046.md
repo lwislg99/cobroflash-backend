@@ -148,3 +148,88 @@ Mutaciones: catálogo → `tests/scrum2046c-pestana-historial.test.mjs`
   y a 1280, 6 de 6 sin desplazamiento horizontal, pestaña de 44 px y sin errores de página. Ninguna escritura: la única que
   intentó la página (`POST /admin/entorno`) se abortó. Capturas en `D:/MILLONARIO/cobroFlash/qa-capturas/2046/`.
 - A 1280 la tira pasa a dos filas («El trabajo» baja a la segunda): es lo que su CSS decidió antes que esconder pestañas.
+
+## SCRUM-2046 d · S1 · el propietario sale con el nombre comercial, en el Historial y en la actividad del equipo · rama `scrum-2046d-nombre-comercial`
+
+**Medido contra:** `origin/main` = `e544803cc802f3b3a093d52491c6a1079e99eab5` · 2026-12-21T20:17:48Z
+
+Versión: 1.11 (piloto)
+
+A9: sin fallo que generalice — el test nuevo cayó en rojo por el nombre, y solo por eso, antes del arreglo.
+
+Mutaciones: catálogo → `tests/scrum2046d-nombre-del-propietario.test.mjs`
+
+**Firma:** SCRUM-2046 c.23867 (delegación): el nombre comercial y, si no lo hay, la razón social; en el Historial Y en la
+actividad del equipo, para que digan el mismo. Sustituye a la decisión 2 del tramo a+b (`legalName`, y si no, `name`).
+
+**Por qué:** la QA de S2 (c.23864) midió que con la razón social cada frase ocupa 2 o 3 líneas a 390 px.
+
+### Lo que hace
+
+- Los tres sitios (`historialDelTrabajo`, `getActividadEquipo` del técnico y `getTeamMetrics` del jefe) usan
+  `nombreQueFirma` (SCRUM-2049), que ya tenía ese orden. No hay una copia nueva de la regla.
+- Sin ningún nombre, cada sitio dice lo que ya decía: `null`, vacío y «Tu (propietario)».
+- Un nombre comercial en blanco cuenta como que no lo hay.
+
+### Lo que NO hace
+
+- No toca documentos: en el PDF y en los libros sigue la razón social.
+- No pinta los gastos, las horas ni el reloj: es `jobHistorial.js`, de S2. El servidor ya los manda.
+
+### Comprobación
+
+| aceptación | dónde se ve |
+|---|---|
+| nombre comercial, y si no lo hay la razón social | `tests/scrum2046d-nombre-del-propietario.test.mjs` |
+| el mismo en el Historial y en la actividad del equipo | el mismo, que compara los tres sitios |
+| visto en yaqu.app con +qa | NO HECHO → S1, tras el despliegue |
+
+- **Rojo primero** sobre `main`: cae el caso de los dos nombres, en los tres sitios; los otros dos ya eran verdad.
+- **Dos tests ajenos cambian de valor esperado, sin relajarse:** el orden de `scrum1341` y el ⑥ de `scrum2046` tenían
+  escrita la razón social, que es lo que la firma cambia.
+- **Mutaciones:** 4 de 4 caen. Vecinos: 15 ficheros, 96 pasan, 0 fallan y 3 saltan.
+
+## SCRUM-2046 e · S2 · la pantalla: los gastos y las horas en la pestaña «Historial» · rama `scrum-2046e-gastos-y-horas-en-historial`
+
+**Medido contra:** `origin/main` = `e544803cc802f3b3a093d52491c6a1079e99eab5` · 2026-12-21T20:18:49Z
+
+Versión: 1.11 (piloto)
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 CSS nuevo, 0 `style=` nuevos.
+
+A9: sin fallo que generalice — el único rojo fue esta misma línea sin su motivo; lo dio `npm run pre-push` antes de subir.
+
+Mutaciones: catálogo → `tests/scrum2046c-pestana-historial.test.mjs`
+
+**Firma de los textos:** SCRUM-2046 c.23867 (delegación). Ficha:
+`docs/microcopy/2026-12-21-SCRUM-2046-gastos-y-horas-en-el-historial.md`.
+
+### Lo que hace
+
+- Gasto: «{quién} apuntó un gasto: {concepto}, {importe}». El importe, con `fmtMoneyEs` y la moneda del gasto.
+- Horas: «{quién} apuntó {duración} en el parte {número}». La duración sale de la MISMA función que usa el parte
+  (`enHorasYMinutos`, que `parteDetailView.js` expone ahora como `window.parteEnHorasYMinutos`): ni se copia ni se mueve.
+  El número, entero.
+- Reloj en marcha: solo `minutos: null`. Un tramo de 0 minutos dice «0 min», no el reloj.
+- Lo que llega a medias (sin concepto, sin importe legible, sin número de parte) no se pinta: `fmtMoneyEs` escribiría un
+  importe ilegible como «0,00 €».
+
+### Lo que NO hace
+
+- No toca `src/`. El nombre largo del jefe (razón social) es de S1.
+- `operario_asignado` y `tipo_operacion_elegido` siguen sin salir.
+
+### Comprobación
+
+| aceptación | dónde se ve |
+|---|---|
+| los tres textos, letra a letra, y sin {quién} | `tests/scrum2046c-pestana-historial.test.mjs`, casos SCRUM-2046e |
+| la duración como el parte y el número entero | el mismo, caso «unas horas dicen la duración» |
+| 390 y 1280 con la ruta real (dashboard de esta rama, trabajo 77 de +qa, dos gastos) | `banco-pestana-historial.mjs --real`: 2 filas, sin desborde ni errores |
+| visto en yaqu.app desplegado, con gasto, horas y reloj, a 390 y 1440 | NO HECHO → S2, tras el despliegue |
+
+- **Rojo primero:** 5 de los 6 casos nuevos caen; el que pasa es «a medias no se pinta», que sin las frases ya era verdad (lo
+  prueban sus mutaciones).
+- **Test cambiado:** «lo que hoy queda fuera no sale» daba por fuera los gastos y las horas; ya tienen frase firmada, y en su
+  sitio va un tipo desconocido.
+- **Mutaciones:** 10 de 10 mueren en su caso.

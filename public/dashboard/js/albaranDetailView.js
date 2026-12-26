@@ -32,7 +32,7 @@ function mensajeDeFalloAlFirmar(e, estado) {
   // firmar. Si no se pudo guardar, se queda el texto de antes, que es el que es verdad.
   if (e && e.sinRed && estado && estado.encolada) return 'Sin conexión. La firma está guardada en este móvil y se enviará cuando vuelva la señal con YaQu abierto. No hace falta volver a firmar.';
   if (e && e.sinRed) return 'No se ha podido conectar. La firma sigue en pantalla: inténtalo otra vez cuando tengas señal.';
-  const detalle = (e && e.data && e.data.message) || '';
+  const detalle = mensajeParaPersona(e, ''); // SCRUM-1233l
   return 'No hemos podido registrar la firma' + (detalle ? ` (${detalle})` : '');
 }
 if (typeof window !== 'undefined') window.mensajeDeFalloAlFirmar = mensajeDeFalloAlFirmar;
@@ -212,13 +212,13 @@ const ROTULOS_ALBARAN = {
   btnConvertirFactura: 'Facturar con el presupuesto',
   btnFirmarAqui: 'Firmar aquí mismo', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
   btnVerTrabajo: 'Ver trabajo', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
-  // SCRUM-302 · APROBADO por el fundador el 5-ago-2026: es la palabra del ticket y la que usa
+  // SCRUM-302 · APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610): es la palabra del ticket y la que usa
   // todo el mundo en un menu de desbordamiento. Describe lo que hace sin adornarlo.
   btnDuplicar: 'Duplicar',
   // Reutilizados letra por letra de la fila del Trabajo (jobDetailView.js), de donde se mudan
   btnEmitir: 'Emitir', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
   btnEnviarFirmar: 'Enviar para firmar', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
-  // SCRUM-302 · APROBADO por el fundador el 6-ago-2026: VERBO, como sus dos vecinos de la barra.
+  // SCRUM-302 · APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610): VERBO, como sus dos vecinos de la barra.
   // «PDF» a secas venía de una fila estrecha y aquí parecía una etiqueta de formato perdida entre
   // dos acciones.
   btnPdf: 'Descargar PDF',
@@ -247,7 +247,7 @@ const TEXTO_POR_QUE_EMITIR = 'Al emitirlo se fijan los datos del cliente y queda
 // (SCRUM-905 comentario 15696): reutiliza «Convirtiendo…», que ya está en producción en la IA de líneas.
 const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 
-// SCRUM-302 · APROBADO por el fundador el 5-ago-2026. Dice lo que SÍ trae ANTES de lo que no: el
+// SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
 // profesional necesita saber que su trabajo está ahí, no empezar por una carencia. Y el «nunca»
 // hace el trabajo pesado — convierte una ausencia en una REGLA; sin él, se lee como que esta vez
 // ha fallado algo y se vuelve a intentar. No se explica el motivo legal: eso es razonamiento
@@ -348,7 +348,7 @@ function textoDeFacturacion(valor) {
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // SCRUM-379 · LA ESCRITURA SALIÓ BIEN Y LA RECARGA NO: QUÉ SE DICE
 //
-// FIRMADO por el fundador el 6-ago-2026. Dice las dos cosas y EN ESTE ORDEN: primero que la
+// PROCEDENCIA NO CONSTA (SCRUM-1652): SCRUM-379 c.12499 (6-ago-2026) dice «Microcopy firmada» sin decir quién. Dice las dos cosas y EN ESTE ORDEN: primero que la
 // acción SÍ ocurrió —que es lo que evita que el profesional la repita— y después que lo que
 // tiene delante puede estar desactualizado.
 //
@@ -592,7 +592,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   head.className = 'detail-head';
   head.innerHTML =
     `<div><div class="detail-total-label">Albarán</div>` +
-    `<h2 style="margin:2px 0 0">${esc(alb.numero || '—')}</h2></div>`;
+    `<h2 class="albf-numero">${esc(alb.numero || '—')}</h2></div>`;
   page.appendChild(head);
 
   // SCRUM-1983 ① · qué es este documento, en llano, justo debajo de su número.
@@ -613,15 +613,24 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // píldora no sale. Si el servidor no trae `entregaParaFirmar`, tampoco: no se sabe.
   const enviadoYAceptado = !!alb.enviadoParaFirma && !!alb.entregaParaFirmar
     && (alb.entregaParaFirmar.estado === 'entregado' || alb.entregaParaFirmar.estado === 'aceptado');
+  // SCRUM-1663 · la MISMA píldora que la lista, pedida a la lista (`claseDeEstadoDeAlbaran`,
+  // `albaranesView.js`): sin su color se leía como un rótulo suelto. Si no está, la neutra, que es
+  // también lo que la lista le da a un estado que no conoce.
+  const clasePildoraDeEstado = (estado) => (typeof window.claseDeEstadoDeAlbaran === 'function'
+    ? window.claseDeEstadoDeAlbaran(estado) : 'status-pill status-pill-draft');
+  // SCRUM-1663 · la de facturación, con el COLOR que le da la lista (`claseCobro`, `albaranesView.js`):
+  // facturado en verde, en parte en ámbar.
+  const clasePildoraDeFacturacion = (valor) => (valor === 'parcial'
+    ? 'status-pill status-pill-pending' : 'status-pill status-pill-accepted');
   const chips = document.createElement('div');
   chips.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px';
   chips.innerHTML =
-    `<span class="status-pill">${esc(alb.estado)}</span>` +
+    `<span class="${clasePildoraDeEstado(alb.estado)}">${esc(alb.estado)}</span>` +
     (enviadoYAceptado ? '<span class="status-pill status-pill-pending">enviado para firmar</span>' : '') +
     // SCRUM-1375 · las mismas palabras que la fila «Facturación» de abajo. Un valor que no se
     // conoce no lleva píldora: la fila ya pinta su raya.
     (alb.estadoFacturacion !== 'sin_facturar' && textoDeFacturacion(alb.estadoFacturacion)
-      ? `<span class="status-pill">${esc(textoDeFacturacion(alb.estadoFacturacion))}</span>` : '');
+      ? `<span class="${clasePildoraDeFacturacion(alb.estadoFacturacion)}">${esc(textoDeFacturacion(alb.estadoFacturacion))}</span>` : '');
   page.appendChild(chips);
 
   // ── SCRUM-356 (H2) · DÓNDE ESTÁ LA FIRMA, que no es lo mismo que «guardada» ──────────────
@@ -702,7 +711,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // «API 409…». El texto firmado (SCRUM-1673 c.21707) vive en `albaranAccion.js`, como en la
       // ficha del Trabajo: el mismo error dice lo mismo en las dos superficies que emiten.
       const sinLineas = typeof errorDeEmitirSinLineas === 'function' ? errorDeEmitirSinLineas(e?.data) : null;
-      setStatus('error', sinLineas || e?.data?.message || e.message);
+      setStatus('error', sinLineas || mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
       return;
     }
     await refrescar();
@@ -752,17 +761,44 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     }));
   };
 
+  // SCRUM-2169 · los dos WhatsApp de esta ficha preguntan antes, debajo de la barra (el «⋯» se cierra al pulsar).
+  // Sin confirmar, o sin la pieza cargada, no sale nada.
+  // SCRUM-2169c · el número no viaja con el albarán (SCRUM-1302 F): se pide a la ficha del cliente AL PULSAR. Si no
+  // llega, la pregunta sale igual, solo con el nombre.
+  const confirmarA = async (que, junto) => {
+    const cli = alb.customer || {};
+    let ficha = null;
+    if (cli.id) {
+      junto.disabled = true;
+      setStatus('info', TEXTO_PROCESANDO);
+      try { ficha = await apiRequest(`/admin/customers/${cli.id}`); } catch { ficha = null; }
+      setStatus('info', '');
+      junto.disabled = false;
+    }
+    return typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(ficha), junto, donde: acts,
+    });
+  };
+
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
-    btnEmitir: () => mk('btnEmitir', () => post('/emitir')),
-    btnEnviarFirmar: () => mk('btnEnviarFirmar', async () => {
+    // SCRUM-1748 (c.22021) · emitir fija los datos del cliente: se pregunta antes, debajo de la barra. Sin la
+    // pieza cargada no se emite.
+    btnEmitir: () => mk('btnEmitir', async (ev) => {
+      const confirmado = typeof window.confirmarEmision === 'function'
+        && await window.confirmarEmision({ junto: ev.currentTarget, donde: acts });
+      if (!confirmado) return;
+      await post('/emitir');
+    }),
+    btnEnviarFirmar: () => mk('btnEnviarFirmar', async (ev) => {
+      if (!await confirmarA('albaranAFirmar', ev.currentTarget)) return;
       setStatus('info', TEXTO_PROCESANDO);
       try {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
         if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
       } catch (e) {
-        setStatus('error', e?.data?.message || e.message);
+        setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
         await ofrecerCopiarEnlaceDeFirma();
         return;
       }
@@ -806,7 +842,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         const motivos = e?.data?.motivos;
         setStatus('error', Array.isArray(motivos) && motivos.length
           ? motivos.join(' · ')
-          : (e?.data?.message || e.message));
+          : mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
         return;
       }
       // SCRUM-379 · el refresco va FUERA del `try` de la escritura, y por `refrescar` —nunca por
@@ -850,8 +886,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // Emitir es idempotente en el servidor, pero si ya salió en ESTE pad no se repite: un
       // reintento de la firma (fallo de red en el segundo paso) sólo reintenta la firma.
       let emitidoEnEstePad = false;
+      // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola. `guardada`: lo que dice el aviso.
+      const documento = { tipo: 'albaran', id: alb.id, guardada: false };
       window.openSignaturePad({
         title: 'Firma del cliente',
+        documento,
         // SCRUM-1215 · el albarán no pasaba pista y vivía de la del pad por defecto, que era ésta.
         // La del pad ha pasado a no nombrar a nadie (c.18205); aquí firma el cliente, y se dice.
         hint: PISTA_FIRMA_DEL_CLIENTE,
@@ -940,6 +979,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           } catch (e) {
             throw new Error(mensajeDeFalloAlFirmar(e));
           }
+          documento.guardada = !!(resultado.encolada && resultado.error && resultado.error.sinRed);
           if (resultado.estado !== window.FIRMA_A_SALVO) {
             throw new Error(mensajeDeFalloAlFirmar(resultado.error, { encolada: resultado.encolada }));
           }
@@ -971,13 +1011,14 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       });
     }),
     btnPdf: () => mk('btnPdf', () => window.open(`/admin/albaranes/${alb.id}/pdf`, '_blank')),
-    btnWhatsApp: () => mk('btnWhatsApp', async () => {
+    btnWhatsApp: () => mk('btnWhatsApp', async (ev) => {
+      if (!await confirmarA('albaran', ev.currentTarget)) return;
       setStatus('info', TEXTO_PROCESANDO);
       try {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
         if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
       } catch (e) {
-        setStatus('error', e?.data?.message || e.message);
+        setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
         return;
       }
       await refrescar();
@@ -985,9 +1026,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     btnEditarLineas: () => mk('btnEditarLineas', () => {
       if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: alb.job?.id });
     }),
-    // La foto también se sube aquí: el endpoint ya existe y el límite de 5 MB se comprueba ANTES
-    // de leer el fichero — un móvil de gama media leyendo 12 MB en base64 se queda clavado, y el
-    // pro no sabría si está subiendo o si se ha colgado.
+    // La foto también se sube aquí, por el endpoint de siempre.
     btnFoto: () => mk('btnFoto', () => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -995,12 +1034,12 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       input.style.display = 'none';
       page.appendChild(input);
       // SCRUM-2045 · la foto se REDUCE antes de subir (`fotoParaGuardar(file, 'obra')`, expensesView.js:
-      // 1600 px en JPEG a 0,8, la pequeña tal cual). Antes se leía y se mandaba entera: hasta 5 MB por
-      // foto en la base de datos. El tope de 5 MB de antes de leer se queda (motivo de arriba).
+      // 1600 px en JPEG a 0,8, la pequeña tal cual). Ya NO se mira el peso del fichero ELEGIDO: la foto de un
+      // móvil de 16 MP pesa 6,9 MB y se rechazaba aunque reducida cabe de sobra. Lo que se manda no pasa de
+      // 1,5 MB (`FOTO_TECHO_DATAURI`), y el tope de 5 MB lo sigue poniendo el servidor (413).
       input.addEventListener('change', async () => {
         const file = input.files && input.files[0];
         if (!file) return;
-        if (file.size > 5 * 1024 * 1024) { setStatus('error', 'Cada foto puede ocupar como máximo 5 MB.'); input.value = ''; return; }
         let data;
         try {
           data = await fotoParaGuardar(file, 'obra');
@@ -1015,7 +1054,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
             method: 'POST', body: JSON.stringify({ data, mime }),
           });
         } catch (e) {
-          setStatus('error', e?.data?.message || 'No se pudo subir la foto.');
+          setStatus('error', mensajeParaPersona(e, 'No se pudo subir la foto.')); // SCRUM-1233l
           return;
         }
         // SCRUM-379 · el residuo más difícil de deshacer de los cinco: cada POST crea un
@@ -1037,7 +1076,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
         if (window.appState) window.appState.avisoDuplicado = true;
         if (window.renderAppView) window.renderAppView('albaran-detail', { albaranId: copia.id });
-      } catch (e) { setStatus('error', e?.data?.message || TEXTO_ERROR_GENERICO); }
+      } catch (e) { setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); } // SCRUM-1233l
     }),
     btnVerTrabajo: () => mk('btnVerTrabajo', () => {
       if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: alb.job?.id });
@@ -1108,7 +1147,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     const crear = botones[accion.id];
     if (!crear) continue; // acción declarada sin botón: la caza el guard, no se inventa aquí
     const b = crear();
-    b.className = destino === 'primaria' ? 'btn-primary btn-sm'
+    // SCRUM-1665 · la primaria de la pantalla nunca usa la variante pequeña (DESIGN.md §5, SCRUM-412).
+    b.className = destino === 'primaria' ? 'btn-primary'
       : (destino === 'secundaria' ? 'btn-secondary btn-sm' : 'btn-ghost btn-sm');
     // SCRUM-786 (AB6): «Emitir» es irreversible (regla 29) — objetivo táctil de 44px, solo este
     // botón del carrusel, sin tocar el resto de acciones ni `.btn-sm` en general.
@@ -1245,14 +1285,19 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   const fila = (etiqueta, valor) =>
     `<div><span class="${CLASE_ROTULO_RAIL}">${esc(etiqueta)}</span><div>${esc(valor ?? '—')}</div></div>`;
   const pendientes = Array.isArray(alb.pendientes) ? alb.pendientes.filter((p) => p.pendiente > 0) : [];
+  // SCRUM-1741 (decisión c.21957) · sin título no hay fila: «TRABAJO —» no informa. Y no se rellena
+  // con el nombre del cliente, que ya va justo debajo (SCRUM-917d quitó esa repetición).
+  const tituloDelTrabajo = String(alb.job?.titulo ?? '').trim();
+  // SCRUM-1686b · quien no ve la economía no factura: esas dos filas no se le pintan. La píldora de arriba se queda, a propósito.
+  const veFacturacion = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
   rail.innerHTML =
-    fila('Trabajo', alb.job?.titulo) +
+    (tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '') +
     fila('Cliente', alb.customer?.name) +
     fila('Dirección', alb.job?.direccion) +
-    fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) +
+    (veFacturacion ? fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) : '') +
     // El «parcial» se enseña con su detalle: decir «parcial» sin decir QUÉ queda es la mitad del
     // dato, y es el caso normal en una obra por fases.
-    (pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
+    (veFacturacion && pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
   cuerpo.appendChild(rail);
 
   // ── ① PRESUPUESTO ORIGEN · ENLACE DEL **DOCUMENTO**, EN EL RAIL ─────────────────────────

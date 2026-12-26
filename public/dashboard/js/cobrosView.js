@@ -50,7 +50,12 @@ var COBROS_COPY = {
    *
    * Las dos con singular. `n=1` → «1 día».
    */
-  diasEnTabla: function (n) { return n + (n === 1 ? ' día' : ' días'); },
+  diasEnTabla: function (n) {
+    if (n === 0) return 'menos de 1 día';
+    return n + (n === 1 ? ' día' : ' días');
+  }, // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24737)
+  // En la tabla la frase corta va sola, así que empieza en mayúscula.
+  menosDeUnDiaEnTabla: 'Menos de 1 día', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24737)
   /**
    * 🔴 SE DERIVA DE LA CORTA, no se escribe otra vez. Las dos frases se pintan a la vez en la misma
    * celda —una para la tabla y otra para la card— y dos copias de un texto aprobado que pueden
@@ -61,8 +66,8 @@ var COBROS_COPY = {
    * que las ata, porque el día que alguien las separe tiene que enterarse por un rojo y no por una
    * captura.
    */
-  diasSinCobrar: function (n) { return 'Sin cobrar desde hace ' + COBROS_COPY.diasEnTabla(n); },
-  cabeceras: ['Fecha', 'Cliente', 'Importe', 'Método', 'Documento', 'Sin cobrar'],
+  diasSinCobrar: function (n) { return 'Sin cobrar desde hace ' + COBROS_COPY.diasEnTabla(n); }, // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24737)
+  cabeceras: ['Creado el', 'Cliente', 'Importe', 'Método', 'Documento', 'Sin cobrar'], // APROBADO: «Creado el» por el fundador, 24-dic-2026 (docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md); las otras cinco, por el asesor, 10-ago-2026
   // 🔴 SCRUM-1235 · EL CORREO DEL DOCUMENTO QUE NO SALIÓ. Los cinco textos que siguen, APROBADOS por
   // el orquestador por delegación del fundador el 28-sep-2026 (SCRUM-1235 comentario 17384;
   // registro: docs/microcopy/2026-09-28-SCRUM-1235-correo-que-no-salio.md). Van tal cual.
@@ -105,7 +110,13 @@ function avisoCorreoNoSalio(c) {
   btn.type = 'button';
   btn.className = 'btn-secondary btn-sm';
   btn.textContent = COBROS_COPY.reenviar;
-  btn.addEventListener('click', function () {
+  btn.addEventListener('click', async function () {
+    // SCRUM-2169 · se pregunta antes, con el nombre y el correo a los que sale (los del cliente de ESE documento,
+    // que manda el servidor; no el de la fila). Sin confirmar, o sin la pieza cargada, no sale nada.
+    var confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+      que: fallo.clase === 'justificante' ? 'justificante' : 'factura', canal: 'correo', nombre: fallo.nombre, contacto: fallo.correo, junto: btn,
+    });
+    if (!confirmado) return;
     btn.disabled = true;
     btn.textContent = COBROS_COPY.reenviando;
     apiRequest('/admin/invoices/' + fallo.invoiceId + '/send-email', { method: 'POST' })
@@ -657,7 +668,7 @@ function renderCobrosView(container) {
       if (dias !== null) {
         var enTabla = document.createElement('span');
         enTabla.className = 'solo-tabla';
-        enTabla.textContent = COBROS_COPY.diasEnTabla(dias);
+        enTabla.textContent = dias === 0 ? COBROS_COPY.menosDeUnDiaEnTabla : COBROS_COPY.diasEnTabla(dias);
         var enCard = document.createElement('span');
         enCard.className = 'solo-card';
         enCard.textContent = COBROS_COPY.diasSinCobrar(dias);

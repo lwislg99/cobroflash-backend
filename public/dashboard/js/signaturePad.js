@@ -89,11 +89,11 @@
     // Lo mide en navegador `scripts/guard-pad-de-firma-cabe.mjs`.
     card.className = 'firma-pad';
     card.innerHTML =
-      `<h3 style="margin:0 0 4px;font-size:1.05rem;font-weight:700;color:var(--ink)">${title}</h3>`;
+      `<h3 class="firma-pad__titulo">${title}</h3>`;
     const cuerpo = document.createElement('div');
     cuerpo.className = 'firma-pad__cuerpo';
     cuerpo.innerHTML =
-      (hint === null ? '' : `<p style="margin:0 0 12px;font-size:13px;color:var(--muted)">${hint}</p>`);
+      (hint === null ? '' : `<p class="firma-pad__pista">${hint}</p>`);
     card.appendChild(cuerpo);
     const pie = document.createElement('div');
     pie.className = 'firma-pad__pie';
@@ -174,8 +174,16 @@
         const idLibre = (CALS.find((c) => c.libre) || {}).id;
         const lista = document.createElement('div');
         lista.setAttribute('role', 'radiogroup');
-        if (ROT.firmadoPorCalidad) lista.setAttribute('aria-label', ROT.firmadoPorCalidad);
-        lista.style.cssText = 'display:flex;flex-direction:column;gap:2px;margin-top:10px';
+        // SCRUM-1683 · la pregunta se LEE. Sólo iba en `aria-label`: quien mira veía seis opciones sueltas.
+        if (ROT.firmadoPorCalidad) {
+          const pregunta = document.createElement('p');
+          pregunta.id = 'sp-calidad-pregunta';
+          pregunta.className = 'firma-pad__pregunta';
+          pregunta.textContent = ROT.firmadoPorCalidad;
+          cuerpo.appendChild(pregunta);
+          lista.setAttribute('aria-labelledby', pregunta.id);
+        }
+        lista.style.cssText = 'display:flex;flex-direction:column;gap:2px;margin-bottom:12px';
         CALS.forEach((c) => {
           const fila = document.createElement('label');
           fila.style.cssText = 'display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer';
@@ -278,17 +286,47 @@
         resumen.appendChild(dl);
       }
 
-      const tabla = document.createElement('table');
-      tabla.style.cssText = 'width:100%;border-collapse:collapse;font-size:14px';
       const filas = Array.isArray(alb.lineas) ? alb.lineas : [];
-      tabla.innerHTML = filas.length
-        ? filas.map((l) =>
-            `<tr><td style="padding:5px 0;border-bottom:1px solid var(--border)">${esc(l && l.concepto)}</td>` +
-            `<td style="padding:5px 0;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap">` +
+      // SCRUM-1683 · `linea.grupo` = el rótulo que encabeza las líneas seguidas que lo comparten (en el parte,
+      // su bloque). Lo trae quien abre el pad. Sin `grupo` (el albarán) sale la tabla única de siempre.
+      const grupos = [];
+      for (const l of filas) {
+        const rotulo = (l && l.grupo) || '';
+        const ultimo = grupos[grupos.length - 1];
+        if (ultimo && ultimo.rotulo === rotulo) ultimo.filas.push(l);
+        else grupos.push({ rotulo, filas: [l] });
+      }
+      if (!grupos.length) grupos.push({ rotulo: '', filas: [] });
+      grupos.forEach((g) => {
+        if (g.rotulo) {
+          const cabecera = document.createElement('p');
+          cabecera.className = 'firma-albaran-grupo';
+          cabecera.setAttribute('data-firma-grupo', '1');
+          cabecera.textContent = g.rotulo;
+          resumen.appendChild(cabecera);
+        }
+        const tabla = document.createElement('table');
+        tabla.style.cssText = 'width:100%;border-collapse:collapse;font-size:14px';
+        tabla.innerHTML = g.filas.length
+          ? g.filas.map((l) =>
+            `<tr><td class="firma-pad__concepto">${esc(l && l.concepto)}</td>` +
+            `<td class="firma-pad__cantidad">` +
             `${esc(cantidadDeLinea(l && l.cantidad))}${l && l.unidad ? ' ' + esc(l.unidad) : ''}</td></tr>`).join('')
-        : '<tr><td style="padding:5px 0;color:var(--muted)">Sin líneas.</td></tr>';
-      resumen.appendChild(tabla);
+          : '<tr><td class="firma-pad__sin-lineas">Sin líneas.</td></tr>';
+        resumen.appendChild(tabla);
+      });
       cuerpo.appendChild(resumen);
+    }
+
+    // SCRUM-307 · `alb.aviso`: algo que quien firma tiene que saber ANTES de trazar (en el parte, que hay un
+    // cambio sin guardar y no va en lo que se firma). El texto lo trae quien abre el pad. Va pegado al
+    // resumen y en el PIE, que es lo que no se desplaza: dentro del cuerpo, en un móvil, quedaba tapado.
+    if (alb && alb.aviso) {
+      const antes = document.createElement('p');
+      antes.className = 'alert warning firma-pad__aviso';
+      antes.setAttribute('data-firma-aviso', '1');
+      antes.textContent = alb.aviso;
+      pie.appendChild(antes);
     }
 
     // Los dos textos APROBADOS (asesor, 11-ago-2026), justo encima del recuadro. Salen de
@@ -373,11 +411,21 @@
     function mostrarAviso(texto) { aviso.textContent = texto; aviso.style.display = 'block'; }
     function limpiarAviso() { aviso.textContent = ''; aviso.style.display = 'none'; }
 
+    // SCRUM-1683 · POR QUÉ «CONFIRMAR FIRMA» ESTÁ APAGADO: uno a la vez, encima de los botones y sólo mientras
+    // falte. El hueco está SIEMPRE (`.firma-pad__falta` reserva su línea): el motivo se va con el primer punto
+    // del trazo, y si se llevara su alto la tarjeta se movería debajo del dedo que está firmando.
+    const falta = document.createElement('p');
+    falta.id = 'sp-falta';
+    falta.className = 'firma-pad__falta';
+    falta.setAttribute('data-sp-falta', '');
+    falta.setAttribute('aria-live', 'polite');
+    pie.appendChild(falta);
+
     const btnRow = document.createElement('div');
     // SCRUM-1742 · la clase sube los tres botones a 44 px de alto (`styles.css`, regla acotada como
     // las de SCRUM-962: `.btn-sm` en general no se toca). Medían 30.
     btnRow.className = 'firma-pad__botones';
-    btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px';
+    btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px';
     pie.appendChild(btnRow);
 
     const clearBtn = document.createElement('button');
@@ -406,6 +454,10 @@
       const listo = hasInk && nombreOk && libreOk;
       okBtn.disabled = !listo;
       okBtn.style.opacity = listo ? '1' : '.6';
+      // Los tres, APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 23940).
+      falta.textContent = !nombreOk ? 'Falta el nombre de quien firma.'
+        : !libreOk ? 'Falta escribir en calidad de qué firma.'
+        : !hasInk ? 'Falta la firma en el recuadro.' : '';
     }
     btnRow.appendChild(clearBtn);
 
@@ -417,9 +469,9 @@
     const okBtn = document.createElement('button');
     okBtn.className = 'btn-primary btn-sm';
     okBtn.textContent = 'Confirmar firma';
-    okBtn.disabled = true;
-    okBtn.style.opacity = '.6';
+    okBtn.setAttribute('aria-describedby', falta.id);
     btnRow.appendChild(okBtn);
+    syncOk(); // nace apagado, y diciendo por qué
 
     // SCRUM-1420 · EL PAD DICE CUÁNDO SE HA CERRADO. Quien lo abre sabe de su `onConfirm`, pero no
     // de «Cancelar», Escape ni el clic en el fondo: esos se cierran aquí dentro. Contrato en
@@ -434,9 +486,25 @@
       overlay.remove();
       if (cerrado) return;
       cerrado = true;
+      dejarDeEscuchar();
       if (!onClose) return;
       try { onClose({ confirmada }); } catch (_e) { /* el pad ya está cerrado: un oyente roto no lo reabre */ }
     }
+    // SCRUM-307 (T6) · LA FIRMA PUEDE SUBIR DESDE LA COLA CON EL PAD ABIERTO. Si el pad está pidiendo repetirla,
+    // termina como si hubiera subido a la primera. Si hay un intento en marcha se le deja acabar: el servidor sólo
+    // guarda una, y si ese intento falla ya no se dice que falta (`yaSubio`, abajo).
+    // `opts.documento` = { tipo, id, guardada }, los de la cola. `guardada` lo pone quien abre el pad cuando el aviso es
+    // «guardada en este móvil… no hace falta volver a firmar»: ése no pide repetir y el pad se queda (SCRUM-1374).
+    const documento = (opts && opts.documento) || null;
+    let yaSubio = false;
+    let pideRepetir = false;
+    const dejarDeEscuchar = documento && typeof window.alConfirmarseFirmas === 'function'
+      ? window.alConfirmarseFirmas((subidas) => {
+        if (!subidas.some((f) => f.tipo === documento.tipo && String(f.documentoId) === String(documento.id))) return;
+        yaSubio = true;
+        if (pideRepetir) { confirmada = true; close(); }
+      })
+      : () => {};
     function onKey(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
     cancelBtn.addEventListener('click', close);
@@ -483,11 +551,14 @@
       okBtn.disabled = true;
       okBtn.textContent = 'Guardando…';
       limpiarAviso();
+      pideRepetir = false;
       try {
         // Se ESPERA al llamador. Si `onConfirm` no devuelve una promesa, `await` la resuelve
         // igual y el comportamiento es el de siempre: cerrar a continuación.
         await onConfirm(dataUri, declaracion);
       } catch (e) {
+        if (yaSubio) { confirmada = true; close(); return; }
+        pideRepetir = !(documento && documento.guardada);
         // NO se cierra: el trazo sigue en el canvas y el botón vuelve a estar disponible, así que
         // se reintenta sin volver a molestar al cliente.
         mostrarAviso((e && e.message) || 'La firma no se ha enviado. No cierres esta pantalla: vuelve a intentarlo.');

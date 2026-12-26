@@ -241,6 +241,10 @@ export async function controlPositivoDeVigilancia(raiz, familias = FAMILIAS_VIGI
 
   const sonda = path.join(dir, `.quietud-sonda-${process.pid}-${Date.now().toString(36)}.tmp`);
   try {
+    // Crear `viejo` ya movió el `mtime` de `dir`. Si la sonda nace en el mismo paso del reloj, `dir` sale igual en las dos
+    // fotos y no se ve: en Windows el paso por defecto es de 15,625 ms, y `MARGEN_MS` lo salta. No relaja nada: el control
+    // sigue exigiendo ver la sonda; lo que se quita es la carrera de este fixture consigo mismo.
+    await new Promise((s) => setTimeout(s, MARGEN_MS)); // SCRUM-1891
     fs.writeFileSync(sonda, 'sonda de vigilancia (SCRUM-754)\n');
     fs.rmSync(sonda, { force: true });
     fs.readFileSync(viejo); // leerlo NO puede convertirlo en movimiento

@@ -194,7 +194,9 @@ const BORRADOS_DECLARADOS = [
   // `updateProduct` con `isActive: false`, que ya existía. El catálogo deja de tener borrado
   // físico — ver `docs/master/SCRUM-614.md`.
   'src/modules/providers/domain/providers.service.ts::provider.delete#1',
-  'src/modules/system/app/routes/invoicesAdmin.routes.ts::albaranLineaFacturada.deleteMany#1',
+  // SCRUM-2195 · CONTESTADA: es el MISMO borrado, movido de `invoicesAdmin.routes.ts`. Se dispara al ANULAR o
+  // RECTIFICAR entera una factura (acción manual), nunca al vencer la prueba ni por inactividad.
+  'src/modules/jobs/domain/soltarLoFacturado.ts::albaranLineaFacturada.deleteMany#1',
   'src/modules/system/customerAdmin.ts::customer.deleteMany#1',
   // SCRUM-1897 · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es `eliminarPresupuesto`,
   // la acción MANUAL de un admin (`DELETE /admin/quotes/:id`, `requireRole('admin')`), sin cron.
@@ -211,13 +213,22 @@ const BORRADOS_DECLARADOS = [
   // lo reconoce desde #3620 por su alcance) 12 meses después de `created_at`, que es lo que promete la
   // política de privacidad. `trialExpired` —«tus datos siguen aquí»— sigue siendo cierto.
   'src/modules/consultoria/domain/caducidad.ts::consultoriaSolicitud.deleteMany#1',
+  // SCRUM-2151b · CONTESTADA: no. Sólo corre cuando el administrador pulsa «quitar» su conexión de IA
+  // (`DELETE /admin/conexion-ia`): ni al vencer la prueba ni por inactividad.
+  'src/core/conexiones/almacenEnBase.ts::conexionIa.deleteMany#1',
   // SCRUM-1005b · CONTESTADA: ninguno de los dos se dispara al vencer la prueba ni por inactividad.
   // #1 es `borrarDocumento`: el botón «Eliminar» de un documento del cliente, acción MANUAL de un
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).
   // #2 va dentro de `deleteCustomer`: los documentos se van con su cliente en la misma transacción
   // (decisión del fundador, SCRUM-1005 c.22140), y solo cuando un admin borra ese cliente. Sin cron.
+  // SCRUM-2113 · CONTESTADA (decisión del fundador, panel 21-dic-2026 18:39:03Z: «Sí, que se borren con el
+  // cliente»): NO se dispara al vencer la prueba ni por inactividad. Desde este ticket hay uno más dentro de
+  // `borrarClienteYSusDocumentos`, y la numeración es por orden en el fichero: #2 son ahora los adjuntos de
+  // sus SOLICITUDES (fotos y audio, `entityType: 'quote_request'`) y los documentos del cliente pasan a #3.
+  // Los dos, sólo cuando un admin borra ese cliente (`DELETE /admin/customers/:id` o en bloque). Sin cron.
   'src/modules/system/customerAdmin.ts::attachment.deleteMany#1',
   'src/modules/system/customerAdmin.ts::attachment.deleteMany#2',
+  'src/modules/system/customerAdmin.ts::attachment.deleteMany#3',
   // SCRUM-1833b · CONTESTADA (GO del fundador, SCRUM-1833 c.22828 ①): NO se dispara al vencer la
   // prueba ni por inactividad. Es `desligarYBorrarEquipo`: el botón de borrar un equipo del cliente,
   // acción MANUAL de un admin (`DELETE /admin/customers/:id/equipos/:equipoId`, `requireRole('admin')`
@@ -243,6 +254,9 @@ const BORRADOS_DECLARADOS = [
   // foto del parte — acción MANUAL del profesional sobre una foto de SU parte en borrador
   // (`DELETE /admin/partes/:id/fotos/:fotoId`, con el candado del contenido), sin cron ni trial.
   'src/modules/jobs/app/routes/partes.routes.ts::attachment.deleteMany#1',
+  // SCRUM-1688 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es la reserva que la
+  // propia petición acaba de crear al pulsar «Enviar por WhatsApp» en un parte: se quita al resolverse.
+  'src/modules/jobs/domain/parteWhatsApp.service.ts::whatsAppMessage.deleteMany#1',
   // SCRUM-1974 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de una
   // foto que cuelga del TRABAJO — acción MANUAL del profesional, con confirmación, sobre una foto de SU
   // trabajo (`DELETE /admin/jobs/:id/fotos/:fotoId`, `findTrabajo`), sin cron ni trial.
@@ -266,6 +280,7 @@ const MONTAJES_DECLARADOS = [
   'src/app.ts::POST /quote/create',
   'src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/enviar-para-firmar',
   'src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/enviar-whatsapp',
+  'src/modules/jobs/app/routes/partes.routes.ts::POST /:id/enviar-whatsapp', // SCRUM-1688 · el gemelo del albarán
 ];
 
 // Suelos. No son redondos por gusto: hoy hay 5 avisos y 95 rutas de escritura, y el margen deja

@@ -68,6 +68,8 @@
     const d = (err && err.data) || {};
     switch (d.error) {
       case 'sin_fichero': return 'No hemos recibido ningún archivo. Vuelve a elegirlo.';
+      case 'formato_no_admitido': return 'Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.'; // SCRUM-2050 comentario 23629
+      case 'fichero_ilegible': return 'No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.'; // ídem
       case 'fichero_vacio': return 'El archivo está vacío.';
       case 'demasiadas_filas': return 'El archivo tiene más de ' + d.max + ' filas. Pártelo en varios.';
       case 'fichero_distinto': return 'El archivo ha cambiado desde la vista previa. Vuelve a subirlo.';
@@ -96,10 +98,32 @@
   // `abreviatura` (SCRUM-1956i); aquí se dice junto al desplegable de esa columna, con el título tal cual llegó.
   const TEXTO_DEDUCIDA = function (cabecera) { return 'Lo hemos deducido del título «' + cabecera + '». Cámbialo si no es.'; }; // APROBADO por delegación del fundador · SCRUM-1656 comentario 23432
 
+  // SCRUM-1956u · EL NIF QUE NO VALE SE ESCRIBE A MANO, O SE ACEPTA LA SUGERENCIA (fundador, SCRUM-1936 c.23340). Nada se
+  // aplica solo, y quien decide si vale es el servidor: aquí no se valida. Ficha en
+  // `docs/microcopy/2026-12-24-SCRUM-1956-nif-a-mano.md`.
+  const TEXTOS_NIF = {
+    campo: 'NIF/CIF correcto', // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+    guardar: 'Guardar NIF', // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+    usar: function (nif) { return 'Usar ' + nif; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+    porLaLetra: 'Por el número, la letra sería esta. Compruébalo antes de usarlo.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+    porElDigito: 'Por el número, el último dígito sería este. Compruébalo antes de usarlo.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+    tampoco: 'Ese NIF/CIF tampoco es válido. Revísalo.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+    corregido: 'NIF/CIF corregido por ti', // APROBADO por delegación del fundador · SCRUM-1656 comentario 24963
+  };
+
   /** SCRUM-1975 · el estado de UNA columna: 'sugerencia' (de la IA, pendiente de elegir) · 'sin_destino' · 'casada'. */
   function estadoDeColumna(ini, rolAhora, conIA) {
     if (ini && ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && conIA) return 'sugerencia';
     return rolAhora === 'ignorar' ? 'sin_destino' : 'casada';
+  }
+
+  // SCRUM-2099 · QUÉ HOJA SE HA LEÍDO, cuando el libro trae más de una (antes se leía la primera que servía y no se
+  // decía cuál). Firmado por el orquestador por delegación del fundador (SCRUM-1656 c.23779); ficha en
+  // `docs/microcopy/2026-12-21-SCRUM-2099-hoja-leida-y-de-baja.md`. Devuelve HTML con el nombre ESCAPADO: el nombre
+  // de la hoja lo escribe quien hizo el archivo. Con una sola hoja, o sin nombre, no se dice nada.
+  function textoHoja(h) {
+    if (!h || !(h.total > 1) || !h.nombre) return '';
+    return 'Hemos leído la hoja “' + esc(h.nombre) + '”, de las ' + h.total + ' que tiene el archivo. Si tu lista está en otra, ponla la primera y vuelve a subirlo.'; // APROBADO por delegación del fundador · SCRUM-1656 comentario 23779
   }
 
   const MAX_FILAS_VISTAS = 200;
@@ -176,11 +200,17 @@
       // SCRUM-1956k · las columnas cuyo desplegable la persona ha cambiado a mano (índice → true): su marca de
       // «lo hemos deducido» ya no sale, aunque vuelva a elegir lo mismo. Se vacía con cada propuesta nueva.
       tocadas: {},
+      // SCRUM-1956u · `nifs`: los que la persona ha guardado, en orden ({fila, columna, de, nif}); `borradores`: lo
+      // escrito sin guardar (clave → texto), para que repintar la lista no lo borre. Los dos son de ESTE fichero:
+      // se vacían en `analizar` con cada propuesta nueva (otro fichero, u otra forma de leer los acentos).
+      nifs: [], borradores: {},
     };
 
     function setAlert(tipo, msg) {
       alertEl.textContent = msg || '';
       alertEl.className = 'alert' + (tipo === 'error' ? ' error' : '') + (msg ? '' : ' csv-oculto');
+      // SCRUM-1762z · «Importar» está al final de una lista larga y este aviso, arriba: sin traerlo, el fallo no se ve.
+      if (tipo === 'error' && typeof alertEl.scrollIntoView === 'function') alertEl.scrollIntoView({ block: 'nearest' });
     }
 
     // ── PASO 0 · elegir el fichero (textos firmados de SCRUM-985/1022) ───────────────────────
@@ -195,7 +225,7 @@
         '<div class="csv-dropzone-texto">',
         '📂 Arrastra tu fichero o <span class="csv-dropzone-enlace">haz click para elegirlo</span>',
         '</div>',
-        '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx" hidden/>',
+        '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx,.ods,.docx" hidden/>',
         '</div>',
         '<div class="csv-separador">— o pega el contenido —</div>',
         '<textarea id="imp-pegar" rows="4" placeholder="nombre;telefono;email" class="csv-pegar"></textarea>',
@@ -246,6 +276,7 @@
         // Con mapeo, también `excluidas` (vacío: esta pantalla no excluye filas a mano), igual que en
         // /ejecutar: así los dos planes se construyen con los mismos datos.
         if (mapeo) { cuerpo.mapeo = mapeo; cuerpo.excluidas = []; }
+        else { est.nifs = []; est.borradores = {}; }
         const d = await apiRequest('/admin/customers/import/analizar', { method: 'POST', body: JSON.stringify(cuerpo) });
         if (yo !== est.pedida) return;
         est.pendiente = false;
@@ -254,6 +285,7 @@
         est.huella = d.huella;
         est.codificacion = d.codificacion || codificacion || null;
         est.mapeo = { filaCabecera: d.mapeo.filaCabecera, columnas: d.mapeo.columnas.slice() };
+        if (est.nifs.length) est.mapeo.nifs = est.nifs.slice();
         setAlert(null, '');
         if (nueva) {
           est.origenIA = (d.cerebro && d.cerebro.origen) || null;
@@ -286,7 +318,9 @@
         columnas[Number(sel.getAttribute('data-col'))] = sel.value;
       });
       const cab = paso.querySelector('#imp-cabecera').value;
-      return { filaCabecera: cab === '' ? null : Number(cab), columnas: columnas };
+      const mapeo = { filaCabecera: cab === '' ? null : Number(cab), columnas: columnas };
+      if (est.nifs.length) mapeo.nifs = est.nifs.slice();
+      return mapeo;
     }
 
     // ── PASO 1 · LA VISTA PREVIA ───────────────────────────────────────────────────────────
@@ -327,6 +361,8 @@
       const haySugerencias = est.inicial.some(function (c) { return !!c.sugerencia; });
 
       paso.innerHTML = [
+        // SCRUM-2099 · qué hoja del libro se ha leído, ENCIMA del recuento (solo si el libro trae más de una).
+        (textoHoja(p.hoja) ? '<p class="csv-guia" id="imp-hoja">' + textoHoja(p.hoja) + '</p>' : ''),
         '<div class="imp-recuento" id="imp-recuento" role="status" aria-live="polite"></div>',
         // SCRUM-1975 ② · lo que no entrará, ARRIBA (antes, solo en la lista fila a fila, al final).
         '<div class="imp-problemas csv-oculto" id="imp-problemas"></div>',
@@ -460,7 +496,14 @@
       problemas.classList.toggle('csv-oculto', !motivos.length && !conDuda);
 
       const vistas = p.filas.slice(0, MAX_FILAS_VISTAS);
+      const conFoco = document.activeElement && paso.contains(document.activeElement) ? document.activeElement.id : '';
       paso.querySelector('#imp-filas').innerHTML = vistas.map(pintarFila).join('');
+      conectarNifs();
+      // Repintar la lista quita el foco a quien estaba en ella: vuelve a su sitio, o al campo si el botón ya no está.
+      if (/^imp-nif-/.test(conFoco)) {
+        const suyo = paso.querySelector('#' + conFoco) || paso.querySelector('#' + conFoco.replace(/^imp-nif-[a-z]+-/, 'imp-nif-campo-'));
+        if (suyo) suyo.focus();
+      }
       const recorte = paso.querySelector('#imp-recorte');
       if (p.filas.length > MAX_FILAS_VISTAS) {
         recorte.textContent = 'Se ven las primeras ' + MAX_FILAS_VISTAS + ' filas de ' + p.filas.length + '.';
@@ -490,9 +533,74 @@
       const dudas = (f.dudas || []).map(textoDuda).filter(Boolean);
       return '<li class="imp-fila' + (dudas.length ? ' imp-fila--duda' : '') + '" data-fila="' + f.fila
         + '" data-estado="' + f.estado + '">'
-        + '<span class="imp-fila-num">Fila ' + f.fila + '</span>' + pill + cuerpo
+        + '<span class="imp-fila-num" id="imp-num-' + f.fila + '">Fila ' + f.fila + '</span>' + pill + cuerpo
         + dudas.map(function (t) { return '<span class="imp-fila-duda">' + esc(t) + '</span>'; }).join('')
+        + pintarNifs(f)
         + '</li>';
+    }
+
+    // ── SCRUM-1956u · El NIF que no vale: campo, «Guardar NIF» y, si la hay, la sugerencia con su botón. ─────────
+    /** Solo donde sirve: la fila se importa, le falta justo una llave, o ya se corrigió (para poder cambiarlo). */
+    function nifEditable(f, n) {
+      return f.estado === 'importar' || f.motivo === 'solo_nombre' || n.corregido !== undefined;
+    }
+
+    function pintarNifs(f) {
+      return (f.nifs || []).filter(function (n) { return nifEditable(f, n); }).map(function (n) {
+        const k = f.fila + '-' + n.columna;
+        const guardado = n.corregido !== undefined ? n.corregido : n.escrito !== undefined ? n.escrito : n.de;
+        const valor = est.borradores[k] !== undefined ? est.borradores[k] : guardado;
+        const malo = n.escrito !== undefined;
+        const s = n.corregido === undefined ? n.sugerencia : null;
+        return '<div class="imp-nif" data-nif="' + k + '" data-fila="' + f.fila + '" data-col="' + n.columna + '" data-de="' + esc(n.de) + '">'
+          + (n.corregido !== undefined ? '<p class="imp-nif-ok">' + esc(TEXTOS_NIF.corregido) + '</p>' : '')
+          + '<label class="imp-nif-etiqueta" id="imp-nif-et-' + k + '" for="imp-nif-campo-' + k + '">' + esc(TEXTOS_NIF.campo) + '</label>'
+          // Encima del campo: debajo, la lista (que tiene su propio scroll) lo dejaba fuera de la vista en el móvil.
+          + (malo ? '<p class="imp-nif-mal" id="imp-nif-mal-' + k + '">' + esc(TEXTOS_NIF.tampoco) + '</p>' : '')
+          + '<div class="imp-nif-linea">'
+          + '<input type="text" class="input imp-nif-campo" id="imp-nif-campo-' + k + '" value="' + esc(valor) + '" maxlength="20"'
+          + ' autocomplete="off" autocapitalize="characters" spellcheck="false"'
+          + (malo ? ' aria-invalid="true" aria-describedby="imp-nif-mal-' + k + '"' : '') + '/>'
+          + '<button type="button" class="btn-secondary imp-nif-guardar" id="imp-nif-guardar-' + k + '">'
+          + esc(TEXTOS_NIF.guardar) + '</button>'
+          + '</div>'
+          + (s ? '<div class="imp-nif-linea"><button type="button" class="imp-sugerencia" id="imp-nif-usar-' + k + '" data-nif-sugerido="' + esc(s.nif) + '"'
+            + ' aria-describedby="imp-nif-nota-' + k + '">' + esc(TEXTOS_NIF.usar(s.nif)) + '</button>'
+            + '<p class="imp-nota imp-nif-nota" id="imp-nif-nota-' + k + '">' + esc(s.cambia === 'digito' ? TEXTOS_NIF.porElDigito : TEXTOS_NIF.porLaLetra) + '</p></div>' : '')
+          + '</div>';
+      }).join('');
+    }
+
+    function conectarNifs() {
+      paso.querySelectorAll('.imp-nif').forEach(function (caja) {
+        const k = caja.getAttribute('data-nif');
+        const campo = caja.querySelector('.imp-nif-campo');
+        const usar = caja.querySelector('[data-nif-sugerido]');
+        const boton = caja.querySelector('.imp-nif-guardar');
+        // El nombre dice también la fila: hay un campo y un botón iguales en cada una.
+        const nombrar = function (control, rotulo) { control.setAttribute('aria-labelledby', rotulo + ' imp-num-' + caja.getAttribute('data-fila')); };
+        nombrar(campo, 'imp-nif-et-' + k);
+        nombrar(boton, boton.id);
+        if (usar) nombrar(usar, usar.id);
+        const guardar = function () { return guardarNif(caja, campo.value); };
+        campo.addEventListener('input', function () { est.borradores[k] = campo.value; });
+        campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
+        boton.onclick = guardar;
+        if (usar) usar.onclick = function () { return guardarNif(caja, usar.getAttribute('data-nif-sugerido')); };
+      });
+    }
+
+    /** Guarda el NIF de UNA celda y recalcula. Vaciar el de una ya guardada la deja como venía en el archivo. */
+    function guardarNif(caja, nif) {
+      if (est.ejecutando) return undefined;
+      const fila = Number(caja.getAttribute('data-fila'));
+      const columna = Number(caja.getAttribute('data-col'));
+      const otros = est.nifs.filter(function (n) { return n.fila !== fila || n.columna !== columna; });
+      const deshacer = !String(nif).trim() && otros.length < est.nifs.length;
+      delete est.borradores[caja.getAttribute('data-nif')];
+      // Al final: si dos corregidas coinciden, cede la última que se tocó, y las demás no cambian.
+      est.nifs = deshacer ? otros : otros.concat([{ fila: fila, columna: columna, de: caja.getAttribute('data-de'), nif: nif }]);
+      return recalcular();
     }
 
     function marcarRecalculando(si) {
@@ -606,6 +714,11 @@
 
   // Para el test: los roles y los literales, leídos de AQUÍ y no copiados en otro sitio. Van colgados
   // de la propia función, no en otra global que nada del producto consumiría (trinquete SCRUM-1185).
-  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, DEDUCIDA: TEXTO_DEDUCIDA };
+  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, DEDUCIDA: TEXTO_DEDUCIDA, HOJA: textoHoja, NIF: TEXTOS_NIF };
+  // SCRUM-2050 · lo que comparte con el importador de productos y proveedores (`importadorCatalogo.js`).
+  abrirImportadorVistaPrevia.comun = {
+    esc: esc, letraColumna: letraColumna, textoRecuento: textoRecuento, textoRecuentoFinal: textoRecuentoFinal,
+    base64DeBytes: base64DeBytes, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, textoHoja: textoHoja,
+  };
   window.abrirImportadorVistaPrevia = abrirImportadorVistaPrevia;
 })();

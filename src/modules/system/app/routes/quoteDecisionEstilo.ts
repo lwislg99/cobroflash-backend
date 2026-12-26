@@ -94,11 +94,11 @@ export const PRESUPUESTO_FIRMA_CSS = `
     .sig-wrapper.has-sig { border-color: #22c55e; background: #fff; }
     #sig-canvas { display: block; width: 100%; height: 150px; cursor: crosshair; touch-action: none; }
     .sig-actions { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
-    .btn-clear { font-size: 13px; padding: 6px 12px; border-radius: 8px;
+    .btn-clear { font-size: 13px; min-height: 44px; padding: 6px 12px; border-radius: 8px;
       border: 1px solid #e7e9e5; background: #fff; cursor: pointer; color: #6b756f; }
     .btn-clear:hover { background: #f1f2ee; }
     .sig-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-      color: #cdd2cb; font-size: 14px; pointer-events: none; user-select: none; white-space: nowrap; }
+      color: #3f4a45; font-size: 14px; pointer-events: none; user-select: none; white-space: nowrap; }
     .checkbox-fallback { display: flex; align-items: center; gap: 8px; font-size: 13px;
       color: #6b756f; margin-bottom: 16px; }
     /* Botones */
@@ -193,6 +193,12 @@ export const PRESUPUESTO_FIRMA_CSS = `
     .apartado-sublinea-concepto { flex: 1; min-width: 0; overflow-wrap: break-word; }
     .apartado-sublinea-cant { width: 38px; text-align: right; }
     .apartado-sublinea-importe { width: 88px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    /* SCRUM-2105 · el pie de la página, como el del portal del cliente. Fuera de la tarjeta: al firmar, la
+       tarjeta se vacía. Aquí el gris #6b756f no llega a AA sobre el fondo (4,44), por eso el del texto. El
+       relleno del enlace agranda lo que se toca sin mover nada. */
+    .pie-yaqu { text-align: center; font-size: 12px; color: #3f4a45; margin: 24px 0; }
+    .pie-yaqu a { color: inherit; font-weight: 700; text-decoration: none; padding: 16px 8px; margin: 0 -8px; }
+    @media print { .pie-yaqu { display: none; } }
 `;
 
 /** La hoja de las opciones (`TIER_CSS`), tal cual. Sólo la enlaza la cara de firmar. */

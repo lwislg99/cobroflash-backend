@@ -39,7 +39,10 @@ import { prisma } from '../../../core/db/prisma';
 import { recordAuditOrThrow, type AuditClient } from '../../system/audit.service';
 
 export const ERROR_TRABAJO_CON_DOCUMENTOS = 'trabajo_con_documentos';
-/** T5, firmado por el fundador tal cual (SCRUM-2006 c.23354, D6). */
+/**
+ * T5, firmado por el fundador (SCRUM-2006 c.23354, D6). «Puedes archivarlo.» se quitó en SCRUM-2007c mientras
+ * archivar no existía (SCRUM-2007 c.23846) y vuelve en SCRUM-2127b: la ficha ya tiene «Archivar».
+ */
 export const COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';
 
 /** Qué documento lo frena. Viaja en el 409 para que la pantalla (y quien depure) sepa por qué. */

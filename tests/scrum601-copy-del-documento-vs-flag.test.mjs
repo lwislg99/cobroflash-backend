@@ -342,7 +342,12 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // caen en ③). MEDIDO por CONJUNTOS con `censoCopy` sobre origin/main b2703a7ec (8/12/172, el ancla de antes:
 // control positivo) y sobre la rama (8/12/171): sale esa fila y solo esa. Re-anclaje PEDIDO al orquestador en la
 // entrega de S4 (como los de arriba); la rama no se empuja sin su sí.
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 171 };
+// 171 → 172 · 23-dic-2026 (SCRUM-2155 ②, S2) · entra «Factura enviada por correo.» (`invoiceDetailView.js`),
+// firmado en SCRUM-2155 c.24188: solo sale tras enviar por correo una factura que ya existe. MEDIDO por
+// CONJUNTOS con `censoCopy` sobre origin/main 4942b9dfd (8/12/171) y sobre la rama (8/12/172): es el único
+// texto que entra y no sale ninguno («Ver factura» y «Ver justificante» siguen en ②, con una puerta más).
+// Re-anclaje autorizado por el orquestador con la delegación del fundador, SCRUM-1656 c.24220.
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 172 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA
@@ -423,7 +428,12 @@ test('SCRUM-601 · el censo distingue DEPENDER DEL FLAG de estar en un ternario 
   // SCRUM-1762c (20-nov-2026) · 980 → 1000: el lavado del Inicio (ranura de «Completa tu configuración»,
   // «Para hoy» del admin, `pluralDelPresupuesto`, `ponerAntesDeLaConfiguracion`) mueve la nota 20 líneas,
   // todo POR ENCIMA de ella. Medido con el mismo `grep -n`, en la rama: 1000; en origin/main cde9d2f04: 980.
-  const boton = en('public/dashboard/js/homeView.js', 1000);
+  // SCRUM-2026 (21-dic-2026) · 1000 → 1040: la franja de la precarga pregunta a la lista de trabajos
+  // (`contarTrabajosSinCerrar` y la condición de `pintarPrecargaEnHome`), todo POR ENCIMA de la nota. Medido con
+  // el mismo `grep -n`, en la rama: 1040; en origin/main 69222f703: 1000.
+  // SCRUM-2188 (24-dic-2026) · 1040 → 1052: los dos textos de Inicio sin métricas (`TEXTO_METRICAS` y su función), todo
+  // POR ENCIMA de la nota. Medido con el mismo `grep -n`, en la rama: 1052; en origin/main f31f9765e: 1040.
+  const boton = en('public/dashboard/js/homeView.js', 1052);
   assert.equal(boton.length, 1, 'no se encuentra la nota de condiciones de homeView donde se midió');
   assert.match(boton[0].texto, /100% al aceptar/);
   assert.equal(boton[0].dependeDelFlag, true,
@@ -456,7 +466,9 @@ test('SCRUM-601 · el censo distingue DEPENDER DEL FLAG de estar en un ternario 
   // comentario (`git diff --numstat`: 5 0). El mismo `grep -n`: en la rama 399, en origin/main 8f2357255 394.
   // SCRUM-2008 (15-dic-2026) · 399 → 400: `app.js` gana por encima `window.appTecnicosPuedenPasar` (`git diff --numstat`:
   // 1 0). El mismo `grep -n`: en la rama 400, en origin/main b6065c5cd 399.
-  const menu = en('public/dashboard/js/app.js', 400);
+  // SCRUM-2176 (23-dic-2026) · 400 → 408: el arranque con el servidor caído añade 8 líneas netas por encima en `initApp`.
+  // El mismo `grep -n`: en la rama 408, en origin/main 449f9e52d 400.
+  const menu = en('public/dashboard/js/app.js', 408);
   assert.equal(menu.length, 1, 'no se encuentra el rótulo del menú donde se midió');
   assert.equal(menu[0].texto, 'Facturas');
   assert.equal(menu[0].dependeDelFlag, false);

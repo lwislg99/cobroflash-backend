@@ -119,7 +119,7 @@ export function construirMapa(texto, ficheros) {
       if (r.error) { errores.push(`${FUENTE}:${f.linea} · \`${ruta}\` → ${r.error}`); continue; }
       if (r.noExiste) noExisten.push(`${FUENTE}:${f.linea} · ${r.patrones[0]}`);
       // «todo lo demás de …» es la fila GENERAL: da dueño sin que nadie haya mirado el fichero (huecos).
-      for (const p of r.patrones) reglas.push({ patron: p, puesto: d.puesto, tipo: d.tipo, linea: f.linea, dueno: f.dueno, ...(/todo lo demás/.test(f.ruta) ? { general: true } : {}) });
+      for (const p of r.patrones) reglas.push({ patron: p, puesto: d.puesto, tipo: d.tipo, linea: f.linea, sub: f.sub, dueno: f.dueno, ...(/todo lo demás/.test(f.ruta) ? { general: true } : {}) });
     }
   }
   // Dos filas que dan la MISMA ruta a dueños distintos: la tabla se contradice.

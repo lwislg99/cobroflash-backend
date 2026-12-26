@@ -1509,3 +1509,180 @@ Las violaciones del invariante (23) son las de 1956q: duplicados cuyo único dat
 | banco: ninguna cifra empeora | 188 iguales |
 | ③ queda aparcado: no lo toques | no se ha tocado |
 
+---
+
+# SCRUM-1956s · una cabecera genérica («Columna1») es la de títulos, y el nombre se separa del teléfono o el correo de su misma celda (S1, apéndice)
+
+**Medido contra:** `origin/main` = `7cc9fbe026b48c37258ae5ff049938576f1246f6` · 2026-12-17T16:43Z
+
+A9: sin fallo que generalice — uno de proceso, cuya lección ya está en A19 y A25: la sesión que escribió el motor pasó de 150k de contexto sin avisar y se paró a 268k, por leer enteros las normas, este registro y `motor.ts`. La relevó otra sesión, que escribe este apéndice y empuja.
+
+17-dic-2026 · worktree `D:/yaqu-wt/s1-17dic-importador` · rama `scrum-1956s-cabecera-generica`, nacida de `7cc9fbe02`. Sesión S1. Encargo del orquestador, versión 1.6. Sin esquema, BD, dinero, flags ni red; sin dependencias; ni textos ni estados nuevos; datos 100 % sintéticos.
+
+**El defecto, medido antes de tocar:** «Columna1;Columna2» sobre «Ana Gómez 000550101;C/ Mayor 1» importaba **0 de 3** clientes (los títulos contaban como un cliente y la columna se quedaba en `ignorar`). Con el título «Cliente», el cliente se llamaba «Ana Gómez 000550101» y no tenía teléfono.
+
+## La regla (`motor.ts`)
+
+- **`cabeceraGenerica`:** una fila con un título genérico («Columna1», «Column 2», «Campo3», «Unnamed: 0») y sin ningún dato es la de títulos. Solo corre si `detectarCabecera` no encontró ninguna, y para en la primera fila con datos. Encima de los títulos de verdad, esa fila sale `ignorada: cabecera_repetida`.
+- **`separarNombre`:** en la columna del nombre, saca de la celda el teléfono y el correo, con su etiqueta («Tel:») y sus paréntesis. Lo demás se conserva: «Ana (portal 2) 000…» es «Ana (portal 2)». Si hay columna de teléfono, manda la suya, y el de la celda, si es otro, sale como la duda de siempre (`valor_de_mas`).
+- **`columnaDeNombreConDatos`:** una columna sin título, o con uno genérico, cuyas celdas traen por mayoría estricta un texto sin cifras Y un teléfono o un correo, es `nombre` (origen `contenido`). Solo si es la única y no hay a su izquierda un texto sin decidir.
+- **Diccionario:** cinco formas exactas nuevas de título («Nombre y teléfono», «Cliente teléfono»…).
+- **De paso:** dos teléfonos pegados en una celda («000550101 000550102») son dos; antes se perdían los dos.
+
+🔴 **Lo que NO cubre, a propósito.** Los nombres A SECAS sin título, con el teléfono en otra columna, siguen en `ignorar`, y los elige la persona en la vista previa: es la ley de SCRUM-1905 («un nombre, nunca»).
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956s-cabecera-generica.test.mjs`, 7 casos; el commit del test en rojo (`34f0a2ee7`) va antes que el del motor (`7948eb6ce`). Controles negativos: nombres a secas; una nota a la derecha de un texto («llamar al 000…»); una dirección con su teléfono; un título que dice otra cosa («Comercial»); dos columnas candidatas; la mitad justa; y una línea de señas encima de los títulos («Exportado por soporte@…»), que no entra como cliente.
+
+Mutaciones: catálogo → `tests/scrum1956s-cabecera-generica.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde mueren **9 de 9**. Los 13 catálogos vecinos de SCRUM-1956 salen con código 0. `meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Antes → después
+
+| población (`comparar-motores.mjs`) | ficheros | plan distinto | empeoran |
+|---|---|---|---|
+| los 1.764 del invariante de 1956n | 1.764 | **0** | 0 |
+| «p» | 1.323 | **0** | 0 |
+| «q» (semilla 1) | 2.000 | **0** | 0 |
+
+El mismo plan en los 5.087 dice que lo de antes no se ha movido, no que lo nuevo funcione. Lo nuevo lo dice el test: de **0 de 3** a **3 de 3**.
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador (42 ficheros): **287/287, 0 saltados**.
+- `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
+- Guards de árbol que el `pre-push` no corre (los 12 números de 1956r): cazaron un rojo antes de empujar. `separarNombre` se exportaba solo para su test (SCRUM-411): se le quitó el `export` y el test mide por `planConMapeo`. Después, en verde.
+- El primer CI (PR #3731, `b8b5de853`) salió ROJO por SCRUM-1325: la expresión de las etiquetas («móvil», «teléfono») miraba texto de una persona sin pasar por `sinTildes`, y una tilde descompuesta se le escapaba. Se reescribió (`esEtiquetaDeDato`) y las tres expresiones nuevas están en el catálogo como `persona`. Antes contra después de reescribirla: **0 planes distintos en 136.725 celdas generadas**, y el control con la tilde descompuesta sí cambia.
+- La tanda completa NO se ha corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (encargo) | dónde se ve |
+|---|---|
+| un fichero con «Columna1, Columna2…», o sin títulos, y el nombre con el teléfono en la misma celda, se importa | casos 1 y 2 del test |
+| con título de nombre, el teléfono también se separa | caso 4 |
+| la ley de SCRUM-1905 no cambia | último caso (CONTROL) |
+| visto en yaqu.app con un fichero sintético en la cuenta de pruebas | NO HECHO → tras el merge, S1; va en el mensaje de cierre |
+
+# SCRUM-1956t · el importador lee .ods y .docx, y rechaza .xls, .doc, PDF y foto (S1, apéndice)
+
+**Medido contra:** `origin/main` = `901d345793cbd3bc7d243610b209785d8d37b383` · 2026-12-17T18:07Z
+
+A9: sin fallo que generalice — uno de proceso, que la herramienta ya caza: edité un test con el catálogo de mutaciones corriendo y salió CIEGA en 1 de 7; repetido con el árbol quieto, 7 de 7.
+
+17-dic-2026 · worktree `D:/yaqu-wt/s1-17dic-importador` · rama `scrum-1956t-clientes-formato-no-admitido`, nacida de `901d34579`. Sesión S1. Encargo del orquestador, versión 1.6. Sin esquema, BD, dinero ni flags; ni textos ni estados nuevos; datos 100 % sintéticos.
+
+**Dependencia declarada: `saxen` 11.2.0 (MIT).** Regla 36, sí del fundador, tarjeta `formatos-importador-17dic`, 17-dic 17:58:36Z («LibreOffice y Word: Sí»). Ya estaba instalada: la trae `read-excel-file`. `package.json` y `package-lock.json` crecen una línea cada uno y no se descarga nada nuevo. Es solo ESM, como `archiver` 8, que `exports.routes.ts` ya carga al arrancar: no le pide a producción un Node distinto del que tiene.
+
+**El defecto, medido antes de tocar:** en la ruta de clientes, un .ods y un .docx daban **500**; un .xls, un .doc, un PDF o una foto se leían como texto y salía una vista previa de basura (`medir-formatos.mjs`).
+
+## La regla (`importadorClientes/odsYDocx.ts`)
+
+- **Se mira el contenido, no la extensión.** `.xls`, `.doc` (también el que por dentro es RTF), PDF, JPEG, PNG, GIF, WEBP, TIFF, BMP y HEIC (la foto del iPhone) → `formato_no_admitido`, 400, en `analizar` y en `ejecutar`. También un Excel o un Word con contraseña, un `.xlsb`, y cualquier ZIP que no sea hoja ni Word (`.odt`, `.pptx`, un ZIP de fotos).
+- **.ods:** la primera hoja, como en un .xlsx. De un número o una fecha manda el valor guardado, no cómo se ve («3,40E+10» es el teléfono entero). Las filas iguales, que LibreOffice guarda juntas, salen todas y con su número de fila. El comentario de una celda no es parte del dato.
+- **.docx:** todas las tablas del documento, una detrás de otra. Una celda combinada ocupa sus columnas. Un Word **sin ninguna tabla** es `formato_no_admitido`: «El archivo está vacío» sería falso.
+- **Un solo lector para los tres importadores.** `leerFichero` lo usan clientes, productos y proveedores, así que los tres ganan lo mismo; la comprobación que tenía `importadorCatalogo/peticion.ts` (solo .xls y PDF) desaparece.
+- **Topes:** 64 MB de XML ya abierto, 1.024 columnas y 6.000 filas leídas (la ruta ya corta en 5.000).
+
+🔴 **Lo que NO cubre.** Un fichero ROTO (un .xlsx cortado, o uno que se hincha al abrirlo) sigue dando 500 en clientes; en productos y proveedores es `fichero_ilegible`. Un «.xls» que por dentro es una página HTML, que es lo que exportan algunos programas, se sigue leyendo como texto. Y el PDF no se lee: su prueba va fuera del producto.
+
+## Texto y pantalla
+
+Ningún texto nuevo: el servidor contesta un código. El texto de `formato_no_admitido` está firmado en SCRUM-2050 c.23629 (`docs/master/SCRUM-2050.md`). Lo pinta S2, en dos sitios de `public/dashboard/js/importadorVistaPrevia.js`: el caso nuevo de `textoError`, y el `accept` del selector, que hoy es `.csv,.txt,.xlsx` y **no ofrece los .ods ni los .docx al elegir el archivo**.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956t-formatos-del-importador.test.mjs`, 8 casos, por HTTP contra `dist/app.js`; el commit del rojo (`835f6f317`: 7 caen y el control pasa) va antes que el del arreglo (`d0794560b`). Las cinco muestras de `tests/fixtures/scrum1956t/` las hizo LibreOffice 7.6. Control: un .xlsx y un CSV se leen igual que antes, también un CSV que empieza por «BM», «RIFF», «II» o «GIF8».
+
+Mutaciones: catálogo → `tests/scrum1956t-formatos-del-importador.test.mjs`
+
+Con la BASE en verde mueren **7 de 7**.
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador y guards de árbol que el `pre-push` no corre (59 ficheros): **448 tests, 447 pasan, 0 fallan, 1 saltado** (el de dos importaciones a la vez, que pide `LIBRO_PG_URL`). El catálogo de `scrum2050-importar-tarifa`, vecino de lo tocado en `peticion.ts`, sigue cayendo entero: 7 de 7.
+- `npm ls saxen`: una sola versión; `npm ci --dry-run`: salida 0.
+- `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
+- La tanda completa NO se ha corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (encargo) | dónde se ve |
+|---|---|
+| .xls, .doc, PDF y foto → `formato_no_admitido` | casos 2 y 3 del test |
+| .ods y .docx se leen con saxen (cambio del fundador, 17:58:36Z) | casos 1, 5 y 6 |
+| `package-lock.json` solo crece en esa entrada | el diff del PR: una línea |
+| el texto firmado en la pantalla | NO HECHO → S2 (`public/`) |
+| visto en yaqu.app con ficheros sintéticos en la cuenta de pruebas | NO HECHO → tras el merge, S1, con `destino-qa-1956t.mjs`; va en el mensaje de cierre |
+
+# SCRUM-1956u · un NIF que no vale se escribe a mano, o se acepta la sugerencia, en la vista previa (ayudante del orquestador, apéndice)
+
+**Medido contra:** `origin/main` = `0695d9ccf21c7857b1563c1866c7150376898d0a` · 2026-12-24T18:32:18Z (hora de GitHub)
+
+A9: comprobación → `docs/master/evidencias/SCRUM-1956/medir-nif-a-mano.mjs`
+
+**Skill UI:** cargada (yaqu-premium-ui) antes de tocar `public/`. 0 tokens nuevos y 0 `style=`: usa `.input`, `.btn-secondary`, `.imp-sugerencia` y `.imp-nota`; el CSS nuevo solo coloca (`.imp-nif*`).
+
+El error que hay detrás de la A9: el aviso «tampoco es válido» salía debajo del campo, y a 390 px quedaba fuera de la
+parte visible de la lista. Lo vi en la captura, no en la medida. Ahora va encima, y el banco comprueba que se ve.
+
+Lo pidió el fundador (SCRUM-1936 c.23340): «si no dar la opcion de ponerlo a mano o con la sugertencia». Hasta aquí la
+vista previa solo avisaba de que ese NIF se descartaba.
+
+## Cruce de carril declarado
+
+`src/modules/system/app/routes/customersAdmin.routes.ts` es de J2. Se tocan SOLO dos líneas, las dos llamadas a
+`planConMapeo` (analizar y ejecutar), para que pasen `nifs`: antes rehacían el mapeo campo a campo y la corrección se
+perdía ahí. Concedido por el orquestador (SCRUM-1656 c.24963), que avisó al equipo de Javier. Nada más de ese fichero.
+
+## Qué hace
+
+- **Sugerencia** (`sugerirNif`, `nifEspanol.ts`): solo si la forma es buena, falla el control y hay UNA respuesta. No la
+  hay con un CIF que admite cifra o letra, sin letra, ni con las cifras todas iguales (un relleno). Nunca se aplica sola.
+- **La corrección** viaja en el mapeo: `nifs: [{ fila, columna, de, nif }]`. El servidor la valida otra vez al analizar y al
+  ejecutar. `de` es lo que traía la celda: si hoy no dice eso, no se aplica, y así una corrección vieja no cae en otra
+  fila, otra columna ni otro fichero. Un NIF del archivo que ya vale no se puede cambiar por aquí.
+- **Una fila corregida no cambia ninguna otra.** El plan se hace sin correcciones y se aplican después. Si el NIF
+  escrito es el de otra fila que entra, cede la corregida («Repetida en el archivo»). Entre dos corregidas cede la última
+  que se tocó.
+- **Topes:** 1.000 correcciones por petición (más, `mapeo_no_valido`) y 20 caracteres por NIF (más, «tampoco es válido»).
+  Las que apuntan a filas que no existen, repiten celda o no tienen forma se ignoran.
+- **Pantalla:** campo, «Guardar NIF» y, si la hay, «Usar …». Lo que se escribe en otra fila no se pierde al repintar, el
+  foco no salta, y vaciar un NIF guardado deja la fila como venía. El nombre accesible acaba en el «Fila N» ya pintado.
+  Se pone con `setAttribute`, como en `jobDetailView`: `scrum446` solo sabe leer ids fijos escritos en el HTML, así que
+  que estos apunten a algo lo comprueba el caso «el campo y los botones dicen de qué fila son».
+
+## Límites, a sabiendas
+
+- La lista enseña las 200 primeras filas: las siguientes no se corrigen aquí. Aceptado por el orquestador el 24-dic-2026.
+- Si la errata está en una cifra, la sugerencia es un NIF válido de otro: por eso el texto pide comprobarlo.
+- Lo escrito sin pulsar «Guardar NIF» no se importa, y no hay aviso (sería un texto nuevo).
+- Si la fila corregida cede y otra ya se había descartado por repetirla (mismo teléfono), esa otra sigue descartada.
+- El importador de proveedores no cambia.
+
+## Rojo primero y mutaciones
+
+Con el código de `main`, 15 de los 16 casos caen. El que pasa es el que afirma que una corrección ajena no hace nada. Con
+el cambio, 16 de 16. Mutaciones: mueren 14 de 14.
+
+Mutaciones: catálogo → `tests/scrum1956u-nif-a-mano.test.mjs`
+
+## Medido
+
+- Navegador, 390 y 1280 px, tres pasos por ancho, 0 hallazgos: controles de 44 px o más, contraste mínimo 4,77, nada
+  desborda, el foco se queda y el aviso se ve. Control positivo: un botón de 20 px sale.
+- Textos: `docs/microcopy/2026-12-24-SCRUM-1956-nif-a-mano.md` (SCRUM-1656 c.24963).
+
+## Aceptación → dónde se ve
+
+| aceptación | dónde se ve |
+|---|---|
+| ponerlo a mano | `tests/scrum1956u-nif-a-mano.test.mjs`, «se acepta la sugerencia, o se escribe a mano, y se dice» |
+| o con la sugerencia | el mismo caso, y «la sugerencia sale solo si el número manda una única respuesta» |
+| el servidor vuelve a validar y no se fía de la pantalla | «analizar lo enseña, ejecutar lo guarda en el negocio de la sesión» |
+| visto en yaqu.app | NO HECHO → tras el merge, el orquestador, en la cuenta de pruebas |

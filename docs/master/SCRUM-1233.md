@@ -419,3 +419,401 @@ A9: sin fallo que generalice — el cambio es mecánico (crudo → `mensajeDeFal
 emisión ni esquema; el único riesgo —perder la frase buena del servidor— lo cubre el control positivo
 del test nuevo, y el supuesto hueco del censo que traía el encargo se verificó FALSO con AST antes de
 tocar el instrumento, así que no hubo que ampliarlo ni aflojarlo.
+
+# APÉNDICE — SCRUM-1233k · la ficha del albarán y el correo dejan de enseñar la tripa del sistema
+
+**Puesto:** S4 · **Rama:** `scrum-1233k-albaran-y-correo-sin-tripa` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `11492e608a215911d864d5948315fc12938129c3` · 2026-12-23T15:43:00Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1233k-albaran-y-correo-sin-tripa.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233k-albaran-y-correo-sin-tripa.test.mjs`
+
+Cinco sitios pintaban «API 500: internal_error» o «Failed to fetch» cuando el servidor no mandaba motivo. Textos
+firmados en SCRUM-1656 c.24236; los dos existían ya en la aplicación. `src/` no se toca.
+
+- Ficha del albarán, cuatro acciones: emitir, enviar a firmar, convertir en factura y enviar por WhatsApp. Sin motivo
+  dicen «No se ha podido completar la acción. Vuelve a intentarlo.».
+- Correo de la barra de fallo de WhatsApp (`waFallbackBar`, que usan varias pantallas): sin motivo dice «No se pudo
+  enviar el email. Puedes reintentarlo.», sin el prefijo «Email falló:». Con motivo, el aviso es el de siempre.
+- Lo que iba delante sigue delante: el texto del albarán sin líneas (SCRUM-1673) y los motivos de la conversión.
+
+**«Vuelve a intentarlo» en la conversión, mirado en el servidor:** si la primera petición llegó y se perdió la respuesta,
+repetirla da 409 `albaran_ya_facturado`, no otra factura. Leído en `albaranes.routes.ts`, no intentado; no cubre dos
+peticiones a la vez.
+
+**Censo de SCRUM-644:** `albaranDetailView.js` 9 → 4 y `api.js` 1 → 0; la tabla, 44 → 38. Contado por el propio censo
+sobre 110 ficheros. La mutación de SCRUM-751 que se anclaba en la clave `api.js` de esa tabla pasa a `app.js`.
+
+| aceptación | dónde se ve |
+|---|---|
+| sin motivo del servidor, las cuatro acciones dicen el texto firmado (500 y sin red) | caso 1 del test |
+| con motivo, se enseña como hoy | casos 2 y 4 del test |
+| el correo sin motivo dice su texto, sin prefijo | caso 4 del test |
+| visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+# APÉNDICE — SCRUM-1233l · los cuatro sitios que quedaban pasan por `mensajeParaPersona`
+
+**Puesto:** S4 · **Rama:** `scrum-1233l-ultimos-cuatro-al-helper` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `7efc6160fe8f3cb7cf400d80e177bf29f1fc5ed9` · 2026-12-23T19:31:03Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1233l-ultimos-cuatro-al-helper.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233l-ultimos-cuatro-al-helper.test.mjs`
+
+Solo pantalla, y ningún texto nuevo: cada sitio conserva el suyo como respaldo del helper. `src/` no se toca.
+
+- `public/dashboard/js/jobDetailView.js`, «Reenviar por WhatsApp» de una factura: sin motivo del servidor decía «No se
+  pudo enviar por WhatsApp: internal_error» (o «: desconocido» sin red). Ahora dice «No se pudo enviar por WhatsApp.»,
+  el literal que esa misma acción ya usa cuando Meta rechaza el envío.
+- `public/dashboard/js/albaranDetailView.js`, firma, foto y «Duplicar»: ya no enseñaban la tripa, pero decidían a mano y
+  daban por buena una frase en blanco del servidor (aviso vacío, o «No hemos podido registrar la firma (  )»).
+- `tests/scrum404-trazo-no-se-pierde.test.mjs`: su extractor recibe el `mensajeParaPersona` de verdad, porque la función
+  que extrae ahora lo llama. Lo que exige no cambia.
+
+**Censo de SCRUM-644:** `albaranDetailView.js` 4 → 2 y `jobDetailView.js` 5 → 4; la tabla, 38 → 35. Contado por el propio
+censo.
+
+Fuera a propósito: `cuerpoDelDocumentoSuelto.js` tiene un segundo helper con la misma regla; no entraba en el encargo.
+
+| aceptación | dónde se ve |
+|---|---|
+| los cuatro sitios pasan por el helper con sus textos de hoy | los tres casos del test |
+| «Reenviar por WhatsApp» no enseña el código del servidor (500 y sin red) | caso 3 del test |
+| con motivo del servidor, se enseña como hoy | los tres casos del test, su último tramo |
+| visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+# APÉNDICE — SCRUM-1233m · `mensajeDelServidor` deja de ser un segundo helper
+
+**Puesto:** sesión en la nube, de prueba · **Rama:** `claude/gracious-pascal-nh9vy3` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `449f9e52d38f0e39b0e2609447b812d807a09c42` · 2026-12-23T21:43:45Z (cabecera `Date:` de `gh api -i zen`, que en la nube responde 403)
+A9: comprobación → `tests/scrum1233m-documento-suelto-al-helper.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233m-documento-suelto-al-helper.test.mjs`
+
+Es el segundo helper que 1233l dejó fuera a propósito. `mensajeDelServidor`
+(`public/dashboard/js/cuerpoDelDocumentoSuelto.js`) repetía a mano la regla de `mensajeParaPersona`; ahora la llama con
+respaldo `''`. El respaldo sigue escrito en la pantalla (`rotulosDelDocumento.errorAlEmitir()` en `quotesView.js`, que
+no se toca), a la vista del censo de SCRUM-601. Ningún texto cambia, ni el cuerpo que viaja al emitir.
+
+- El helper se busca al LLAMAR, no al cargar: varias pruebas ejecutan el fichero solo, sin `api.js`, y sigue cargando.
+  Llamar a `mensajeDelServidor` sin `api.js` lanza; no devuelve `''`, que escondería la frase del servidor.
+- Diferencia de comportamiento, y es la que pone en rojo la prueba antes del arreglo: un error marcado con
+  `errorParaPersona` (SCRUM-1233d) ahora se enseña. Hoy sólo los lanza `expensesView.js`, leído en el código: al emitir
+  no llega ninguno.
+
+| aceptación | dónde se ve |
+|---|---|
+| decide `mensajeParaPersona`, no una copia | caso 1 del test |
+| sin frase para la persona, cadena vacía | caso 2 del test |
+| el fichero se carga solo desde Node | caso 3 del test |
+| la pantalla enseña la frase del servidor o su respaldo | caso 4 del test |
+| visto en yaqu.app | NO HECHO: la rama no se despliega |
+
+**La tanda, en la nube:** con Node 24 (el del CI) y la historia de git completa quedan 3 rojos, dos de
+`tests/scrum1331-sin-red-se-dice.test.mjs` y uno de `tests/scrum876f-el-seco-se-decide-al-enviar.test.mjs`; los tres
+caen igual en `449f9e52` sin este cambio. Los gateados por base de datos se saltan. Con lo que trae la nube de serie
+(Node 22 y clon superficial) la primera pasada dio 83 rojos y 52 cancelados.
+
+## SCRUM-1233n · S4 · «Enviar por WhatsApp» del parte no enseña la tripa
+
+**Medido contra:** `origin/main` = `d5529eb2ca4d6c65d8e023085b05f7830a5c83d8` · 2026-12-24T00:18:56Z (hora de GitHub). Lo vio S3 (c.24506).
+
+A9: sin fallo que generalice — el trinquete no veía este sitio porque pinta con `decir`, y desde hoy lo ve.
+
+Mutaciones: catálogo → `tests/scrum1233n-parte-error-legible.test.mjs` (3 en `MUTACIONES_QUE_ME_TUMBAN`, las 3 caen).
+
+**Skill UI:** cargada
+
+**Qué cambia.** Si el servidor manda una frase, se lee esa. Si no (un 500, un corte), se lee «Este envío todavía no está
+confirmado. Espera unos minutos y vuelve a mirar.», la que el servidor ya usa para este mismo envío
+(`parteWhatsApp.service.ts`, firmada en SCRUM-1688). No se dice «no se ha enviado»: el corte puede llegar después de salir.
+
+**El trinquete vigila más.** `decir` entra en los pintores del censo de SCRUM-644. Sin el arreglo cae nombrando los dos
+sitios del parte; en el resto del panel no aparece ninguno, y ningún techo sube.
+
+**Qué no cambia.** `src/`, a quién se envía, cuándo y cuántas veces. El botón sigue disponible tras el fallo, y el servidor sigue
+frenando un segundo envío mientras el primero no está resuelto.
+
+**Límite.** Un 4xx sin frase (el parte ya no existe) también dice que no está confirmado, aunque ahí no salió nada.
+
+| aceptación | dónde se ve |
+|---|---|
+| Ni «API 500: …» ni «Failed to fetch», ni «no se ha enviado» | `tests/scrum1233n-parte-error-legible.test.mjs` |
+| La frase del servidor se lee entera | la misma prueba |
+| El trinquete lo caza | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al desplegar |
+
+**GO del fundador** (es WhatsApp, fuera del permiso fijo): «sube el 1233n», escrito en la ventana del orquestador el
+2026-12-24T00:25:11.196Z, uuid `17aadc10-b251-488e-b579-930ae98ad76f`.
+
+## SCRUM-1233o · S2 · la ficha y el formulario del presupuesto, sin la tripa del error
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:54:54Z (hora de GitHub).
+
+A9: sin fallo que generalice — era lo que quedaba declarado en el censo de SCRUM-644.
+
+Mutaciones: catálogo → `tests/scrum1233o-presupuesto-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Sin red, o con un error del servidor sin frase, la persona leía «Error enviando por WhatsApp: Failed to fetch».
+
+**Qué cambia.** Todo lo que pintaba `err.message` en `quotesDetailView.js` (WhatsApp, correo, plan de cobro, marcar como
+pagada, generar factura y la decisión) y en `quotesView.js` (correo, WhatsApp, cargar datos y generar) pasa por
+`mensajeParaPersona`, con el texto que cada sitio ya tenía. En «Error cargando datos» y «Error generando presupuesto» no
+había respaldo: sin frase del servidor se quedan en su propio rótulo, acabado en punto. **Ni un texto nuevo.**
+
+Los tres textos que el formulario lanza a propósito («Este cliente no tiene email…») se marcan con `errorParaPersona`: sin
+la marca se perderían.
+
+**Dos sitios más de los del encargo:** el plan de cobro y generar factura. Mismo fichero y mismo defecto. En generar factura
+solo cambia lo que se lee si falla la red; la petición es la misma.
+
+**El techo de SCRUM-644 baja:** `quotesDetailView.js` 9 → 3, `quotesView.js` 5 → 1, total 35 → 25.
+
+**Lo que queda, sin tocar.** Tres mensajes de la ficha enseñan el CÓDIGO del servidor (`data.error`) cuando no hay frase:
+«No se pudo enviar: …», «Error marcando como pagada: …» y «No se pudo aceptar/rechazar: …». No es `err.message` y no estaba
+en el encargo.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin red, la ficha dice su texto y no el del navegador | `tests/scrum1233o-presupuesto-sin-tripa.test.mjs`, primer caso |
+| La frase del servidor se sigue leyendo | la misma prueba, segundo caso |
+| El techo baja a lo medido | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233p · S2 · tres avisos de la ficha del presupuesto, sin el código del servidor
+
+**Medido contra:** `origin/main` = `9083ea019c680f0f33c40f0c647f3520cd5dd14d` · 2026-12-24T04:22:20Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto que dejó declarado SCRUM-1233o.
+
+Mutaciones: catálogo → `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Si el servidor fallaba sin mandar una frase, «No se pudo enviar: …», «Error marcando como pagada: …» y
+«No se pudo aceptar/rechazar: …» acababan en su código (`internal_error`, `already_rejected`).
+
+**Qué cambia.** Los tres pasan por `mensajeParaPersona`. Sin frase del servidor dicen «inténtalo de nuevo», lo que ya decían
+esos botones sin red, y no «desconocido» (firmado por el orquestador por delegación, 24-dic-2026). Las frases propias de WhatsApp (sin teléfono, formato, pendiente de aprobar) siguen igual, y las peticiones
+son las mismas. Si algún día el servidor manda frase al enviar o al decidir, ahora se lee; antes se perdía.
+
+**Ancla movida.** El mutante de `scrum1832` que pierde la frase del servidor busca ahora el texto nuevo; se ha corrido y sigue
+tumbando «la fecha rechazada». Lo que exige esa prueba no cambia.
+
+**Lo que queda, sin tocar.** «Error generando factura: …» también cae en `data.error` cuando no hay frase. Esa pantalla llama a
+emitir: pendiente de una frase de Luis.
+
+| aceptación | dónde se ve |
+|---|---|
+| Un fallo sin frase no enseña el código | `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.mjs`, primer caso |
+| La frase del servidor se sigue leyendo | la misma prueba, segundo caso |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233q · S2 · si falla aceptar o rechazar, el aviso se ve
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:38:14Z (hora de GitHub).
+
+A9: sin fallo que generalice — el aviso ya salía fuera de la pantalla antes de 1233p; lo vio S3 (c.24752 y c.24763).
+
+Mutaciones: catálogo → `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En `public/dashboard/js/quotesDetailView.js`, el fallo de «Confirmar aceptación» y «Confirmar rechazo» se
+pinta arriba de la ficha y los botones están abajo. Quien pulsaba no veía nada.
+
+**Qué cambia.** Al fallar, la pantalla va al aviso. También al rechazar sin motivo, que tenía el mismo defecto en el mismo
+panel. Ni un texto nuevo, y las peticiones son las mismas. Si la decisión sale bien, la pantalla no se mueve.
+
+**Medido en navegador**, con el servidor simulado contestando 500 (borde superior del aviso, en px; negativo = por encima de
+la pantalla). El botón pulsado estaba centrado, por eso las cifras no son las de S3:
+
+| caso | 390 antes | 390 después | 1280 antes | 1280 después |
+|---|---|---|---|---|
+| aceptar | -452 | 72, se ve | -229 | 72, se ve |
+| rechazar | -466 | 72, se ve | -243 | 72, se ve |
+| rechazar sin motivo | -466 | 72, se ve | -243 | 72, se ve |
+
+| aceptación | dónde se ve |
+|---|---|
+| Al fallar, el aviso se ve | `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`, y la tabla de arriba |
+| Si sale bien, no se mueve | la misma prueba, el control |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233r · S2 · la ficha de la factura, sin el código del servidor
+
+**Medido contra:** `origin/main` = `bb779847e405be1501fd6c285f1ac205fa585082` · 2026-12-24T06:24:53Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto de SCRUM-1233 en la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum1233r-factura-sin-codigo-del-servidor.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En `public/dashboard/js/invoiceDetailView.js`, «Enviar por WhatsApp» decía «No se pudo enviar por WhatsApp:
+internal_error» con un 500 y «Error enviando por WhatsApp: Failed to fetch» sin red. «Marcar como pendiente» de un justificante
+hacía lo mismo en los dos casos, y «Cobrar por Bizum», solo sin red.
+
+**Qué cambia.** Los tres pasan por `mensajeParaPersona`, sin texto nuevo: WhatsApp dice lo que ya decía la ficha del trabajo
+(«No se pudo enviar por WhatsApp.»); el estado, lo que ya decía la hoja de cobro; Bizum, lo que ya tenía de respaldo. La frase
+del servidor escrita para personas se sigue enseñando tal cual. Las peticiones y los botones de después son los mismos.
+
+**Los dos trinquetes bajan**, así que aprietan: SCRUM-644 de 4 a 2 (total, de 25 a 23) y SCRUM-1233 de 3 a 1 (total, de 10 a 8).
+Lo autorizó el orquestador el 24-dic-2026, no Luis.
+
+**Lo que queda, sin tocar.** Medido con el servidor simulado. Anular: con un 500 enseña «internal_error»; sin red, «Failed to
+fetch». Rectificar: con un 500, «Error emitiendo la rectificativa.»; sin red, «Failed to fetch». El orquestador pedirá la frase a Luis.
+
+| aceptación | dónde se ve |
+|---|---|
+| Con un 500 y sin red, WhatsApp dice lo mismo que la ficha del trabajo | `tests/scrum1233r-factura-sin-codigo-del-servidor.test.mjs`, casos 1 y 2 |
+| La frase del servidor para personas se enseña tal cual | la misma prueba, caso 3 |
+| Marcar como pendiente y Bizum, sin tripa | la misma prueba, casos 4 y 5 |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233s · S2 · sin enlace de pago, la ficha de la factura no ofrece «Copiar enlace»
+
+**Medido contra:** `origin/main` = `cb0b3b602d35b2a2495fa7ef806439a619a48223` · 2026-12-24T06:47:59Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto de SCRUM-1233h en la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Al fallar «Enviar por WhatsApp» en una factura sin enlace de pago, «Copiar enlace» copiaba la portada de
+yaqu.app, y el profesional se la mandaba al cliente como si fuera su factura.
+
+**Qué cambia.** Las dos llamadas a `waFallbackBar` de `public/dashboard/js/invoiceDetailView.js` pasan `null` cuando no hay
+enlace, y la barra ya no pinta ese botón. El correo y el reintento se quedan. Sin texto nuevo. Decidido por el orquestador,
+no por Luis (SCRUM-1233 c.24810).
+
+**Los demás que llaman a la barra**, mirados uno a uno: la ficha del trabajo y la del presupuesto ya pasan `null`, y la del
+albarán no la pinta sin enlace. El tope de esta vista en `scrum1233h` baja de 2 a 0, así que aprieta; lo autorizó el
+orquestador el 24-dic-2026.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin enlace de pago, no se ofrece «Copiar enlace» | `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`, casos 1 y 2 |
+| Con enlace, está y copia ese enlace | la misma prueba, el control |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233u · S1 · «Facturado en F-…» también dice si esa factura está anulada
+
+**Medido contra:** `origin/main` = `979d829128414121bf187ab2b1bc227e808bef3a` · 2026-12-24T07:11:46Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un campo que la pantalla necesitaba para no llamar «facturado» a algo anulado.
+
+Mutaciones: catálogo → `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`
+
+**Qué cambia.** `GET /admin/jobs/:id/facturable` añade `documento.anulada: true` al parte o al presupuesto cuya factura está
+anulada. Si no lo está, el campo no viaja. Solo lo dice: lo que se puede elegir, y el motivo, no cambian.
+
+**Dónde, y por qué ahí.** En la ruta, no en `facturableDelTrabajo()`: a esa función la llama el emisor antes de emitir
+(regla 40), y SCRUM-2086 ya puso su ajuste en la ruta por lo mismo. El camino de emisión queda sin tocar. Cuesta una consulta,
+atada al negocio, y ninguna si nada está facturado.
+
+**Lo que no se ha tocado.** `gastos[].facturadoEn` no lleva el campo: el encargo era `documento`.
+
+| aceptación | dónde se ve |
+|---|---|
+| `documento` dice si la factura está anulada | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`, caso 1 |
+| No cambia lo que se puede elegir | la misma prueba, caso 2 |
+| Lo que pinta la pantalla | NO HECHO → S2 |
+
+## SCRUM-1233t · S2 · la factura del trabajo dice por qué el presupuesto no entra
+
+**Medido contra:** `origin/main` = `6fd315ab027d47fb9826e4e141c59fbd2334cd70` · 2026-12-24T06:57:42Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un aviso que faltaba.
+
+Mutaciones: catálogo → `tests/scrum1233t-por-que-no-se-factura.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En «¿Qué entra en la factura?» (`public/dashboard/js/presupuestoDelTrabajo.js`), un presupuesto que el
+servidor no deja facturar por ahí desaparecía sin decir nada, y el total salía sin él.
+
+**Qué cambia.** Sale en una fila sin casilla, con su motivo. Los nueve que manda el servidor tienen su frase; uno vacío o
+desconocido dice «No se puede añadir a esta factura.», y el código no se enseña nunca. El total y lo que se manda al servidor
+no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/microcopy/2026-12-24-SCRUM-1233-por-que-no-se-factura.md`.
+
+**Una prueba aprieta.** `scrum514` declaraba «No se puede facturar: …» como frase compuesta a trozos; esta pantalla ya la escribe
+entera y la declaración sobraba. Se borra solo esa entrada, autorizado por el orquestador por delegación (SCRUM-1656 c.21978).
+
+**La factura anulada.** Con `presupuesto.documento.anulada: true` dice «Facturado en F-2026-0007 (anulada)» y sigue llevando a ella; sin
+el campo, la frase de siempre. La fila de cada PARTE dice lo mismo, en la factura y en el presupuesto del trabajo: la frase sale de un
+solo sitio (`motivo.facturado`). Los gastos no cambian: `facturadoEn` no trae el campo. Lo manda la 1233u, de la S1: suben las dos juntas, con la autorización de Luis, porque esta
+pantalla emite facturas.
+
+| aceptación | dónde se ve |
+|---|---|
+| Se ve el presupuesto y por qué no entra | `tests/scrum1233t-por-que-no-se-factura.test.mjs`, casos 1 a 4 |
+| Ni el total ni el envío cambian | la misma prueba, caso 5 |
+| Factura anulada: «(anulada)» | la misma prueba, «con la factura anulada lo dice, y sigue llevando a ella» |
+
+## SCRUM-1233v · S1 · al fallar, anular y rectificar dicen una frase; y suben juntas la 1233t y la 1233u
+
+**Medido contra:** `origin/main` = `6e91ab9b5e312788f84845f2c46d98259de61ed4` · 2026-12-24T13:27:37Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto que SCRUM-1233r dejó escrito.
+
+Mutaciones: catálogo → `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Permiso.** Luis, en la ventana del orquestador, 2026-12-24T12:34:01Z (uuid 06b71c42-a8b8-41cf-b4e9-d72d85ca0d5f, SCRUM-1656
+c.24898): «sí, sube los cuatro arreglos pequeños de facturas y cambia esas pruebas: mensajes al anular y rectificar, nombre del
+cliente en la copia de datos, por qué no entra un presupuesto, y los botones de la rectificada». Aquí, la primera parte y la tercera.
+
+**Cruce de carril.** `public/dashboard/js/invoiceDetailView.js` es de J1. El orquestador dio la excepción el 24-dic-2026 solo para
+los mensajes de esas dos llamadas, y avisa él al equipo de Javier. No se ha tocado nada más del fichero.
+
+**Qué pasaba.** Al fallar «Anular factura» se leía «internal_error» (500) o «Failed to fetch» (sin red). Al fallar la
+rectificativa, «Failed to fetch» sin red.
+
+**Qué cambia.** Se lee «No se pudo anular la factura.» o «Error emitiendo la rectificativa.», que ya existían. Lo que el servidor
+escribe para personas al anular se sigue enseñando tal cual, y «Esta factura ya tiene rectificativa (…)» también. Qué se envía y
+cuándo no cambia: la prueba compara la petición entera.
+
+**Una prueba existente cambia, con ese permiso.** `tests/scrum2014f-lineas-del-presupuesto.test.mjs` espera `anulada: true` en el
+caso de la factura anulada, que es lo que manda la 1233u. La factura pendiente se compara como antes.
+
+**Sin tocar.** Los topes de `scrum644` y `scrum1233` para esta vista tienen ahora holgura: bajarlos es cambiar dos pruebas que el
+permiso no nombra. Y el servidor manda «[PENDIENTE microcopy oficial]» al rechazar una rectificativa por su estado: la pantalla no lo enseña.
+
+| aceptación | dónde se ve |
+|---|---|
+| Al fallar anular, la frase y no el código | `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`, casos 1 y 2 |
+| Al fallar rectificar, la frase y no el error de red | la misma prueba, casos 3 y 4 |
+| Lo que se envía no cambia | la misma prueba, caso 5 |
+| «(anulada)» de punta a punta | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs` y `tests/scrum1233t-por-que-no-se-factura.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233w · S1 · el aviso al fallar la anulación sale en rojo, y bajan dos topes
+
+**Medido contra:** `origin/main` = `9b1049f5e81827f6579cecde51f464c23f521981` · 2026-12-24T14:12:26Z (hora de GitHub).
+
+A9: sin fallo que generalice — es lo que quedó a la vista al mirar las fotos de la 1233v.
+
+Mutaciones: catálogo → `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué cambia.** En el cuadro «Anular la factura», el aviso de fallo salía en gris. Ahora lleva la clase de error que ya usa el resto
+del panel (`.alert.error`). Ni un texto ni una regla de estilo nuevos. `public/dashboard/js/invoiceDetailView.js` es de J1: lo pidió
+el orquestador el 24-dic-2026, con la misma excepción que la 1233v.
+
+**Dos topes bajan, así que aprietan.** La ficha de la factura pasa de 2 a 1 en `scrum644` (total, de 23 a 22) y de 1 a 0 en
+`scrum1233` (total, de 8 a 7). Autorizado por el orquestador el 24-dic-2026, no por Luis.
+
+**Apuntado, sin tocar: es camino de emisión.** Si el estado de la factura no deja rectificarla, `POST /admin/invoices/:id/rectify`
+contesta 409 con el mensaje «[PENDIENTE microcopy oficial]» (`src/modules/system/app/routes/invoicesAdmin.routes.ts`). La pantalla
+no lo enseña: dice «Error emitiendo la rectificativa.», y lo comprueba el caso 3 de la prueba. Falta una frase firmada para ese caso.
+
+| aceptación | dónde se ve |
+|---|---|
+| El aviso de fallo al anular sale en rojo | `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`, caso 1 |
+| Los topes bajan a lo que hay | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` y `tests/scrum1233-mensaje-para-persona.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

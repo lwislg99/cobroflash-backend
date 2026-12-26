@@ -145,7 +145,20 @@ function censo() {
 // (`rail.style.cssText` y los `gridColumn` de sus filas de texto) y pasa a `.albaran-rail` en
 // styles.css. Lo dijo el propio guard en el CI del PR #3601 («HAN BAJADO … 319 frente al techo 320»),
 // sobre el árbol fusionado con `origin/main`. No restado de memoria.
-const TECHO = 319;
+// 319 → 318 · 17-dic-2026 (SCRUM-2050d). La fila de botones de la cabecera de Productos pasa de
+// `style.cssText` a la clase `.acciones-cabecera` de styles.css. Contado con ESTE contador sobre
+// `origin/main` (a9e266a98) + este cambio: 318; lo dijo el propio guard («HAN BAJADO … 318 frente al
+// techo 319»). No restado de memoria.
+// 318 → 317 · 23-dic-2026 (SCRUM-2155 ②). La fila de botones de la cabecera del presupuesto pasa de
+// `style.cssText` a la clase `.detail-head-acciones`. Lo dijo el propio guard («HAN BAJADO … 317»).
+// 317 → 316 · 23-dic-2026 (SCRUM-2154 ⑤). La fila de distintivos de la ficha de factura pasa de
+// `style.cssText` a la clase `.factura-distintivos`. Lo dijo el propio guard («HAN BAJADO … 316»).
+//
+// 316 → 305 · 24-dic-2026 (SCRUM-1762p). La lista de Presupuestos pasa sus once `style.cssText` a clases.
+// 305 → 303 · 24-dic-2026 (SCRUM-1762t). El aviso de «Hay una versión nueva» pasa sus dos `style.cssText` a clases.
+// 303 → 299 · 24-dic-2026 (SCRUM-1762w). La lista de Solicitudes pasa sus cuatro `style.cssText` a clases.
+// 299 → 292 · 24-dic-2026 (SCRUM-1762w). La lista de Productos pasa sus siete `style.cssText` a clases.
+const TECHO = 292;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

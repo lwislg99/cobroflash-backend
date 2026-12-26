@@ -13,12 +13,20 @@ async function initApp() {
   } catch (e) {
     const arranque = decidirArranque(e, leerCopiaDeSesion(window.localStorage));
     if (arranque.destino === 'login') { window.location.href = '/login.html'; return; }
-    pintarAvisoSinCobertura();
-    vigilarVueltaDeLaRed();
-    // Sin copia no hay con qué pintar la app: se queda el aviso, que es mejor que un error de Chrome.
-    if (!arranque.me) return;
-    me = arranque.me;
-    sinCobertura = true;
+    // SCRUM-2176 · si quien falla es el servidor (502/503/504 o no contesta), el aviso lo dice, y se
+    // vuelve a preguntar solo.
+    if (esFaltaDeCobertura(e, navigator.onLine)) pintarAvisoSinCobertura();
+    else pintarAvisoDeArranque(AVISO_REINTENTANDO);
+    const vuelta = esperarAlServidor(e);
+    if (arranque.me) {
+      me = arranque.me;
+      sinCobertura = true;
+      vuelta.then((conectado) => { if (conectado) repintarInicioSiNadieTrabaja(); });
+    } else {
+      // Sin copia no hay con qué pintar la app: queda el aviso, y se arranca cuando el servidor conteste.
+      me = await vuelta;
+      if (!me) return;
+    }
   }
 
   // SCRUM-360 (H5 fase 2) · SE MANDA EL ENTORNO, y va aquí porque aquí ya sabemos que la sesión
@@ -68,9 +76,9 @@ async function initApp() {
   // front es vanilla y no puede importar de `src/`: si esta lista no viajara, la única forma de
   // pintar el selector sería escribir los porcentajes a mano — que es justo lo que el cubo
   // existe para impedir. Aquí no se filtra ni se reordena: el orden es propiedad del cubo.
-  window.appRetencionOpciones = Array.isArray(me.retencionIrpfOpciones)
-    ? me.retencionIrpfOpciones
-    : [];
+  window.appRetencionOpciones = Array.isArray(me.retencionIrpfOpciones) ? me.retencionIrpfOpciones : [];
+  // SCRUM-1721c · las que se practican al pagar un gasto. Vacía = no llegó: el modal del gasto no pinta el campo.
+  window.appRetencionPracticadaOpciones = Array.isArray(me.retencionPracticadaOpciones) ? me.retencionPracticadaOpciones : [];
 
   // SCRUM-D1 · LA PUERTA DE ÚLTIMA OPORTUNIDAD. Mismo patrón: el veredicto lo da el servidor
   // (`debeOfrecerArranqueDeSerie`, la MISMA regla que usa `resolveSeriesSeq`) y aquí solo se
@@ -114,14 +122,14 @@ async function initApp() {
     banner.style.cssText = 'background:#fef2f2;border-bottom:1px solid #fecaca;color:#991b1b;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13.5px;font-weight:600;flex-wrap:wrap';
     banner.innerHTML = `
       <span>⚠️ Hay un problema con tu pago — tu cuenta sigue activa, pero revísalo cuanto antes.</span>
-      <button id="pastdue-portal" class="btn-sm" style="border:1px solid #fecaca;background:#fff;color:#991b1b;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer">Revisar pago</button>`;
+      <button id="pastdue-portal" class="btn-sm">Revisar pago</button>`;
     document.body.prepend(banner);
     document.getElementById('pastdue-portal').addEventListener('click', async () => {
       try {
         const r = await apiRequest('/admin/billing/portal', { method: 'POST' });
         if (r.portalUrl) window.location.href = r.portalUrl;
       } catch (e) {
-        showToast('No se pudo abrir el portal: ' + e.message, 'error');
+        showToast(mensajeParaPersona(e, TEXTO_ERROR_GENERICO), 'error'); // SCRUM-1762u
       }
     });
   }
@@ -219,7 +227,7 @@ async function initApp() {
   const topbarRight = document.getElementById('topbar-right');
   if (topbarRight) {
     const roleChip = !me.isOwner
-      ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--neutral-100);color:var(--neutral-500);margin-right:8px">${roleLabels[me.userRole] || me.userRole}</span>`
+      ? `<span class="topbar-rol">${roleLabels[me.userRole] || me.userRole}</span>`
       : '';
     // Feedback fundador: si el negocio ha subido logo, lo mostramos arriba (marca
     // propia). Con logo + dueño, el logo ya identifica → no repetimos el nombre.
@@ -865,32 +873,87 @@ async function enviarEntornoDeLaApp() {
  * pago pendiente. `role="status"`: informa, no interrumpe. El texto vive en `arranqueSinCobertura.js`.
  */
 function pintarAvisoSinCobertura() {
-  if (document.getElementById('sin-cobertura-banner')) return;
-  const aviso = document.createElement('div');
-  aviso.id = 'sin-cobertura-banner';
-  aviso.className = 'aviso-sin-cobertura';
-  aviso.setAttribute('role', 'status');
-  aviso.textContent = AVISO_SIN_COBERTURA;
-  document.body.prepend(aviso);
+  pintarAvisoDeArranque(AVISO_SIN_COBERTURA);
+}
+
+/** SCRUM-2176 · el mismo aviso con el texto que toque. Agotados los intentos lleva «Reintentar». */
+function pintarAvisoDeArranque(texto, conReintentar) {
+  let aviso = document.getElementById('sin-cobertura-banner');
+  if (!aviso) {
+    aviso = document.createElement('div');
+    aviso.id = 'sin-cobertura-banner';
+    aviso.className = 'aviso-sin-cobertura';
+    aviso.setAttribute('role', 'status');
+    // Al recargar, Chrome recoloca la página donde estaba su contenido, justo DEBAJO del aviso, y lo tapa
+    // (medido: 5 de 24 recargas a 1280). Mientras está el aviso, esa recolocación se apaga.
+    history.scrollRestoration = 'manual';
+    document.body.prepend(aviso);
+  }
+  aviso.textContent = texto;
+  if (!conReintentar) return;
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'state-error-retry';
+  boton.textContent = 'Reintentar';
+  aviso.appendChild(boton);
 }
 
 /**
- * SCRUM-918 · cuando vuelve la red, se comprueba la sesión DE VERDAD: si el servidor la da por buena
- * se guarda la copia y se quita el aviso; si responde que no (401…), al login. Un nuevo «sin red»
- * deja todo como está. No se recarga la página: podría haber una firma a medias.
+ * SCRUM-918 / SCRUM-2176 · se vuelve a comprobar la sesión DE VERDAD hasta que el servidor conteste: si
+ * la da por buena se guarda la copia y se quita el aviso; si responde que no (401…), al login. Cuándo se
+ * pregunta lo decide `insistirHastaQueConteste`. No se recarga la página: podría haber una firma a medias.
+ *
+ * @returns {Promise<object|null>} la sesión, o `null` si se ha ido (o se está yendo) al login.
  */
-function vigilarVueltaDeLaRed() {
-  window.addEventListener('online', async function alVolver() {
-    try {
-      const me = await apiRequest('/admin/me');
-      guardarCopiaDeSesion(window.localStorage, me);
-      const aviso = document.getElementById('sin-cobertura-banner');
-      if (aviso) aviso.remove();
-      window.removeEventListener('online', alVolver);
-    } catch (e) {
-      if (decidirArranque(e, null).destino === 'login') window.location.href = '/login.html';
-    }
+async function esperarAlServidor(error) {
+  const me = await insistirHastaQueConteste(error, {
+    pedir: () => apiRequest('/admin/me'),
+    esperar: esperarOGesto,
+    enLinea: () => navigator.onLine,
+    irAlLogin: () => { window.location.href = '/login.html'; },
+    avisar: (estado) => {
+      if (estado === 'sin-cobertura') pintarAvisoSinCobertura();
+      else if (estado === 'reintentando') pintarAvisoDeArranque(AVISO_REINTENTANDO);
+      else pintarAvisoDeArranque(AVISO_NO_RESPONDE, true);
+    },
   });
+  // Quien ha pulsado «Salir» ya tiene sus datos purgados: una respuesta tardía no puede volver a guardarlos.
+  if (!me || cerrandoSesion) return null;
+  guardarCopiaDeSesion(window.localStorage, me);
+  document.getElementById('sin-cobertura-banner')?.remove();
+  history.scrollRestoration = 'auto';
+  // La precarga de albaranes falló con el mismo corte y su aviso seguiría en el Inicio: se pide otra vez (GET).
+  precargaUltimoIntento = 0;
+  precargarSiTocaAhora();
+  return me;
+}
+
+/** Espera `ms` (`null` = sin límite). `true` si la corta la vuelta de la red o cualquier «Reintentar». */
+function esperarOGesto(ms) {
+  return new Promise((resolver) => {
+    let reloj = null;
+    const acabar = (porGesto) => {
+      clearTimeout(reloj);
+      window.removeEventListener('online', alVolver);
+      document.removeEventListener('click', alPulsar, true);
+      resolver(porGesto);
+    };
+    const alVolver = () => acabar(true);
+    const alPulsar = (e) => { if (e.target?.closest?.('.state-error-retry')) acabar(true); };
+    window.addEventListener('online', alVolver);
+    document.addEventListener('click', alPulsar, true);
+    if (ms !== null) reloj = setTimeout(() => acabar(false), ms);
+  });
+}
+
+/**
+ * SCRUM-2176 · el servidor ha vuelto: se carga el Inicio, solo si es lo que se está viendo y nadie escribe,
+ * firma o tiene una ventana abierta. «Nadie escribe ni hay ventana» es la regla del atajo «N»: no se hace otra.
+ */
+function repintarInicioSiNadieTrabaja() {
+  if (window.appState?.view !== 'home' || document.querySelector('.firma-pad')) return;
+  if (!window.atajoNuevo?.sePuedeDisparar({ key: 'n', target: document.activeElement }, document)) return;
+  renderHomeView(document.getElementById('view-container'));
 }
 
 // ── SCRUM-1302 · CERRAR SESIÓN CON FIRMAS SIN SUBIR ────────────────────────────────────────────
@@ -909,12 +972,21 @@ function textoFirmasSinSubirAlCerrar(n) {
 async function firmasSinSubirAlCerrar() {
   if (typeof window.leerFirmasPendientes !== 'function') return null;
   try {
-    const cola = await window.leerFirmasPendientes();
+    let cola = await window.leerFirmasPendientes();
+    // SCRUM-307 (T5) · si el almacén no contesta, aquí se le espera: seguir sería borrar firmas sin haber preguntado.
+    if (cola && cola.alFinal) cola = await cola.alFinal;
     if (!cola || cola.estado !== window.GUARDADO || !Array.isArray(cola.firmas)) return null;
     return cola.firmas.length;
   } catch (_e) {
     return null;
   }
+}
+
+// SCRUM-307 (T4) · un «Parar» sin subir también se va con el cierre, y allí el tiempo seguiría corriendo.
+// APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24923.
+const TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR = 'Has parado el tiempo de un parte y aún no se ha subido. Si cierras sesión ahora, se pierde la hora a la que paraste. ¿Cerrar sesión?';
+async function parosSinSubirAlCerrar() {
+  try { return (await window.leerParosPendientes()).paros.length; } catch (_e) { return 0; }
 }
 
 /**
@@ -925,17 +997,19 @@ async function firmasSinSubirAlCerrar() {
  */
 async function confirmarCierreConFirmasSinSubir() {
   let n = await firmasSinSubirAlCerrar();
+  let paros = await parosSinSubirAlCerrar();
   // Con red, primero se intenta subirlas: preguntar por algo que se arregla solo es ruido. El
   // drenado tiene plazo (el de `api.js`), así que un sótano no deja el botón colgado para siempre.
-  if (n && navigator.onLine !== false && typeof window.drenarSiNoSeEstaDrenando === 'function') {
+  if ((n || paros) && navigator.onLine !== false && typeof window.drenarSiNoSeEstaDrenando === 'function') {
     try { await window.drenarSiNoSeEstaDrenando(); } catch (_e) { /* best-effort: se vuelve a contar */ }
     n = await firmasSinSubirAlCerrar();
+    paros = await parosSinSubirAlCerrar();
   }
   // SCRUM-1383 · se cuentan DESPUÉS del intento: el propio intento puede crear el rechazo.
   const rechazadas = await firmasRechazadasAlCerrar();
   if (typeof window.confirm !== 'function') return true;
   // Una pregunta por cosa, y a la primera que diga que no, no se cierra ni se borra nada.
-  for (const texto of preguntasAlCerrarSesion(n, rechazadas)) {
+  for (const texto of preguntasAlCerrarSesion(n, rechazadas, paros)) {
     if (!window.confirm(texto)) return false;
   }
   return true;
@@ -986,12 +1060,15 @@ async function firmasRechazadasAlCerrar() {
  * firmado. Primero las SIN SUBIR, donde cerrar destruye algo que aún se puede salvar; las
  * rechazadas, sólo si a la primera dijo que sí.
  */
-function preguntasAlCerrarSesion(sinSubir, rechazadas) {
+function preguntasAlCerrarSesion(sinSubir, rechazadas, paros) {
   const preguntas = [];
   if (sinSubir) preguntas.push(textoFirmasSinSubirAlCerrar(sinSubir));
+  if (paros) preguntas.push(TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR);
   if (rechazadas) preguntas.push(textoFirmasRechazadasAlCerrar(rechazadas));
   return preguntas;
 }
+
+let cerrandoSesion = false; // SCRUM-2176 · lo lee `esperarAlServidor`
 
 async function logout() {
   // SCRUM-1302 · ANTES de purgar: después ya no habría cola que contar ni firma que salvar.
@@ -1006,6 +1083,7 @@ async function logout() {
   // Y NO bloquea la salida: cerrar sesión tiene que funcionar siempre, también si el almacén no
   // está disponible. Quién mira este resultado y qué le dice al profesional es de H2 (SCRUM-356);
   // aquí no se pinta nada.
+  cerrandoSesion = true;
   try { await window.purgarDatosLocales(); } catch (_e) { /* sin almacén no hay nada que purgar */ }
   await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
   window.location.href = '/login.html';
@@ -1066,22 +1144,13 @@ async function checkAppVersion() {
   toast.id = 'yaqu-version-toast';
   toast.setAttribute('role', 'status');
   toast.setAttribute('aria-live', 'polite');
-  // Mismo lenguaje visual que el toast de api.js, pero persistente y con acción
-  toast.style.cssText = `
-    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
-    background:var(--ink, #0f1c17); color:#fff; max-width:min(92vw,480px);
-    padding:10px 12px 10px 20px; border-radius:999px; font-size:14px; font-weight:600;
-    z-index:400; box-shadow:0 4px 12px rgba(0,0,0,0.2);
-    display:flex; align-items:center; gap:12px;
-  `;
+  // Mismo lenguaje visual que el toast de api.js, pero persistente y con acción. Cómo se ve: `styles.css` (SCRUM-1762t)
+  toast.className = 'aviso-version';
   const txt = document.createElement('span');
   txt.textContent = 'Hay una versión nueva de YaQu. Recarga para actualizar.';
   const btn = document.createElement('button');
   btn.textContent = 'Recargar';
-  btn.style.cssText = `
-    border:0; background:var(--brand, #16a34a); color:#fff; border-radius:999px;
-    padding:8px 16px; font-size:14px; font-weight:700; cursor:pointer; flex-shrink:0;
-  `;
+  btn.className = 'aviso-version__recargar';
   btn.addEventListener('click', () => window.location.reload());
   toast.append(txt, btn);
   document.body.appendChild(toast);

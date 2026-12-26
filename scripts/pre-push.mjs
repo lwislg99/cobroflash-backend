@@ -26,7 +26,7 @@
 // el check obligatorio. Adelanta el rojo; no añade protección. Su verde NO dice que el CI pase: la tanda
 // completa corre ~1.000 ficheros más, con `dist` y con base.
 //
-// 3/3 · SCRUM-2039, Y ÉSTE SÍ ES UNA RED MÁS: los registros que la rama juntó al traer main. El CI no
+// 3/4 · SCRUM-2039, Y ÉSTE SÍ ES UNA RED MÁS: los registros que la rama juntó al traer main. El CI no
 // lo puede ver (mira el merge con main, no cómo quedó tu registro), y `union` los junta sin conflicto
 // y a veces ENTRELAZADOS (`docs/equipo/nunca-mas.md`, entrada 8). Sobre los merges de main que la
 // rama trae y no están en ningún remoto de origin; cada registro que tocaron los dos lados tiene que
@@ -42,7 +42,9 @@ import { spawnSync } from 'node:child_process';
 
 import { veredictoDe, SALIDA_VERDE, SALIDA_HALLAZGO, SALIDA_NO_SUPE_MEDIR } from './_hallazgos-y-ciegos.mjs';
 import { GUARDS as GUARDS_DE_ENTRADA, cuentasDeLaPasada, recuentoDeTests } from './guards-entrada.mjs';
+import { argumentosDelVigilante, leerPasada, lineasDelAvance } from './_runner-con-avance.mjs'; // SCRUM-2129
 import { registrosTraidosDeMain, gitReal } from './conflicto-de-registro.mjs';
+import { censoDeDeclaraciones, anclasCaducadas, apuntaADist } from './meta-guard-mutaciones.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -102,11 +104,43 @@ export const LOS_QUE_TUMBAN = [
     porque: 'un sitio nuevo que crea factura sin censar' },
   { fichero: 'tests/scrum700-filtros-de-comentario.test.mjs', cayo: 1,
     porque: 'un test que filtra comentarios con su propia regex (y corta dentro de una cadena)' },
+  // SCRUM-2088 · Cayeron DESPUÉS de aquellos 30 runs; su `cayo` cuenta los runs que cita SCRUM-2088.md.
+  // `scrum1325` a secas no entra: ejecuta el bot de `dist/`, y aquí no hay dist (o hay uno viejo).
+  { fichero: 'tests/scrum846c-trinquete-instrumentos-con-caso.test.mjs', cayo: 2,
+    porque: 'un instrumento que mide (censar…, contar…, analizar…) sin ningún caso fabricado delante' },
+  { fichero: 'tests/scrum1325b-expresiones-sobre-texto-de-persona.test.mjs', cayo: 1,
+    porque: 'una expresión nueva sobre texto escrito por una persona, sin clasificar' },
+  { fichero: 'tests/scrum411-exports-inalcanzables.test.mjs', cayo: 1,
+    porque: 'un módulo de dominio o un export al que no llega nadie desde las entradas' },
+  // SCRUM-2137 · Miran TODO el árbol, así que la tanda vecina de una rama no los corre. Su `cayo`, sobre los 7
+  // rojos de «build + tests» del 23-dic-2026. `scrum836` (2 de esos 7) NO entra: 124 de sus anclas están en
+  // `dist/`, y sin compilar cae. Qué se propone para él, en SCRUM-2137.md.
+  { fichero: 'tests/scrum262-telefonos-de-prueba.test.mjs', cayo: 1,
+    porque: 'un teléfono de prueba nuevo que podría ser el de una persona' },
+  { fichero: 'tests/scrum719-el-suelo-de-los-doce.test.mjs', cayo: 1,
+    porque: 'SCRUM-1395b: el veredicto de `censo:mudez` caducado (`npm run censo:mudez -- --escribir`)' },
+  // SCRUM-2038 · Los dos del ticket que faltaban y los dos baratos que salieron al medir. Su `cayo`, sobre los 75 runs
+  // de PR con la tanda en rojo del 9 al 23-dic-2026. Los que se quedan fuera, con su motivo, en SCRUM-2038.md.
+  { fichero: 'tests/scrum195-url-bd-sin-fuga.test.mjs', cayo: 2,
+    porque: 'un script que parsea a mano la URL de una base y puede sacarla en su error' },
+  { fichero: 'tests/scrum414-url-a-mano.test.mjs', cayo: 2,
+    porque: 'un `new URL` en scripts/ cuyo error puede hablar (sin `try`, o con `catch (e)`)' },
+  { fichero: 'tests/scrum274-shell-alineado.test.mjs', cayo: 2,
+    porque: 'un script del panel que está en index.html y no en el SHELL del service worker, o al revés' },
+  { fichero: 'tests/scrum854-todo-merge-deja-entrada.test.mjs', cayo: 2,
+    porque: 'una rama que toca código sin su entrada en docs/master/' },
+  // SCRUM-2179 · Su `cayo`, sobre los 16 runs de PR del 23-dic-2026 con una prueba obligatoria caída.
+  { fichero: 'tests/scrum1295-carriles.test.mjs', cayo: 2,
+    porque: '`.claude/carriles.json` sin regenerar (`node scripts/carriles.mjs generar`)' },
+  // SCRUM-2073c · Su `cayo` son los tres PR que tumbó en diciembre de 2026: #3719, el de SCRUM-2172 y #3885.
+  { fichero: 'tests/scrum702-suelo-misma-poblacion.test.mjs', cayo: 3,
+    porque: 'un fichero más de tests/ o scripts/ que lee una señal del entorno (CI, plataforma, NODE_ENV)' },
 ];
 
 // El presupuesto que se midió (SCRUM-1933.md) es < 60 s en frío. El PLAZO del runner es más ancho, como
 // en `guards:entrada`: la carga de la máquina lo mueve de 10 s a más de 90 (SCRUM-1345), y pasarse no es
-// un rojo sino un CIEGO. Se puede BAJAR con `PRE_PUSH_TECHO_MS` (así lo prueba su test), nunca subir.
+// un rojo sino un CIEGO. Desde SCRUM-2129 cuenta tiempo SIN QUE ACABE NINGÚN TEST, no el total: corta lo
+// colgado, no lo lento. Se puede BAJAR con `PRE_PUSH_TECHO_MS` (así lo prueba su test), nunca subir.
 export const TECHO_MS = 90000;
 
 export function techoEfectivo(pedido) {
@@ -177,7 +211,7 @@ function avisoDePoblacion() {
   }
 }
 
-/** El veredicto de los dos pasos juntos: un hallazgo manda; si no, un ciego; si no, verde. */
+/** El veredicto de los pasos juntos: un hallazgo manda; si no, un ciego; si no, verde. */
 export function veredictoConjunto(codigos) {
   if (codigos.includes(SALIDA_HALLAZGO)) return SALIDA_HALLAZGO;
   if (codigos.some((c) => c !== SALIDA_VERDE)) return SALIDA_NO_SUPE_MEDIR;
@@ -185,7 +219,7 @@ export function veredictoConjunto(codigos) {
 }
 
 /**
- * 3/3 · SCRUM-2039. `ver` es lo que devuelve `registrosTraidosDeMain`; separado para probarlo sin git.
+ * 3/4 · SCRUM-2039. `ver` es lo que devuelve `registrosTraidosDeMain`; separado para probarlo sin git.
  * NADA y BIEN → verde · MAL → hallazgo, con fichero, tramos y cómo se rehace · no pude mirar → CIEGO.
  */
 export function veredictoDeRegistros(ver) {
@@ -207,15 +241,46 @@ export function veredictoDeRegistros(ver) {
 }
 
 function paso3() {
-  console.log('\n══ 3/3 · registros que la rama juntó al traer main (SCRUM-2039) ════════════════════');
+  console.log('\n══ 3/4 · registros que la rama juntó al traer main (SCRUM-2039) ════════════════════');
   const t0 = Date.now();
   const v = veredictoDeRegistros(registrosTraidosDeMain(gitReal(RAIZ)));
   for (const l of v.lineas) console.log(l);
   return { codigo: v.codigo, ms: Date.now() - t0, caidos: [] };
 }
 
+/**
+ * 4/4 · SCRUM-2142. El juicio de `scrum836` (`anclasCaducadas`, la misma función) sobre las anclas que NO
+ * apuntan a `dist/`: ésas necesitan compilar y se quedan para el CI, contadas en voz alta. Va como paso y no
+ * como test de la lista porque un fichero de `tests/` correría también en el CI, que ya corre el entero.
+ * Cero anclas a fuente no es «ninguna caducada»: es no haber mirado → CIEGO.
+ */
+export function veredictoDeAnclas(censo, raiz = RAIZ) {
+  const total = censo.reduce((n, g) => n + g.mutaciones.length, 0);
+  const deFuente = censo.map((g) => ({ ...g, mutaciones: g.mutaciones.filter((m) => !apuntaADist(m.fichero)) }));
+  const miradas = deFuente.reduce((n, g) => n + g.mutaciones.length, 0);
+  if (miradas === 0) {
+    return { codigo: SALIDA_NO_SUPE_MEDIR, lineas: [`⬜ CIEGO — 0 anclas a fuente entre ${total} declaradas: no he mirado ninguna.`] };
+  }
+  const lineas = [`  anclas a fuente: ${miradas} de ${total} · sin mirar aquí, por apuntar a dist/: ${total - miradas} (las ve el CI)`];
+  const caducadas = anclasCaducadas(raiz, deFuente);
+  if (!caducadas.length) return { codigo: SALIDA_VERDE, lineas };
+  lineas.push('  🔴 HAY MUTACIONES ANCLADAS A TEXTO QUE YA NO EXISTE:');
+  for (const c of caducadas) lineas.push(`   · ${c.guard} → ${c.fichero} (${c.cae}) — ${c.motivo}`);
+  lineas.push('     Se REANCLA la declaración al código de hoy; no se devuelve el texto viejo. El porqué, en');
+  lineas.push('     tests/scrum836-ancla-de-mutacion-viva.test.mjs.');
+  return { codigo: SALIDA_HALLAZGO, lineas };
+}
+
+function paso4() {
+  console.log('\n══ 4/4 · anclas de mutación a fuente (scrum836 sin dist, SCRUM-2142) ═══════════════');
+  const t0 = Date.now();
+  const v = veredictoDeAnclas(censoDeDeclaraciones());
+  for (const l of v.lineas) console.log(l);
+  return { codigo: v.codigo, ms: Date.now() - t0, caidos: [] };
+}
+
 function paso1() {
-  console.log('══ 1/3 · guards:entrada ═══════════════════════════════════════════════════════════');
+  console.log('══ 1/4 · guards:entrada ═══════════════════════════════════════════════════════════');
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [path.join('scripts', 'guards-entrada.mjs')], { cwd: RAIZ, stdio: 'inherit', env: entornoLimpio() });
   const ms = Date.now() - t0;
@@ -227,7 +292,7 @@ function paso1() {
 function paso2(techo) {
   const lista = extraSinRepetir();
   const ficheros = lista.map((g) => g.fichero);
-  console.log(`\n══ 2/3 · los que tumbaron PR en CI y no están en guards:entrada (${lista.length}) ══════════════`);
+  console.log(`\n══ 2/4 · los que tumbaron PR en CI y no están en guards:entrada (${lista.length}) ══════════════`);
   for (const g of lista) console.log(`  · ${path.basename(g.fichero)} — cayó en ${g.cayo} run(s): ${g.porque}`);
   const faltan = ficheros.filter((f) => !fs.existsSync(path.join(RAIZ, f)));
   if (faltan.length) {
@@ -237,14 +302,14 @@ function paso2(techo) {
     return { codigo: SALIDA_HALLAZGO, ms: 0, caidos: [] };
   }
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...ficheros], {
-    cwd: RAIZ, encoding: 'utf8', timeout: techo, killSignal: 'SIGKILL', maxBuffer: 256 * 1024 * 1024, env: entornoLimpio(),
+  const r = spawnSync(process.execPath, argumentosDelVigilante(techo, ficheros), {
+    cwd: RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: entornoLimpio(),
   });
+  const { agotado, avance, stderr } = leerPasada(r.stderr);
   const ms = Date.now() - t0;
   process.stdout.write(r.stdout || '');
-  process.stderr.write(r.stderr || '');
-  const agotado = Boolean(r.error && r.error.code === 'ETIMEDOUT');
-  const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '' }, { raiz: RAIZ, ficheros });
+  process.stderr.write(stderr);
+  const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '', caidos: avance?.caidos }, { raiz: RAIZ, ficheros });
   // Suelo: que HAYAN CORRIDO. «0 tests, 0 fallos» también sale con estado 0.
   if (cuentas.terminado && r.status === 0 && recuentoDeTests(r.stdout || '') < lista.length) {
     console.error(`\n⬜ CIEGO — sólo ${recuentoDeTests(r.stdout || '')} tests entre ${lista.length} ficheros: no han corrido.`);
@@ -252,8 +317,11 @@ function paso2(techo) {
   }
   if (!cuentas.terminado) {
     console.error(agotado
-      ? `\n⬜ CIEGO — corté al runner al pasar el plazo de ${techo / 1000} s. No es un rojo ni un verde; relánzalo con la máquina más libre.`
+      ? `\n⬜ CIEGO — corté al runner tras ${techo / 1000} s sin que acabara ningún test.`
       : '\n⬜ CIEGO — el runner acabó sin escribir su resumen (lo mataron o no arrancó). Relánzalo.');
+  }
+  if (agotado) {
+    for (const l of [...cuentas.vistos.map((x) => `  🔴 ya había caído: ${x}`), ...lineasDelAvance(avance)]) console.error(l);
   }
   const v = veredictoDe(cuentas);
   // Por stdout, como el resumen: stderr y stdout a un mismo fichero llegan desordenados.
@@ -268,14 +336,16 @@ function main() {
   const p1 = paso1();
   const p2 = paso2(techo);
   const p3 = paso3();
+  const p4 = paso4();
   const total = Date.now() - t0;
-  const codigo = veredictoConjunto([p1.codigo, p2.codigo, p3.codigo]);
+  const codigo = veredictoConjunto([p1.codigo, p2.codigo, p3.codigo, p4.codigo]);
   const nombre = { [SALIDA_VERDE]: 'verde', [SALIDA_HALLAZGO]: 'ROJO', [SALIDA_NO_SUPE_MEDIR]: 'CIEGO' };
 
   console.log('\n══ pre-push · resumen ══════════════════════════════════════════════════════════════');
   console.log(`  1 · guards:entrada (${GUARDS_DE_ENTRADA.length} ficheros) … ${nombre[p1.codigo]} · ${(p1.ms / 1000).toFixed(1)} s`);
   console.log(`  2 · los que tumban (${extraSinRepetir().length} ficheros) … ${nombre[p2.codigo]} · ${(p2.ms / 1000).toFixed(1)} s`);
   console.log(`  3 · registros traídos de main … ${nombre[p3.codigo]} · ${(p3.ms / 1000).toFixed(1)} s`);
+  console.log(`  4 · anclas de mutación a fuente … ${nombre[p4.codigo]} · ${(p4.ms / 1000).toFixed(1)} s`);
   if (p2.caidos.length) {
     console.log('\n  🔴 Cayeron en el paso 2. Lo que hay que declarar o tocar lo dice SU mensaje, arriba; aquí, dónde:');
     for (const c of p2.caidos) {
@@ -287,6 +357,7 @@ function main() {
   }
   if (p1.codigo === SALIDA_HALLAZGO) console.log('\n  🔴 Cayó guards:entrada: su detalle está arriba, en el paso 1.');
   if (p3.codigo === SALIDA_HALLAZGO) console.log('\n  🔴 Un registro quedó mal juntado al traer main: su detalle está arriba, en el paso 3.');
+  if (p4.codigo === SALIDA_HALLAZGO) console.log('\n  🔴 Hay anclas de mutación caducadas: su detalle está arriba, en el paso 4.');
   if (codigo === SALIDA_VERDE) {
     console.log('\n  ✓ Verde en lo que este comando mira, y sólo eso: el CI corre la tanda entera, con dist y con base.');
   }

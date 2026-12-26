@@ -154,7 +154,8 @@ mecanismo que lo impide** (si existe) · **quién lo vigila**.
   la primera, es la cuenta de la S5: líneas del resultado = las de `main` + las de tu rama − las de la base.
   Un merge sin conflictos no es un merge correcto (A4 de `00-normas-comunes.md`); esto es cómo se comprueba
   en un registro.
-- **El mecanismo.** Ninguno todavía. Hay una propuesta de guard barato para la S5, en
-  `docs/master/SCRUM-2039.md`.
+- **El mecanismo.** `apendiceAlFinal` de `scripts/conflicto-de-registro.mjs` (SCRUM-2039b, PR #3666, en `main`
+  desde el 11-dic-2026): el job no empuja un registro mal juntado, y `npm run pre-push` lo mira en los merges
+  de `main` que tu rama aún no ha empujado.
 - **Quién lo vigila.** Quien trae `main` a su rama, antes de empujar. El orquestador, al revisar el diff de
   lo que va a empujar.

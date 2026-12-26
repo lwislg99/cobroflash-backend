@@ -180,6 +180,8 @@ const TEXTO_SIN_ESPACIO_PARA_FIRMA = 'No cabe otra firma en este móvil. Conéct
 const TEXTO_PRECARGA = Object.freeze({
   nada: 'No hay nada que llevarte: no tienes trabajos abiertos ni agendados.',
   noSePudo: 'No hemos podido preparar tus albaranes. Vuelve a entrar con cobertura.',
+  // SCRUM-2188 · con red y YaQu caído. APROBADO · SCRUM-2188 comentario 24463
+  noSePudoServidor: 'No hemos podido preparar tus albaranes para usarlos sin cobertura. Vuelve a entrar en unos minutos.',
 });
 
 /**
@@ -346,7 +348,7 @@ function pintarEstadoDeFirma(estado) {
   if (!t) return '';
   const variante = estado === FIRMA_A_SALVO ? 'accepted' : 'pending';
   return `<span class="status-pill status-pill-${variante}">${escapar(t.etiqueta)}</span>` +
-    (t.detalle ? `<p class="muted" style="margin:6px 0 0">${escapar(t.detalle)}</p>` : '');
+    (t.detalle ? `<p class="muted efirma-detalle">${escapar(t.detalle)}</p>` : '');
 }
 
 /**
@@ -437,7 +439,8 @@ function pintarPrecarga(resultado) {
     return caja('info', 'status', TEXTO_PRECARGA.nada);
   }
 
-  return caja('warning', 'alert', TEXTO_PRECARGA.noSePudo);
+  const deYaqu = resultado && resultado.falla === 'servidor';
+  return caja('warning', 'alert', deYaqu ? TEXTO_PRECARGA.noSePudoServidor : TEXTO_PRECARGA.noSePudo);
 }
 
 // Frontend vanilla, sin bundler: se publica en `window` como el resto del dashboard.

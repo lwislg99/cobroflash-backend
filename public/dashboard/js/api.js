@@ -804,6 +804,23 @@ function fmtMoneyEsOAusente(n, currency = 'EUR', ausente = '—') {
 }
 window.fmtMoneyEsOAusente = fmtMoneyEsOAusente;
 
+/**
+ * SCRUM-2050d · EL IMPORTE TAL COMO SE HA LEÍDO, sin redondear a céntimos: 1.234 → «1,234 €», 1234 → «1.234,00 €».
+ *
+ * Para preguntar cómo se lee un precio escrito «1.234»: `fmtMoneyEs` pintaría «1,23 €», que no es lo que pone en
+ * el archivo. Mismas opciones y mismo agrupado que las demás; lo único suyo es el máximo de decimales.
+ */
+function fmtMoneyEsSinRedondear(n, currency = 'EUR') {
+  const safe = numeroSeguroDeDinero(n);
+  const opts = { ...opcionesDeDinero(currency), maximumFractionDigits: 3 };
+  try {
+    return new Intl.NumberFormat('es-ES', { ...opts, ...AGRUPA_SIEMPRE }).format(safe);
+  } catch {
+    return fmtMoneyEs(safe, currency);
+  }
+}
+window.fmtMoneyEsSinRedondear = fmtMoneyEsSinRedondear;
+
 // A6.2: toast compartido de TODO el BO (una sola voz para el feedback de acción).
 // kind: 'ok' (verde marca) · 'warn' (ámbar) · 'error' (rojo). Sustituye a los
 // alert() del navegador. Uno cada vez; aria-live para lectores de pantalla.
@@ -864,7 +881,7 @@ function duracionToast(msg, kind) {
  *
  * El `border-radius: 999px` está pensado para una línea: con tres, los extremos curvos se comen las
  * esquinas del texto. Por debajo de este largo cabe en una línea a 14px dentro del ancho máximo del
- * toast (480px, y 92vw en móvil); por encima, se usa un radio normal.
+ * toast (480px, y la pantalla menos 32px en móvil); por encima, se usa un radio normal.
  */
 const TOAST_LARGO_UNA_LINEA = 45;
 
@@ -885,13 +902,26 @@ function pilaDeToasts() {
   pila.id = 'yaqu-toasts';
   // Columna INVERSA: el más nuevo aparece abajo, junto al pulgar y donde estaba el toast único de
   // siempre. Los anteriores suben, así que nada salta de sitio bajo el dedo.
+  // SCRUM-1762ab · de lado a lado y centrados dentro. Con `left:50%` el navegador solo les daba la MITAD del ancho: a 390 px, un aviso
+  // largo medía 195 px de ancho y salía a media pantalla de alto. La pila no se come ningún clic: solo sus avisos.
   pila.style.cssText = `
-    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+    position:fixed; bottom:90px; left:16px; right:16px;
     z-index:400; display:flex; flex-direction:column-reverse; gap:8px;
     align-items:center; pointer-events:none;
   `;
   document.body.appendChild(pila);
+  // El aviso que ya estaba al abrir la ventana sube con ella, y el que sigue al cerrarla baja: arriba se quedaría sobre la cabecera.
+  // El observador corre antes de pintar, así que cerrar y avisar en el mismo paso no da un salto.
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(() => { if (pila.children.length) colocarPila(pila); }).observe(document.body, { childList: true });
+  }
   return pila;
+}
+
+/** SCRUM-1762aa · Con una ventana abierta los avisos van arriba y por delante: detrás no se veían, y abajo se comían el clic de sus botones. */
+function colocarPila(pila) {
+  const hayVentana = [...document.querySelectorAll('.modal-overlay, #home-prefs-backdrop')].some((v) => v.style.display !== 'none');
+  pila.classList.toggle('sobre-ventana', hayVentana);
 }
 
 // ── SCRUM-622 · UN `kind` QUE NO SE RECONOCE NO SE PINTA DE VERDE ──────────────────────────
@@ -924,6 +954,7 @@ function showToast(msg, kind = 'ok') {
   // Compat: llamadas antiguas showToast(msg, true) = warn
   if (kind === true) kind = 'warn';
   const pila = pilaDeToasts();
+  colocarPila(pila);
 
   // ── ① EL MISMO AVISO OTRA VEZ NO SE APILA: SE REFRESCA ──────────────────────────────────
   //
@@ -948,7 +979,7 @@ function showToast(msg, kind = 'ok') {
   toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
   const unaLinea = String(msg == null ? '' : msg).length <= TOAST_LARGO_UNA_LINEA;
   toast.style.cssText = `
-    background:${colorDeToast(kind)}; color:#fff; max-width:min(92vw,480px);
+    background:${colorDeToast(kind)}; color:#fff; max-width:min(100%,480px); box-sizing:border-box;
     padding:10px 20px; border-radius:${unaLinea ? '999px' : '14px'}; font-size:14px; font-weight:600;
     box-shadow:0 4px 12px rgba(0,0,0,0.2); pointer-events:auto;
     display:flex; align-items:center; gap:12px; text-align:left;
@@ -1014,14 +1045,15 @@ window.duracionToast = duracionToast;
 
 // Rellena un <tbody> con filas-esqueleto mientras carga una lista. Se sustituyen
 // al pintar los datos (tbody.innerHTML = ''). cols = nº de columnas de la tabla.
+const ANCHOS_ESQUELETO_FILA = ['skeleton-linea--a', 'skeleton-linea--b', 'skeleton-linea--c', 'skeleton-linea--d'];
 function uiSkeletonRows(tbody, cols, rows = 6) {
   if (!tbody) return;
   let html = '';
   for (let r = 0; r < rows; r++) {
     let tds = '';
     for (let c = 0; c < cols; c++) {
-      const w = 45 + ((r + c) % 4) * 14;   // anchos variados 45–87%
-      tds += `<td><span class="skeleton" style="display:block;height:12px;width:${w}%"></span></td>`;
+      // Anchos variados, 45–87 %: los pone styles.css (`.skeleton-linea--a…d`), no un estilo en línea.
+      tds += `<td><span class="skeleton skeleton-linea ${ANCHOS_ESQUELETO_FILA[(r + c) % 4]}"></span></td>`;
     }
     html += `<tr class="skeleton-row" aria-hidden="true">${tds}</tr>`;
   }
@@ -1068,12 +1100,19 @@ window.waCollectRestSent = waCollectRestSent;
 // S2 · SCRUM-1907b · `confirmarCorreo` = `{ que, nombre, contacto }`: con él, el botón de correo NO envía hasta que se
 // confirma junto a él con el destinatario (`confirmarEnvio.js`). Sin él, como siempre: lo añade cada pantalla
 // en su rama (las de J1 y S4, cuando entre ésta). Si se pasa y la confirmación no puede pintarse, NO se envía.
-function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo }) {
+// SCRUM-1233k · APROBADO por el orquestador, SCRUM-1656 c.24236: el correo que falla sin motivo del servidor.
+const TEXTO_CORREO_NO_SALIO = 'No se pudo enviar el email. Puedes reintentarlo.';
+// SCRUM-2190e · `rechazo` = lo que contestó el servidor. Si la factura está anulada o rectificada entera, ya no se cobra: ni
+// se copia su enlace de pago (no se abre) ni se reintenta (contestará lo mismo). El correo se queda: manda el documento.
+// SCRUM-1297 · `alCopiar`: qué hacer DESPUÉS de copiar. Hoy solo lo pasa el presupuesto; sin él, nada cambia. La copia va
+// primero y sin esperar a nada: Safari solo deja copiar dentro del toque.
+function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo, rechazo, alCopiar }) {
+  const yaNoSeCobra = ['invoice_annulled', 'invoice_rectified'].includes(rechazo && rechazo.error);
   const bar = document.createElement('div');
   bar.className = 'wa-fallback-bar';
-  bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+  bar.style.cssText = 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:8px';
 
-  if (link) {
+  if (link && !yaNoSeCobra) {
     const copyBtn = document.createElement('button');
     copyBtn.className = 'btn-secondary btn-sm';
     copyBtn.textContent = '📋 Copiar enlace';
@@ -1082,8 +1121,10 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
         await navigator.clipboard.writeText(link);
         showToast('✓ Enlace copiado — mándaselo por SMS o desde tu WhatsApp');
       } catch {
-        window.prompt('Copia el enlace:', link);
+        // Cerrar el cuadro con «Cancelar» no es haber copiado.
+        if (window.prompt('Copia el enlace:', link) === null) return;
       }
+      if (alCopiar) await alCopiar();
     });
     bar.appendChild(copyBtn);
   }
@@ -1113,7 +1154,8 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
           if (waSendFailed(result)) throw { data: result, message: result.message };
           showToast('✓ Enviado por email'); emailBtn.textContent = '✉️ Enviado';
         } catch (e) {
-          showToast('Email falló: ' + (e?.data?.message || e.message), 'error');
+          const motivo = mensajeParaPersona(e, '');
+          showToast(motivo ? 'Email falló: ' + motivo : TEXTO_CORREO_NO_SALIO, 'error');
           emailBtn.disabled = false; emailBtn.textContent = '✉️ Enviar por email';
         }
       });
@@ -1121,7 +1163,7 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
     bar.appendChild(emailBtn);
   }
 
-  if (onRetry) {
+  if (onRetry && !yaNoSeCobra) {
     const retryBtn = document.createElement('button');
     retryBtn.className = 'btn-ghost btn-sm';
     retryBtn.textContent = '↻ Reintentar WhatsApp';
@@ -1134,15 +1176,15 @@ window.waFallbackBar = waFallbackBar;
 
 // A6.2: esqueleto para listas de TARJETAS (solicitudes, gastos…): mismas
 // proporciones que una fila-card real para que la carga no "salte".
+const ANCHOS_ESQUELETO_TARJETA = ['skeleton-tarjeta--a', 'skeleton-tarjeta--b', 'skeleton-tarjeta--c'];
 function uiSkeletonCards(container, cards = 4) {
   if (!container) return;
   let html = '';
   for (let i = 0; i < cards; i++) {
-    const w = 40 + (i % 3) * 18;
     html += `
-      <div class="customers-card" aria-hidden="true" style="display:flex;flex-direction:column;gap:10px">
-        <span class="skeleton" style="display:block;height:14px;width:${w}%"></span>
-        <span class="skeleton" style="display:block;height:11px;width:${Math.min(w + 32, 92)}%"></span>
+      <div class="customers-card skeleton-tarjeta ${ANCHOS_ESQUELETO_TARJETA[i % 3]}" aria-hidden="true">
+        <span class="skeleton"></span>
+        <span class="skeleton"></span>
       </div>`;
   }
   container.innerHTML = html;
@@ -1157,9 +1199,9 @@ function progressBar(pct, estado, { cobrado = 0, aceptado = 0, currency = 'EUR' 
   const partial = estado === 'Parcial' ? ' progress-fill--partial' : '';
   return `
     <div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:5px">
-        <span style="color:var(--muted)">Cobrado <b style="color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums">${fmtMoneyEs(cobrado, currency)}</b> de <b style="color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums">${fmtMoneyEs(aceptado, currency)}</b></span>
-        <span style="color:var(--muted);font-variant-numeric:tabular-nums">${p}%</span>
+      <div class="pcobro-rotulo">
+        <span class="pcobro-texto">Cobrado <b class="pcobro-importe">${fmtMoneyEs(cobrado, currency)}</b> de <b class="pcobro-importe">${fmtMoneyEs(aceptado, currency)}</b></span>
+        <span class="pcobro-porcentaje">${p}%</span>
       </div>
       <div class="progress" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Cobrado ${p}% de ${fmtMoneyEs(aceptado, currency)}">
         <div class="progress-fill${partial}" style="width:${p}%"></div>
@@ -1549,6 +1591,27 @@ function waDeliveryChip(waDelivery, opciones) {
     + `<span class="wa-chip-glyph">${m.glyph}</span> WhatsApp: ${m.label}${when}</span>`;
 }
 window.waDeliveryChip = waDeliveryChip;
+
+// SCRUM-2155 y SCRUM-1558 (b) · la etiqueta del correo, gemela de la de WhatsApp. Recibe `ultimoCorreo`
+// ({status, at} | null) de la ficha del presupuesto; `at` es cuándo se intentó. Los estados son los de
+// `ESTADOS_CORREO` (constanciaCorreo.ts). Uno que no esté aquí no pinta nada, como arriba.
+function correoDeliveryChip(ultimoCorreo) {
+  if (!ultimoCorreo) return '';
+  const map = {
+    aceptado_sin_confirmacion: { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Correo: Enviado' },
+    aceptado_sin_identificador: { cls: 'wa-chip-sent',     glyph: '✓',  label: 'Correo: Enviado' },
+    entregado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Correo: Entregado' },
+    reclamado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Correo: Entregado' }, // a spam, pero le llegó
+    rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No entregado' },
+    fallo_envio:               { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No enviado' },
+  };
+  if (!Object.prototype.hasOwnProperty.call(map, ultimoCorreo.status)) return '';
+  const m = map[ultimoCorreo.status];
+  const d = ultimoCorreo.at ? new Date(ultimoCorreo.at) : null;
+  const when = d && !isNaN(d) ? ' · ' + d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '';
+  return `<span class="wa-chip ${m.cls}"><span class="wa-chip-glyph">${m.glyph}</span> ${m.label}${when}</span>`;
+}
+window.correoDeliveryChip = correoDeliveryChip;
 
 // SCRUM-1032 (CRM-02) · llamar, escribir por WhatsApp o mandar un correo al cliente con UN TOQUE.
 //

@@ -41,7 +41,10 @@ test('SCRUM-918 · 🔴 sin red NO manda al login: arranca con la copia local', 
 });
 
 test('SCRUM-918 · POSITIVO: cualquier RESPUESTA del servidor sigue yendo al login', () => {
-  for (const s of [401, 403, 500, 502]) {
+  // SCRUM-2176 · sale el 502, y solo él: durante un despliegue lo da el intermediario, no YaQu, y no dice nada de la
+  // sesión. Autorizado por el fundador el 23-dic-2026 (regla 41; constancia en docs/master/SCRUM-2176.md). Lo que hacen
+  // 502, 503 y 504 lo fija scrum2176.
+  for (const s of [401, 403, 500]) {
     assert.deepEqual(A.decidirArranque(conStatus(s), ME), { destino: 'login' }, `🔴 un ${s} no manda al login`);
   }
   // Un fallo sin marca no es «sin red» por defecto: ante la duda, lo de siempre.

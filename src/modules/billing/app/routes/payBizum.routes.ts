@@ -11,6 +11,7 @@ import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
 import { comercioSuprimido } from '../../domain/comercioSuprimido'; // SCRUM-1573b
+import { cobroDeFacturaAnulada } from '../../domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { esc, formatImporteEs, formatMoneyEs } from '../../../../core/utils/utils';
 import { etiquetaGuionDePago } from './pagoNavegador'; // SCRUM-1647 (CSP paso 2)
 import { etiquetaEstiloDePago } from './pagoEstilo'; // SCRUM-1723 (style-src 'self')
@@ -101,6 +102,7 @@ router.get('/bizum/:token', async (req, res) => {
   if (charge.status === 'paid' || charge.status === 'expired' || charge.status === 'cancelled') {
     return res.redirect(303, `/recibo/${token}`);
   }
+  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191
 
   const m = charge.merchant;
   const phone = m?.bizumPhone || m?.whatsappPhone;

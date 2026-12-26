@@ -271,6 +271,10 @@ test('SCRUM-522 · 🔴 SUELO: la lista de guards fuera de la tanda no está vac
   // ⚠️ El trinquete no se relaja: se endurece. Antes decía «han cambiado de 30 a 31»; ahora dice
   //    QUÉ guard sobra o falta, por su nombre. Ganar comodidad no podía perder detección.
   // ══════════════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-2063 · entra `guard:lista-de-espera`: mide en Chromium la página `/espera/:token` (la foto que
+  // el navegador reduce con un lienzo y lo que llega de verdad al servidor, las miniaturas, la urgencia,
+  // 44 px) y el panel de Solicitudes. No cabe en la tanda por lo mismo que los demás: necesita un
+  // navegador y un lienzo de verdad, y la tanda no arranca ninguno.
   const { sinDeclarar, declaradosQueYaNoEstan } = diferencias(fuera);
   assert.deepEqual({ sinDeclarar, declaradosQueYaNoEstan }, { sinDeclarar: [], declaradosQueYaNoEstan: [] },
     '🔴 LA LISTA DE GUARDS FUERA DE LA TANDA NO CUADRA CON LO DECLARADO.\n'

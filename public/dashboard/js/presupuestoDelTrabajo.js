@@ -27,7 +27,8 @@ const TEXTOS_PRESUPUESTO_DEL_TRABAJO = Object.freeze({
   todos: 'Todos',                                                           // R6
   motivo: {
     sin_firmar: () => 'Sin firmar',                                         // R7
-    facturado: (n) => `Facturado en ${n}`,                                  // R8
+    // R8 · «(anulada)»: SCRUM-1233u, solo si el servidor dice que lo está (SCRUM-1233 comentario 24821).
+    facturado: (n, anulada) => (anulada === true ? `Facturado en ${n} (anulada)` : `Facturado en ${n}`),
     en_albaran: (n) => `En el albarán ${n}`,                                // R9
     sin_precio: () => 'Sin precios',                                        // R10
     otro_cliente: () => 'Otro cliente',                                     // R11
@@ -68,6 +69,18 @@ const TEXTOS_FACTURA_DEL_TRABAJO = Object.freeze({
   // SCRUM-2040 a · 409 `cliente_distinto_del_trabajo`. APROBADO por el orquestador por delegación del
   // fundador el 15-dic-2026 (SCRUM-2040 comentario 23636). Lo pinta el aviso de siempre del editor.
   clienteDistinto: 'Esta factura tiene que ir al mismo cliente que el trabajo. Cambia el cliente o factura desde el trabajo correcto.',
+  // SCRUM-1233t · por qué el presupuesto del trabajo no entra en esta factura. `facturado`, `otro_cliente` y
+  // `sin_precio` son los de las filas de los partes (`T.motivo`); aquí, los que solo tiene el presupuesto.
+  presupuestoFuera: {
+    por_tramos: 'Se cobra por tramos: factúralo desde el presupuesto.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1233 comentario 24821)
+    con_suplidos: 'Lleva suplidos y no puede ir en la factura del trabajo.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1233 comentario 24821)
+    con_causa: 'Tiene una línea sin IVA que no puede ir en la factura del trabajo.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1233 comentario 24821)
+    gasto_facturado: 'Incluye un gasto que ya está facturado.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1233 comentario 24821)
+    gasto_ajeno: 'Incluye un gasto de otro trabajo.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1233 comentario 24821)
+    // La misma que da el servidor al facturar ese presupuesto (descuentoGlobalConVariosIva.ts, L2). Atada por prueba.
+    descuento_global_varios_iva: 'No se puede facturar: este presupuesto tiene un descuento global y varios tipos de IVA. Duplícalo, pon el descuento en cada línea y envíaselo al cliente para que lo firme.', // APROBADO por el orquestador por delegación del fundador (SCRUM-887 comentario 15698)
+  },
+  presupuestoFueraSinMotivo: 'No se puede añadir a esta factura.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1233 comentario 24821)
 });
 
 // Textos que YA existían: se reutilizan tal cual.
@@ -96,6 +109,16 @@ function tipoDelPieParaLosGastos() {
 }
 
 const r2 = (n) => Math.round(n * 100) / 100;
+
+/** SCRUM-1233t · la frase de por qué el presupuesto no entra. Un código que no conocemos nunca se enseña. */
+function motivoDelPresupuestoFuera(p) {
+  const T = TEXTOS_PRESUPUESTO_DEL_TRABAJO.motivo;
+  const TF = TEXTOS_FACTURA_DEL_TRABAJO;
+  const numero = p.documento && p.documento.numero;
+  if (p.motivo === 'facturado' && numero) return T.facturado(numero, p.documento.anulada);
+  if (p.motivo === 'otro_cliente' || p.motivo === 'sin_precio') return T[p.motivo]();
+  return Object.prototype.hasOwnProperty.call(TF.presupuestoFuera, p.motivo || '') ? TF.presupuestoFuera[p.motivo] : TF.presupuestoFueraSinMotivo;
+}
 
 /**
  * Base, IVA por tipo y total de unas líneas `{qty, price, tax}` (tax en fracción). Misma aritmética
@@ -231,7 +254,9 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
 
   // ── Aviso: no bloquea (los partes pueden ser extras), pero se ve antes de cobrar dos veces lo mismo ──
   const ya = datos.yaFacturadoDelTrabajo;
-  if (ya && Number(ya.n) > 0) {
+  // SCRUM-2134b · rectificado entero, el importe queda en 0 y no hay nada de lo que avisar. Redondeado con `r2`, para que un resto
+  // de coma flotante no pinte «0,00 €»; sin importe, el aviso sigue saliendo.
+  if (ya && Number(ya.n) > 0 && !(r2(Number(ya.importe)) <= 0)) {
     const aviso = document.createElement('p');
     aviso.className = 'alert warning';
     aviso.setAttribute('role', 'note');
@@ -294,6 +319,33 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
     return b;
   };
 
+  // ── EL PRESUPUESTO QUE NO ENTRA (SCRUM-1233t) ── antes desaparecía sin decir nada. Solo se ve: sin casilla,
+  // y ni el total ni lo que se manda cuentan con él (los dos salen de `pres`, que aquí es null).
+  if (fac && datos.presupuesto && !pres) {
+    const p = datos.presupuesto;
+    const sec = document.createElement('div');
+    sec.className = 'presupuesto-trabajo__lista';
+    const fila = document.createElement('div');
+    fila.className = 'gastos-editor__fila gastos-editor__fila--valorado';
+    fila.dataset.presupuestoFuera = '1';
+    const nombre = document.createElement('span');
+    nombre.className = 'gastos-editor__concepto';
+    nombre.textContent = ['Presupuesto', p.numero].filter(Boolean).join(' ');
+    const rotulo = motivoDelPresupuestoFuera(p);
+    const doc = p.motivo === 'facturado' && p.documento && p.documento.tipo === 'factura' && p.documento.numero ? p.documento : null;
+    let motivo;
+    if (doc) {
+      motivo = enlace(rotulo, () => irA('invoice-detail', { invoiceId: doc.id }), ['data-abre-factura', String(doc.id)]);
+    } else {
+      motivo = document.createElement('span');
+      motivo.className = 'presupuesto-trabajo__motivo';
+      motivo.textContent = rotulo;
+    }
+    fila.append(nombre, motivo);
+    sec.appendChild(fila);
+    page.appendChild(sec);
+  }
+
   // ── PARTES ──
   if (datos.partes.length) {
     const { sec, cab: cabP } = lista(T.partes, 'partes');
@@ -323,7 +375,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
         fila.dataset.motivo = p.motivo || '';
         const hacer = T.motivo[p.motivo];
         const doc = p.documento || null;
-        const rotuloMotivo = hacer ? hacer(doc ? doc.numero : '') : '';
+        const rotuloMotivo = hacer ? hacer(doc ? doc.numero : '', doc && doc.anulada) : '';
         // Con documento, el motivo ES el enlace a él («Facturado en F-…», «En el albarán A-…»).
         let motivo;
         if (doc && doc.tipo === 'factura') {

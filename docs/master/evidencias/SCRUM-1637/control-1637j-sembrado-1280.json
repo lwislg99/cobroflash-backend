@@ -1,0 +1,288 @@
+{
+ "cuando": "2026-12-24T14:59:04.317Z",
+ "filas": [
+  {
+   "ancho": 1280,
+   "estado": "cargando-customers",
+   "elementos": 310,
+   "esqueletos": 42,
+   "pixelesDistintos": 174,
+   "estilosDistintos": 44,
+   "csp": "42 → 0",
+   "porFichero": {
+    "api.js": "42 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-quotes-list",
+   "elementos": 281,
+   "esqueletos": 48,
+   "pixelesDistintos": 306,
+   "estilosDistintos": 42,
+   "csp": "48 → 0",
+   "porFichero": {
+    "api.js": "48 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-invoices",
+   "elementos": 298,
+   "esqueletos": 54,
+   "pixelesDistintos": 326,
+   "estilosDistintos": 56,
+   "csp": "54 → 0",
+   "porFichero": {
+    "api.js": "54 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-jobs",
+   "elementos": 161,
+   "esqueletos": 8,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "12 → 0",
+   "porFichero": {
+    "api.js": "12 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-expenses",
+   "elementos": 191,
+   "esqueletos": 8,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "12 → 0",
+   "porFichero": {
+    "api.js": "12 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-products",
+   "elementos": 313,
+   "esqueletos": 48,
+   "pixelesDistintos": 383,
+   "estilosDistintos": 48,
+   "csp": "57 → 9",
+   "porFichero": {
+    "api.js": "48 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-providers",
+   "elementos": 245,
+   "esqueletos": 30,
+   "pixelesDistintos": 25253,
+   "estilosDistintos": 122,
+   "csp": "38 → 0",
+   "porFichero": {
+    "api.js": "30 → 0",
+    "providersView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-quote-requests",
+   "elementos": 161,
+   "esqueletos": 6,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "11 → 2",
+   "porFichero": {
+    "api.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-partes-oficina",
+   "elementos": 154,
+   "esqueletos": 6,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "14 → 5",
+   "porFichero": {
+    "api.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-team",
+   "elementos": 156,
+   "esqueletos": 6,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "9 → 0",
+   "porFichero": {
+    "api.js": "9 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "cargando-tarjetas-sueltas",
+   "elementos": 163,
+   "esqueletos": 14,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "21 → 0",
+   "porFichero": {
+    "api.js": "21 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "proveedores-con-datos",
+   "elementos": 202,
+   "esqueletos": 0,
+   "pixelesDistintos": 27909,
+   "estilosDistintos": 38,
+   "csp": "38 → 0",
+   "porFichero": {
+    "api.js": "30 → 0",
+    "providersView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "proveedores-vacio",
+   "elementos": 186,
+   "esqueletos": 0,
+   "pixelesDistintos": 16080,
+   "estilosDistintos": 22,
+   "csp": "38 → 0",
+   "porFichero": {
+    "api.js": "30 → 0",
+    "providersView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "proveedores-error",
+   "elementos": 202,
+   "esqueletos": 0,
+   "pixelesDistintos": 27909,
+   "estilosDistintos": 38,
+   "csp": "38 → 0",
+   "porFichero": {
+    "api.js": "30 → 0",
+    "providersView.js": "8 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "proveedores-editar",
+   "elementos": 228,
+   "esqueletos": 0,
+   "pixelesDistintos": 65443,
+   "estilosDistintos": 38,
+   "csp": "40 → 0",
+   "porFichero": {
+    "api.js": "30 → 0",
+    "providersView.js": "10 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "recibidas-con-datos",
+   "elementos": 192,
+   "esqueletos": 0,
+   "pixelesDistintos": 33096,
+   "estilosDistintos": 20,
+   "csp": "4 → 0",
+   "porFichero": {
+    "facturasRecibidasView.js": "4 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "recibidas-vacio",
+   "elementos": 159,
+   "esqueletos": 0,
+   "pixelesDistintos": 10958,
+   "estilosDistintos": 20,
+   "csp": "4 → 0",
+   "porFichero": {
+    "facturasRecibidasView.js": "4 → 0"
+   }
+  },
+  {
+   "ancho": 1280,
+   "estado": "recibidas-error",
+   "elementos": 159,
+   "esqueletos": 0,
+   "pixelesDistintos": 16352,
+   "estilosDistintos": 20,
+   "csp": "4 → 0",
+   "porFichero": {
+    "facturasRecibidasView.js": "4 → 0"
+   }
+  }
+ ],
+ "diferencias": [
+  "1280 cargando-customers span inline-size: 12.6094px → 12.8125px",
+  "1280 cargando-customers span perspective-origin: 6.29688px 6px → 6.40625px 6px",
+  "1280 cargando-customers span transform-origin: 6.30469px 6px → 6.40625px 6px",
+  "1280 cargando-customers span width: 12.6094px → 12.8125px",
+  "1280 cargando-customers span inline-size: 32.1875px → 32.7344px",
+  "1280 cargando-customers span perspective-origin: 16.0938px 6px → 16.3594px 6px",
+  "1280 cargando-customers span transform-origin: 16.0938px 6px → 16.3672px 6px",
+  "1280 cargando-customers span width: 32.1875px → 32.7344px",
+  "1280 cargando-customers span inline-size: 10.6094px → 10.7969px",
+  "1280 cargando-customers span perspective-origin: 5.29688px 6px → 5.39062px 6px",
+  "1280 cargando-customers span transform-origin: 5.30469px 6px → 5.39844px 6px",
+  "1280 cargando-customers span width: 10.6094px → 10.7969px",
+  "1280 cargando-customers span inline-size: 105.938px → 107.734px",
+  "1280 cargando-customers span perspective-origin: 52.9688px 6px → 53.8594px 6px",
+  "1280 cargando-customers span transform-origin: 52.9688px 6px → 53.8672px 6px",
+  "1280 cargando-customers span width: 105.938px → 107.734px",
+  "1280 cargando-customers span inline-size: 52.4219px → 53.3125px",
+  "1280 cargando-customers span perspective-origin: 26.2031px 6px → 26.6562px 6px",
+  "1280 cargando-customers span transform-origin: 26.2109px 6px → 26.6562px 6px",
+  "1280 cargando-customers span width: 52.4219px → 53.3125px",
+  "1280 cargando-customers span inline-size: 43.4219px → 44.1562px",
+  "1280 cargando-customers span perspective-origin: 21.7031px 6px → 22.0781px 6px",
+  "1280 cargando-customers span transform-origin: 21.7109px 6px → 22.0781px 6px",
+  "1280 cargando-customers span width: 43.4219px → 44.1562px",
+  "1280 cargando-customers span inline-size: 35.0469px → 35.6406px",
+  "1280 cargando-customers span perspective-origin: 17.5156px 6px → 17.8125px 6px",
+  "1280 cargando-customers span transform-origin: 17.5234px 6px → 17.8203px 6px",
+  "1280 cargando-customers span width: 35.0469px → 35.6406px",
+  "1280 cargando-customers span inline-size: 12.6094px → 12.8125px",
+  "1280 cargando-customers span perspective-origin: 6.29688px 6px → 6.40625px 6px",
+  "1280 cargando-customers span transform-origin: 6.30469px 6px → 6.40625px 6px",
+  "1280 cargando-customers span width: 12.6094px → 12.8125px",
+  "1280 cargando-customers span inline-size: 32.1875px → 32.7344px",
+  "1280 cargando-customers span perspective-origin: 16.0938px 6px → 16.3594px 6px",
+  "1280 cargando-customers span transform-origin: 16.0938px 6px → 16.3672px 6px",
+  "1280 cargando-customers span width: 32.1875px → 32.7344px",
+  "1280 cargando-customers span inline-size: 10.6094px → 10.7969px",
+  "1280 cargando-customers span perspective-origin: 5.29688px 6px → 5.39062px 6px",
+  "1280 cargando-customers span transform-origin: 5.30469px 6px → 5.39844px 6px",
+  "1280 cargando-customers span width: 10.6094px → 10.7969px",
+  "1280 cargando-customers span inline-size: 105.938px → 107.734px",
+  "1280 cargando-customers span perspective-origin: 52.9688px 6px → 53.8594px 6px",
+  "1280 cargando-customers span transform-origin: 52.9688px 6px → 53.8672px 6px",
+  "1280 cargando-customers span width: 105.938px → 107.734px",
+  "1280 cargando-quotes-list span inline-size: 87.9219px → 89.4062px",
+  "1280 cargando-quotes-list span perspective-origin: 43.9531px 6px → 44.7031px 6px",
+  "1280 cargando-quotes-list span transform-origin: 43.9609px 6px → 44.7031px 6px",
+  "1280 cargando-quotes-list span width: 87.9219px → 89.4062px",
+  "1280 cargando-quotes-list span inline-size: 59% → 60%",
+  "1280 cargando-quotes-list span width: 59% → 60%",
+  "1280 cargando-quotes-list span inline-size: 36.1406px → 36.75px",
+  "1280 cargando-quotes-list span perspective-origin: 18.0625px 6px → 18.375px 6px",
+  "1280 cargando-quotes-list span transform-origin: 18.0703px 6px → 18.375px 6px",
+  "1280 cargando-quotes-list span width: 36.1406px → 36.75px",
+  "1280 cargando-quotes-list span inline-size: 84.8281px → 86.2656px",
+  "1280 cargando-quotes-list span perspective-origin: 42.4062px 6px → 43.125px 6px",
+  "1280 cargando-quotes-list span transform-origin: 42.4141px 6px → 43.1328px 6px",
+  "1280 cargando-quotes-list span width: 84.8281px → 86.2656px",
+  "1280 cargando-quotes-list span inline-size: 92.8594px → 94.4219px",
+  "1280 cargando-quotes-list span perspective-origin: 46.4219px 6px → 47.2031px 6px"
+ ]
+}

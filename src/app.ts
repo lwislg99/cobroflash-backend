@@ -20,6 +20,7 @@ import { tiposIntervencionParaUI } from './modules/jobs/domain/tipoIntervencion'
 // consumidores en `public/`. No son dos cosas que hagan lo mismo — es una que evolucionó, así
 // que conservar la de C5 habría roto la compilación contra una función que ya no existe.
 import { tiposDeRetencionOrdenados } from './modules/invoicing/domain/retencionIrpf';
+import { opcionesDeRetencionPracticada } from './modules/expenses/domain/retencionPracticadaEntrada';
 import { modoDocumentoSuelto } from './modules/invoicing/domain/facturaSuelta'; // SCRUM-289 (A0.3) · SCRUM-346 (A0.5)
 import { modoEmisionVisible } from './modules/invoicing/domain/modoVisible'; // SCRUM-298 (A8)
 import { requireAuth, requireActivePlan, requireRole } from './core/http/authMiddleware';
@@ -75,6 +76,7 @@ import entornoAdminRouter from './modules/auth/app/routes/entornoAdmin.routes'; 
 import soporteAdminRouter from './modules/system/app/routes/soporteAdmin.routes'; // SCRUM-406
 import planAdminRouter from './modules/system/app/routes/planAdmin.routes'; // S1: SCRUM-1818
 import iaAdminRouter from './modules/system/app/routes/iaAdmin.routes'; // S1: SCRUM-1925 (1.2·P4)
+import conexionIaAdminRouter from './modules/system/app/routes/conexionIaAdmin.routes'; // S1: SCRUM-2151
 import libroRegistroRouter from './modules/invoicing/app/routes/libroRegistro.routes'; // SCRUM-296 (A6): libro de registro, SOLO LECTURA
 import librosAeatRouter from './modules/fiscal/librosAeat/librosAeat.routes'; // SCRUM-325 (E4): el libro de A6, por periodo y en CSV. SOLO LECTURA
 import modelo303Router from './modules/fiscal/modelo303/modelo303.routes'; // SCRUM-295 (A5): modelo 303, SOLO LECTURA
@@ -91,6 +93,7 @@ import silencioRouter from './modules/messaging/app/routes/silencio.routes'; // 
 import quotesAdminRouter from './modules/system/app/routes/quotesAdmin.routes';
 import fotosDelPresupuestoRouter from './modules/quotes/app/routes/fotosDelPresupuesto.routes'; // SCRUM-1981 (a)
 import borrarTrabajoRouter from './modules/jobs/app/routes/borrarTrabajo.routes'; // SCRUM-2007 (1.ª mitad)
+import archivarTrabajoRouter from './modules/jobs/app/routes/archivarTrabajo.routes'; // SCRUM-2127
 import invoicesAdminRouter from './modules/system/app/routes/invoicesAdmin.routes';
 import cobrosAdminRouter from './modules/billing/app/routes/cobrosAdmin.routes'; // SCRUM-285 (B4)
 import productsAdminRouter from './modules/products/app/routes/products.routes';
@@ -134,6 +137,8 @@ import { quoteDecisionLandingRouter } from './modules/system/app/routes/quoteDec
 import customerPortalRouter from './modules/system/app/routes/customerPortal.routes';
 import albaranPublicRouter from './modules/jobs/app/routes/albaranPublic.routes'; // SCRUM-49: firma remota
 import consultoriaPublicRouter from './modules/consultoria/app/routes/consultoriaPublic.routes'; // SCRUM-2003
+import solicitudesAdminRouter from './modules/consultoria/app/routes/solicitudesAdmin.routes'; // S1: SCRUM-2159
+import esperaPublicRouter from './modules/quoteRequests/app/routes/esperaPublic.routes'; // SCRUM-2063 ④: la página del cliente que espera
 import { prisma } from './core/db/prisma';
 
 export const app = express();
@@ -171,6 +176,10 @@ app.use('/albaran', express.json({ limit: '2mb' }), albaranPublicRouter);
 // SCRUM-2003: el formulario de /consultoria/. Público y sin sesión; lleva su propio límite por IP, su
 // parser de 16 KB y su campo trampa DENTRO del router, por eso va antes del parser global.
 app.use('/public/consultoria', consultoriaPublicRouter);
+// SCRUM-2063 ④: la lista de espera del cliente, autorizada por la llave de SU solicitud (no hay sesión).
+// Parser propio ANTES del global: las fotos viajan en base64 y el techo técnico es de 5 MB por foto (el
+// del parte); el navegador ya las manda reducidas. Límite de peticiones dentro del router.
+app.use('/espera', express.json({ limit: '8mb' }), esperaPublicRouter);
 
 app.disable('etag');
 
@@ -425,7 +434,10 @@ app.get('/admin/me', async (req, res) => {
       // SCRUM-1594: lo exige `MerchantLike` cuando entre SCRUM-1585 (el modo mira el SII).
       llevaLibrosPorSii: true,
       // SCRUM-2008 · el interruptor del jefe: con él apagado, la pantalla no ofrece «Pasar a otro técnico».
-      tecnicosPuedenPasarTrabajos: true },
+      tecnicosPuedenPasarTrabajos: true,
+      // SCRUM-2063 ④ · el {Negocio} del mensaje del enlace de espera (P61): el MISMO nombre que ve el
+      // cliente en la página (`vistaDelCliente`: razón social o, si no hay, el nombre).
+      legalName: true },
   });
 
   // SCRUM-298 (A8) · UN SOLO objeto para las dos preguntas de modo. `documentoSuelto` (qué se
@@ -471,6 +483,7 @@ app.get('/admin/me', async (req, res) => {
     merchantId: session.merchantId,
     name: userName,
     merchantName: session.merchant.name,
+    merchantNegocio: (merchantFull?.legalName || session.merchant.name || '').trim(),
     logoUrl: merchantFull?.logoUrl ?? null, // para pintar el logo del negocio en el topbar
     plan: owner ? 'pro' : session.merchant.plan,
     planExpiresAt: owner ? null : session.merchant.planExpiresAt,
@@ -496,8 +509,9 @@ app.get('/admin/me', async (req, res) => {
     // `bizum_disabled` (`chargesAdmin.routes.ts:29`). El veredicto lo da el SERVIDOR, que es
     // quien tiene la bandera: el navegador no la reimplementa, la recibe. Mismo criterio que
     // `documentoSuelto` y `modoEmision` — dos sitios decidiendo lo mismo acaban discrepando.
+    // SCRUM-1777: con `flags`, para que mande lo del negocio sobre el global (igual que confirm-bizum).
     bizumManualEnabled: isFlagEnabled('BIZUM_MANUAL_ENABLED', {
-      merchant: { id: session.merchantId, country: merchantFull?.country },
+      merchant: { id: session.merchantId, country: merchantFull?.country, flags: merchantFull?.flags },
     }),
     // SCRUM-328 · EL FALLO MUDO: con el Bizum encendido pero SIN telefono, la pagina de pago del
     // cliente no pinta la opcion —`payInvoice.routes.ts:69-71`— y el profesional concluye que el
@@ -508,7 +522,7 @@ app.get('/admin/me', async (req, res) => {
     // para el mismo hecho y discreparian: avisar a quien no toca o callar a quien si.
     bizumSinTelefono: decidirAvisoBizum({
       flagBizum: isFlagEnabled('BIZUM_MANUAL_ENABLED', {
-        merchant: { id: session.merchantId, country: merchantFull?.country },
+        merchant: { id: session.merchantId, country: merchantFull?.country, flags: merchantFull?.flags },
       }),
       bizumPhone: merchantFull?.bizumPhone,
       whatsappPhone: merchantFull?.whatsappPhone,
@@ -541,6 +555,9 @@ app.get('/admin/me', async (req, res) => {
     // dominio: si esta lista no viajara, la única forma de pintar el selector sería escribir
     // los porcentajes a mano en la pantalla — justo lo que el cubo existe para impedir.
     retencionIrpfOpciones: tiposDeRetencionOrdenados(),
+    // SCRUM-1721c · y las de la retención que el profesional PRACTICA al pagar un gasto (otra lista:
+    // lleva el alquiler), por el mismo motivo.
+    retencionPracticadaOpciones: opcionesDeRetencionPracticada(),
     // SCRUM-298 (A8): EL MODO DE EMISIÓN, VISIBLE. Hasta hoy `getEmissionMode` no llegaba ni una
     // vez al navegador (medido: cero consumidores en `public/`), así que dos estados que producen
     // documentos DISTINTOS se veían exactamente igual en pantalla.
@@ -625,12 +642,15 @@ mountAdmin(app, '/admin/products',   productsAdminRouter);
 mountAdmin(app, '/admin/providers',  providersAdminRouter);
 mountAdmin(app, '/admin/metrics',    metricsRouter);
 mountAdmin(app, '/admin/plataforma', planAdminRouter); // S1: SCRUM-1818 — solo-fundador; la puerta va en la ruta
+mountAdmin(app, '/admin/plataforma/consultoria', solicitudesAdminRouter); // S1: SCRUM-2159 — solo-fundador; la puerta va en la ruta
 mountAdmin(app, '/admin/ia',         iaAdminRouter); // S1: SCRUM-1925 — qué tareas sirve el cerebro; vacío con «ninguno»
+mountAdmin(app, '/admin/conexion-ia', requireRole('admin'), conexionIaAdminRouter); // S1: SCRUM-2151 — la clave de IA de la empresa
 mountAdmin(app, '/admin/expenses',   expensesRouter);
 mountAdmin(app, '/admin/bot',        botAdminRouter); // A8.3: handoffs pendientes del bot
 mountAdmin(app, '/admin/jobs',       jobsRouter);    // A13 (JOB-1): trabajos
 // SCRUM-2007 · eliminar un trabajo VACÍO (solo el jefe), en su fichero: fuera del router que emite facturas.
 mountAdmin(app, '/admin/jobs',       borrarTrabajoRouter);
+mountAdmin(app, '/admin/jobs',       archivarTrabajoRouter); // SCRUM-2127 · archivar y desarchivar (solo el jefe)
 mountAdmin(app, '/admin/albaranes',  albaranesRouter); // SCRUM-14 (ALBARAN-1): partes de trabajo NO fiscales
 // SCRUM-652 (T3 fase C) · EL PARTE DE TRABAJO, que hasta hoy no tenia llamador.
 // OJO con el comentario de la linea de arriba: llama «partes de trabajo» a los ALBARANES, y desde
@@ -767,12 +787,14 @@ app.get('/admin/merchant', async (req, res, next) => {
     // decían «no puedes cobrar» a quien sí podía. Mismo patrón y mismo motivo que
     // `publicProfileEnabled` justo arriba: el navegador no reimplementa la regla, la recibe.
     const vias = viasDeCobro({
+      country: merchant.country,
       iban: merchant.iban,
+      clabe: merchant.clabe,
       bizumPhone: merchant.bizumPhone,
       whatsappPhone: merchant.whatsappPhone,
       connectStatus: merchant.connectStatus,
       flagBizum: isFlagEnabled('BIZUM_MANUAL_ENABLED', {
-        merchant: { id: merchant.id, country: merchant.country },
+        merchant: { id: merchant.id, country: merchant.country, flags: merchant.flags },
       }),
     });
     // SCRUM-2062 · «Recomendar a {Negocio}» tras firmar: la preferencia YA LEÍDA (por defecto ON),

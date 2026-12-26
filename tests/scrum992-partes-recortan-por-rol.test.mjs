@@ -14,6 +14,7 @@
 import './_staging-db.mjs'; // SCRUM-60: fuerza la BD de staging cuando QA_DB_TEST=1 (fail-closed anti-prod)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -60,7 +61,9 @@ const RUTAS = path.join(RAIZ, 'src', 'modules', 'jobs', 'app', 'routes', 'partes
 // SCRUM-1952 (4-dic-2026) suma UNA, GET /:id/pdf: decidido (orquestador, uso nº53 de SCRUM-1656), NO es de
 // admin — el técnico enseña o manda el parte firmado de SU obra, como el PDF del albarán — y va por
 // `findParte`. Veinte (las dos llegaron a la vez sobre dieciocho; se juntaron en el merge del 8-dic).
-const HANDLERS_ESPERADOS = 20;
+// SCRUM-1688 (23-dic-2026) suma UNA, POST /:id/enviar-whatsapp: los permisos del albarán (encargo del
+// orquestador), sin rol y por `findParte`: el técnico, sólo los partes de SUS trabajos. Veintiuna.
+const HANDLERS_ESPERADOS = 21;
 
 function censo() {
   const src = fs.readFileSync(RUTAS, 'utf8');
@@ -190,7 +193,7 @@ if (URL_BANCO) {
 }
 const ENABLED = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';
 
-const FIRMA = 'data:image/png;base64,iVBORw0KGgo=';
+const FIRMA = firmaDePrueba('Técnico A');
 const LINEAS = [{ bloque: 'mano_obra', unds: 1, descripcion: 'Cambio de grifo' }];
 
 test('SCRUM-992 · el técnico ve, edita y firma SOLO los partes de sus trabajos (tres ejes) y ninguno suelto',

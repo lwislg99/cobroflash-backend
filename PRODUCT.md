@@ -8,7 +8,7 @@ product
 
 ## Users
 
-Profesionales de servicios en LATAM y España: fontaneros, electricistas, reformistas, pintores, cerrajeros, climatización. Suelen ser autónomos o pequeñas empresas, **no técnicos**, trabajando **desde el móvil y en obra** (a menudo con prisa, una mano ocupada, conexión irregular). Su cliente final también recibe enlaces y los abre en el móvil.
+Profesionales de servicios en España (Latinoamérica, más adelante): fontaneros, electricistas, reformistas, pintores, cerrajeros, climatización. Suelen ser autónomos o pequeñas empresas, **no técnicos**, trabajando **desde el móvil y en obra** (a menudo con prisa, una mano ocupada, conexión irregular). Su cliente final también recibe enlaces y los abre en el móvil.
 
 Trabajo a resolver: cotizar rápido, que el cliente acepte/firme sin fricción, y cobrar antes de empezar — todo girando en torno a WhatsApp.
 

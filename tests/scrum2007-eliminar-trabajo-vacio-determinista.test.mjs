@@ -28,6 +28,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2007 · 🔴 un trabajo vacío: fotos fuera (con el comercio), trabajo fuera (con el comercio) y su rastro, en ese orden',
   },
   {
+    // SCRUM-2127b · T5 pierde la salida que ya existe: archivar.
+    fichero: 'src/modules/jobs/domain/borradoTrabajo.ts',
+    de: "COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';",
+    a: "COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar.';",
+    cae: 'SCRUM-2007 · el texto del 409 es T5, LITERAL y entero (firmado: SCRUM-2006 c.23354)',
+  },
+  {
     // Sin la comprobación de vacío, se borra un trabajo con documentos.
     fichero: 'src/modules/jobs/domain/borradoTrabajo.ts',
     de: "    if (documentos.length > 0) return { resultado: 'con_documentos', documentos };\n",
@@ -147,7 +154,9 @@ test('SCRUM-2007 · de otro comercio o inexistente: «no_existe», y no se cuent
   assert.deepEqual(b.nombres(), ['$queryRaw']);
 });
 
-test('SCRUM-2007 · el texto del 409 es T5, LITERAL (firmado, SCRUM-2006 c.23354)', () => {
+// CAMBIO DE EXIGENCIA DECLARADO (SCRUM-2127b, 23-dic-2026): SCRUM-2007c quitó «Puedes archivarlo.» mientras
+// archivar no existía y dejó escrito que la frase vuelve cuando exista. Ya existe: la ficha tiene «Archivar».
+test('SCRUM-2007 · el texto del 409 es T5, LITERAL y entero (firmado: SCRUM-2006 c.23354)', () => {
   assert.equal(COPY_TRABAJO_CON_DOCUMENTOS, 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.');
 });
 

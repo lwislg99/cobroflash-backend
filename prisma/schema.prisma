@@ -1271,6 +1271,15 @@ model QuoteRequest {
   zone   String? @map("zone")
   source String? @map("source")
 
+  // SCRUM-2063 · lista de espera. Todo nullable y sin @default: ausente = nadie lo dijo.
+  esperaToken         String?   @unique @map("espera_token")
+  visitaDesde         DateTime? @map("visita_desde") @db.Date
+  visitaHasta         DateTime? @map("visita_hasta") @db.Date
+  visitaActualizadaAt DateTime? @map("visita_actualizada_at") @db.Timestamptz(3)
+  urgente             Boolean?  @map("urgente")
+  urgenteMotivo       String?   @map("urgente_motivo") @db.VarChar(280)
+  urgenteMarcadoAt    DateTime? @map("urgente_marcado_at") @db.Timestamptz(3)
+
   createdAt DateTime @default(now()) @map("created_at")
 
   merchant Merchant @relation(fields: [merchantId], references: [id])
@@ -1546,9 +1555,14 @@ model Job {
   // SCRUM-914: el equipo del cliente al que va ligado. NULL = ninguno. Sin FK (ver `Equipment`).
   equipmentId Int? @map("equipment_id")
 
+  // SCRUM-2127 (D3-A del fundador, SCRUM-2006 c.23354): cuándo se archivó. NULL = no archivado. NO es un
+  // estado (Parte L intacta): lo quita de la lista y desarchivar es volver a NULL. Quién, en AuditLog.
+  archivedAt DateTime? @map("archived_at")
+
   @@index([merchantId, status])
   @@index([merchantId, scheduledAt])
   @@index([merchantId, operarioId])
+  @@index([merchantId, archivedAt])
   @@index([equipmentId])
   @@map("jobs")
 }
@@ -1854,7 +1868,7 @@ model ParteTrabajo {
   lineas Json
   notas  String?
 
-  /// borrador | firmado | facturado (ESTADOS_PARTE)
+  /// borrador | firmado (ESTADOS_PARTE)
   estado String @default("borrador")
 
   /// SCRUM-1780c · la factura que nació de este parte (`facturaDesdeParte.ts`). Sin @relation ni FK,
@@ -2131,4 +2145,37 @@ model ConsultoriaSolicitud {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("consultoria_solicitudes")
+}
+
+// SCRUM-2151 · la conexión de IA de una empresa: UNA por empresa. Sin fila = sin IA.
+model ConexionIa {
+  id                Int       @id @default(autoincrement())
+  merchantId        Int       @unique @map("merchant_id")
+  origen            String    // 'propia' | 'incluida'
+  proveedor         String    // 'gemini' (después 'openai' | 'claude')
+  claveCifrada      String?   @map("clave_cifrada")
+  estado            String    // 'activa' | 'rechazada'
+  pagoDeclaradoAt   DateTime? @map("pago_declarado_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("conexiones_ia")
+}
+
+// SCRUM-2151 · un uso = una fila. Sin contenido: ni lo enviado ni lo contestado.
+model UsoIa {
+  id            Int      @id @default(autoincrement())
+  merchantId    Int      @map("merchant_id")
+  origen        String
+  proveedor     String
+  tarea         String
+  mes           String   // 'AAAA-MM' en la zona de la empresa
+  resultado     String   // 'reservado' | 'ok' | 'fallo'
+  modelo        String?
+  tokensEntrada Int?     @map("tokens_entrada")
+  tokensSalida  Int?     @map("tokens_salida")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([merchantId, mes, origen])
+  @@map("usos_ia")
 }

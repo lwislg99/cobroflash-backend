@@ -1,0 +1,9 @@
+import { spawnSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import { pathToFileURL } from 'node:url';
+const cwd='D:/yaqu-wt/s5-17dic-2088'; const { parsearParches }=await import(pathToFileURL(cwd+'/tests/_skill-ui-por-efecto.mjs'));
+const git=(a,input)=>{const t=performance.now();const r=spawnSync('git',a,{cwd,encoding:'utf8',input,maxBuffer:1<<29});return [r.stdout,Math.round(performance.now()-t),r.status,r.stderr.slice(0,90)];};
+const base=git(['rev-parse','HEAD'])[0].trim(); const comun=['log','--first-parent','--topo-order','--diff-merges=first-parent','--no-color','--since-as-filter=2026-09-22T23:59:59Z'];
+const huella=(m)=>crypto.createHash('sha256').update(JSON.stringify([...m].map(([k,v])=>[k,[...v].map(([r,s])=>[r,[...s]])]))).digest('hex').slice(0,12);
+for(const [n,x] of [['hoy',[]],['--full-index',['--full-index']],['--no-renames',['--no-renames']],['full-index + no-renames',['--full-index','--no-renames']],['hoy otra vez',[]]]){const [o,ms,st,e]=git([...comun,'-U0','-p',...x,'--format=%x01%H',base,'--','docs/master']);const t=performance.now();const p=parsearParches(o);console.log('parches',n.padEnd(26),ms+' ms','exit',st,'bytes',o.length,'unidades',p.size,'huella parseada',huella(p),'parseo',Math.round(performance.now()-t)+' ms',e);}
+for(const [n,x] of [['hoy',[]],['--no-renames',['--no-renames']]]){const [o,ms]=git([...comun,'--name-only',...x,'--format=%x01%H%x09%cI',base]);console.log('nombres',n.padEnd(26),ms+' ms',crypto.createHash('sha256').update(o).digest('hex').slice(0,12));}
+const t652=fs.readFileSync(cwd+'/docs/master/SCRUM-652.md','utf8');const shas=[...new Set(t652.match(/`[0-9a-f]{7,40}`/g))].map(s=>s.slice(1,-1)).slice(0,6);
+for(const s of shas){const [o,ms]=git(['cat-file','--batch-check'],s+'\n');console.log('cat-file',s,ms+' ms',o.trim());}

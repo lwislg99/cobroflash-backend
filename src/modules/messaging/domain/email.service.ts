@@ -1,5 +1,5 @@
 // src/modules/messaging/domain/email.service.ts
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import path from 'path';
 import fs from 'fs';
 import { PrismaClient } from '@prisma/client';
@@ -7,7 +7,9 @@ import { outboxDir, invoicesDir } from '../../../core/storage/dirs';
 import { config, BASE_URL } from '../../../core/config/env';
 import { ensureInvoicePdf } from '../../../lib/invoicing';
 import { ensureQuoteDecisionToken } from '../../quotes/domain/quoteToken.service'; // SCRUM-95
-import { renderEmailLayout, escEmail } from './emailLayout';
+import { renderEmailLayout, escEmail, detalleParaCorreo } from './emailLayout';
+import { getEmissionMode } from '../../invoicing/domain/emission.service'; // SCRUM-2102b
+import { detalleDeLaFactura } from '../../billing/app/routes/detalleDeLaFactura'; // SCRUM-1794c: la tabla de la página de pago (J2)
 import { formatMoneyEs } from '../../../core/utils/utils'; // SCRUM-931: el TERCER canal, misma forma
 import { enviarPorResend } from '../../../integrations/enviarCorreo'; // SCRUM-475: el emisor unico
 // SCRUM-508: la clase de correo sale del vocabulario cerrado, no de un literal a mano.
@@ -18,6 +20,8 @@ import { constanciaDeEnvio, constanciaDeFallo } from './constanciaCorreo';
 import { portalUrlDelCliente } from '../../system/customerAdmin'; // SCRUM-967b
 import { getLocale } from '../../../core/i18n/locales';
 import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
+import { fotosParaElPdf, seHaTocadoLaMarcaDeFotos } from '../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
+import { paramsDePresupuestoParaPdf } from '../../quotes/domain/presupuestoParaPdf';
 import { corteDeEnvioACliente, type MerchantDeLaPuerta } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 import type { ContextoDeEnvio } from './registroDeEnvios';
 
@@ -44,6 +48,37 @@ async function puertaDelCorreo(p: {
     constancia: constanciaDeFallo({ code: corte, message: 'envío al cliente cortado por la puerta de envíos (SCRUM-1915)' }),
   });
   throw new Error(corte);
+}
+
+/**
+ * SCRUM-1794d · añade la fila «Total» al final del desglose, SOLO en el correo (SCRUM-1794 c.24761): la página
+ * de pago ya enseña «Importe a pagar». Se añade antes de vestirlo, así la fila lleva el estilo de las demás.
+ * Es `Invoice.total` (base + IVA). La retención de IRPF no se resta de él: el líquido no se guarda.
+ */
+function conTotal(detalle: string, inv: { total: unknown; currency: string | null }): string {
+  const cierre = detalle.lastIndexOf('</div>');
+  if (cierre < 0) return detalle;
+  const total = escEmail(formatMoneyEs(Number(inv.total), inv.currency ?? 'EUR'));
+  return `${detalle.slice(0, cierre)}<div class="totals-row"><span>Total</span><span>${total}</span></div>${detalle.slice(cierre)}`;
+}
+
+/**
+ * SCRUM-1794c · la tabla de líneas y el desglose, vestidos para el correo, o `''` si no hay nada que
+ * pintar (sin líneas, o base + IVA no es el total: lo decide `detalleDeLaFactura`).
+ *
+ * La tabla es un añadido; la factura, no. Si algo falla al montarla se dice en el log y el correo sale
+ * como salía: unas líneas raras no pueden dejar al cliente sin su documento.
+ */
+function lineasDelCorreo(inv: { id: number; total: unknown; lines: unknown; currency: string | null }): string {
+  try {
+    const detalle = detalleDeLaFactura(inv, null, inv.currency ?? 'EUR');
+    const vestido = detalleParaCorreo(conTotal(detalle, inv));
+    if (detalle && !vestido) console.error(`[correo] factura ${inv.id}: la tabla trae una etiqueta sin estilo de correo; sale sin tabla`);
+    return vestido;
+  } catch (e) {
+    console.error(`[correo] factura ${inv.id}: no se pudo montar la tabla de líneas; sale sin tabla`, (e as { message?: string })?.message);
+    return '';
+  }
 }
 
 /**
@@ -126,11 +161,13 @@ export async function sendInvoiceEmail(args: {
   // fundador y transcrito por el orquestador del equipo J en SCRUM-1252 c.20683, punto ②
   // (también SCRUM-1604, el mismo defecto). El justificante, masculino, no cambia.
   const heading = isJust ? `Tu ${docLabel} está listo` : `Tu ${docLabel} está lista`;
+  // SCRUM-1794c · nunca en un justificante (c.22461).
+  const detalle = isJust ? '' : lineasDelCorreo(inv);
   // A6.4: layout de marca compartido (emailLayout.ts)
   const html = renderEmailLayout({
     heading,
     bodyHtml: `<p style="margin:0 0 8px">Hola${toName ? ` <strong>${escEmail(toName)}</strong>` : ''},</p>
-<p style="margin:0">Te adjuntamos tu ${docLabel} <strong>${escEmail(inv.number)}</strong> en PDF.</p>`,
+<p style="margin:0">Te adjuntamos tu ${docLabel} <strong>${escEmail(inv.number)}</strong> en PDF.</p>${detalle}`,
     // SCRUM-72 (D3): se quita el botón "Ver documento". Enlazaba al estático público
     // /invoices/*.pdf, que exponía facturas ajenas por nombre enumerable. El PDF sigue
     // viajando ADJUNTO (abajo), así que el cliente conserva su documento.
@@ -165,7 +202,7 @@ export async function sendInvoiceEmail(args: {
   }
 
   // ── Dev / sin RESEND: SMTP si hay SMTP_URL; si no, .eml en /public/outbox ──
-  const transporter: nodemailer.Transporter = config.SMTP_URL
+  const transporter: Transporter = config.SMTP_URL
     ? nodemailer.createTransport(config.SMTP_URL)
     : nodemailer.createTransport({ streamTransport: true, newline: 'unix', buffer: true });
 
@@ -203,6 +240,20 @@ export async function sendInvoiceEmail(args: {
   return { ok: true, smtp: true };
 }
 
+/** SCRUM-1999 · el PDF de ahora, por el mismo constructor que las demás puertas (relee la fila entera). */
+async function rehacerPdfDelPresupuesto(prisma: PrismaClient, q: { id: number; merchantId: number }): Promise<Buffer> {
+  const quote = await prisma.quote.findFirst({
+    where: { id: q.id, merchantId: q.merchantId },
+    include: { merchant: true, customer: true },
+  });
+  if (!quote) throw new Error('quote_not_found');
+  const { generateQuotePdf } = await import('../../../lib/pdf');
+  const pdf = await generateQuotePdf(paramsDePresupuestoParaPdf({
+    quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
+  }));
+  return fs.readFileSync(pdf.outPath);
+}
+
 /**
  * A2.3 — Envía el PRESUPUESTO al cliente por email (Resend): asunto con el
  * número por merchant (A1.2), botón al enlace público /pay/quote/:token (donde
@@ -214,8 +265,8 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const quote = await prisma.quote.findUnique({
     where: { id: quoteId },
     include: {
-      // SCRUM-1915: `flags` para la puerta de envíos.
-      merchant: { select: { name: true, legalName: true, country: true, flags: true } },
+      // SCRUM-1915: `flags` para la puerta de envíos. SCRUM-2102b: `id`, `email` y `llevaLibrosPorSii`, para el modo.
+      merchant: { select: { id: true, email: true, name: true, legalName: true, country: true, flags: true, llevaLibrosPorSii: true } },
       customer: { select: { name: true, email: true } },
     },
   });
@@ -242,6 +293,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const business = quote.merchant?.legalName || quote.merchant?.name || 'Tu proveedor';
   // SCRUM-1444 · el número del PAPEL que este correo lleva adjunto: una revisión es `#12.1`, no `#12`.
   const displayNum = `#${numeroQueImprimeElPapel(quote)}`;
+  const nombreDelPdf = `presupuesto-${numeroQueImprimeElPapel(quote)}.pdf`;
   // SCRUM-931 · el TERCER canal. El ticket hablaba de WhatsApp, pero el mismo presupuesto sale
   // también por correo, y salía con el mismo `419.87 EUR` — y en el sitio más visible del mensaje
   // (26 px, negrita, centrado). Arreglar sólo WhatsApp habría movido la divergencia de canal.
@@ -258,16 +310,29 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     ? await portalUrlDelCliente(quote.merchantId, quote.customerId).catch(() => null)
     : null;
   const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
+  // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
+  const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
 
   // PDF adjunto solo si sigue en disco. SCRUM-72: la ruta se deriva de la constante
   // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
   // `quote.pdfUrl` — que ahora apunta al endpoint auth y antes al estático. Derivarlo del
   // string rompía el adjunto en silencio al cambiar el esquema.
+  //
+  // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
+  // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
   let pdfBase64: string | null = null;
-  try {
-    const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
-    if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
-  } catch { /* sin adjunto */ }
+  if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
+    try {
+      pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
+    } catch (e: any) {
+      console.error('[sendQuoteEmail] no se pudo rehacer el PDF; el correo va sin adjunto:', e?.message || e);
+    }
+  } else {
+    try {
+      const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
+      if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
+    } catch { /* sin adjunto */ }
+  }
 
   const subject = `Tu presupuesto ${displayNum} de ${business}`;
   // A6.4: layout de marca compartido (emailLayout.ts). El importe va en tinta
@@ -280,9 +345,10 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     ctaLabel: 'Ver y firmar presupuesto',
     ctaUrl: payUrl,
     bajoElBotonHtml: portalUrl
-      ? `Todos tus ${escEmail(presupuestos)} y pagos con ${escEmail(business)} están en <a href="${portalUrl}" style="color:#15803d">tu portal de cliente</a>.`
+      ? `Todos tus ${escEmail(presupuestos)}${sinCobro ? '' : ' y pagos'} con ${escEmail(business)} están en <a href="${portalUrl}" style="color:#15803d">tu portal de cliente</a>.`
       : undefined,
     footnote: 'Podrás revisarlo, firmarlo con el dedo desde el móvil o hacer preguntas.',
+    sinCobro,
   });
 
   // SCRUM-475 · emisor único, y el acuse sale hacia el llamador. Mismo motivo que en la factura
@@ -298,7 +364,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
       registro,
       // En el presupuesto el adjunto es best-effort: el CTA al enlace /pay/quote es la vía fiable.
       adjuntos: pdfBase64
-        ? [{ filename: `presupuesto-${(quote as any).quoteNumber ?? quote.id}.pdf`, content: pdfBase64 }]
+        ? [{ filename: nombreDelPdf, content: pdfBase64 }]
         : undefined,
     });
     if (!r.enviado) throw new Error('no se pudo enviar el presupuesto por email');
@@ -319,7 +385,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   }
 
   // Dev sin Resend: SMTP o .eml a outbox (mismo patrón que sendInvoiceEmail)
-  const transporter: nodemailer.Transporter = config.SMTP_URL
+  const transporter: Transporter = config.SMTP_URL
     ? nodemailer.createTransport(config.SMTP_URL)
     : nodemailer.createTransport({ streamTransport: true, newline: 'unix', buffer: true });
   // 🔴 SCRUM-1299 · el SMTP deja fila en sus dos desenlaces, igual que en `sendInvoiceEmail`. El
@@ -335,7 +401,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
       // adjunto, incoherente con el path Resend. En el presupuesto el adjunto es best-effort: el CTA
       // al enlace /pay/quote es la vía fiable de entrega, así que aquí NO se falla si el PDF no está.
       attachments: pdfBase64
-        ? [{ filename: `presupuesto-${(quote as any).quoteNumber ?? quote.id}.pdf`, content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }]
+        ? [{ filename: nombreDelPdf, content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }]
         : [],
     });
   } catch (e) {

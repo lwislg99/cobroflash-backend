@@ -78,6 +78,8 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   { method: 'GET',    path: '/admin/metrics/services' },
   { method: 'GET',    path: '/admin/metrics/whatsapp' },
   { method: 'GET',    path: '/admin/metrics/platform-funnel' },
+  // SCRUM-2159: solicitudes de /consultoria/. Tabla sin comercio: detrás del rol va la puerta del dueño de la plataforma.
+  { method: 'GET',    path: '/admin/plataforma/consultoria' },
   { method: 'GET',    path: '/admin/providers' },
   { method: 'POST',   path: '/admin/providers', body: { name: 'x' } },
   { method: 'PUT',    path: '/admin/providers/999999', body: { name: 'x' } },
@@ -149,6 +151,7 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   { method: 'GET', path: '/admin/reports/vat' },
   { method: 'GET', path: '/admin/reports/pl' },
   { method: 'GET', path: '/admin/reports/x2' },
+  { method: 'GET', path: '/admin/conexion-ia' }, // SCRUM-2151: la clave de IA de la empresa
   // Borrado DURO del cliente y su historial (D2 del fundador; AA1.4 stop condition).
   { method: 'DELETE', path: '/admin/customers/999999' },
 

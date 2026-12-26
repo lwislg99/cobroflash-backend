@@ -34,7 +34,7 @@
 // Usar `remaining` esquiva la trampa por construcción: sin presupuesto es `null`, y con total 0 su
 // importe es 0 — en los dos casos NO se avisa, que es lo correcto (no hay cobro que perder).
 
-// ── LAS CINCO RANURAS DE TEXTO · MICROCOPY APROBADA POR EL FUNDADOR (regla 30, 5-ago-2026) ──
+// ── LAS CINCO RANURAS DE TEXTO · MICROCOPY APROBADA por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610) ──
 //
 // **Es la ÚNICA fuente de texto visible de la sección**: la vista no escribe ni una palabra suelta,
 // y de eso hay guard. Y el texto de aquí está fijado CARÁCTER A CARÁCTER en
@@ -90,9 +90,15 @@ function textoCierre(ranura, importeFmt) {
 /**
  * ¿La acción de cerrar está disponible? Es la MISMA condición de la FSM (`terminado → cerrado`,
  * job.service.ts:26); vive aquí para que la vista no la escriba suelta y el guard pueda leerla.
+ *
+ * SCRUM-1764 · y es del jefe: al operario el servidor se la rechaza (`adminOnlyJobField`, 403), así que
+ * ni la lista ni la ficha se la ofrecen.
  */
+function esOperario() {
+  return typeof window !== 'undefined' && window.appUserRole === 'tecnico';
+}
 function puedeCerrarTrabajo(job) {
-  return !!job && job.status === 'terminado';
+  return !!job && job.status === 'terminado' && !esOperario();
 }
 
 /**

@@ -219,7 +219,7 @@ async function detalleRealDe({ trabajos = [], userRole = 'admin', teamMemberId =
     get: (o, k) => (k in o ? o[k] : async () => (String(k) === 'findMany' ? [] : String(k) === 'count' ? 0 : null)),
   });
   moduloPrisma.prisma.quote = modelo({ findFirst: async () => quote, findUnique: async () => quote, findMany: async () => [quote] });
-  for (const m of ['whatsAppMessage', 'merchant', 'maintenancePlan', 'quoteAssignee']) moduloPrisma.prisma[m] = modelo();
+  for (const m of ['whatsAppMessage', 'merchant', 'maintenancePlan', 'quoteAssignee', 'emailMessage']) moduloPrisma.prisma[m] = modelo();
   const consultas = [];
   moduloPrisma.prisma.job = {
     findMany: async (args) => {
@@ -528,7 +528,7 @@ test('SCRUM-984 · 🔴 la opción R, tal cual la firmó el orquestador (comenta
     assert.equal(de('btnCobrar').destinos[e], 'oculta', `🔴 «Cobrar ahora» aparece en «${e}»`);
     assert.equal(de('btnNuevoAlbaran').destinos[e], 'oculta', `🔴 «Nuevo albarán» aparece en «${e}»`);
   }
-  assert.equal(QUOTE_ACTION_ROTULOS.btnCobrar, 'Cobrar ahora');
+  assert.equal(QUOTE_ACTION_ROTULOS.btnCobrar, 'Generar factura');
   assert.equal(QUOTE_ACTION_ROTULOS.btnNuevoAlbaran, 'Nuevo albarán');
 });
 

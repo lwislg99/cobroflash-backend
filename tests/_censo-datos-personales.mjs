@@ -241,6 +241,8 @@ export const NO_PERSONALES = Object.freeze({
   // quoteRequest
   'quoteRequest.status': ESTADO,
   'quoteRequest.source': ESTADO,
+  // SCRUM-2063 · la llave del enlace de la lista de espera: aleatoria, la genera el sistema.
+  'quoteRequest.esperaToken': SECRETO,
   // botSession
   'botSession.state': ESTADO,
   // quoteTemplate
@@ -316,6 +318,16 @@ export const NO_PERSONALES = Object.freeze({
   'equipment.brand': 'el FABRICANTE del aparato (Vaillant, Saunier Duval): dato de catálogo, no de una persona',
   // consultoriaSolicitud (SCRUM-2003): el tamaño del equipo es un tramo de lista CERRADA (`1-5`, `6-20`…).
   'consultoriaSolicitud.personas': 'un TRAMO de tamaño de equipo de una lista cerrada («6-20»): miles iguales, no señala a nadie',
+  // SCRUM-2151b · la conexión de IA y sus usos. `conexionIa.claveCifrada` NO está aquí: se redacta al suprimir.
+  'conexionIa.origen': 'lista cerrada: «propia» o «incluida»',
+  'conexionIa.proveedor': 'el proveedor de IA («gemini»), de una lista cerrada',
+  'conexionIa.estado': 'lista cerrada: «activa» o «rechazada»',
+  'usoIa.origen': 'lista cerrada: «propia» o «incluida»',
+  'usoIa.proveedor': 'el proveedor de IA («gemini»), de una lista cerrada',
+  'usoIa.tarea': 'el nombre interno de la función de YaQu que llamó («gasto.leer_ticket»), no lo que se le mandó',
+  'usoIa.mes': 'el mes del uso («2026-12»)',
+  'usoIa.resultado': 'lista cerrada: «reservado», «ok» o «fallo»',
+  'usoIa.modelo': 'el modelo de IA que contestó («gemini-3.5-flash-lite»)',
 });
 
 /**

@@ -1,6 +1,7 @@
 // scripts/equipo/sin-version.mjs — SCRUM-1874 (C) · el cotejo de ronda del orquestador
 //
 //   node scripts/equipo/sin-version.mjs --lista <tickets-con-version.txt> [--todas]
+//   node scripts/equipo/sin-version.mjs --semana          % de registros nuevos que declaran, por día (sin lista ni gh)
 //
 // Cruza lo que está ESPERANDO (PR abiertos + ramas sin mergear) contra la lista de tickets que en
 // Jira tienen versión, y nombra lo que no la tiene:
@@ -32,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { instantanea, alcanzabilidadDe, PREFIJO_ORIGIN } from '../_censo-alcanzabilidad.mjs';
 import { INTOCABLES, edadEnDias, suelo } from '../verificacion-s5/ramas-sin-mergear.mjs';
 import { numeroDeRama } from '../_numero-de-rama.mjs';
-import { juzgarRegistro, leerVersionEnCurso } from './version-declarada.mjs';
+import { ES_REGISTRO, FICHERO_EN_CURSO, juzgarRegistro, leerVersionesAbiertas, parsearAbiertas } from './version-declarada.mjs';
 
 /** La lista del orquestador → `Map<número, versión|''>`. Una línea sin clave SCRUM-N es un error, no se salta. */
 export function leerLista(texto) {
@@ -82,6 +83,85 @@ export function lineaSinVersion(f, ahora) {
   return `${quien} (scrum-${f.ticket}) sin versión declarada, edad ${edadLegible(f.fecha, ahora)}`;
 }
 
+export const UMBRAL_OBLIGATORIO = 90;
+export const DIAS_SEMANA = 7;
+const diaUTC = (f) => new Date(f).toISOString().slice(0, 10);
+
+/**
+ * Los registros que ENTRARON en `sha` en los últimos 7 días (UTC, hoy incluido), cada uno juzgado con
+ * las versiones abiertas de SU merge: con las de hoy, cerrar una versión volvería malos los que se
+ * escribieron bien. La fecha se filtra aquí y no con `--since`, que corta en el primer commit viejo.
+ */
+export function registrosDeLaSemana(raiz, sha, ahora, ventana = DIAS_SEMANA) {
+  const git = (...args) => execFileSync('git', args, { cwd: raiz, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  const desde = diaUTC(ahora.getTime() - (ventana - 1) * 86400000);
+  const log = git('-c', 'core.quotepath=false', 'log', '--first-parent', '-m', '--no-renames', '--diff-filter=A', '--name-only', '--format=@%H %cI', sha, '--', 'docs/master/');
+  const filas = [];
+  const listas = new Map();
+  let commit; let dia;
+  for (const l of log.split(/\r?\n/)) {
+    if (l.startsWith('@')) { const [c, f] = l.slice(1).split(' '); commit = c; dia = diaUTC(f); continue; }
+    if (!ES_REGISTRO.test(l) || dia < desde) continue;
+    if (!listas.has(commit)) {
+      let contenido = '';
+      try { contenido = git('show', `${commit}:${FICHERO_EN_CURSO}`); } catch { /* sin fichero: error de parsearAbiertas */ }
+      listas.set(commit, parsearAbiertas(contenido));
+    }
+    const abiertas = listas.get(commit);
+    const v = abiertas.error ? { ok: false, motivo: abiertas.error } : juzgarRegistro(git('show', `${commit}:${l}`), abiertas.versiones);
+    filas.push({ fichero: l, dia, ...v });
+  }
+  return filas;
+}
+
+/** Las filas → una por DÍA, los 7, también los que no tuvieron registros (`pct: null`, que no es un 0 % ni un 100 %). */
+export function porDia(filas, ahora, ventana = DIAS_SEMANA) {
+  return Array.from({ length: ventana }, (_, i) => {
+    const dia = diaUTC(ahora.getTime() - (ventana - 1 - i) * 86400000);
+    const suyas = filas.filter((f) => f.dia === dia);
+    const declaran = suyas.filter((f) => f.ok).length;
+    return { dia, total: suyas.length, declaran, pct: suyas.length ? (100 * declaran) / suyas.length : null };
+  });
+}
+
+/**
+ * La racha que decide el paso a obligatorio (SCRUM-1874, c.24067): días CON registros seguidos por encima del
+ * umbral, contando hacia atrás desde AYER. Un día sin registros se salta: ni la rompe ni suma. Hoy no entra,
+ * que está a medias. `rota` es el día que la corta; `null` = nada la cortó dentro de la ventana.
+ */
+export function rachaDe(filas, ahora, ventana = DIAS_SEMANA) {
+  let dias = 0;
+  for (const d of porDia(filas, ahora, ventana).slice(0, -1).reverse()) {
+    if (d.pct === null) continue;
+    if (d.pct <= UMBRAL_OBLIGATORIO) return { dias, rota: d.dia };
+    dias++;
+  }
+  return { dias, rota: null };
+}
+
+function informeSemana(ciego) {
+  const inst = instantanea({ raiz: process.cwd() });
+  if (inst.incapaz || !inst.sha) ciego(`no hay instantánea del remoto (${inst.incapaz || 'sin sha'}).`);
+  const ahora = new Date();
+  const filas = registrosDeLaSemana(process.cwd(), inst.sha, ahora);
+  const declaran = filas.filter((f) => f.ok).length;
+  console.log(`VERSIÓN DECLARADA · últimos ${DIAS_SEMANA} días (UTC, hoy incluido) · origin/main = ${inst.sha.slice(0, 8)}`);
+  if (!filas.length) ciego('ningún registro nuevo en 7 días: no hay porcentaje que dar.');
+  const dias = porDia(filas, ahora);
+  for (const d of dias) console.log(`  ${d.dia}   ${d.pct === null ? 'sin registros nuevos' : `${d.declaran} de ${d.total} · ${d.pct.toFixed(0)} %`}`);
+  console.log(`  semana       ${declaran} de ${filas.length} · ${((100 * declaran) / filas.length).toFixed(0)} %`);
+  console.log(`  días por encima del ${UMBRAL_OBLIGATORIO} %: ${dias.filter((d) => d.pct > UMBRAL_OBLIGATORIO).length} de ${DIAS_SEMANA} (sin registros: ${dias.filter((d) => d.pct === null).length})`);
+  // La semana basta si algo rompe la racha dentro de ella; si no, hay que mirar más atrás.
+  let racha = rachaDe(filas, ahora);
+  let ventana = DIAS_SEMANA;
+  while (racha.rota === null && racha.dias < DIAS_SEMANA && ventana < 90) {
+    ventana *= 4;
+    racha = rachaDe(registrosDeLaSemana(process.cwd(), inst.sha, ahora, ventana), ahora, ventana);
+  }
+  console.log(`  racha hasta ayer: ${racha.dias} de ${DIAS_SEMANA} días con registros por encima del ${UMBRAL_OBLIGATORIO} %${racha.rota ? ` (la corta el ${racha.rota})` : ` (nada la corta en ${ventana} días)`}`);
+  console.log('\nPasarlo a obligatorio pide 7 seguidos y aviso previo al equipo J; lo decide el orquestador (SCRUM-1874c).');
+}
+
 function localizarGh() {
   const candidatos = [process.env.GH_BIN, 'C:\\Program Files\\GitHub CLI\\gh.exe', 'gh'].filter(Boolean);
   for (const c of candidatos) {
@@ -95,6 +175,7 @@ function main() {
   const iLista = argv.indexOf('--lista');
   const todas = argv.includes('--todas');
   const ciego = (motivo) => { console.log(`🔴 NO PUDE MIRAR · ${motivo}`); process.exit(2); };
+  if (argv.includes('--semana')) { informeSemana(ciego); return; }
   if (iLista < 0 || !argv[iLista + 1]) ciego('falta `--lista <fichero>` (los tickets que en Jira tienen versión; lo genera el orquestador).');
 
   let texto;
@@ -125,12 +206,12 @@ function main() {
 
   const ahora = new Date();
   const r = cotejar({ prs, ramas, conVersion: tickets });
-  const enCurso = leerVersionEnCurso(process.cwd());
+  const abiertas = leerVersionesAbiertas(process.cwd());
   const delRegistro = (f) => {
     try {
       const t = execFileSync('git', ['show', `origin/${f.rama}:docs/master/SCRUM-${f.ticket}.md`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      if (enCurso.error) return 'registro: (sin versión en curso legible)';
-      const v = juzgarRegistro(t, enCurso.version);
+      if (abiertas.error) return 'registro: (sin versiones abiertas legibles)';
+      const v = juzgarRegistro(t, abiertas.versiones);
       return v.ok ? `el registro SÍ declara (${v.como})` : `registro: ${v.motivo}`;
     } catch { return `sin docs/master/SCRUM-${f.ticket}.md en origin/${f.rama}`; }
   };

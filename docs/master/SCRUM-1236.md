@@ -318,3 +318,63 @@ entrega en `fallido`, y firmado deja de servir para esa medida.
 Releído sobre `cd85e34b`: `POST /admin/albaranes/:id/firmar` (`albaranes.routes.ts:1035-1126`) no llama a ningún
 envío; guarda la IP y el navegador de quien firma en `evidenciaFirma`. Si se firma con la sonda, su marca y su IP
 quedan dentro, y la medida de la rama `firmado` buscaría exactamente eso.
+
+## 1236g — la frase de la evidencia de firma en la política de privacidad, corregida (orquestador, 24-dic)
+
+**Medido contra:** `origin/main` = `1223511b4719bef0e345ec744604ab5d352cf972` · 2026-12-24T01:39:50Z
+A9: sin fallo que generalice — es un texto legal que se quedó corto frente a lo que hace el PDF
+
+**Skill UI:** no cargada · cambia una frase y la fecha de una página estática; ni estilos ni estructura.
+
+**Qué era falso.** La página decía que la evidencia de firma «nunca se muestra públicamente ni se incluye en el PDF
+del documento». El PDF del documento firmado sí lleva un «Certificado de evidencias de la firma»
+(`src/modules/invoicing/infra/pdf/pdf.service.ts`, `src/modules/jobs/infra/albaranPdf.service.ts`): firmante, fecha,
+canal y huella. Lo que nunca sale es la IP ni el navegador.
+
+**Frase publicada:** «La dirección IP y los datos del navegador nunca se muestran públicamente ni se incluyen en el
+PDF. Para acreditar la firma, el PDF del documento firmado puede incluir el nombre de quien firma, la fecha y hora, el
+canal y la huella del documento.» La fecha de la página pasa al 24 de diciembre de 2026, como promete su §9.
+
+**Por qué «puede incluir».** El PDF del parte de trabajo no imprime el canal y las firmas anteriores al sellado no
+llevan certificado: una frase que afirmara los cuatro datos siempre volvería a ser falsa.
+
+**Firma (regla 39):** el fundador, por escrito en la ventana del orquestador, 2026-12-24T01:35:25.513Z, uuid
+`53ea41f6-682c-4f1e-8186-917dfa717091`: «sí a la frase de privacidad corregida». Sustituye a la que aprobó antes
+(SCRUM-1236 c.24554), que no se llegó a publicar.
+
+**No tocado:** `docs/legal/RGPD_TRATAMIENTO_DATOS.md` conserva la frase vieja: es el borrador, no se sirve.
+
+**La prueba que llevaba el día escrito.** `tests/scrum2003b-borrado-consultoria.test.mjs:62` pedía literalmente «10 de
+diciembre de 2026» y chocaba con `scrum1196`, que obliga a mover la fecha. Pasa a pedir el 24: exige lo mismo, con otro
+día. Es cambiar lo que pide una prueba (regla 41), y lo autorizó el fundador por escrito en la ventana, 2026-12-24T01:43:48.384Z, uuid `494041ab-8759-47b3-bd81-bdecc2cd92b2`:
+«sube la privacidad y cambia la fecha en la prueba».
+
+## 1236b — las dos frases del bot, y la fecha de VeriFactu en el máster (orquestador, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `0dce4eaa23a60b21d8e699bb92e77d9c48c9e80b` · 2026-12-24T03:07:15Z
+
+A9: sin fallo que generalice — dos cambios de máster firmados por el fundador.
+
+**El bot (K1).** Sus dos frases sobre pagos solo miran los cobros hechos en YaQu, los tres últimos, así que no podían
+afirmar que alguien está al día ni cuántos pagos debe. En `botFlow.service.ts` y en la línea de K1 del máster:
+
+- «🎉 ¡Estás al día! No tienes ningún pago pendiente con X.» → «Por aquí no me consta ningún pago pendiente con X.»
+- «Tienes N pagos pendientes con X 👇» → «Estos son tus últimos pagos pendientes con X 👇»
+
+Con un solo cobro la frase no cambia. El bot sigue apagado (`BOT_INBOUND_ENABLED`). La prueba de SCRUM-2191 b buscaba el
+texto viejo como señal; busca el nuevo y además exige que el viejo no vuelva.
+
+**Firma (regla 39):** el fundador, por escrito en la ventana del orquestador, 2026-12-24T03:04:35.921Z, uuid
+`9fff31bf-fa5c-40b4-a93c-51167854c6ce`: «cambia las dos frases del bot».
+
+**La fecha de VeriFactu (máster, A4 punto 1).** Los obligados pasan de 2027 a «antes del 6 de octubre de 2028»: RD-ley
+43/2026, disposición final 1.ª (BOE-A-2026-24701), que cambia la final 4.ª del RD 1007/2023, y la fecha que publica la AEAT
+en sus preguntas frecuentes. El plazo del fabricante no cambia. La skill `verifactu` (derivada, regla 35) sigue al máster.
+
+**Firma:** el fundador, por escrito en la misma ventana, 2026-12-24T03:04:08.210Z, uuid
+`0b468749-112a-40c1-b14a-fe0e270c2987`: «corrige la fecha de VeriFactu en el documento maestro».
+
+**Sin comprobar:** la convalidación del RD-ley en el Congreso. No aparece en los sumarios del BOE mirados: 11, 12, 15 a 19
+y 21 a 23 de diciembre.
+**No tocado:** el título de la fase F2 («oct 2026 a jul 2027»), que es estrategia y no la fecha de la ley, y los documentos
+fechados de `docs/legal/`.

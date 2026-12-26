@@ -130,7 +130,7 @@ async function pedir({ rutaModulo, montaje, url, prisma, espiaStripe }) {
 
 const prismaDeCobro = (ch) => ({
   charge: { findUnique: async () => ch, update: async () => ch },
-  invoice: { findFirst: async () => null, findUnique: async () => null },
+  invoice: { findMany: async () => [], findFirst: async () => null, findUnique: async () => null }, // SCRUM-2190d: sin rectificativas
   quote: { findFirst: async () => null },
   event: { create: async () => ({ id: 1 }) },
 });

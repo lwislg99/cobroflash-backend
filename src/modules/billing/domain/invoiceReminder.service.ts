@@ -7,12 +7,10 @@
  * Se usa la plantilla payment_request_es (ya aprobada en Meta) cuando la
  * factura tiene un charge con URL de pago. Si no, se envía un texto libre.
  *
- * ⚠️ CORREGIDO (SCRUM-116): este comentario decía «el cron ejecuta esto cada hora». Es
- * FALSO — corre UNA VEZ AL DÍA a las 10:00 (`cron.schedule('0 10 * * *')`, core/cron/cron.ts).
- * No es una errata inocente: sobre esa cifra se diseñó mal la política de reintentos de este
- * mismo ticket, hasta que se leyó el cron. Un comentario que afirma un hecho sobre el
- * comportamiento del sistema no se ejecuta nunca, así que nada lo desmiente: verifícalo
- * contra el código antes de diseñar sobre él.
+ * CADENCIA (SCRUM-2133): el cron pasa CADA HORA (`core/cron/cron.ts`), pero a cada negocio le toca UNA pasada al
+ * día (`leTocaAhora`). Hasta SCRUM-2133 el cron era diario, a las 10:00 UTC, y en América salía de madrugada. Lo mide
+ * `tests/scrum2133-recordatorio-de-facturas-en-franja.test.mjs` corriendo el cron de verdad: sobre esta cifra ya se
+ * diseñó mal una política de reintentos (SCRUM-116) por creer a un comentario.
  *
  * `reminder7SentAt` / `reminder14SentAt` son los candados de idempotencia. Desde SCRUM-116
  * significan **«se envió»**, no «se intentó»: si el envío falla NO se marcan, y el cron
@@ -20,28 +18,59 @@
  * no hace falta contador ni espaciado.
  */
 import { prisma } from '../../../core/db/prisma';
+import { originalesRectificadas, rectificadasSinCobrar } from './rectificadaEntera'; // SCRUM-2190c
+import { sustitutasSinEnviar } from '../../jobs/domain/sustitutasSinEnviar'; // SCRUM-2195
 import { sendWhatsAppWindowFirst, sendWhatsAppText } from '../../../integrations/whatsapp';
 import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
+import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2133
+import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-2133
 import { BASE_URL } from '../../../core/config/env';
 import { isReceiptNumber, appendStageLabel } from '../../invoicing/domain/invoiceNumber.service';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { ensureChargeReceiptToken } from '../../../lib/invoicing';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HORA_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HORA_MS;
 
-export async function sendInvoicePaymentReminders(): Promise<void> {
-  const now   = new Date();
-  const cut7  = new Date(now.getTime() - 7  * DAY_MS);
-  const cut14 = new Date(now.getTime() - 14 * DAY_MS);
+/** La pasada de siempre: las 10:00 UTC, que en España son las 11:00 en invierno y las 12:00 en verano. */
+const PASADA_UTC = 10;
+
+/**
+ * SCRUM-2133 · J6 del máster: «automatismos 09:00-21:00 hora del merchant». ¿Es AHORA la pasada diaria de este negocio?
+ * La de siempre si a esa hora está en su franja (España: no cambia nada); si no, la primera hora de su franja. Es UNA
+ * hora y no la franja entera porque una entrega que falla se repite al día siguiente (SCRUM-116), no cada hora.
+ * La usa también el ciclo de mantenimientos (`negociosEnSuPasada`, SCRUM-2135).
+ */
+export function leTocaAhora(negocio: { timezone: string | null; country: string | null }, ahora: Date): boolean {
+  const laDeSiempre = new Date(ahora);
+  laDeSiempre.setUTCHours(PASADA_UTC, 0, 0, 0);
+  if (!isQuietHours(laDeSiempre, zonaDeLaFranja(negocio))) return ahora.getUTCHours() === PASADA_UTC;
+  return !isQuietHours(ahora, zonaDeLaFranja(negocio)) && isQuietHours(new Date(ahora.getTime() - HORA_MS), zonaDeLaFranja(negocio));
+}
+
+export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Promise<void> {
+  const cut7  = new Date(ahora.getTime() - 7  * DAY_MS);
+  const cut14 = new Date(ahora.getTime() - 14 * DAY_MS);
+
+  // SCRUM-2133 · A quién le toca se resuelve ANTES de pedir las facturas: filtrarlas después del `take` dejaría que un
+  // lote lleno de negocios a los que no les toca tapara siempre a los demás.
+  const negocios = await prisma.merchant.findMany({ select: { id: true, timezone: true, country: true } });
+  const lesToca = negocios.filter((m) => leTocaAhora(m, ahora)).map((m) => m.id);
+  if (!lesToca.length) return;
+  // SCRUM-2190c · fuera ANTES del `take`, por lo mismo que arriba: no deben tapar el lote.
+  // SCRUM-2195 · y las que sustituyen a una ya cobrada, hasta que alguien pulse enviar.
+  const rectificadas = [...await originalesRectificadas(lesToca), ...await sustitutasSinEnviar(lesToca)];
 
   // ── Recordatorios de 7 días ─────────────────────────────────────────────
   const toRemind7 = await prisma.invoice.findMany({
     where: {
+      merchantId: { in: lesToca },
       status: 'pending',
       createdAt: { lte: cut7 },
+      id: { notIn: rectificadas },
       reminder7SentAt: null,
       // SCRUM-116: el opt-out se filtra AQUÍ, no se trata como un fallo de envío. Enviar a
       // quien se dio de baja no es «reintentar de más»: es un problema legal (J3). Además,
@@ -63,8 +92,10 @@ export async function sendInvoicePaymentReminders(): Promise<void> {
   // ── Recordatorios de 14 días ────────────────────────────────────────────
   const toRemind14 = await prisma.invoice.findMany({
     where: {
+      merchantId: { in: lesToca },
       status: 'pending',
       createdAt: { lte: cut14 },
+      id: { notIn: rectificadas },
       reminder14SentAt: null,
       // reminder7SentAt puede ser null si el cliente no tiene WA → no bloquear el de 14d
       customer: { OR: [{ phone: { not: null } }, { mobile: { not: null } }], waOptOut: false }, // SCRUM-116 (J3) + SCRUM-590 (CONT-19), ver arriba
@@ -90,10 +121,24 @@ export async function sendInvoicePaymentReminders(): Promise<void> {
   // libera y la factura vuelve a entrar mañana.
   for (const [lote, campo, day] of [[toRemind7, 'reminder7SentAt', 7], [toRemind14, 'reminder14SentAt', 14]] as const) {
     for (const inv of lote) {
+      if (await seHaRectificado(inv)) continue;
       if (!(await reservarCandado(inv.id, campo))) continue;
       if (await sendReminderWA(inv, day)) continue;
       await liberarCandado(inv.id, campo);
     }
+  }
+}
+
+/**
+ * SCRUM-2190c · Entre la lectura del lote y su turno puede haberse rectificado por entero, y eso no le
+ * cambia el estado: la reserva de abajo no lo vería. Si no se puede leer, no se envía.
+ */
+async function seHaRectificado(inv: { id: number; merchantId: number }): Promise<boolean> {
+  try {
+    return (await rectificadasSinCobrar([inv.merchantId], inv.id)).length > 0;
+  } catch (e: any) {
+    console.error(`[invoiceReminder] no se pudo leer si inv #${inv.id} está rectificada; NO se envía (SCRUM-2190c):`, e?.message);
+    return true;
   }
 }
 
@@ -102,13 +147,15 @@ type Candado = 'reminder7SentAt' | 'reminder14SentAt';
 /**
  * Pone el candado SI sigue libre, y dice si lo ha puesto. `false` = no se envía: o no se pudo
  * escribir (la base falla) o ya lo había puesto otra pasada (dos instancias del cron).
+ * SCRUM-2190: y solo si la factura SIGUE pendiente; el lote se leyó antes, y entre medias puede
+ * haberse anulado o cobrado.
  */
 async function reservarCandado(id: number, campo: Candado): Promise<boolean> {
   try {
     // Cada candado con su nombre LITERAL: el censo de la regla 29 (scrum878) no clasifica un `[campo]`.
     const { count } = campo === 'reminder7SentAt'
-      ? await prisma.invoice.updateMany({ where: { id, reminder7SentAt: null }, data: { reminder7SentAt: new Date() } })
-      : await prisma.invoice.updateMany({ where: { id, reminder14SentAt: null }, data: { reminder14SentAt: new Date() } });
+      ? await prisma.invoice.updateMany({ where: { id, status: 'pending', reminder7SentAt: null }, data: { reminder7SentAt: new Date() } })
+      : await prisma.invoice.updateMany({ where: { id, status: 'pending', reminder14SentAt: null }, data: { reminder14SentAt: new Date() } });
     return count === 1;
   } catch (e: any) {
     console.error(`[invoiceReminder] no se pudo reservar ${campo} de inv #${id}; NO se envía (SCRUM-1509j):`, e?.message);

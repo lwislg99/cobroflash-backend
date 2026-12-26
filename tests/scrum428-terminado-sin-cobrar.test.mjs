@@ -157,21 +157,26 @@ test('SCRUM-428 · 🔴 la cifra y su SALVEDAD viajan juntas, o ninguna de las d
   // firmada en SCRUM-917 c.15881: «N sin importe de referencia, no entra(n)». La frase larga
   // (`SALVEDAD_APROBADA`, arriba) deja de exigirse: es la pérdida declarada en P4. Cambio de exigencia
   // AUTORIZADO con nombre en SCRUM-1725 c.22078. La intención es la misma: las dos piezas van juntas.
+  //
+  // SCRUM-2032 · CAMBIA EL TEXTO, NO LA INTENCIÓN (firmado en SCRUM-2032 c.24058 y c.24060): la salvedad es
+  // ahora «N trabajos sin importe», y «en N trabajos sin cerrar» lo sustituye el reparto de la cifra.
   const vista = vistaDeTrabajos();
 
-  assert.match(vista, /if\s*\(\s*porCobrar\.conFalta\s*\)/,
-    '🔴 el pie de «Por cobrar» dice «en N trabajos sin cerrar» siempre: con cero trabajos con deuda ' +
-    'afirmaría algo de un importe que no se debe.');
+  for (const parte of ['enFacturas', 'sinFacturar']) {
+    assert.match(vista, new RegExp(`if\\s*\\(\\s*porCobrar\\.${parte}\\s*\\)`),
+      `🔴 el pie de «Por cobrar» pinta la parte «${parte}» siempre: valiendo cero, o sin saberse, ` +
+      'afirmaría algo de un importe que no se debe.');
+  }
 
   assert.match(vista, /if\s*\(\s*porCobrar\.sinImporte\s*\)/,
     '🔴 la tarjeta «Por cobrar» ya no dice nada cuando hay trabajos sin importe conocido. Si desaparece ' +
     'la salvedad, el importe de arriba vuelve a leerse como si lo contara todo — y entonces ese ' +
     'importe tampoco se puede enseñar.');
 
-  assert.ok(vista.includes('${porCobrar.sinImporte} sin importe de referencia, '),
+  assert.ok(vista.includes("${porCobrar.sinImporte} ${porCobrar.sinImporte === 1 ? 'trabajo' : 'trabajos'} sin importe`"),
     '🔴 no aparece el texto APROBADO de la salvedad de la tarjeta, literal:\n' +
-    '      «{N} sin importe de referencia, no entra(n)»\n\n' +
-    '  Es microcopy firmada (SCRUM-917, comentario 15881): no se reescribe ni se «mejora». Una ' +
+    '      «{n} trabajos sin importe» / «1 trabajo sin importe»\n\n' +
+    '  Es microcopy firmada (SCRUM-2032, comentarios 24058 y 24060): no se reescribe ni se «mejora». Una ' +
     'paráfrasis afirma algo que nadie ha aprobado sobre el dinero de un profesional.');
 
   assert.doesNotMatch(vista, /\[PENDIENTE microcopy oficial\]/,

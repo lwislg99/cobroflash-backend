@@ -46,7 +46,7 @@ import { readdirSync, globSync, existsSync, mkdirSync, writeFileSync, readFileSy
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
-import { PrismaClient } from '@prisma/client';
+// 🔴 `@prisma/client` NO se importa aquí arriba (SCRUM-2132): se importa abajo, ya elegida la clave.
 import { assertSafeStagingUrl, STAGING_HOST } from './_db-guard.mjs';
 // SCRUM-253 · la identidad de la sesión, derivada del árbol de trabajo.
 import { dueñoActual } from './_identidad-sesion.mjs';
@@ -328,6 +328,10 @@ if (!urlStaging) {
   }
 }
 
+// SCRUM-2132 · Prisma se importa AQUÍ y no arriba, igual que en `turno-staging.mjs` (SCRUM-1887). Si al
+// generar el cliente había un `.env` en el árbol, importarlo carga ese `.env`; arriba, eso pasaba antes
+// que `cargarEnvDelEquipo()` y le ganaba a `YAQU_ENV_FILE`: la tanda corría contra la base del árbol.
+const { PrismaClient } = await import('@prisma/client');
 const clienteTurno = new PrismaClient({ datasources: { db: { url: urlStaging } } });
 let marcaPropia = null; // el marcador exacto que escribimos; sirve para no pisar el de otro
 // SCRUM-268 · arranca en `false`: si la adquisición no llega a completarse, esta tanda NO tomó

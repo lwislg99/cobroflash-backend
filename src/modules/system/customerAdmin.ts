@@ -8,6 +8,7 @@ import { normalizePhone } from '../../core/utils/utils'; // SCRUM-578: la que YA
 import { BASE_URL } from '../../core/config/env'; // SCRUM-967b
 import { saldosPendientesPorCliente } from './domain/saldoPendiente'; // SCRUM-1043
 import { garantiasRetenidasPorCliente, type GarantiaDelCliente } from '../billing/domain/garantiasRetenidas'; // SCRUM-1108
+import { porTelefono } from '../search/domain/terminoBuscado'; // SCRUM-2027
 import { z } from 'zod'; // SCRUM-1833b
 import { desligarClienteEnBorrado } from '../messaging/domain/registroDeEnvios'; // SCRUM-1868d: el ÚNICO escritor de email_messages (scrum508, scrum475 2B)
 import { diaExiste } from '../../core/zonaDelMerchant'; // SCRUM-1833b: solo se importa
@@ -100,6 +101,7 @@ export async function listCustomers(
       OR: [
         { name:  { contains: search, mode: 'insensitive' } },
         { phone: { contains: search, mode: 'insensitive' } },
+        ...porTelefono(search), // SCRUM-2027 · fijo y móvil, con o sin separadores
         { email: { contains: search, mode: 'insensitive' } },
         // 🔴 SCRUM-588 (CONT-16) · SIN ESTA LÍNEA EL CAMPO NO RESUELVE NADA.
         //
@@ -701,7 +703,7 @@ export async function borrarClienteYSusDocumentos(
     equipment: { findMany: Function };
     customerSite: { deleteMany: Function };
     customerEvent: { deleteMany: Function };
-    quoteRequest: { deleteMany: Function };
+    quoteRequest: { deleteMany: Function; findMany: Function };
     whatsAppMessage: { updateMany: Function };
     emailMessage: Parameters<typeof desligarClienteEnBorrado>[0]['emailMessage'];
   } & BaseDelSilencio,
@@ -720,6 +722,12 @@ export async function borrarClienteYSusDocumentos(
   // DESPUÉS de los equipos: un equipo puede colgar de un sitio (`customer_site_id`, sin FK).
   await tx.customerSite.deleteMany({ where: { merchantId, customerId: id } });
   await tx.customerEvent.deleteMany({ where: { merchantId, customerId: id } });
+  // SCRUM-2113 · los adjuntos de sus solicitudes (fotos y audio, `entityType: 'quote_request'`), ANTES de las
+  // solicitudes: después ya no se sabe cuáles eran. Sin FK (tabla polimórfica) y con los bytes en la propia fila
+  // (bytea, MEDIA-1: no hay almacenamiento fuera de la base). Decisión del fundador, 21-dic-2026: «Sí, que se
+  // borren con el cliente». Todos los `kind`: un dato personal no se queda por su `kind`.
+  const solicitudes: Array<{ id: number }> = await tx.quoteRequest.findMany({ where: { merchantId, customerId: id }, select: { id: true } });
+  if (solicitudes.length > 0) await tx.attachment.deleteMany({ where: { merchantId, entityType: 'quote_request', entityId: { in: solicitudes.map((s) => s.id) } } });
   await tx.quoteRequest.deleteMany({ where: { merchantId, customerId: id } });
   // ④ SCRUM-1868d · b3 (c.22916): sus mensajes se quedan, sin cliente. `toPhone` y `toEmail` no se tocan.
   // Los correos los desliga `registroDeEnvios.ts`, el ÚNICO fichero que escribe `email_messages` (scrum508 y

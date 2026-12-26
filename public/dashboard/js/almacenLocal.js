@@ -235,7 +235,7 @@ function hayIndexedDB() {
 }
 
 /** Abre la base aplicando los tramos. Rechaza si no hay almacén o si falta un tramo. */
-function abrirAlmacen() {
+function abrirAlmacen(nombre = NOMBRE_BD, version = VERSION_BD, tramos = TRAMOS) {
   return new Promise((resolve, reject) => {
     if (!hayIndexedDB()) {
       reject(new Error('NO_DISPONIBLE: este navegador no ofrece IndexedDB'));
@@ -243,7 +243,7 @@ function abrirAlmacen() {
     }
     let peticion;
     try {
-      peticion = indexedDB.open(NOMBRE_BD, VERSION_BD);
+      peticion = indexedDB.open(nombre, version);
     } catch (e) {
       reject(e);
       return;
@@ -253,16 +253,16 @@ function abrirAlmacen() {
       const bd = peticion.result;
       const desde = ev.oldVersion;
 
-      const faltan = tramosQueFaltan(desde, VERSION_BD);
+      const faltan = tramosQueFaltan(desde, version, tramos);
       if (faltan.length) {
         // Lanzar aquí ABORTA el upgrade: la apertura falla y NO se pierde nada de lo que ya
         // estuviera guardado. Es el fallo ruidoso, elegido a conciencia.
         throw new Error(
-          `Falta el tramo de migración para la versión ${faltan.join(', ')} de «${NOMBRE_BD}». ` +
+          `Falta el tramo de migración para la versión ${faltan.join(', ')} de «${nombre}». ` +
           'Subir VERSION_BD sin escribirlo perdería la cola de firmas en silencio.',
         );
       }
-      for (let v = desde; v < VERSION_BD; v += 1) TRAMOS[v](bd);
+      for (let v = desde; v < version; v += 1) tramos[v](bd);
     };
 
     // SCRUM-890 · medido con dos pestañas en Chromium (17-sep): una conexión que no atiende
@@ -340,10 +340,10 @@ function leerTodo(bd, almacen) {
 }
 
 /** Envoltorio común: abrir, hacer, y traducir «no se pudo abrir» a NO_DISPONIBLE. */
-async function conElAlmacen(hacer) {
+async function conElAlmacen(hacer, abrir = abrirAlmacen) {
   let bd;
   try {
-    bd = await abrirAlmacen();
+    bd = await abrir();
   } catch (e) {
     return { estado: NO_DISPONIBLE, motivo: String((e && e.message) || e) };
   }
@@ -356,9 +356,25 @@ async function conElAlmacen(hacer) {
 
 // ── La superficie que consumirán H2 y H3 ───────────────────────────────────────────────────
 
+/**
+ * 🔴 CON PLAZO (SCRUM-307, T4 y T5): un almacén atascado no contesta ni bien ni mal, y detrás hay alguien esperando a
+ * que responda un botón. El plazo sale del común de `api.js`: una quinta parte.
+ *
+ * Vencido es `FALLO`: no se ha podido mirar, que no es «no hay»; y al escribir, no es «no se ha guardado». Lo pedido
+ * NO se cancela y puede entrar después: `alFinal` es la promesa de cómo acaba de verdad. Las operaciones entran en el
+ * orden en que se pidieron.
+ */
+function conPlazo(abierta, plazo = PLAZO_RED_MS / 5) {
+  let reloj;
+  const vencido = new Promise((resolve) => {
+    reloj = setTimeout(() => resolve({ estado: FALLO, motivo: 'no_contesta', alFinal: abierta }), plazo);
+  });
+  return Promise.race([abierta, vencido]).finally(() => clearTimeout(reloj));
+}
+
 /** Encola una firma. Devuelve GUARDADO sólo si la transacción confirmó. */
 function guardarFirmaPendiente(firma) {
-  return conElAlmacen((bd) => escribirConfirmando(bd, FIRMAS_PENDIENTES, firma));
+  return conPlazo(conElAlmacen((bd) => escribirConfirmando(bd, FIRMAS_PENDIENTES, firma)));
 }
 
 /**
@@ -371,9 +387,11 @@ function guardarFirmaPendiente(firma) {
  *
  * Quitar algo que no está NO es un fallo: `delete` sobre una clave ausente es válido en IndexedDB,
  * y desencolar dos veces es un caso corriente en cuanto haya reintentos.
+ *
+ * Con `encoladaEn`, solo si la que hay es ESA (SCRUM-307, T5): la clave es del documento, y puede haberse vuelto a firmar.
  */
-function quitarFirmaPendiente(clave) {
-  return conElAlmacen((bd) => new Promise((resolve) => {
+function quitarFirmaPendiente(clave, encoladaEn) {
+  return conPlazo(conElAlmacen((bd) => new Promise((resolve) => {
     let tx;
     try {
       tx = bd.transaction(FIRMAS_PENDIENTES, 'readwrite');
@@ -383,7 +401,12 @@ function quitarFirmaPendiente(clave) {
     }
     let motivoDelFallo = null;
     try {
-      tx.objectStore(FIRMAS_PENDIENTES).delete(clave);
+      const firmas = tx.objectStore(FIRMAS_PENDIENTES);
+      if (encoladaEn === undefined) firmas.delete(clave);
+      else {
+        const hay = firmas.get(clave);
+        hay.onsuccess = () => { if (hay.result && hay.result.encoladaEn === encoladaEn) firmas.delete(clave); };
+      }
     } catch (e) {
       motivoDelFallo = String((e && e.message) || e);
     }
@@ -391,15 +414,15 @@ function quitarFirmaPendiente(clave) {
     tx.onabort = () => resolve({ estado: FALLO, motivo: motivoDelFallo || 'transacción abortada' });
     tx.onerror = () => resolve({ estado: FALLO, motivo: motivoDelFallo || 'error en la transacción' });
     if (motivoDelFallo) { try { tx.abort(); } catch (_e) { /* ya abortada */ } }
-  }));
+  })));
 }
 
 /** Las firmas que siguen en la cola. El orden y el drenado son de H3. */
 function leerFirmasPendientes() {
-  return conElAlmacen(async (bd) => {
+  return conPlazo(conElAlmacen(async (bd) => {
     const r = await leerTodo(bd, FIRMAS_PENDIENTES);
     return { estado: r.estado, motivo: r.motivo, firmas: r.datos || [] };
-  });
+  }));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -474,15 +497,223 @@ async function olvidarRechazoDeFirma(clave) {
 
 /** Guarda un albarán precargado. QUÉ se precarga y cuándo es de SCRUM-357 fase 2. */
 function guardarAlbaranPrecargado(albaran) {
-  return conElAlmacen((bd) => escribirConfirmando(bd, ALBARANES_PRECARGADOS, albaran));
+  return conPlazo(conElAlmacen((bd) => escribirConfirmando(bd, ALBARANES_PRECARGADOS, albaran)));
 }
 
 /** Los albaranes precargados que hay hoy en el móvil. */
 function leerAlbaranesPrecargados() {
-  return conElAlmacen(async (bd) => {
+  return conPlazo(conElAlmacen(async (bd) => {
     const r = await leerTodo(bd, ALBARANES_PRECARGADOS);
     return { estado: r.estado, motivo: r.motivo, albaranes: r.datos || [] };
+  }));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-307 (T3) · LA COPIA DE LOS PARTES QUE YA SE ABRIERON EN ESTE MÓVIL
+//
+// Un parte abierto por la mañana no se podía volver a abrir en el sótano. Se guarda lo que el servidor
+// mandó, y sin cobertura se enseña eso, diciendo que es una copia y de cuándo.
+//
+// 🔴 EN SU PROPIA BASE. Un almacén nuevo dentro de `yaqu` obligaría a subir su versión, y una pestaña
+// abierta con el JS de antes se quedaría sin la cola de firmas (medido en SCRUM-890). Por lo mismo nace
+// ya con `parosPendientes`, que es del paso siguiente (parar el tiempo sin cobertura): añadirlo después
+// sería subir ésta.
+//
+// 🔴 CADA COPIA ES DE UNA CUENTA: negocio, persona y rol. Cerrar sesión lo borra todo, pero una sesión
+// caducada no pasa por ahí. Solo se lee lo de la cuenta que está dentro, y al guardar o leer se borra lo
+// que haya de otra.
+//
+// 🔴 LISTA CERRADA DE LO QUE SE GUARDA. Lo que no esté aquí no llega al móvil aunque el servidor lo
+// mande: ni importes, ni datos de oficina, ni teléfonos, ni los trazos de las firmas, ni las fotos.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+const NOMBRE_BD_PARTES = 'yaqu-partes';
+const VERSION_BD_PARTES = 1;
+const COPIAS_DE_PARTES = 'copias';
+const PAROS_PENDIENTES = 'parosPendientes';
+const TRAMOS_PARTES = {
+  0: (bd) => {
+    bd.createObjectStore(COPIAS_DE_PARTES, { keyPath: 'clave' });
+    bd.createObjectStore(PAROS_PENDIENTES, { keyPath: 'clave' });
+  },
+};
+/** Una semana de trabajo, y como mucho veinte: los últimos abiertos. */
+const COPIA_CADUCA_MS = 7 * 24 * 60 * 60 * 1000;
+const COPIAS_COMO_MUCHO = 20;
+
+const CAMPOS_DE_LA_COPIA = [
+  'id', 'jobId', 'clienteNombre', 'numero', 'fecha', 'obra', 'referencia', 'entrada', 'salida',
+  'desplazamientos', 'kilometros', 'tecnicos', 'tipo', 'notas', 'estado', 'firmoElCliente', 'firmoElTecnico',
+  'firmadoPorNombre', 'firmadoTecnicoNombre', 'puedeEditarContenido', 'queHayQueHacer', 'queHayQueHacerPropio',
+  'visitaN', 'visitaM', 'tiempo', 'huella',
+];
+/** Lo que un guardado puede cambiar. Su respuesta no trae todo lo demás: el nombre del cliente llega vacío. */
+const CAMPOS_QUE_SE_GUARDAN = [
+  'obra', 'referencia', 'entrada', 'salida', 'desplazamientos', 'kilometros', 'tecnicos', 'tipo', 'notas', 'lineas',
+  'queHayQueHacerPropio', 'tiempo', 'huella',
+];
+const CAMPOS_DE_UNA_LINEA = ['id', 'bloque', 'unds', 'descripcion', 'datosNoRespaldados'];
+
+function soloCampos(de, campos) {
+  const sale = {};
+  for (const c of campos) if (de && de[c] !== undefined) sale[c] = de[c];
+  return sale;
+}
+
+/** Lo que del parte cabe en la copia. Solo trae las claves que `parte` tenga. */
+function loQueCabeEnLaCopia(parte) {
+  const sale = soloCampos(parte, CAMPOS_DE_LA_COPIA);
+  if (parte && Array.isArray(parte.lineas)) sale.lineas = parte.lineas.map((l) => soloCampos(l, CAMPOS_DE_UNA_LINEA));
+  // Copia de verdad, también por dentro: lo que se guarda no puede cambiar porque alguien toque el original.
+  return JSON.parse(JSON.stringify(sale));
+}
+
+/** Quién está dentro ahora mismo. `null` si aún no se sabe: entonces ni se guarda ni se lee nada. */
+function cuentaDeEsteMovil() {
+  const negocio = window.appMerchantId;
+  if (negocio === undefined || negocio === null) return null;
+  return [negocio, window.appTeamMemberId ?? 'titular', window.appUserRole || ''].join(':');
+}
+
+/** Cerrar sesión borra las copias. Una respuesta que llegue después no puede volver a escribirlas. */
+let copiasCerradas = false;
+/** De una en una y en orden: dos escrituras a la vez podrían dejar la vieja encima de la nueva. */
+let colaDeCopias = Promise.resolve();
+
+/** Por aquí pasan la firma, «Parar», abrir la ficha y cerrar sesión: con plazo, siempre. */
+function conLaBaseDePartes(hacer, plazo) {
+  return conPlazo(conElAlmacen(hacer, () => abrirAlmacen(NOMBRE_BD_PARTES, VERSION_BD_PARTES, TRAMOS_PARTES)), plazo);
+}
+
+/**
+ * Lee las copias, deja que `cambiar(mias, cuenta)` diga qué se escribe y borra lo que sobra: lo de otra
+ * cuenta, lo caducado y lo que pase del tope. Todo en UNA transacción. Devuelve las que quedan, de la
+ * más reciente a la más antigua.
+ */
+function tocarCopias(cambiar) {
+  const turno = colaDeCopias.then(async () => {
+    const cuenta = cuentaDeEsteMovil();
+    if (cuenta === null) return { estado: NO_DISPONIBLE, motivo: 'sin_cuenta', copias: [] };
+    const r = await conLaBaseDePartes((bd) => new Promise((resolve) => {
+      if (copiasCerradas || cuentaDeEsteMovil() !== cuenta) {
+        resolve({ estado: NO_DISPONIBLE, motivo: 'sesion_cerrada', copias: [] });
+        return;
+      }
+      const tx = bd.transaction(COPIAS_DE_PARTES, 'readwrite');
+      const almacen = tx.objectStore(COPIAS_DE_PARTES);
+      let quedan = [];
+      almacen.getAll().onsuccess = (ev) => {
+        const ahora = Date.now();
+        const mias = new Map();
+        for (const c of ev.target.result || []) {
+          if (c.cuenta === cuenta && Math.abs(ahora - c.guardadaEn) < COPIA_CADUCA_MS) mias.set(c.clave, c);
+          else almacen.delete(c.clave);
+        }
+        const escribir = cambiar(mias, cuenta);
+        if (escribir) { mias.set(escribir.clave, escribir); almacen.put(escribir); }
+        quedan = [...mias.values()].sort((a, b) => b.guardadaEn - a.guardadaEn);
+        for (const sobra of quedan.splice(COPIAS_COMO_MUCHO)) almacen.delete(sobra.clave);
+      };
+      tx.oncomplete = () => resolve({ estado: GUARDADO, copias: quedan });
+      const sinConfirmar = () => resolve({ estado: FALLO, motivo: String((tx.error && tx.error.message) || 'transacción abortada'), copias: [] });
+      tx.onabort = sinConfirmar;
+      tx.onerror = sinConfirmar;
+    }));
+    return { copias: [], ...r };
   });
+  colaDeCopias = turno.catch(() => {});
+  return turno;
+}
+
+const claveDeCopia = (cuenta, parteId) => `${cuenta}:${parteId}`;
+
+/** Guarda lo que el SERVIDOR acaba de mandar de un parte. */
+function guardarCopiaDeParte(parte) {
+  if (!parte || parte.id === undefined || parte.id === null || !Array.isArray(parte.lineas)) {
+    return Promise.resolve({ estado: FALLO, motivo: 'parte_incompleto' });
+  }
+  const copia = loQueCabeEnLaCopia(parte); // AHORA: después la pantalla lo seguirá tocando
+  return tocarCopias((_mias, cuenta) => ({
+    clave: claveDeCopia(cuenta, parte.id), cuenta, guardadaEn: Date.now(), parte: copia,
+  }));
+}
+
+/**
+ * Tras un guardado que ha entrado: la copia pasa a lo que contesta el servidor, pero SOLO si partía de lo
+ * mismo (`huellaDeAntes`). Si no, alguien más ha tocado el parte y la copia se queda como estaba, con su
+ * huella: firmar sobre ella acabará en el rechazo de T2, no en una firma de lo que no se vio.
+ */
+function apuntarEnLaCopia(parteId, respuesta) {
+  const cambios = soloCampos(loQueCabeEnLaCopia(respuesta), CAMPOS_QUE_SE_GUARDAN);
+  return tocarCopias((mias, cuenta) => {
+    const copia = mias.get(claveDeCopia(cuenta, parteId));
+    if (!copia) return null;
+    if (respuesta.huella !== undefined && respuesta.huellaDeAntes !== copia.parte.huella) return null;
+    return { ...copia, guardadaEn: Date.now(), parte: { ...copia.parte, ...cambios } };
+  });
+}
+
+/** La copia de un parte de ESTA cuenta, o `null`. Con `estado`: «no hay» y «no pude mirar» no son lo mismo. */
+async function leerCopiaDeParte(parteId) {
+  const r = await leerCopiasDePartes();
+  return { estado: r.estado, motivo: r.motivo, copia: r.copias.find((c) => String(c.parte.id) === String(parteId)) || null };
+}
+
+/** Las copias de esta cuenta, de la más reciente a la más antigua. */
+function leerCopiasDePartes() {
+  return tocarCopias(() => null);
+}
+
+// ── SCRUM-307 (T4) · LOS «PARAR» QUE AÚN NO HAN SUBIDO ──────────────────────────────────────────────
+// Uno por parte y cuenta: `{ clave, cuenta, parteId, tramoId, pulsadoEn, fin?, rechazado? }`. Solo números
+// y horas, ningún dato del cliente. No caducan y NO se borran al entrar otra cuenta: es tiempo trabajado que
+// solo está aquí. Cada uno lo sube quien lo paró; cerrar sesión sí los borra, y se pregunta antes.
+
+function tocarParos(hacer) {
+  return conLaBaseDePartes((bd) => new Promise((resolve) => {
+    if (copiasCerradas) { resolve({ estado: NO_DISPONIBLE, motivo: 'sesion_cerrada' }); return; }
+    const tx = bd.transaction(PAROS_PENDIENTES, 'readwrite');
+    let sale;
+    hacer(tx.objectStore(PAROS_PENDIENTES), (v) => { sale = v; });
+    tx.oncomplete = () => resolve({ estado: GUARDADO, sale });
+    tx.onabort = () => resolve({ estado: FALLO, motivo: 'transacción abortada' });
+    tx.onerror = () => resolve({ estado: FALLO, motivo: 'error en la transacción' });
+  }));
+}
+
+/** GUARDADO solo cuando el navegador confirma que está escrito. */
+async function guardarParoPendiente(paro) {
+  const cuenta = cuentaDeEsteMovil();
+  if (cuenta === null) return { estado: NO_DISPONIBLE, motivo: 'sin_cuenta' };
+  const entero = { ...paro, cuenta, clave: claveDeCopia(cuenta, paro.parteId) };
+  const r = await tocarParos((almacen) => { almacen.put(entero); });
+  return { estado: r.estado, motivo: r.motivo, paro: entero };
+}
+
+/** Todos los que hay, con `mio`: los de otra cuenta no se suben ni se enseñan, pero cuentan. */
+async function leerParosPendientes() {
+  const cuenta = cuentaDeEsteMovil();
+  const r = await tocarParos((almacen, dar) => { const todos = almacen.getAll(); todos.onsuccess = () => dar(todos.result); });
+  return { estado: r.estado, motivo: r.motivo, paros: (r.sale || []).map((p) => ({ ...p, mio: p.cuenta === cuenta })) };
+}
+
+function quitarParoPendiente(clave) {
+  return tocarParos((almacen) => { almacen.delete(clave); });
+}
+
+/** El servidor dice que este parte ya no existe, o ya no es de quien pregunta: la copia tampoco se queda. */
+function olvidarCopiaDeParte(parteId) {
+  const turno = colaDeCopias.then(() => {
+    const cuenta = cuentaDeEsteMovil();
+    if (cuenta === null) return { estado: NO_DISPONIBLE };
+    return conLaBaseDePartes((bd) => new Promise((resolve) => {
+      const tx = bd.transaction(COPIAS_DE_PARTES, 'readwrite');
+      tx.objectStore(COPIAS_DE_PARTES).delete(claveDeCopia(cuenta, parteId));
+      tx.oncomplete = () => resolve({ estado: GUARDADO });
+      tx.onabort = () => resolve({ estado: FALLO, motivo: 'transacción abortada' });
+    }));
+  });
+  colaDeCopias = turno.catch(() => {});
+  return turno;
 }
 
 /**
@@ -498,7 +729,7 @@ function leerAlbaranesPrecargados() {
  * SE BORRA LO NUESTRO POR SU NOMBRE, no «todo»:
  *   · las claves de `localStorage`/`sessionStorage` del registro `CLAVES_LOCALES` (SCRUM-457), no
  *     `localStorage.clear()`;
- *   · los dos almacenes con `clear()`, uno a uno — no `deleteDatabase`, que se lleva por delante
+ *   · los almacenes de las dos bases (`yaqu` y `yaqu-partes`) con `clear()`, uno a uno — no `deleteDatabase`, que se lleva por delante
  *     cualquier almacén que otro ticket añada a esta misma base sin enterarse;
  *   · las cachés con el prefijo `yaqu-`, no `caches.keys()` entero.
  *
@@ -540,7 +771,7 @@ function purgarClavesDe(nombreAlmacen, almacen) {
 }
 
 async function purgarDatosLocales() {
-  const resultado = { estado: GUARDADO, almacenes: [], caches: [], claves: [], motivo: undefined };
+  const resultado = { estado: GUARDADO, almacenes: [], partes: [], caches: [], claves: [], motivo: undefined };
 
   // SCRUM-457 · Las teclas del navegador van PRIMERO, y son síncronas: no pueden quedarse a medias
   // porque IndexedDB no esté disponible. Que Safari en privado no dé almacén no puede ser el motivo
@@ -554,8 +785,8 @@ async function purgarDatosLocales() {
     if (r.motivo) { resultado.estado = FALLO; resultado.motivo = resultado.motivo || r.motivo; }
   }
 
-  const enAlmacen = await conElAlmacen((bd) => new Promise((resolve) => {
-    const nombres = [ALBARANES_PRECARGADOS, FIRMAS_PENDIENTES].filter(
+  const vaciar = (losDeAqui) => (bd) => new Promise((resolve) => {
+    const nombres = losDeAqui.filter(
       (n) => bd.objectStoreNames.contains(n),
     );
     if (!nombres.length) { resolve({ estado: GUARDADO, vaciados: [] }); return; }
@@ -572,16 +803,24 @@ async function purgarDatosLocales() {
     tx.oncomplete = () => resolve({ estado: GUARDADO, vaciados: nombres });
     tx.onabort = () => resolve({ estado: FALLO, motivo: 'transacción abortada', vaciados: [] });
     tx.onerror = () => resolve({ estado: FALLO, motivo: 'error en la transacción', vaciados: [] });
-  }));
+  });
+  // SCRUM-307 (T5) · la cola de firmas se vacía SIN plazo: cerrar sesión no sigue hasta que consta.
+  const enAlmacen = await conElAlmacen(vaciar([ALBARANES_PRECARGADOS, FIRMAS_PENDIENTES]));
+  // SCRUM-307 · y las copias de los partes. Primero se cierra la puerta: lo que ya estuviera escribiéndose
+  // acaba antes de este vaciado, y lo que llegue después no entra.
+  copiasCerradas = true;
+  const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), PLAZO_RED_MS);
 
   resultado.almacenes = enAlmacen.vaciados || [];
+  resultado.partes = enPartes.vaciados || [];
   // SCRUM-457 · un FALLO ya anotado NO se pisa con un NO_DISPONIBLE. Son cosas distintas y la peor
   // manda: «este navegador no da IndexedDB» es una limitación conocida; «había un almacén y algo
   // que debía borrarse no se borró» es un dato que sigue en el móvil. Colapsarlos daría un recuento
   // tranquilo y falso, que es justo lo que separó los tres estados en SCRUM-455.
-  if (enAlmacen.estado !== GUARDADO && resultado.estado === GUARDADO) {
-    resultado.estado = enAlmacen.estado;
-    resultado.motivo = enAlmacen.motivo;
+  for (const r of [enAlmacen, enPartes]) {
+    if (r.estado === GUARDADO || resultado.estado === FALLO || (resultado.estado !== GUARDADO && r.estado !== FALLO)) continue;
+    resultado.estado = r.estado;
+    resultado.motivo = r.motivo;
   }
 
   // La Cache API va aparte: puede estar disponible aunque IndexedDB no lo esté, así que su
@@ -632,7 +871,10 @@ const NO_SE_PUDO = 'NO_SE_PUDO';
  * esta escritura no confirmó) **no se colapsan**: el primero no se arregla reintentando y el
  * segundo sí.
  *
- * @returns {Promise<{estado: string, n: number, motivo?: string}>}
+ * SCRUM-2188 · `falla: 'servidor'` acompaña a `NO_SE_PUDO` solo cuando quien ha fallado es YaQu. Sin red, y cuando lo
+ * que falla es guardar en el móvil, no va: el aviso de esos dos casos es otro.
+ *
+ * @returns {Promise<{estado: string, n: number, motivo?: string, falla?: 'servidor'}>}
  */
 async function precargarAlbaranes() {
   let paquete;
@@ -640,13 +882,15 @@ async function precargarAlbaranes() {
     paquete = await apiRequest('/admin/precarga');
   } catch (e) {
     // Sin red no se puede precargar, y eso NO es «no había nada»: es que no se supo mirar.
-    return { estado: NO_SE_PUDO, n: 0, motivo: (e && e.message) || 'no se pudo pedir el paquete' };
+    const deYaqu = typeof window.fallaDeYaqu === 'function' && window.fallaDeYaqu(e);
+    const motivo = (e && e.message) || 'no se pudo pedir el paquete';
+    return deYaqu ? { estado: NO_SE_PUDO, n: 0, falla: 'servidor', motivo } : { estado: NO_SE_PUDO, n: 0, motivo };
   }
 
   // El productor ya distingue «no se pudo» de «no había nada» (SCRUM-458). No se reinterpreta aquí:
   // colapsarlo en el cliente destruiría la distinción que el servidor se molestó en hacer.
   if (!paquete || paquete.estado !== 'LISTA') {
-    return { estado: NO_SE_PUDO, n: 0, motivo: (paquete && paquete.motivo) || 'el servidor no pudo construir el paquete' };
+    return { estado: NO_SE_PUDO, n: 0, falla: 'servidor', motivo: (paquete && paquete.motivo) || 'el servidor no pudo construir el paquete' };
   }
 
   const albaranes = Array.isArray(paquete.albaranes) ? paquete.albaranes : [];
@@ -701,6 +945,15 @@ window.leerRechazosDeFirma = leerRechazosDeFirma;
 window.olvidarRechazoDeFirma = olvidarRechazoDeFirma;
 window.guardarAlbaranPrecargado = guardarAlbaranPrecargado;
 window.leerAlbaranesPrecargados = leerAlbaranesPrecargados;
+// SCRUM-307 (T3) · las copias de los partes
+window.guardarCopiaDeParte = guardarCopiaDeParte;
+window.apuntarEnLaCopia = apuntarEnLaCopia;
+window.leerCopiaDeParte = leerCopiaDeParte;
+window.leerCopiasDePartes = leerCopiasDePartes;
+window.olvidarCopiaDeParte = olvidarCopiaDeParte;
+window.guardarParoPendiente = guardarParoPendiente;   // SCRUM-307 (T4)
+window.leerParosPendientes = leerParosPendientes;
+window.quitarParoPendiente = quitarParoPendiente;
 window.purgarDatosLocales = purgarDatosLocales;
 // SCRUM-457 · el registro se publica para que el guard mida LA MISMA lista que usa el purgado. Dos
 // copias son dos cosas que se separan, y la que se separa siempre es la que nadie ejecuta.

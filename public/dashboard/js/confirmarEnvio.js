@@ -31,12 +31,45 @@ const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
     albaran: 'el albarán',
     albaranAFirmar: 'el albarán para que lo firme',
     cobro: 'la petición de cobro',
+    justificante: 'el justificante', // APROBADO por el orquestador, SCRUM-1656 c.24320 (SCRUM-2169)
   }),
   canal: Object.freeze({ whatsapp: 'WhatsApp', correo: 'correo' }), // L3 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
+  // SCRUM-1688 · la pregunta del parte. APROBADO por el orquestador, 23-dic-2026 (SCRUM-1656 c.21978)
+  parte: Object.freeze({
+    pregunta: '¿Enviar este parte a {cliente}?',
+    destino: 'Le llegará por WhatsApp al {teléfono}.',
+    enviar: 'Sí, enviar',
+  }),
   esteCliente: 'este cliente', // L1c · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
   enviar: 'Enviar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
   cancelar: 'Cancelar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
 });
+
+// SCRUM-1748 · la otra pregunta de esta pieza: antes de EMITIR un albarán (no manda nada a nadie).
+const CONFIRMAR_EMISION_TEXTOS = Object.freeze({
+  aviso: 'Al emitir el albarán, los datos del cliente quedan fijos en el documento.', // APROBADO por el orquestador, SCRUM-1656 c.24236
+  seguir: 'Emitir albarán', // APROBADO por el orquestador, SCRUM-1656 c.24236
+  cancelar: 'Cancelar', // APROBADO por el orquestador, SCRUM-1656 c.24236
+});
+
+// SCRUM-2169 · «Cobrar el resto» no solo manda un WhatsApp: CREA la factura. Va delante del destinatario (`antes`).
+const COBRO_TEXTOS = Object.freeze({
+  resto: 'Esto genera la factura de lo que queda por cobrar. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24320
+  siguiente: 'Esto genera la factura del siguiente cobro. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24321
+});
+
+/**
+ * Qué factura va a crear «Cobrar el resto». El servidor factura SOLO el siguiente tramo: decir «lo
+ * que queda por cobrar» es verdad cuando ese tramo es todo lo pendiente. Si no lo es, o la pantalla no puede
+ * saberlo (falta un dato, otra moneda), se dice «el siguiente cobro», que es cierto siempre.
+ */
+function antesDeCobrar(job) {
+  const resta = job && job.remaining;
+  const tramo = job && job.nextStage;
+  const centimos = (x) => Math.round(Number(x && x.amount) * 100);
+  const esTodoLoPendiente = !!resta && !!tramo && resta.currency === tramo.currency && centimos(resta) === centimos(tramo);
+  return esTodoLoPendiente ? COBRO_TEXTOS.resto : COBRO_TEXTOS.siguiente;
+}
 
 function textoLimpio(v) {
   return typeof v === 'string' ? v.trim() : (typeof v === 'number' ? String(v) : '');
@@ -74,6 +107,15 @@ function fraseDeEnvio(datos) {
     : 'Vas a enviar ' + que + ' por ' + canal + ' a ' + quien + '.';
 }
 
+/** SCRUM-1688 · la pregunta del parte: `[pregunta, destino]`. `null` sin teléfono: no se envía. */
+function preguntaDelParte(datos) {
+  const T = CONFIRMAR_ENVIO_TEXTOS;
+  const contacto = textoLimpio(datos.contacto);
+  if (!contacto) return null;
+  const quien = textoLimpio(datos.nombre) || T.esteCliente;
+  return [T.parte.pregunta.replace('{cliente}', () => quien), T.parte.destino.replace('{teléfono}', () => contacto)];
+}
+
 /**
  * Pide la confirmación JUNTO al botón `junto` y resuelve `true` solo si se pulsa «Enviar».
  *
@@ -87,39 +129,64 @@ function fraseDeEnvio(datos) {
  */
 function confirmarEnvio(datos) {
   const d = datos || {};
-  const frase = fraseDeEnvio(d);
+  const delParte = d.que === 'parte' && d.canal === 'whatsapp' ? preguntaDelParte(d) : null;
+  const frase = delParte ? delParte[1] : fraseDeEnvio(d); // sin teléfono, «parte» no está en L2: `null`
+  if (!frase) return Promise.resolve(false);
+  return preguntarJuntoA({
+    junto: d.junto, donde: d.donde, antes: delParte ? delParte[0] : d.antes, frase: frase, marca: 'data-confirmar-envio',
+    seguir: delParte ? CONFIRMAR_ENVIO_TEXTOS.parte.enviar : CONFIRMAR_ENVIO_TEXTOS.enviar, marcaSeguir: 'data-confirmar-envio-enviar', cancelar: CONFIRMAR_ENVIO_TEXTOS.cancelar,
+  });
+}
+
+/**
+ * SCRUM-1748 · Pregunta ANTES de emitir un albarán: resuelve `true` solo si se pulsa «Emitir albarán».
+ * Emitir fija los datos del cliente en el documento, y dos sitios lo hacían con un solo toque.
+ *   datos = { junto, donde? }, como en `confirmarEnvio`.
+ */
+function confirmarEmision(datos) {
+  const d = datos || {};
+  return preguntarJuntoA({
+    junto: d.junto, donde: d.donde, frase: CONFIRMAR_EMISION_TEXTOS.aviso, marca: 'data-confirmar-emision',
+    seguir: CONFIRMAR_EMISION_TEXTOS.seguir, marcaSeguir: 'data-confirmar-emision-seguir', cancelar: CONFIRMAR_EMISION_TEXTOS.cancelar,
+  });
+}
+
+/** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
+function preguntarJuntoA(d) {
+  const antes = textoLimpio(d.antes);
   const junto = d.junto;
   const donde = d.donde || junto;
-  if (!frase || !junto || !donde || !donde.parentNode) return Promise.resolve(false);
+  if (!junto || !donde || !donde.parentNode) return Promise.resolve(false);
   if (junto.dataset && junto.dataset.confirmandoEnvio === '1') return Promise.resolve(false);
   const doc = junto.ownerDocument || document;
 
   return new Promise(function (resolve) {
     const caja = doc.createElement('div');
     caja.className = 'alert info';
-    caja.setAttribute('data-confirmar-envio', '');
+    caja.setAttribute(d.marca, '');
     caja.setAttribute('role', 'group');
-    if (textoLimpio(d.antes)) {
+    caja.setAttribute('data-fila-no-navega', ''); // SCRUM-2169 · en la lista de Trabajos, tocar la pregunta no abre el trabajo
+    if (antes) {
       const pAntes = doc.createElement('p');
-      pAntes.textContent = textoLimpio(d.antes);
+      pAntes.textContent = antes;
       caja.appendChild(pAntes);
     }
     const p = doc.createElement('p');
-    p.setAttribute('data-confirmar-envio-frase', '');
-    p.textContent = frase;
+    p.setAttribute(d.marca + '-frase', '');
+    p.textContent = d.frase;
     caja.appendChild(p);
     const fila = doc.createElement('div');
     fila.className = 'alb-confirmar-fila';
     const enviar = doc.createElement('button');
     enviar.type = 'button';
     enviar.className = 'btn-primary';
-    enviar.setAttribute('data-confirmar-envio-enviar', '');
-    enviar.textContent = CONFIRMAR_ENVIO_TEXTOS.enviar;
+    enviar.setAttribute(d.marcaSeguir, '');
+    enviar.textContent = d.seguir;
     const cancelar = doc.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'btn-ghost';
-    cancelar.setAttribute('data-confirmar-envio-cancelar', '');
-    cancelar.textContent = CONFIRMAR_ENVIO_TEXTOS.cancelar;
+    cancelar.setAttribute(d.marca + '-cancelar', '');
+    cancelar.textContent = d.cancelar;
     fila.appendChild(enviar);
     fila.appendChild(cancelar);
     caja.appendChild(fila);
@@ -145,12 +212,51 @@ function confirmarEnvio(datos) {
   });
 }
 
+// SCRUM-2155 · por qué no se puede enviar, ESCRITO y no solo al pasar el ratón (en un móvil no hay ratón).
+// Los tres textos, firmados: SCRUM-2155 c.24188 (delegación de SCRUM-1656 c.21978).
+const SIN_TELEFONO_TEXTOS = Object.freeze({
+  conCorreo: 'El cliente no tiene teléfono de WhatsApp configurado.',
+  sinNada: 'El cliente no tiene teléfono ni correo guardados. Sin uno de los dos no se puede enviar desde YaQu.',
+  anadir: 'Añadir teléfono',
+});
+
+/** El motivo y la salida: «Añadir teléfono» abre la ficha del cliente. Lo pintan las fichas de factura y presupuesto. */
+function avisoSinTelefono(cliente) {
+  const c = cliente || {};
+  const caja = document.createElement('div');
+  caja.className = 'detail-falta';
+  caja.setAttribute('data-falta-telefono', '');
+  const p = document.createElement('p');
+  p.textContent = c.email ? SIN_TELEFONO_TEXTOS.conCorreo : SIN_TELEFONO_TEXTOS.sinNada;
+  caja.appendChild(p);
+  if (c.id != null) {
+    const abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'btn-ghost btn-sm';
+    abrir.textContent = SIN_TELEFONO_TEXTOS.anadir;
+    abrir.addEventListener('click', function () {
+      if (!window.renderAppView) return;
+      window.appState = window.appState || {};
+      window.appState.customerId360 = c.id;
+      window.renderAppView('customer-360');
+    });
+    caja.appendChild(abrir);
+  }
+  return caja;
+}
+
 if (typeof window !== 'undefined') {
+  window.avisoSinTelefono = avisoSinTelefono;
   window.CONFIRMAR_ENVIO_TEXTOS = CONFIRMAR_ENVIO_TEXTOS;
   window.fraseDeEnvio = fraseDeEnvio;
   window.numeroDeWhatsApp = numeroDeWhatsApp;
   window.confirmarEnvio = confirmarEnvio;
+  window.antesDeCobrar = antesDeCobrar; // SCRUM-2169 · la lista y la ficha del trabajo
+  window.confirmarEmision = confirmarEmision; // SCRUM-1748 · la ficha del albarán y la del trabajo
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio };
+  module.exports = {
+    SIN_TELEFONO_TEXTOS, avisoSinTelefono, CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio,
+    CONFIRMAR_EMISION_TEXTOS, confirmarEmision, COBRO_TEXTOS, antesDeCobrar,
+  };
 }

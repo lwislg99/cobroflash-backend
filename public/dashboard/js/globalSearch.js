@@ -1,25 +1,12 @@
 // public/dashboard/js/globalSearch.js
-// Búsqueda global: clientes, presupuestos y facturas en tiempo real.
+// Búsqueda global: clientes, presupuestos, facturas, trabajos, partes y gastos en tiempo real.
 
 (function () {
-  const STATUS_LABELS = {
-    draft: 'Borrador', sent: 'Enviado', accepted: 'Aceptado', rejected: 'Rechazado',
-    pending: 'Pendiente', paid: 'Pagada', expired: 'Caducada',
-  };
-  const STATUS_COLORS = {
-    accepted: '#166534', paid: '#166534', sent: '#1d4ed8',
-    pending: '#92400e', rejected: '#991b1b', expired: '#6b756f', draft: '#6b756f',
-  };
-  const STATUS_BG = {
-    accepted: '#dcfce7', paid: '#dcfce7', sent: '#dbeafe',
-    pending: '#fef3c7', rejected: '#fee2e2', expired: '#f1f2ee', draft: '#f1f2ee',
-  };
-
-  function pill(status) {
-    const bg = STATUS_BG[status] || '#f1f2ee';
-    const color = STATUS_COLORS[status] || '#333c37';
-    const label = STATUS_LABELS[status] || status;
-    return `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:${bg};color:${color};text-transform:uppercase;letter-spacing:.02em">${label}</span>`;
+  // SCRUM-2125 · EL BUSCADOR NO TRADUCE: pinta la etiqueta y la clase que le da la pieza de CADA documento
+  // (api.js): `quoteStatusMeta` los presupuestos e `invoiceStatusMeta` las facturas. Tenía un mapa único
+  // para los dos, sin `pending_approval` ni `annulled`: esos dos salían con el identificador.
+  function pill(meta) {
+    return `<span class="status-pill ${meta.pillClass}">${esc(meta.label)}</span>`;
   }
 
   // P-A66-3: es-ES compartido (api.js)
@@ -34,7 +21,23 @@
   function highlight(text, q) {
     if (!q || !text) return esc(text);
     const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-    return esc(text).replace(re, '<mark style="background:#fef9c3;border-radius:2px;padding:0 1px">$1</mark>');
+    return esc(text).replace(re, '<mark class="gs-marca">$1</mark>');
+  }
+
+  function dinero(n, cur) {
+    return `<span class="gs-dinero">${fmt(Number(n), cur)}</span>`;
+  }
+
+  // La fila de un documento: lo que lo nombra, de quién es y, a la derecha, lo que ya venga pintado.
+  // Sin `principal` (un presupuesto sin número) no se deja el hueco.
+  function fila(principal, secundario, q, derecha) {
+    return `<div class="gs-documento">
+              <div>
+                ${principal ? `<span class="gs-principal">${highlight(principal, q)}</span>` : ''}
+                <span class="gs-secundario">${highlight(secundario, q)}</span>
+              </div>
+              <div class="gs-derecha">${derecha}</div>
+            </div>`;
   }
 
   let debounceTimer;
@@ -135,11 +138,11 @@
     });
 
     function renderDropdown(data, q) {
-      const { customers = [], quotes = [], invoices = [] } = data;
-      const total = customers.length + quotes.length + invoices.length;
+      const { customers = [], quotes = [], invoices = [], jobs = [], partes = [], expenses = [] } = data;
+      const total = customers.length + quotes.length + invoices.length + jobs.length + partes.length + expenses.length;
 
       if (total === 0) {
-        dropdown.innerHTML = `<div style="padding:20px;text-align:center;color:var(--neutral-400);font-size:13.5px">Sin resultados para "<strong>${esc(q)}</strong>"</div>`;
+        dropdown.innerHTML = `<div class="gs-vacio">Sin resultados para "<strong>${esc(q)}</strong>"</div>`;
         dropdown.style.display = 'block';
         allItems = [];
         return;
@@ -152,24 +155,21 @@
 
       function section(title, items, renderFn) {
         if (!items.length) return '';
-        let s = `<div style="padding:8px 12px 4px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--neutral-400)">${title}</div>`;
+        let s = `<div class="gs-seccion">${title}</div>`;
         items.forEach(item => {
           const { h, action } = renderFn(item, q);
           allItems.push(action);
-          s += `<div data-idx="${idx++}" style="padding:9px 14px;cursor:pointer;transition:background .08s;border-radius:4px;margin:0 4px"
-                     onmouseenter="this.style.background='var(--neutral-50)'"
-                     onmouseleave="this.style.background=''"
-                     class="gs-item">${h}</div>`;
+          s += `<div data-idx="${idx++}" class="gs-item">${h}</div>`;
         });
         return s;
       }
 
       html += section('Clientes', customers, (c, q) => ({
-        h: `<div style="display:flex;align-items:center;gap:10px">
-              <span style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--green-500),#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;color:var(--green-900);flex-shrink:0">${esc((c.name||'?').slice(0,2).toUpperCase())}</span>
+        h: `<div class="gs-cliente">
+              <span class="gs-iniciales">${esc((c.name||'?').slice(0,2).toUpperCase())}</span>
               <div>
-                <div style="font-size:13.5px;font-weight:600;color:var(--neutral-900)">${highlight(c.name, q)}</div>
-                <div style="font-size:12px;color:var(--neutral-400)">${c.phone ? highlight(c.phone, q) + ' · ' : ''}${c.email ? highlight(c.email, q) : ''}</div>
+                <div class="gs-principal">${highlight(c.name, q)}</div>
+                <div class="gs-contacto">${c.phone ? highlight(c.phone, q) + ' · ' : ''}${c.email ? highlight(c.email, q) : ''}</div>
               </div>
             </div>`,
         action: { type: 'customer', id: c.id },
@@ -179,34 +179,34 @@
       // SCRUM-1483): aquí no se compone. `q2.id` es el id de la tabla —de toda la plataforma—:
       // abre la ficha y no se pinta. Sin número del servidor, la fila no lleva ninguno.
       html += section(L.quotePlural || 'Presupuestos', quotes, (q2, q) => ({
-        h: `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <div>
-                ${q2.numeroVisible ? `<span style="font-size:13.5px;font-weight:600;color:var(--neutral-900)">${highlight(q2.numeroVisible, q)}</span>` : ''}
-                <span style="font-size:12.5px;color:var(--neutral-500);margin-left:6px">${highlight(q2.customer?.name, q)}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-                <span style="font-size:12.5px;font-weight:600">${fmt(Number(q2.total), q2.currency)}</span>
-                ${pill(q2.status)}
-              </div>
-            </div>`,
+        h: fila(q2.numeroVisible, q2.customer?.name, q, `${dinero(q2.total, q2.currency)}${pill(window.quoteStatusMeta(q2.status))}`),
         action: { type: 'quote', id: q2.id },
       }));
 
       html += section('Facturas', invoices, (inv, q) => ({
-        h: `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <div>
-                <span style="font-size:13.5px;font-weight:600;color:var(--neutral-900)">${highlight(inv.number, q)}</span>
-                <span style="font-size:12.5px;color:var(--neutral-500);margin-left:6px">${highlight(inv.customer?.name, q)}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-                <span style="font-size:12.5px;font-weight:600">${fmt(Number(inv.total), inv.currency)}</span>
-                ${pill(inv.status)}
-              </div>
-            </div>`,
+        h: fila(inv.number, inv.customer?.name, q, `${dinero(inv.total, inv.currency)}${pill(window.invoiceStatusMeta(inv.status))}`),
         action: { type: 'invoice', id: inv.id },
       }));
 
-      html += `<div style="padding:8px 14px;border-top:1px solid var(--neutral-100);font-size:11.5px;color:var(--neutral-400);text-align:center">
+      // SCRUM-2027 · los tres rótulos, firmados en SCRUM-2027 c.24004. El título del trabajo ya viene
+      // hecho (sin nombre propio es el cliente: entonces no se repite al lado).
+      html += section('Trabajos', jobs, (j, q) => ({
+        h: fila(j.titulo, j.customer?.name === j.titulo ? '' : j.customer?.name, q, pill(window.jobStatusMeta(j.status))),
+        action: { type: 'job', id: j.id },
+      }));
+
+      html += section('Partes', partes, (p, q) => ({
+        h: fila(p.numero, [p.customer?.name, p.obra].filter(Boolean).join(' · '), q, ''),
+        action: { type: 'parte', id: p.id },
+      }));
+
+      // La ficha del gasto es solo del jefe: al operario se le abre el trabajo del que cuelga.
+      html += section('Gastos', expenses, (g, q) => ({
+        h: fila(g.concept, '', q, dinero(g.amount, g.currency)),
+        action: window.appUserRole === 'tecnico' ? { type: 'job', id: g.jobId } : { type: 'expense', id: g.id },
+      }));
+
+      html += `<div class="gs-ayuda">
                  ↑↓ para navegar · Enter para abrir · Esc para cerrar
                </div>`;
 
@@ -214,8 +214,10 @@
       dropdown.style.display = 'block';
       currentFocusIdx = -1;
 
-      // Click handlers
+      // Click handlers, y el fondo al pasar el ratón: con `on*=` en el marcado la política CSP no lo corre.
       dropdown.querySelectorAll('[data-idx]').forEach((el) => {
+        el.addEventListener('mouseenter', () => { el.style.background = 'var(--neutral-50)'; });
+        el.addEventListener('mouseleave', () => { el.style.background = ''; });
         el.addEventListener('click', function () {
           const i = Number(this.dataset.idx);
           const action = allItems[i];
@@ -242,6 +244,12 @@
         window.appState = window.appState || {};
         window.appState.invoiceId = action.id;
         renderAppView('invoice-detail');
+      } else if (action.type === 'job') {
+        renderAppView('jobs-detail', { jobId: action.id });
+      } else if (action.type === 'parte') {
+        renderAppView('parte-detail', { parteId: action.id });
+      } else if (action.type === 'expense') {
+        renderAppView('expenses-detail', { expenseId: action.id });
       }
     }
   });

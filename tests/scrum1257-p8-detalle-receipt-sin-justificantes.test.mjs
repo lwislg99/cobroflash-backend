@@ -101,7 +101,15 @@ const EL_RESTO = [
   'invoicesView.js\tjustificante',
   'jobDocsReparto.js\tjustificante',
   'jobRailBlocks.js\tjustificante',
+  // SCRUM-2154 ④ · la hoja de cobro, cuando el documento es un justificante. Textos firmados por el orquestador con la
+  // delegación del fundador (SCRUM-2154 c.24429); re-anclaje autorizado, de 10 a 13: SCRUM-1656 c.24405.
+  'invoiceDetailView.js\tEs el total del justificante.',
+  'invoiceDetailView.js\tNo coincide con el total ({total}). El justificante seguirá pendiente y quedará anotado lo que has recibido.',
+  'invoiceDetailView.js\tJustificante',
 ];
+// SCRUM-2169 · la pregunta antes de reenviar el correo de un documento `J-`. El rótulo está firmado en SCRUM-1656
+// c.24320 (docs/microcopy/2026-12-23-SCRUM-2169-…); los dos de Cobros son la clase que manda el servidor y su clave.
+const LA_PREGUNTA = ['confirmarEnvio.js\tel justificante', 'cobrosView.js\tjustificante', 'cobrosView.js\tjustificante'];
 
 test('SCRUM-1257 P8 · control: los dos detectores ven lo que tienen que ver en una fuente sintética', () => {
   const fuente = `// ${P8}\nconst DETALLE = { fiscal: 'a', receipt: '${VIEJO}' };`;
@@ -127,7 +135,7 @@ test('SCRUM-1257 P8 · el texto viejo ya no es un literal de Ajustes', () => {
   assert.equal(lits.has('Aún no se emiten documentos'), true);
 });
 
-test('SCRUM-1257 P8 · el censo baja a 10, Ajustes sale de él y los cinco de la regla 29 SIGUEN', () => {
+test('SCRUM-1257 P8 · el censo son los 10 de P8, los 3 de SCRUM-2154 y los 3 de SCRUM-2169, Ajustes sale de él y los cinco de la regla 29 SIGUEN', () => {
   const { total, filas } = censo();
   for (const f of NO_SE_RENOMBRAN) {
     assert.equal(filas.includes(f), true,
@@ -138,8 +146,8 @@ test('SCRUM-1257 P8 · el censo baja a 10, Ajustes sale de él y los cinco de la
     '🔴 Ajustes sigue en el censo del «justificante»');
   // El conjunto entero, por identidad. Si cambia NO es un fallo del test: es que alguien ha añadido o
   // quitado un texto con la palabra, y eso se decide (texto de usuario, regla 39) y se escribe aquí.
-  assert.deepEqual([...filas].sort(), [...NO_SE_RENOMBRAN, ...EL_RESTO].sort());
-  assert.equal(total, 10);
+  assert.deepEqual([...filas].sort(), [...NO_SE_RENOMBRAN, ...EL_RESTO, ...LA_PREGUNTA].sort());
+  assert.equal(total, 16);
 });
 
 test('SCRUM-1257 P8 · la firma de ESTA ranura consta en su propia ficha', () => {

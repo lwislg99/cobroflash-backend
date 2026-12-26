@@ -540,3 +540,31 @@ apagado), que es justo lo que la frase dice, y la metería en la medida de hueco
 elegir una frase que el fundador ya eligió. Trinquete actualizado en `scrum564`: 21 afirmaciones, DESCARTADA 2 → 3, falsas
 siguen siendo dos. Si alguien quita el «(próximamente)», cae `scrum2048d` ⑤ y, además, la entrada caduca y `scrum564` la da
 SIN DECLARAR.
+
+---
+
+## SCRUM-2048 f · S0 · Cambio de máster: portada oscura (y, con la misma firma, SCRUM-2010 y SCRUM-2104) · rama `scrum-2048-master-tres-cambios`
+
+**Medido contra:** `origin/main` = `ba7c9f1ac65bbb5ce7813994380dd355c5e3b308` · 2026-12-23T00:55:02Z
+
+**Firma (cita literal).** El fundador, tarjeta `cambios-master-21dic` del panel, `eventos.log` línea 677:
+`{"item":"cambios-master-21dic","respuesta":"si-a-las-3","texto":null,"fotos":[],"cuando":"2026-12-22T23:06:31.956Z"}`.
+El botón dice «Sí a las 3». Lo que la tarjeta le preguntaba:
+
+> 1. El plan dice que la portada **nunca es oscura**, y la portada de ahora es oscura (la que está publicada hoy).
+> 2. Un trabajo **terminado** puede volver a **en curso** en la app; el plan no lo permite.
+> 3. Los enlaces para tiendas y asociaciones: el plan usa el de «te ha invitado un amigo». Proponemos un enlace propio, para que no le salga ese mensaje al visitante.
+>
+> Recomiendo cambiar el plan en las tres para que diga lo que ya funciona.
+
+A9: sin fallo que generalice — es un cambio de máster firmado, no la cura de un defecto de código.
+
+**Qué cambia en `docs/YAQU_MASTER.md`** (tres frases, sin añadir ni quitar líneas, para no mover las citas `YAQU_MASTER.md:<n>`):
+
+| línea | antes | después | qué hace hoy el producto |
+|---|---|---|---|
+| 444 (A22) | «marca luminosa (DESIGN.md, nunca oscura)» | «nunca oscura» tachado; la portada pública va en oscuro, como excepción | la excepción ya estaba en `DESIGN.md:238` |
+| 412 (Parte L, Job) | sin vuelta desde `terminado` | `terminado → en_curso`, a mano y mientras no esté `cerrado` | `job.service.ts`: `terminado: ['cerrado', 'en_curso']` |
+| 1760 (Y2) | enlaces `?ref=<slug>` | `utm_*` para tiendas y asociaciones; `?ref=` solo para recomendaciones | `altaNavegador.ts:49-58` guarda los dos; `?ref=` enseña «Te ha invitado un amigo» (`register.html:22`) |
+
+**Qué NO cambia:** ninguna otra regla, ni código, ni `DESIGN.md`, ni textos que vea el usuario.

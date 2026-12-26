@@ -212,7 +212,7 @@ test('SCRUM-1043a · C · `conDeuda=1` deja fuera el saldo ≤ 0 y aísla mercha
   const dobles = {
     customer: { findMany: async ({ where }) => clientes.filter((c) => c.merchantId === where.merchantId) },
     job: { groupBy: async () => [] }, charge: { findMany: async () => [] }, merchant: { findUnique: async () => null },
-    invoice: { groupBy: async ({ where }) => {
+    invoice: { findMany: async () => [], groupBy: async ({ where }) => {
       const por = new Map();
       for (const x of facturas.filter((x) => x.merchantId === where.merchantId && x.status === where.status)) {
         por.set(x.customerId, [...(por.get(x.customerId) ?? []), x]);

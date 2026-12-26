@@ -21,6 +21,7 @@ import { type Codificacion } from '../../domain/importarClientes.service';
 // SCRUM-1905 · el importador «de cualquier Excel» (motor + ejecutar) y su cerebro, «ninguno» aquí.
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
+import { FicheroIlegible, FormatoNoAdmitido } from '../../domain/importadorClientes/odsYDocx';
 import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
 import { apuntarImportacion } from '../../domain/apunteDeImportacion'; // SCRUM-2050
 import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
@@ -32,6 +33,7 @@ import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities'; // SCR
 import { whereFacturasVisibles, quienPideDe } from '../../../../core/documentos/accesoALaFactura';
 import { wherePresupuestosVisibles } from '../../../../core/documentos/accesoAlPresupuesto';
 import { historialDelCliente } from '../../domain/historialDelCliente'; // SCRUM-980
+import { r1DeLoNoCobrado } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { saldosPendientesPorCliente } from '../../domain/saldoPendiente'; // SCRUM-1043
 import { garantiasRetenidasPorCliente } from '../../../billing/domain/garantiasRetenidas'; // SCRUM-1108
 import { etiquetarSeleccion, type AccionEtiqueta } from '../../domain/etiquetadoMasivo'; // SCRUM-1059
@@ -87,12 +89,17 @@ router.get('/', async (req, res) => {
 router.get('/duplicados', async (req, res) => {
   try {
     const phone = typeof req.query.phone === 'string' ? req.query.phone : null;
+    const mobile = typeof req.query.mobile === 'string' ? req.query.mobile : null;
     const email = typeof req.query.email === 'string' ? req.query.email : null;
     const taxId = typeof req.query.taxId === 'string' ? req.query.taxId : null;
     const excluirId = Number(req.query.excluirId);
 
     const or: any[] = [];
-    for (const forma of formasBuscables(phone)) or.push({ phone: forma });
+    // SCRUM-2114 · cada número (el fijo y el móvil del formulario) se busca en las DOS columnas:
+    // el mismo número guardado solo en `mobile` también es un duplicado (P-CONT-3; decisión firmada
+    // en SCRUM-1656 c.23797). Sigue siendo un filtro AMPLIO: decide `buscarCoincidencias`.
+    const formas = new Set([...formasBuscables(phone), ...formasBuscables(mobile)]);
+    for (const forma of formas) or.push({ phone: forma }, { mobile: forma });
     if (canonEmail(email)) or.push({ email: { equals: email!.trim(), mode: 'insensitive' } });
     if (canonNif(taxId)) or.push({ taxId: { equals: taxId!.trim(), mode: 'insensitive' } });
     // Sin ningún identificador que buscar no se consulta: devolver «todos» sería el peor default.
@@ -100,13 +107,13 @@ router.get('/duplicados', async (req, res) => {
 
     const candidatos = await prisma.customer.findMany({
       where: { merchantId: req.merchantId, OR: or },
-      select: { id: true, name: true, phone: true, email: true, taxId: true },
+      select: { id: true, name: true, phone: true, mobile: true, email: true, taxId: true },
     });
 
     // El filtro de arriba es AMPLIO a propósito (lo que el índice sabe resolver); quien decide de
     // verdad es la comparación canónica, que es la que entiende que `+34 …` y `…` son lo mismo.
     const coincidencias = buscarCoincidencias(
-      { id: Number.isNaN(excluirId) ? 0 : excluirId, phone, email, taxId },
+      { id: Number.isNaN(excluirId) ? 0 : excluirId, phone, mobile, email, taxId },
       candidatos,
     );
 
@@ -295,7 +302,7 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
       if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) {
         return res.status(400).json({ error: 'excluidas_no_validas' });
       }
-      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
+      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);
       return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
     }
     // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
@@ -304,6 +311,8 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
     const plan = await analizar(tabla, { cerebro: cerebroDelComercio(req.merchantId as number) });
     return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
   } catch (err) {
+    if (err instanceof FicheroIlegible) return res.status(400).json({ error: 'fichero_ilegible' });
+    if (err instanceof FormatoNoAdmitido) return res.status(400).json({ error: 'formato_no_admitido' });
     console.error('[POST /admin/customers/import/analizar]', (err as Error)?.message ?? err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -324,11 +333,13 @@ router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
     if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) {
       return res.status(400).json({ error: 'excluidas_no_validas' });
     }
-    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
+    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);
     const r = await ejecutarImportacion(req.merchantId as number, plan, prisma as unknown as BaseDeDatos);
     apuntarImportacion(req, 'customer', huellaDe(bytes), r);
     return res.json({ ok: true, ...r });
   } catch (err) {
+    if (err instanceof FicheroIlegible) return res.status(400).json({ error: 'fichero_ilegible' });
+    if (err instanceof FormatoNoAdmitido) return res.status(400).json({ error: 'formato_no_admitido' });
     console.error('[POST /admin/customers/import/ejecutar]', (err as Error)?.message ?? err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -802,7 +813,7 @@ router.get('/:id/detail', async (req, res) => {
       prisma.quote.count({ where: { customerId: id, merchantId: req.merchantId } }),
       prisma.quote.count({ where: { customerId: id, merchantId: req.merchantId, status: 'accepted' } }),
       prisma.invoice.aggregate({ where: { customerId: id, merchantId: req.merchantId }, _sum: { total: true } }),
-      prisma.invoice.aggregate({ where: { customerId: id, merchantId: req.merchantId, status: 'paid' }, _sum: { total: true } }),
+      prisma.invoice.aggregate({ where: { customerId: id, merchantId: req.merchantId, id: { notIn: await r1DeLoNoCobrado(req.merchantId) }, status: 'paid' }, _sum: { total: true } }),
       saldosPendientesPorCliente(req.merchantId, [id]), // SCRUM-1043: la MISMA suma que la lista «quién me debe»
       // SCRUM-1108: la garantía retenida es DINERO — mismo criterio que el saldo de la lista (SCRUM-1043):
       // el técnico no la recibe. Aparte de `totalPending` (facturas `pending`), nunca sumada dentro.

@@ -131,10 +131,13 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'GET',    path: '/admin/quotes/:id/fotos', why: 'Ver las fotos de SU presupuesto (SCRUM-1981)' },
   { method: 'POST',   path: '/admin/quotes/:id/fotos', why: 'Añadir una foto a SU presupuesto no aceptado (SCRUM-1981)' },
   { method: 'DELETE', path: '/admin/quotes/:id/fotos/:fotoId', why: 'Quitar una foto de SU presupuesto no aceptado (SCRUM-1981)' },
+  { method: 'PUT',    path: '/admin/quotes/:id/fotos/en-el-pdf', why: 'Decidir si las fotos de SU presupuesto no aceptado van en el PDF (SCRUM-1999)' },
   { method: 'POST', path: '/admin/quotes/:id/accept', why: 'Registrar la aceptación del cliente delante del cliente' },
   { method: 'POST', path: '/admin/quotes/:id/reject', why: 'Registrar el rechazo; simétrico de accept' },
   { method: 'POST', path: '/admin/quotes/:id/send-whatsapp', why: 'S1: "enviar WA" ✅ explícito' },
   { method: 'POST', path: '/admin/quotes/:id/send-email', why: 'Mismo envío que WA por otro canal' },
+  { method: 'POST', path: '/admin/quotes/:id/enlace-copiado', why: 'Apunta que ha copiado el enlace de SU presupuesto: es entregarlo, como send-email (SCRUM-1297)' },
+  { method: 'POST', path: '/admin/quotes/:id/enlace', why: 'El enlace de SU presupuesto cuando el envío ha fallado; mismo dato que ya le da la ficha (SCRUM-1653)' },
 
   // Facturas — S1: "Facturas: emitir/anular/R1 ❌ (VER SÍ)". Solo lectura.
   { method: 'GET', path: '/admin/invoices', why: 'S1: ver facturas ✅ — SÓLO LAS SUYAS: autor, Trabajo suyo o asignada (SCRUM-1397)' },
@@ -220,6 +223,7 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // SCRUM-1952 · el parte FIRMADO en PDF, como `/admin/albaranes/:id/pdf` más abajo: enseñarlo o
   // mandarlo desde la obra. Pasa por `findParte` (sus obras, tres ejes), 409 en borrador y sin importes
   // (las líneas son las del técnico). Sólo lee.
+  { method: 'POST',  path: '/admin/partes/:id/enviar-whatsapp', why: 'Mandar al cliente la copia del parte que ha firmado, con confirmación; requireActivePlan, sin rol, como el albarán (SCRUM-1688)' },
   { method: 'GET',   path: '/admin/partes/:id/pdf', why: 'Ver/descargar en PDF el parte firmado de su obra, sin importes (SCRUM-1952)' },
   { method: 'PATCH', path: '/admin/partes/:id/fotos/:fotoId', why: 'Poner o cambiar el texto de una foto de su parte; solo el texto y solo en borrador (SCRUM-1938)' },
   // SCRUM-1945 · quitar una foto de SU parte: el mismo candado (solo en borrador, 409 si está firmado) y la
@@ -289,7 +293,7 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // a ser **donde está escrito lo que gana el merchant**. No se relajó un criterio: se le
   // caducó el supuesto debajo, y la decisión lo sigue (fundador, 24-ago-2026).
   //
-  // ⚠️ LA LECTURA SE QUEDA ABIERTA A PROPÓSITO. El fundador decidió el mismo día que coste y
+  // ⚠️ LA LECTURA SE QUEDA ABIERTA A PROPÓSITO. SCRUM-614 c.13976 (24-ago) recoge, sin sus palabras, la decisión del fundador de que coste y
   // margen los ven TODOS los roles, así que los `GET` de aquí abajo NO son un resto de la lista
   // vieja: son la otra mitad de la decisión. Cerrarlos sería ir contra ella.
   //
@@ -323,7 +327,6 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // IA — ayuda a redactar/montar el presupuesto, que es su trabajo. Consume API de
   // pago: si algún día hay que limitarlo, es una cuota, no un permiso de rol.
   { method: 'POST', path: '/admin/ai/suggest-quote', why: 'Ayuda a montar el presupuesto (su trabajo)' },
-  { method: 'POST', path: '/admin/ai/quote-message', why: 'Ayuda a redactar el mensaje del presupuesto' },
   // SCRUM-71 (VOZ-ALB): el operario es JUSTO quien dicta esto, en obra y con una mano. No
   // escribe nada que no pudiera escribir a mano en el mismo albarán: devuelve líneas
   // propuestas, no las guarda. Y la ruta ya está cerrada por dos sitios más — el flag
@@ -492,13 +495,19 @@ export const FIELD_LEVEL_ROLE_GATES: ReadonlyArray<{ method: string; path: strin
   {
     method: 'POST',
     path: '/admin/jobs/:id/albaranes',
-    campos: ['modoValoracion', 'precioUnitario', 'tipoIva'],
-    why: 'SCRUM-1712: el técnico crea su albarán en la obra, pero VALORARLO es del admin (como los importes del parte, SCRUM-1078). Regla en roleCapabilities.adminOnlyAlbaranField.',
+    campos: ['modoValoracion', 'precioUnitario', 'tipoIva', 'parteId'],
+    why: 'SCRUM-1695: elegir de qué parte sale el albarán (`parteId`) es de la oficina. SCRUM-1712: el técnico crea su albarán en la obra, pero VALORARLO es del admin (como los importes del parte, SCRUM-1078). Regla en roleCapabilities.adminOnlyAlbaranField.',
   },
   {
     method: 'PATCH',
     path: '/admin/albaranes/:id',
     campos: ['modoValoracion', 'precioUnitario', 'tipoIva'],
     why: 'SCRUM-1712: el técnico rellena su albarán, pero ni lo valora, ni cambia el precio de la oficina, ni lo desvalora. Regla en roleCapabilities.adminOnlyAlbaranField.',
+  },
+  {
+    method: 'PATCH',
+    path: '/admin/quote-requests/:id',
+    campos: ['visitaDesde', 'visitaHasta'],
+    why: 'SCRUM-2063 ④: el técnico marca la solicitud gestionada, pero la fecha aproximada de visita, que es lo que ve el cliente en su página, la pone el admin (firma SCRUM-1656 c.23793, punto 4). Regla en roleCapabilities.adminOnlyQuoteRequestField.',
   },
 ];

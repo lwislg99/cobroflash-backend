@@ -1,9 +1,11 @@
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
-import { suggestQuoteLines, generateQuoteMessage, isAiConfigured, suggestAlbaranLines } from '../../domain/ai.service';
+import { suggestQuoteLines, suggestAlbaranLines } from '../../domain/ai.service';
 import { hitRateLimit } from '../../../../core/http/rateLimit';
 import { isFlagEnabled } from '../../../../core/flags'; // SCRUM-71
+import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1926: la única puerta
+import { cerebroSirve } from '../../domain/pedirAlCerebro';
 
 const router = Router();
 
@@ -27,7 +29,8 @@ function aiErrorResponse(res: any, err: any) {
   if (msg === 'gemini_bad_key') {
     return res.status(503).json({ error: 'ai_bad_key', message: 'La clave de IA (GEMINI_API_KEY) no es válida. Revísala en Railway.', detail });
   }
-  if (msg === 'gemini_model_unavailable' || msg === 'gemini_http_error' || msg === 'gemini_unreachable' || msg === 'gemini_empty') {
+  if (msg === 'gemini_model_unavailable' || msg === 'gemini_http_error' || msg === 'gemini_unreachable' || msg === 'gemini_empty'
+    || msg === 'ai_provider_error') { // SCRUM-1926: el cerebro no contestó (a tiempo)
     return res.status(502).json({ error: 'ai_provider_error', message: 'La IA no respondió bien. Inténtalo de nuevo en un momento.', detail });
   }
   if (msg === 'ai_invalid_json' || msg === 'ai_invalid_format') {
@@ -43,7 +46,8 @@ function aiErrorResponse(res: any, err: any) {
  * Devuelve: { lines: [{concept, qty, price, tax}] }
  */
 router.post('/suggest-quote', async (req, res) => {
-  if (!isAiConfigured()) return aiUnavailable(res);
+  const cerebro = cerebroDelComercio(req.merchantId);
+  if (!cerebroSirve(cerebro, 'presupuesto.sugerir_lineas')) return aiUnavailable(res);
   if (aiCapExceeded(req.merchantId)) {
     return res.status(429).json({ error: 'ai_cap', message: 'Has usado el asistente muchas veces seguidas. Espera un poco o rellena las líneas a mano.' });
   }
@@ -63,6 +67,7 @@ router.post('/suggest-quote', async (req, res) => {
       merchantId: req.merchantId,
       country: merchant?.country || 'ES',
       currency: merchant?.defaultCurrency || 'EUR',
+      cerebro,
     });
 
     // SCRUM-507: `descartadas` viaja al navegador. Una linea que no se puede proponer —hoy solo
@@ -104,7 +109,8 @@ router.post('/suggest-albaran-lines', async (req, res) => {
   if (!isFlagEnabled('VOICE_ALBARAN_ENABLED', { merchant })) {
     return res.status(404).json({ error: 'not_found' }); // apagado = indistinguible de inexistente
   }
-  if (!isAiConfigured()) return aiUnavailable(res);
+  const cerebro = cerebroDelComercio(req.merchantId);
+  if (!cerebroSirve(cerebro, 'albaran.sugerir_lineas')) return aiUnavailable(res);
   if (aiCapExceeded(req.merchantId)) {
     return res.status(429).json({ error: 'ai_cap', message: 'Has usado el asistente muchas veces seguidas. Espera un poco o rellena las líneas a mano.' });
   }
@@ -131,68 +137,12 @@ router.post('/suggest-albaran-lines', async (req, res) => {
       country: merchant?.country || 'ES',
       currency: merchant?.defaultCurrency || 'EUR',
       modoValoracion: albaran.modoValoracion === 'VALORADO' ? 'VALORADO' : 'SIN_VALORAR',
+      cerebro,
     });
 
     return res.json({ lines });
   } catch (err: any) {
     console.error('[POST /admin/ai/suggest-albaran-lines]', err?.message || err);
-    return aiErrorResponse(res, err);
-  }
-});
-
-/**
- * POST /admin/ai/quote-message
- * Body: { quoteId?: number } | { customerName, concept, total, currency }
- * Devuelve: { message: string }
- */
-router.post('/quote-message', async (req, res) => {
-  if (!isAiConfigured()) return aiUnavailable(res);
-  if (aiCapExceeded(req.merchantId)) {
-    return res.status(429).json({ error: 'ai_cap', message: 'Has usado el asistente muchas veces seguidas. Espera un poco.' });
-  }
-
-  try {
-    const quoteId = req.body?.quoteId ? Number(req.body.quoteId) : null;
-
-    let customerName: string;
-    let merchantName: string;
-    let concept: string;
-    let total: string;
-    let currency: string;
-
-    if (quoteId && cabeEnColumnaInt(quoteId)) {
-      const quote = await prisma.quote.findFirst({
-        where: { id: quoteId, merchantId: req.merchantId },
-        include: { customer: true, merchant: true },
-      });
-      if (!quote) return res.status(404).json({ error: 'quote_not_found' });
-
-      customerName = quote.customer.name;
-      merchantName = quote.merchant.name;
-      concept = ((quote.lines as any[])?.[0]?.concept as string) || 'trabajo realizado';
-      total = Number(quote.total).toFixed(2);
-      currency = quote.currency;
-    } else {
-      customerName = String(req.body?.customerName || '').trim();
-      concept      = String(req.body?.concept      || '').trim();
-      total        = String(req.body?.total        || '0');
-      currency     = String(req.body?.currency     || 'EUR');
-
-      if (!customerName || !concept) {
-        return res.status(400).json({ error: 'missing_params' });
-      }
-
-      const merchant = await prisma.merchant.findUnique({
-        where: { id: req.merchantId },
-        select: { name: true },
-      });
-      merchantName = String(req.body?.merchantName || merchant?.name || 'el profesional');
-    }
-
-    const message = await generateQuoteMessage({ customerName, merchantName, concept, total, currency });
-    return res.json({ message });
-  } catch (err: any) {
-    console.error('[POST /admin/ai/quote-message]', err?.message || err);
     return aiErrorResponse(res, err);
   }
 });

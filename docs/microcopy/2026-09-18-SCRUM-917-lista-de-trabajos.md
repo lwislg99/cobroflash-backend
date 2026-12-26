@@ -8,6 +8,15 @@ microcopy. Esta ficha **no** lleva la firma del fundador; el fundador aprobó el
 18-sep-2026 (SCRUM-917 comentario 15876) y los literales los firmó el orquestador.
 
 La fuente de los literales es `docs/prototipos/SCRUM-917/textos-propuestos.md` (sección «La lista»).
+🔴 **El pie de «Por cobrar» ya no es este** desde SCRUM-2032 (comentarios 24058 y 24060). El nuevo tiene su
+propia ficha de SCRUM-2032 en este directorio.
+
+- **Sustituido:** «en {N} trabajos sin cerrar · {N} sin importe de referencia, no entran». Sus partes fijas eran
+  «sin cerrar», «sin importe de referencia,» y «no entran».
+- **Nuevo:** «{x} en facturas · {y} aceptado sin facturar · {n} trabajos sin importe» («1 trabajo sin importe»).
+
+Lo que abajo describe el pie viejo se conserva como lo que se firmó aquel día.
+
 Los dos singulares («en 1 trabajo sin cerrar», «1 sin importe de referencia, no entra») tienen su
 propia ficha en este directorio, porque se firmaron en otro comentario (el 15938).
 
@@ -16,8 +25,6 @@ propia ficha en este directorio, porque se firmaron en otro comentario (el 15938
 > Para hoy · {N} trabajos
 
 > Por cobrar · {importe}
-
-> en {N} trabajos sin cerrar · {N} sin importe de referencia, no entran
 
 > {importe que falta} / de {importe de referencia}
 
@@ -42,12 +49,6 @@ el código (guard SCRUM-514) son sus partes fijas y los textos enteros:
 > Nada para hoy.
 
 > Por cobrar
-
-> sin cerrar
-
-> sin importe de referencia,
-
-> no entran
 
 > Sin importe
 

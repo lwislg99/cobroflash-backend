@@ -1,0 +1,13 @@
+# SCRUM-2107 · Plantilla de horas y caja del fundador. Este fichero va VACÍO a propósito.
+# ⛔ El repo es PÚBLICO. La copia RELLENA vive FUERA del repo: %USERPROFILE%\.yaqu\horas-y-caja.csv
+#    (o la ruta que se le pase a foco.mjs con --plantilla). Si la rellenas aquí, foco.mjs se niega a leerla.
+# Las líneas que empiezan por # no se leen. Una fila por semana, sin IVA, con punto o coma decimal.
+#   semana                    lunes de la semana, AAAA-MM-DD
+#   horas_producto            horas del fundador en YaQu: presupuesto, WhatsApp, firma, cobro y lo que lo sostiene
+#   horas_consultoria         horas del fundador en la consultoría: clientes, propuestas, su página
+#   horas_otras               el resto: sociedad, administración, formación, comercial que no sea de ninguna de las dos
+#   eur_cobrados_consultoria  euros que ENTRARON en cuenta esa semana por la consultoría
+#   eur_gastados_producto     euros que SALIERON esa semana por el producto: servidores, APIs, herramientas
+#   nota                      texto corto, sin comas
+# Para leerla: node docs/master/evidencias/SCRUM-2107/foco.mjs (las cifras que saca son PRIVADAS: no se pegan en el repo).
+semana,horas_producto,horas_consultoria,horas_otras,eur_cobrados_consultoria,eur_gastados_producto,nota

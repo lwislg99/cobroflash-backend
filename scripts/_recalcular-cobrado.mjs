@@ -13,7 +13,9 @@
 //
 // LA POBLACIÓN: los trabajos con un parte o un gasto MARCADO con factura (`invoice_id`), que es como se atan las
 // facturas sueltas a su trabajo (`facturasSinSuPresupuesto`), y los gastos históricos sin `job_id` por su
-// presupuesto. Es un superconjunto: la función real decide; un trabajo que ya cuadra sale con diferencia 0 y no se toca.
+// presupuesto. Desde el punto 3 (S4), también los trabajos con un albarán facturado: en una recapitulativa
+// (`albaranes.invoice_id`) o en una parcial (el libro `albaran_lineas_facturadas`), las dos marcas que sigue
+// `facturasDeAlbaran`. Es un superconjunto: la función real decide; un trabajo que ya cuadra sale con diferencia 0 y no se toca.
 //
 // LA 47 (PILOTO-1) NO SE MIRA: está fuera en el WHERE de la consulta, no filtrada después. Solo se CUENTA, con el
 // mismo predicado, para que el resumen diga cuántos trabajos se dejaron sin mirar.
@@ -32,6 +34,10 @@ const POBLACION = `AND (
     OR EXISTS (SELECT 1 FROM expenses e JOIN quotes q ON q.id = e.quote_id
              WHERE e.job_id IS NULL AND e.invoice_id IS NOT NULL AND e.merchant_id = j.merchant_id
                AND q."merchantId" = j.merchant_id AND (q.job_id = j.id OR j.quote_id = q.id))
+    OR EXISTS (SELECT 1 FROM albaranes a
+             WHERE a.job_id = j.id AND a.merchant_id = j.merchant_id AND a.invoice_id IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM albaran_lineas_facturadas l JOIN albaranes a ON a.id = l.albaran_id AND a.merchant_id = l.merchant_id
+             WHERE a.job_id = j.id AND a.merchant_id = j.merchant_id)
   )`;
 
 export const SQL_CANDIDATOS = `SELECT j.id AS "jobId", j.merchant_id AS "merchantId", j.total_cobrado::text AS "antes"

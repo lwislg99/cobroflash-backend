@@ -531,3 +531,85 @@ producción (`/health` = `d2b773ed1`, el mismo `origin/main`).
   los worktrees de ESTA máquina y encuentra 30 `node_modules` rotos de otras sesiones. Es del entorno, no de la rama:
   sale igual en el árbol de SCRUM-2014d (que solo cambia un `click`) y en el CI no hay otros worktrees.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
+
+---
+
+## SCRUM-2010f · S0 · `terminado → en_curso` entra en el máster (Parte L, Job)
+
+El fundador lo firmó el 2026-12-22T23:06:31Z («Sí a las 3», tarjeta `cambios-master-21dic`). Solo entra esa transición: el
+resto de la propuesta de arriba («Por hacer» como un solo estado visible, la fecha como dato) no iba en la tarjeta y NO se
+ha escrito en el máster. La cita entera y el antes → después, en `docs/master/SCRUM-2048.md`, tramo f.
+
+---
+
+## SCRUM-2010g · «Por hacer» enseña solo lo no empezado (S4) · rama `scrum-2010g-por-hacer-solo-lo-no-empezado`
+
+**Medido contra:** `origin/main` = `4942b9dfdcc8684ba9905f87c0439473de0819d7` · 2026-12-23T15:06:03Z
+
+(La rama sale de `0f93c4acc`, la de SCRUM-2127b, que toca las mismas líneas y aún no está en `main`.)
+
+**Skill UI:** cargada (yaqu-premium-ui). 0 tokens, 0 clases, 0 CSS y 0 textos nuevos: cambia qué trabajos cuenta una pestaña.
+
+A9: sin fallo que generalice — decisión de producto nueva, no el arreglo de un defecto.
+
+**Decisión:** «Sí, solo lo no empezado» (fundador, tarjeta `por-hacer-2010`, 2026-12-23T14:21:28Z; SCRUM-2010 c.24184).
+Cierra lo que quedó fuera en SCRUM-2010e (c.23402 ②): las pestañas no sumaban lo que dice «Todos».
+
+### Qué cambia
+
+`jobsView.js`: desaparece la lista de tres estados (`JOBS_POR_HACER`) y queda una sola, `JOBS_ESTADO_POR_HACER`
+(`pendiente_agendar`, `agendado`), para la pestaña y para el estado. Los estados guardados y sus nombres (Parte L) no cambian.
+
+**Sin nada por hacer y con trabajos en curso**, Trabajos sigue abriendo en «Por hacer 0»: arriba «Para hoy» y «Por
+cobrar», la tira con «En curso N» y, en la lista, el texto que ya había para un filtro vacío («No hay trabajos con ese
+filtro.»). Lo fija el caso ③ del test. Al empezar un trabajo desde «Por hacer», ese trabajo pasa a «En curso».
+
+### Rojo primero
+
+`tests/scrum2010g-por-hacer-solo-lo-no-empezado.test.mjs` sobre el producto de antes: 0 de 3 («Por hacer 7 · En curso 3 ·
+Terminado 1 · Cerrado 1» para «Todos 9»). Con el cambio, 3 de 3.
+
+Mutaciones: catálogo → `tests/scrum2010g-por-hacer-solo-lo-no-empezado.test.mjs`.
+
+### Cambio de exigencia DECLARADO (sí del orquestador, 23-dic): solo la cuenta, siempre por igualdad exacta
+
+| sitio | antes | después |
+|---|---|---|
+| `scrum1725` ① | Por hacer 2 | Por hacer 1 |
+| `scrum1725` ② al entrar | agendado, en_curso | agendado |
+| `scrum1725` ③ «Pendiente» en «Por hacer» | agendado, en_curso | agendado |
+| `scrum2009` ① | Por hacer 6, con los 2 en curso | Por hacer 4, sin ellos |
+| `scrum2009` ② | «Todos» 7; volver a «Por hacer» 6 | «Todos» los mismos 7; volver, 4 |
+| `scrum2010-cuatro-estados-b1` ① y su control | Por hacer 5 | Por hacer 3 |
+| `guard-lista-trabajos-917` ⓪ y A.4 | 7, «Por hacer» o «En curso» | 6 (recuento de la misma siembra), solo «Por hacer» |
+
+### Dónde mira la prueba (misma autorización): pulsa «Todos» y NO cambia ninguna aserción
+
+Miraban una fila en curso dando por hecho que estaba en la pestaña de entrada, y salían CIEGAS: `scrum1562d`, `scrum1562f`,
+`scrum1725j` (su contador de «⋯» se pone a cero antes de pulsar, porque la primera pintura ya creó los suyos), `scrum1751` y
+`guard-lista-trabajos` (de 8 filas pasa a 16; su mínimo de 10 sigue igual).
+
+Cada una sigue cayendo por lo suyo:
+
+| prueba | mutación | qué cae |
+|---|---|---|
+| `scrum1562d` | «Ver detalle» no abre en la fila en curso | 3 casos |
+| `scrum1562f` | «Ver detalle» dentro de `.jobs-acciones` en la fila en curso | 2 casos |
+| `scrum1725j` | el albarán vuelve a la fila en curso | los 2 casos ③ |
+| `scrum1751` | el fallo del alta desde la lista no se dice | su caso |
+| `guard-lista-trabajos` | la fila no respeta el desplegable | 2 hallazgos (abrir y marcar navegan) |
+| 1725, 2009, 2010-b1, 2010g, guard 917 | vuelve la regla de antes | los de la tabla de arriba |
+
+Mutaciones: catálogo → `tests/scrum1562d-trabajos-con-teclado.test.mjs`.
+Mutaciones: catálogo → `tests/scrum1562f-ver-detalle-fuera-de-acciones.test.mjs`.
+Mutaciones: catálogo → `tests/scrum1751-aviso-de-visita-nueva.test.mjs`.
+Mutaciones: catálogo → `tests/scrum1725j-lista-lavado.test.mjs`.
+
+La de `guard-lista-trabajos` no cabe en un catálogo (es un guion de navegador, no un test) y se corrió a mano el 23-dic:
+quitar de `jobsView.js` la línea `if (e.target.closest('[data-fila-no-navega]')) return;`.
+
+### Verde, con su población
+
+- Los 48 ficheros de `tests/` que nombran `jobsView` o `renderJobsView`: 442 de 442, 0 saltos.
+- Navegador, 390 y 1280: `guard-lista-trabajos-917` (60 comprobaciones, las mismas que antes del cambio),
+  `guard-lista-trabajos` y `guard-escalera-por-estado`, los tres con salida 0.

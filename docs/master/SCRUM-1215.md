@@ -719,3 +719,98 @@ Cabeceras de columna y rótulos: `libroRegistroView.js` `COPY.colNumero/colFecha
 - Nada en yaqu.app: ninguna de las 34 se ha visto pintada. La de la carrera se ejecutó como función, no en la pantalla.
 - La rama de `pintar()` del libro con `miradas > 0` y `asientos = 0`: leída, no ejecutada (hace falta una base con facturas sin número o ajenas, y hoy no hay escritor que las cree).
 - Los 314 APROBADO: firma ≠ verdad, pero no eran el encargo.
+
+# SCRUM-1215m · el lote «cobros»: lo que lleva menos de un día sin cobrar
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:31:53Z
+A9: comprobación → `tests/scrum1215m-menos-de-un-dia.test.mjs`
+**Skill UI:** no cargada · sólo cambia el texto de una celda que ya existe, sin elementos ni estilos nuevos
+Mutaciones: catálogo → `tests/scrum1215m-menos-de-un-dia.test.mjs`
+
+Cinco textos contra el código (`COBROS_COPY.cabeceras`, `diasEnTabla`, `diasSinCobrar`, `card:stripe` y `manual`).
+Dos no decían lo que pasa; firma en SCRUM-1215 comentario 24737:
+
+- **Hecho:** con menos de 24 horas, «0 días» pasa a «Menos de 1 día» (tabla) y la frase del móvil a «Sin cobrar desde hace
+  menos de 1 día». De 1 día en adelante, igual. Las dos hojas llevan ya su firma y salen de lo acusado del censo.
+- **NO hecho:** la cabecera «Fecha», que enseña el día en que se creó el cobro o la factura y no el del cobro. El cambio a
+  «Creado el» choca con `tests/scrum285-pantalla-cobros.test.mjs`, que exige las seis cabeceras de agosto: espera al fundador.
+- Los otros dos coinciden con lo que hace el código.
+
+Rojo primero: el caso de «menos de 1 día» cae sin el arreglo; el de 1 y 12 días, verde. El mutante lo tumba.
+Quedan del ticket: libro registro (7), códigos QR de Ajustes (6), la cabecera y las dos etiquetas de `paidViaEtiquetas.js`.
+
+# SCRUM-1215n · el QR solo ofrece «Color de marca» si el negocio tiene color
+
+**Medido contra:** `origin/main` = `acbf2a46015f7a44bbe95d290a82937867ffc995` · 2026-12-24T05:58:46Z
+A9: comprobación → `tests/scrum1215n-color-de-marca-del-qr.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1215n-color-de-marca-del-qr.test.mjs`
+
+Sin color configurado, el servidor pinta el QR en negro (`qrPagina.service.ts:108`) y la pantalla ofrecía «Color de marca»
+igual: salía negro sin decirlo. La tarjeta ya recibe `brandColor` de `/admin/merchant`, así que no hace falta `src/`.
+
+- Sin color, el selector solo ofrece «Negro». Con color, los dos. Sin textos nuevos.
+- El color se guarda en otra tarjeta de la misma pantalla: al guardarlo o quitarlo, el selector cambia sin recargar.
+- Rojo primero: 2 de 3 caen sin el arreglo; «con color» era el control, verde. Tres mutantes, tres muertos.
+- Fotos a 390 y 1280 con el panel real y datos inventados, en local. **Falta** verlo en yaqu.app: S3, al servirse.
+
+# SCRUM-1215o · siete textos llevan ya su firma en su línea
+
+**Medido contra:** `origin/main` = `38936b815d07b405c3ffbf1fdcce77f558da6b36` · 2026-12-24T06:11:42Z
+A9: comprobación → `tests/scrum1157-censo-convenio-microcopy.test.mjs`
+**Skill UI:** no cargada · sólo comentarios de firma, ningún cambio en pantalla
+
+- Firmados en c.24774: «Cargando…» del libro y los seis del QR de Ajustes.
+- Los siete pasan de «acusadas» a «retiradas» en `scripts/_censo-convenio-microcopy-declarados.json`: quedan 9 acusadas.
+- «💳 Tarjeta» y «✍️ Marcado a mano» (firmadas en c.24737) no se anotan aquí: `paidViaEtiquetas.js` es de J2.
+- **`COPY.menu` del libro NO se borra:** ninguna pantalla lo lee, pero `tests/scrum296-pantalla-libro.test.mjs:264` lo exige.
+- Los cinco avisos del libro no se tocan: van en `scrum-1041b-avisos-del-libro`.
+
+# SCRUM-1215p · dos textos: la cabecera de Cobros y el fallo al facturar un presupuesto
+
+**Medido contra:** `origin/main` = `0cb43ed8334615fb8403c24e8c0f0ea64699f87f` · 2026-12-24T13:59:55Z
+A9: comprobación → `tests/scrum1215p-dos-textos.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1215p-dos-textos.test.mjs`
+
+**Permiso.** El fundador, por escrito, el 24-dic-2026 a las 12:34:17Z (uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`): «sí a las siete: la consultoría con sus vigilantes, las tres
+huellas de Hacienda en pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del
+correo, con sus pruebas».
+Ficha: `docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md`.
+
+- **Cobros:** la primera columna pasa de «Fecha» a «Creado el». Con ella cambia lo que espera `tests/scrum285-pantalla-cobros.test.mjs`: ese
+  texto y ninguno más. `cobrosView.js` es de J2: el cruce lo concedió el orquestador, solo para esta cabecera.
+- **Presupuesto:** si facturar falla, con un 500 o sin red, se lee «No se ha podido generar la factura. Antes de repetir, mira en Facturas
+  si ha salido.». La frase que el servidor escribe para una persona se sigue leyendo tal cual. El botón y la petición no cambian.
+- Rojo primero: con un 500 y sin red caían; la frase del servidor era el control, verde.
+- La rama se llama `scrum-1215j-dos-textos`, pero la letra «j» ya era de otro tramo: este es el **p**.
+- **Falta** verlo en yaqu.app.
+
+# SCRUM-1215q · si falla al facturar un presupuesto, el aviso se ve
+
+**Medido contra:** `origin/main` = `4b1ce74f6a69bb4c48f676c04f9dbc3e71e8aa1d` · 2026-12-26T18:07:53Z
+A9: comprobación → `tests/scrum1215q-fallo-de-facturar-a-la-vista.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1215q-fallo-de-facturar-a-la-vista.test.mjs`
+
+**Permiso.** El fundador, por escrito, el 26-dic-2026 a las 17:58:54Z (uuid `3518377a-55c4-4640-a8ef-c5cc0fb73234`): «sí, haz que se vea el
+aviso cuando falla al generar la factura, y súbelo con sus pruebas».
+
+- **Qué pasaba:** en la ficha del presupuesto, el fallo al facturar se pintaba arriba. Con la pantalla bajada no se veía nada.
+- **Qué cambia:** al fallar, con un 500 o sin red, la pantalla va al aviso, como ya hacía al aceptar o rechazar (SCRUM-1233q). Los textos, la
+  petición y las condiciones son los mismos. Si la factura sale bien, o no se confirma, no se mueve.
+- Rojo primero: caían los dos fallos; el control, verde.
+- El texto sigue entrando por `setStatus` y el salto va aparte (`irAlAviso`, sacado de `avisarALaVista`): los censos de textos solo leen
+  `setStatus`, y pasándolo por `avisarALaVista` las dos frases dejaban de contarse (`tests/scrum601-copy-del-documento-vs-flag.test.mjs`, de 172 a 170).
+
+Medido en navegador con el servidor simulado, sin facturar nada (borde superior del aviso, en px; negativo = por encima de la pantalla).
+Sale lo mismo con un 500, con la conexión cortada y con el navegador sin red:
+
+| pantalla | desde | antes | después |
+|---|---|---|---|
+| 390 | abajo del todo | -1076 | 72, se ve |
+| 390 | el botón centrado | -621 | 72, se ve |
+| 1280 | abajo del todo | -731 | 72, se ve |
+| 1280 | el botón centrado | -401 | 72, se ve |
+
+- **Falta** verlo en yaqu.app.

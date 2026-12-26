@@ -1,4 +1,5 @@
 // src/modules/products/domain/products.service.ts
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
 // SCRUM-312: el parseo de CSV vive en UN solo sitio del proyecto. Antes había dos (aquí y en
 // el importador del navegador), y no eran equivalentes.
@@ -250,15 +251,26 @@ export async function importProductsCsv(merchantId: number, csv: string) {
   return { created, skipped, errors, errorList };
 }
 
+/**
+ * El buscador de la línea del presupuesto: por nombre y, desde SCRUM-2184, por código (`sku`) y por
+ * la referencia del proveedor, enteros o por el principio.
+ *
+ * Son consultas separadas y no un `OR` porque el corte a 10 lo hace la base por orden alfabético:
+ * con un `OR`, el código exacto podía quedarse fuera antes de poder ponerlo el primero.
+ *
+ * Los de nombre salen SIEMPRE, los mismos y en el mismo orden que antes. Los que sólo casan por
+ * código van detrás (el exacto, delante de todo) y ocupan el sitio que quede hasta 10, con un mínimo
+ * de 5: si no, diez nombres parecidos taparían el código que se está tecleando.
+ */
 export async function searchProducts(merchantId: number, q: string) {
-  const qn = normalizeSearch(q);
+  // Sin columna normalizada para el código: se compara sin mirar mayúsculas. Prisma lo traduce a
+  // ILIKE sin escapar los comodines, y `_` es corriente en un código: se escapan aquí.
+  const codigo = q.trim().replace(/[\\%_]/g, (c) => '\\' + c);
+  const exacto = { equals: codigo, mode: 'insensitive' as const };
+  const principio = { startsWith: codigo, mode: 'insensitive' as const };
 
-  return prisma.product.findMany({
-    where: {
-      merchantId,
-      nameSearch: { contains: qn },
-      isActive: true,
-    },
+  const buscarActivos = (criterio: Prisma.ProductWhereInput) => prisma.product.findMany({
+    where: { ...criterio, merchantId, isActive: true },
     orderBy: { name: 'asc' },
     take: 10,
     select: {
@@ -291,6 +303,23 @@ export async function searchProducts(merchantId: number, q: string) {
     
     
   });
+
+  const [porNombre, conEseSku, conEsaReferencia, porPrincipio] = await Promise.all([
+    buscarActivos({ nameSearch: { contains: normalizeSearch(q) } }),
+    buscarActivos({ sku: exacto }),
+    buscarActivos({ supplierRef: exacto }),
+    buscarActivos({ OR: [{ sku: principio }, { supplierRef: principio }] }),
+  ]);
+
+  const vistos = new Set(porNombre.map((p) => p.id));
+  const soloPorCodigo = [...conEseSku, ...conEsaReferencia, ...porPrincipio]
+    .filter((p) => !vistos.has(p.id) && vistos.add(p.id))
+    .slice(0, Math.max(5, 10 - porNombre.length));
+
+  const skus = new Set(conEseSku.map((p) => p.id));
+  const referencias = new Set(conEsaReferencia.map((p) => p.id));
+  const rango = (id: number) => (skus.has(id) ? 0 : referencias.has(id) ? 1 : 2);
+  return [...porNombre, ...soloPorCodigo].sort((a, b) => rango(a.id) - rango(b.id));
 }
 
 

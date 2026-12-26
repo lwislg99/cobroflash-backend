@@ -49,6 +49,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: 'AND a.merchant_id = j.merchant_id AND a.invoice_id IS NOT NULL)',
+    a: 'AND a.merchant_id = j.merchant_id AND a.invoice_id IS NULL)',
+    cae: 'SCRUM-2016 p.3 · ③b la población mira también los albaranes: los de una recapitulativa y los de una parcial',
+  },
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: 'FROM albaran_lineas_facturadas l JOIN',
+    a: 'FROM partes_trabajo l JOIN',
+    cae: 'SCRUM-2016 p.3 · ③b la población mira también los albaranes: los de una recapitulativa y los de una parcial',
+  },
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
     de: '  const base = `merchant=${Number(f.merchantId)} trabajo=${Number(f.jobId)} antes=${f.antes}`;',
     a: '  const base = `merchant=${Number(f.merchantId)} trabajo=${Number(f.jobId)} antes=${f.antes}${f.nombre ? ` ${f.nombre}` : \'\'}`;',
     cae: 'SCRUM-2016 · ④ la salida lleva SOLO ids y cifras',
@@ -171,6 +183,19 @@ test('SCRUM-2016 · ③ la 47 queda fuera EN LA CONSULTA, y se cuenta con el mis
   const pob = (s) => s.slice(s.indexOf('AND ('));
   assert.ok(pob(SQL_CANDIDATOS).length > 40);
   assert.equal(pob(SQL_EXCLUIDOS).replace(/\s+ORDER BY[\s\S]*$/, '').trim(), pob(SQL_CANDIDATOS).replace(/\s+ORDER BY[\s\S]*$/, '').trim());
+});
+
+test('SCRUM-2016 p.3 · ③b la población mira también los albaranes: los de una recapitulativa y los de una parcial', async () => {
+  const { SQL_CANDIDATOS, SQL_EXCLUIDOS } = await modulo();
+  for (const [nombre, sql] of [['candidatos', SQL_CANDIDATOS], ['la 47, contada', SQL_EXCLUIDOS]]) {
+    // Control: la mitad de antes sigue. Una población que cambia unos por otros también «incluye albaranes».
+    assert.match(sql, /FROM partes_trabajo p\b/, `${nombre}: se han perdido los partes`);
+    assert.match(sql, /FROM expenses e\b/, `${nombre}: se han perdido los gastos`);
+    assert.match(sql, /FROM albaranes a\s+WHERE a\.job_id = j\.id AND a\.merchant_id = j\.merchant_id AND a\.invoice_id IS NOT NULL/,
+      `🔴 ${nombre}: no mira las recapitulativas (Albaran.invoiceId)`);
+    assert.match(sql, /FROM albaran_lineas_facturadas l JOIN albaranes a ON a\.id = l\.albaran_id AND a\.merchant_id = l\.merchant_id\s+WHERE a\.job_id = j\.id AND a\.merchant_id = j\.merchant_id/,
+      `🔴 ${nombre}: no mira las parciales (AlbaranLineaFacturada)`);
+  }
 });
 
 test('SCRUM-2016 · ④ la salida lleva SOLO ids y cifras', async () => {

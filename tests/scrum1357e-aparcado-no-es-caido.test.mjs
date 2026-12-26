@@ -15,7 +15,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { temporal } from './_temporal.mjs';
-import { medir, SALIDA_NADIE, SALIDA_HAY, SALIDA_CIEGO } from '../scripts/equipo/parados.mjs';
+import { medir, SALIDA_NADIE, SALIDA_HAY, SALIDA_CIEGO, PUESTOS_DEL_EQUIPO } from '../scripts/equipo/parados.mjs';
 import { aLineas, SALIDA_NADA, SALIDA_HAY as SALA_HAY, SALIDA_AVERIA } from '../scripts/equipo/sala.mjs';
 import { juzgarAparcado, aplicarOrden, leerHasta, leerAparcados } from '../scripts/equipo/aparcar.mjs';
 
@@ -176,21 +176,23 @@ test('POR EFECTO: aparcar.mjs escribe la marca y sala.mjs de verdad deja de alar
     const sala = (...extra) => spawnSync(process.execPath, [SALA, '--jobs', jobs, ...extra], { encoding: 'utf8', env });
     const aparcar = (...args) => spawnSync(process.execPath, [APARCAR, '--fichero', marcas, ...args], { encoding: 'utf8' });
 
-    // Sin marca: S3 caído (y los otros cuatro vacíos) → alarma.
+    // Sin marca: S3 caído (y los demás, vacíos) → alarma.
     const antes = sala('--aparcados', marcas);
     assert.equal(antes.status, SALA_HAY, antes.stdout + antes.stderr);
     assert.match(antes.stdout, /^VACIO\|S3\|/m);
 
-    const a = aparcar('S1,S2,S3,S4,S5', '--hasta', '5h', '--motivo', 'gasto');
+    // SCRUM-2023 · todos los que parados.mjs mira por defecto, menos el S0, que trabaja.
+    const sinS0 = PUESTOS_DEL_EQUIPO.filter((p) => p !== 'S0');
+    const a = aparcar(sinS0.join(','), '--hasta', '5h', '--motivo', 'gasto');
     assert.equal(a.status, 0, a.stdout + a.stderr);
-    assert.deepEqual(Object.keys(leerAparcados(marcas).marcas).sort(), ['S1', 'S2', 'S3', 'S4', 'S5']);
+    assert.deepEqual(Object.keys(leerAparcados(marcas).marcas).sort(), sinS0);
     const aparcado = sala('--aparcados', marcas);
     assert.equal(aparcado.status, SALIDA_NADA, aparcado.stdout + aparcado.stderr);
     assert.ok(!/^VACIO\|/m.test(aparcado.stdout), aparcado.stdout);
     assert.match(aparcado.stdout, /^APARCADO\|S3\|hasta .*\|«gasto»\|/m);
 
     // Con otro registro (--jobs) y SIN --aparcados, la marca del equipo NO se lee: la de esta máquina
-    // tampoco, aunque exista (se dobla LOCALAPPDATA con una que aparcaría a los cinco).
+    // tampoco, aunque exista (se dobla LOCALAPPDATA con una que los aparcaría a todos).
     fs.mkdirSync(path.join(tmp, 'local', 'yaqu-equipo'), { recursive: true });
     fs.copyFileSync(marcas, path.join(tmp, 'local', 'yaqu-equipo', 'aparcados.json'));
     const ajena = spawnSync(process.execPath, [SALA, '--jobs', jobs], { encoding: 'utf8', env: { ...env, LOCALAPPDATA: path.join(tmp, 'local') } });

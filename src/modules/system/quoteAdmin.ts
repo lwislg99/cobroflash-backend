@@ -4,7 +4,9 @@ import { prisma } from '../../core/db/prisma';
 import { tagsParaPrisma } from './tagsDelCliente'; // SCRUM-595 (DOC-05): el MISMO mecanismo que CONT-07
 import { allocateInvoiceNumber, isReceiptNumber } from '../invoicing/domain/invoiceNumber.service';
 import { buildBillingPlanView } from '../quotes/domain/billingPlanView'; // SCRUM-34
-import { ensureQuoteDecisionToken } from '../quotes/domain/quoteToken.service'; // SCRUM-95
+import { facturasQueValen, tramosDelPlan } from '../quotes/domain/facturasQueValen'; // SCRUM-2195
+import { rectificadasEntre } from '../quotes/domain/facturasQueValen.repo';
+import { importeDeLaProximaFactura } from '../quotes/domain/importeDeLaProximaFactura'; // SCRUM-2163
 import { getDeliveryStatusMany } from '../messaging/domain/whatsappLog.service'; // SCRUM-986
 import { tieneNumeroDeContacto, canalDeWhatsApp } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-1166 · SCRUM-1916
 import { anioDeLaSerie, whereDelGrupo } from '../../core/documentos/grupoDelPresupuesto'; // SCRUM-1490
@@ -213,7 +215,11 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
   // SCRUM-34: plan RESUELTO + siguiente tramo por CONTEO — la MISMA regla que usa
   // POST /admin/quotes/:id/invoice (plan[existingInvoices.length]) para que el label
   // de la UI nunca prometa un tramo distinto del que emitiría el endpoint.
-  const planView = buildBillingPlanView(quote as any, (quote.Invoice || []).length);
+  // SCRUM-2195 · y con la misma regla de cuáles valen: una anulada o rectificada entera no ocupa tramo.
+  const rectificadas = await rectificadasEntre(quote.merchantId, quote.Invoice);
+  const { ocupados } = tramosDelPlan(quote, quote.Invoice, rectificadas);
+  const valen = facturasQueValen(quote.Invoice, rectificadas);
+  const planView = buildBillingPlanView(quote as any, ocupados);
 
   // ── SCRUM-655 (T6, fase B) · QUÉ REVISIONES HAY Y CUÁL ESTÁ VIGENTE ───────────────────────
   // El «.1» de «P2004226.1» es una REVISIÓN, y vive en su columna: el número base no cambia.
@@ -274,7 +280,9 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
     vigenteId: vista.vigenteId,
     // SCRUM-95: token opaco del enlace público (patrón payToken de Charge.receiptToken,
     // jobs.routes.ts:157) — lo consume la vista admin para el enlace "copiar" de fallback.
-    payToken: await ensureQuoteDecisionToken(quote.id, prisma),
+    // SCRUM-1653 · la que HAYA, o `null`: abrir la ficha no crea nada. La crea `POST /admin/quotes/:id/enlace`.
+    // SCRUM-1653b · pendiente de aprobar no hay enlace para nadie: la llave vuelve a salir al aprobarlo.
+    payToken: quote.status === 'pending_approval' ? null : (quote.decisionToken ?? null),
     status: quote.status,
     createdAt: quote.createdAt,
     updatedAt: quote.updatedAt,
@@ -283,6 +291,9 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
 
     currency: quote.currency,
     total: quote.total,
+    // SCRUM-2163 · lo que saldrá en la PRÓXIMA factura, con las funciones que emiten; `null` = no hay.
+    // No es `total`: sin tramos la factura suma sus líneas, y puede separarse del guardado.
+    importeProximaFactura: importeDeLaProximaFactura(quote, valen.length, planView.nextStage),
     // SCRUM-888 · el descuento global, en euros (`null` = no hay). Sin él, «Duplicar» copiaba el
     // presupuesto sin el global y a más precio (D6 de SCRUM-883), y el detalle no podía cuadrar
     // base e IVA con un `total` que sí lo lleva. Es precio, no margen: lo ve quien ve el total.
@@ -360,6 +371,7 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
       createdAt: inv.createdAt,
       status: inv.status,         // SCRUM-34: el front ya lo consumía sin viajar (CTAs viejos = SCRUM-35)
       stageLabel: inv.stageLabel, // SCRUM-34: etiqueta del tramo (custom); null en presets
+      vale: valen.includes(inv), // SCRUM-2195: `false` = anulada, rectificada entera o su rectificativa
     })),
 
     decision: {
@@ -376,6 +388,7 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
     // distributeStageAmounts) y siguiente tramo por conteo. hasCustomPlan distingue un
     // plan personalizado del default FULL_UPFRONT que resolveBillingPlan aplica a null.
     billingPlan: planView.billingPlan,
+    tramosFacturados: ocupados, // SCRUM-2195: índices del plan con una factura que vale
     nextStage: planView.nextStage,
     hasCustomPlan: planView.hasCustomPlan,
   };

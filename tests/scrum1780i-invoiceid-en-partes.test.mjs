@@ -29,8 +29,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El candado de precios vuelve a mirar solo el estado: un parte facturado se revalora.
     fichero: 'src/modules/jobs/domain/parteTrabajo.ts',
-    de: "  if (estado === 'facturado' || (invoiceId !== null && invoiceId !== undefined)) {",
-    a: "  if (estado === 'facturado') {",
+    de: "  if (invoiceId !== null && invoiceId !== undefined) {",
+    a: '  if (false) {',
     cae: 'un parte FACTURADO (invoiceId) no deja editar precios',
   },
   {
@@ -96,8 +96,9 @@ function instalarDoble(p, lista = [p]) {
 }
 
 /** Ejecuta la pila ENTERA de la ruta (middlewares incluidos) y devuelve lo que sale por el cable. */
-function pedir(ruta, p, rol = 'admin', lista, { metodo = 'get', body, update } = {}) {
+function pedir(ruta, p, rol = 'admin', lista, { metodo = 'get', body, update, albaran } = {}) {
   instalarDoble(p, lista);
+  if (albaran) moduloPrisma.prisma.albaran = albaran;
   if (update) moduloPrisma.prisma.parteTrabajo.update = update;
   const capa = router.stack.find((l) => l.route?.path === ruta && l.route?.methods?.[metodo]);
   assert.ok(capa, `🔴 CIEGO: no encuentro ${metodo.toUpperCase()} ${ruta} en partes.routes`);
@@ -127,7 +128,7 @@ test('SCRUM-1780i · 🔴 un parte FACTURADO (invoiceId) no deja editar precios'
 test('SCRUM-1780i · control: un parte SIN facturar decide igual que hoy', () => {
   assert.equal(puedeEditarPrecios('firmado', null).ok, true, '🔴 un parte firmado sin factura ya no se puede valorar');
   assert.equal(puedeEditarPrecios('firmado').ok, true, '🔴 sin pasar invoiceId cambia la decisión de siempre');
-  assert.equal(puedeEditarPrecios('facturado').ok, false, '🔴 el estado facturado ya no cierra');
+  assert.equal(puedeEditarPrecios('borrador', 77).ok, false, '🔴 la factura no cierra en todos los estados');
   assert.equal(permisoDeCampos('firmado', ['precios']).ok, true, '🔴 el PATCH de precios ya no entra en un parte firmado');
   assert.equal(permisoDeCampos('firmado', ['precios'], null).ok, true, '🔴 sin factura el PATCH de precios ya no entra');
 });
@@ -137,10 +138,10 @@ test('SCRUM-1780i · control: un parte SIN facturar decide igual que hoy', () =>
 const PRECIO = { precios: [{ indice: 0, precioUnitario: 95 }] };
 /** PATCH de precio como admin. Si el PATCH llega a escribir, el doble lo apunta y contesta con el
  *  parte actualizado: así el rojo es un 200 de verdad, no un 500 del doble. */
-async function patchDePrecio(p) {
+async function patchDePrecio(p, albaran) {
   const apunte = { escrito: false };
   const r = await pedir('/:id', p, 'admin', undefined, {
-    metodo: 'patch', body: PRECIO,
+    metodo: 'patch', body: PRECIO, albaran,
     update: async (a) => { apunte.escrito = true; return { ...p, ...a.data }; },
   });
   return { ...r, escrito: apunte.escrito };
@@ -156,7 +157,24 @@ test('SCRUM-1780i · 🔴 PATCH de precio sobre un parte FACTURADO (invoiceId) �
   assert.equal(body.grupo, 'precios');
   assert.equal(body.campo, 'precios');
   // Sin texto nuevo: el motivo es el MISMO que el del estado `facturado`.
-  assert.equal(body.message, puedeEditarPrecios('facturado').motivo, '🔴 el rechazo trae un motivo distinto del de siempre');
+  assert.equal(body.message, puedeEditarPrecios('firmado', 77).motivo, '🔴 el rechazo trae un motivo distinto del de siempre');
+
+  // SCRUM-2141 · el PATCH tiene desde entonces una SEGUNDA barrera (¿está en un albarán?) que también mira la factura
+  // y tapaba el defecto de ésta. Con los albaranes sin poder leerse sólo queda la primera: si pierde el invoiceId, la
+  // petición pasa de largo y revienta en la segunda.
+  let leidos = 0;
+  const ilegible = { findMany: async () => { leidos += 1; throw new Error('albaranes ilegibles (a propósito)'); } };
+  const error = console.error;
+  console.error = () => {};
+  try {
+    const sinFactura = await patchDePrecio(parte(923), ilegible);
+    assert.deepEqual([sinFactura.status, leidos], [500, 1], '🔴 CIEGO: el PATCH ya no lee los albaranes; lo de abajo no mide nada');
+    const facturado = await patchDePrecio(parte(921, { invoiceId: 77 }), ilegible);
+    assert.deepEqual([facturado.status, leidos, facturado.escrito], [409, 1, false],
+      '🔴 la factura ya no cierra los precios por sí sola: el rechazo depende de poder leer los albaranes');
+  } finally {
+    console.error = error;
+  }
 });
 
 test('SCRUM-1780i · control: PATCH de precio sobre un parte firmado SIN facturar → se aplica, como hoy', async () => {

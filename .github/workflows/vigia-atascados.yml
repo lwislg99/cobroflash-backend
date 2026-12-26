@@ -57,6 +57,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # SCRUM-2069f: leer los runs de main
   # SCRUM-1270: comentar el aviso de PR mudo dentro del propio PR.
   pull-requests: write
   issues: write
@@ -279,6 +280,80 @@ jobs:
           [ "$FALLOS" -eq 0 ]
 
       # ── 4 · EL SUELO DEL VEREDICTO ────────────────────────────────────────────────────
+      # SCRUM-2069f · La vuelta atrás de `soltar-lentos.yml`: desde que un PR cerrado suelta sus lentos, quien
+      # ve un guard mudo ya mergeado es main. Si main pasa más de 6 h sin una pasada lenta ENTERA, y tiene
+      # algo sin probar, se dice en el issue de este vigía, una vez por hueco, con la orden que lo apaga.
+      - name: ¿Lleva main más de 6 h sin una pasada lenta entera? (SCRUM-2069f)
+        if: always() && steps.pasada.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TITULO: '[vigía] PR atascados'
+        run: |
+          PUNTA="$(git rev-parse origin/main)"
+          NUM="$(gh issue list --state open --search "$TITULO in:title" --json number,title -q "[.[] | select(.title==\"$TITULO\")] | .[0].number // empty" 2>/dev/null)" || NUM=''
+          export PUNTA NUM
+          node <<'GUION'
+          const fs = require('fs');
+          const { GH_TOKEN, REPO, PUNTA, NUM, GITHUB_API_URL, GITHUB_STEP_SUMMARY } = process.env;
+          const HORAS = 6;
+          const decir = (t) => { console.log(t); fs.appendFileSync(GITHUB_STEP_SUMMARY, '- ' + t + '\n'); };
+          const pedir = async (ruta, cuerpo) => {
+            const r = await fetch(`${GITHUB_API_URL}/repos/${REPO}/${ruta}`, { method: cuerpo ? 'POST' : 'GET', body: cuerpo && JSON.stringify(cuerpo),
+              headers: { authorization: 'Bearer ' + GH_TOKEN, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) });
+            if (!r.ok) throw new Error('GitHub contestó ' + r.status);
+            return ruta.endsWith('/logs') ? r.text() : r.json();
+          };
+          // SCRUM-2069g · Un lento en rojo cuenta solo si JUZGÓ TODO lo suyo: mudo cuenta; cortado o ciego, no. La
+          // conclusión del job no los distingue (los dos son `failure`): lo dice su log. Sin veredicto en el log, no cuenta.
+          const sinMirar = async (j) => {
+            const log = await pedir(`actions/jobs/${j.id}/logs`);
+            if (/^trinquete/.test(j.name)) return /🔴 (EL TRINQUETE HABLA|UNA CENSADA SE APAGÓ) · /.test(log) ? null : 'sin veredicto';
+            const v = [...log.matchAll(/vivas \d+ · mudas \d+ · ciegas (\d+) · ficheros muertos (\d+) · sobre (\d+) juzgadas de (\d+) declaraciones/g)].pop();
+            if (!v) return 'sin veredicto';
+            const [ciegas, muertos, juzgadas, todas] = v.slice(1).map(Number);
+            return ciegas || muertos || juzgadas !== todas ? `${todas - juzgadas} sin juzgar, ${ciegas} ciegas, ${muertos} muertos` : null;
+          };
+          const NO_CUENTAN = [];
+          // Entera: las K partes del meta-guard y el trinquete, todas con veredicto (ninguna cancelada) y sobre todo lo suyo.
+          const acabo = async (jobs, run) => {
+            const l = jobs.filter((j) => /^meta-guard · parte \d+ de \d+$|^trinquete · /.test(j.name));
+            const k = Number((l.map((j) => / de (\d+)$/.exec(j.name)).find(Boolean) || [])[1]);
+            const entera = k > 0 && l.length >= k + 1 && l.every((j) => ['success', 'failure'].includes(j.conclusion));
+            if (!entera) return null;
+            for (const j of l.filter((x) => x.conclusion === 'failure')) {
+              const motivo = await sinMirar(j);
+              if (motivo) { NO_CUENTAN.push(`run ${run}, ${j.name}: ${motivo}`); return null; }
+            }
+            return Math.max(...l.map((j) => Date.parse(j.completed_at)));
+          };
+          (async () => {
+            const runs = (await pedir('actions/workflows/ci.yml/runs?branch=main&event=push&per_page=100')).workflow_runs;
+            if (!Array.isArray(runs) || !runs.length) throw new Error('no llegó ningún run de main');
+            let ultima = null;
+            for (const r of runs.filter((x) => x.conclusion !== 'cancelled')) {
+              const fin = await acabo((await pedir(`actions/runs/${r.id}/jobs?per_page=100`)).jobs, r.id);
+              if (fin) { ultima = { fin, sha: r.head_sha }; break; }
+            }
+            if (NO_CUENTAN.length) decir(`Pasadas de main que acabaron sin mirarlo todo: ${NO_CUENTAN.length}. La más nueva, ${NO_CUENTAN[0]}.`);
+            const desde = ultima ? ultima.fin : Math.min(...runs.map((r) => Date.parse(r.created_at)));
+            const horas = (Date.now() - desde) / 36e5; const h = horas.toFixed(1) + ' h';
+            if (ultima && ultima.sha === PUNTA) return decir(`Lentos de main: la punta ya tiene su pasada entera (hace ${h}).`);
+            if (!(horas > HORAS)) return decir(`Lentos de main: última pasada entera hace ${h}. Se avisa desde las ${HORAS} h.`);
+            decir(`MAIN-SIN-LENTOS · ${h} sin una pasada lenta entera.`);
+            if (!NUM) throw new Error('no encuentro el issue del vigía: no he avisado');
+            const marca = `<!-- main-sin-lentos:${ultima ? ultima.sha : 'ninguna'} -->`;
+            for (let p = 1; ; p += 1) {
+              const c = await pedir(`issues/${NUM}/comments?per_page=100&page=${p}`);
+              if (c.some((x) => String(x.body).includes(marca))) return decir('Ese hueco ya está avisado.');
+              if (c.length < 100) break;
+            }
+            await pedir(`issues/${NUM}/comments`, { body: `${marca}\n🛑 **main lleva ${h} sin una pasada lenta entera** (meta-guard y trinquete). `
+              + `Es la condición de vuelta atrás de SCRUM-2069f: se apaga con \`gh workflow disable soltar-lentos.yml\`.`
+              + (NO_CUENTAN.length ? ` Pero ${NO_CUENTAN.length} pasadas acabaron sin mirarlo todo, y eso no lo arregla apagarlo. La más nueva: ${NO_CUENTAN[0]}.` : '') });
+            decir(`Avisado en #${NUM}.`);
+          })().catch((e) => { decir(`🔴 NO PUDE MIRAR los lentos de main: ${e.message}.`); process.exitCode = 1; });
+          GUION
       - name: Veredicto del run
         if: always()
         run: |

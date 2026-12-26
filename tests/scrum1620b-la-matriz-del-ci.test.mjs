@@ -34,7 +34,7 @@ const CI = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'ci.yml'), 'u
 // ⚠️ MUTACIONES DECLARADAS (SCRUM-745): las ejecuta `npm run meta:mutaciones` en CI.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: '.github/workflows/ci.yml',
-    de: '          META_PARTE: ${{ matrix.parte }}/4\n',
+    de: '          META_PARTE: ${{ matrix.parte }}/7\n',
     a: '          META_PARTE: ${{ matrix.parte }}/2\n',
     cae: 'SCRUM-1620b · ① la matriz, META_PARTE y --juntar dicen el MISMO K, y el resumen llega al agregador' },
   { fichero: '.github/workflows/ci.yml',
@@ -42,7 +42,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '    if: always()\n',
     cae: 'SCRUM-1620b · ② el job que lee el vigía es UNO, es el agregador, y no corre en un run cancelado' },
   { fichero: '.github/workflows/ci.yml',
-    de: '    name: meta-guard · parte ${{ matrix.parte }} de 4\n',
+    de: '    name: meta-guard · parte ${{ matrix.parte }} de 7\n',
     a: '    name: meta-guard · los guards caen cuando deben\n',
     cae: 'SCRUM-1620b · ② el job que lee el vigía es UNO, es el agregador, y no corre en un run cancelado' },
   { fichero: 'scripts/meta-guard-mutaciones.mjs',

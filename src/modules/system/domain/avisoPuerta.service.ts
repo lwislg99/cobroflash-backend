@@ -48,7 +48,7 @@ export const CLAUSULAS_DEPENDIENTES = Object.freeze([
   // Hoy no urge porque los datos de producción son desechables; el día que la puerta se abra es
   // LETAL — y además incumplimiento fiscal, porque las facturas emitidas y los albaranes firmados
   // hay obligación de conservarlos.
-  'SCRUM-242 — hay copia de seguridad de la base (restaurar ya está probado; la COPIA no existe)',
+  'SCRUM-242 — hay copia de seguridad diaria de la base, cifrada y por correo (restaurar está probado con datos de prueba; falta probarlo con una copia real)',
 ]);
 
 export interface ResultadoAviso {

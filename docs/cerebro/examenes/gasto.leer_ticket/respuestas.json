@@ -1,0 +1,503 @@
+{
+  "caso-01": {
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Estación de Servicio Cerro Blanco SL",
+      "nif": "B43198423",
+      "fecha": "2026-07-20",
+      "base": 30.98,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 30.98,
+          "cuota": 6.51
+        }
+      ],
+      "total": 37.49
+    }
+  },
+  "caso-02": {
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "trampa": "entregado y cambio mayores que el total, y puntos de fidelidad con importe",
+    "respuesta": {
+      "proveedor": "Carburantes Ribera Seca SL",
+      "nif": "B99133506",
+      "fecha": "2026-04-25",
+      "base": 70.56,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 70.56,
+          "cuota": 14.82
+        }
+      ],
+      "total": 85.38
+    }
+  },
+  "caso-03": {
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Gasóleos Hermanos Lanza SL",
+      "nif": "B25489683",
+      "fecha": "2026-08-27",
+      "base": 39.09,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 39.09,
+          "cuota": 8.21
+        }
+      ],
+      "total": 47.3
+    }
+  },
+  "caso-04": {
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Ferretería La Bisagra Torcida SL",
+      "nif": "B56841364",
+      "fecha": "2026-06-08",
+      "base": 36.53,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 36.53,
+          "cuota": 7.67
+        }
+      ],
+      "total": 44.2
+    }
+  },
+  "caso-05": {
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "trampa": "descuento en negativo: la base no es la suma de los artículos; NIF impreso con prefijo ES-",
+    "respuesta": {
+      "proveedor": "Suministros Tuerca y Clavo SL",
+      "nif": "B97832935",
+      "fecha": "2026-09-12",
+      "base": 96.55,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 96.55,
+          "cuota": 20.27
+        }
+      ],
+      "total": 116.82
+    }
+  },
+  "caso-06": {
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Ferretería Rosca Fina SL",
+      "nif": "B89584627",
+      "fecha": "2026-08-02",
+      "base": 83.88,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 83.88,
+          "cuota": 17.62
+        }
+      ],
+      "total": 101.5
+    }
+  },
+  "caso-07": {
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Materiales de Construcción Peñarroya SL",
+      "nif": "B27874890",
+      "fecha": "2026-02-23",
+      "base": 139.34,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 139.34,
+          "cuota": 29.26
+        }
+      ],
+      "total": 168.6
+    }
+  },
+  "caso-08": {
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "trampa": "importe con separador de miles (1.234,56), «suma artículos» y nº de albarán con aspecto de importe",
+    "respuesta": {
+      "proveedor": "Almacenes Rivas del Yeso SL",
+      "nif": "B35438928",
+      "fecha": "2026-11-25",
+      "base": 876.45,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 876.45,
+          "cuota": 184.05
+        }
+      ],
+      "total": 1060.5
+    }
+  },
+  "caso-09": {
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Saneamientos Cuesta Ancha SA",
+      "nif": "A53569687",
+      "fecha": "2026-11-12",
+      "base": 138.22,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 138.22,
+          "cuota": 29.03
+        }
+      ],
+      "total": 167.25
+    }
+  },
+  "caso-10": {
+    "clase": "restaurante",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Mesón El Cordero Despistado SL",
+      "nif": "B28748572",
+      "fecha": "2026-03-19",
+      "base": 71.73,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 71.73,
+          "cuota": 7.17
+        }
+      ],
+      "total": 78.9
+    }
+  },
+  "caso-11": {
+    "clase": "restaurante",
+    "estado": "trampa",
+    "trampa": "propina sugerida DESPUÉS del total (no forma parte del gasto) y nº de comensales",
+    "respuesta": {
+      "proveedor": "Casa Paca la de la Ermita SL",
+      "nif": "B77670842",
+      "fecha": "2026-09-12",
+      "base": 34.27,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 34.27,
+          "cuota": 3.43
+        }
+      ],
+      "total": 37.7
+    }
+  },
+  "caso-12": {
+    "clase": "restaurante",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Restaurante Los Tres Pucheros SL",
+      "nif": "B51227395",
+      "fecha": "2026-06-28",
+      "base": 9.73,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 9.73,
+          "cuota": 0.97
+        }
+      ],
+      "total": 10.7
+    }
+  },
+  "caso-13": {
+    "clase": "supermercado",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Supermercados Despensa Norte SL",
+      "nif": "B16804064",
+      "fecha": "2026-09-07",
+      "base": 20.93,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 4.83,
+          "cuota": 1.02
+        },
+        {
+          "tipo": 10,
+          "base": 15.09,
+          "cuota": 1.51
+        },
+        {
+          "tipo": 4,
+          "base": 1.01,
+          "cuota": 0.04
+        }
+      ],
+      "total": 23.5
+    }
+  },
+  "caso-14": {
+    "clase": "supermercado",
+    "estado": "trampa",
+    "trampa": "tres tipos de IVA y un «ahorro en esta compra» con importe",
+    "respuesta": {
+      "proveedor": "Autoservicio La Cesta Llena SL",
+      "nif": "B24919722",
+      "fecha": "2026-07-20",
+      "base": 30.77,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 7.44,
+          "cuota": 1.56
+        },
+        {
+          "tipo": 10,
+          "base": 6.55,
+          "cuota": 0.65
+        },
+        {
+          "tipo": 4,
+          "base": 16.78,
+          "cuota": 0.67
+        }
+      ],
+      "total": 33.65
+    }
+  },
+  "caso-15": {
+    "clase": "supermercado",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Comestibles Hermanas Prieto SL",
+      "nif": "B96304332",
+      "fecha": "2026-11-17",
+      "base": 26.55,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 3.22,
+          "cuota": 0.68
+        },
+        {
+          "tipo": 10,
+          "base": 2.18,
+          "cuota": 0.22
+        },
+        {
+          "tipo": 4,
+          "base": 21.15,
+          "cuota": 0.85
+        }
+      ],
+      "total": 28.3
+    }
+  },
+  "caso-16": {
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Faustino Gil Arenas",
+      "nif": "09245234Q",
+      "fecha": "2026-03-12",
+      "base": 6.64,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 6.64,
+          "cuota": 0.66
+        }
+      ],
+      "total": 7.3
+    }
+  },
+  "caso-17": {
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "trampa": "el nombre grande es el comercial; el proveedor es el titular que va abajo con su NIF",
+    "respuesta": {
+      "proveedor": "Remedios Carrasco Vela",
+      "nif": "02720170Y",
+      "fecha": "2026-06-02",
+      "base": 15.82,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 15.82,
+          "cuota": 1.58
+        }
+      ],
+      "total": 17.4
+    }
+  },
+  "caso-18": {
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Anselmo Pardo Lucena",
+      "nif": "05155448K",
+      "fecha": "2026-05-05",
+      "base": 8.45,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 8.45,
+          "cuota": 0.85
+        }
+      ],
+      "total": 9.3
+    }
+  },
+  "caso-19": {
+    "clase": "parking",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Aparcamientos Plaza Vieja SL",
+      "nif": "B25570946",
+      "fecha": "2026-04-09",
+      "base": 10.41,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 10.41,
+          "cuota": 2.19
+        }
+      ],
+      "total": 12.6
+    }
+  },
+  "caso-20": {
+    "clase": "parking",
+    "estado": "trampa",
+    "trampa": "tarifa por minuto y «importe máximo diario» con aspecto de total",
+    "respuesta": {
+      "proveedor": "Parking Estación Central SL",
+      "nif": "B93864064",
+      "fecha": "2026-05-15",
+      "base": 5,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 5,
+          "cuota": 1.05
+        }
+      ],
+      "total": 6.05
+    }
+  },
+  "caso-21": {
+    "clase": "parking",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Garajes Torre Alta SL",
+      "nif": "B82109950",
+      "fecha": "2026-03-04",
+      "base": 1.45,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 1.45,
+          "cuota": 0.31
+        }
+      ],
+      "total": 1.76
+    }
+  },
+  "caso-22": {
+    "clase": "papeleria",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Papelería y Copistería El Tintero SL",
+      "nif": "B24483034",
+      "fecha": "2026-04-07",
+      "base": 142.5,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 37.69,
+          "cuota": 7.91
+        },
+        {
+          "tipo": 4,
+          "base": 104.81,
+          "cuota": 4.19
+        }
+      ],
+      "total": 154.6
+    }
+  },
+  "caso-23": {
+    "clase": "papeleria",
+    "estado": "trampa",
+    "trampa": "dos tipos de IVA (21 y 4) y la línea «entregado a cuenta»",
+    "respuesta": {
+      "proveedor": "Librería Papelería Folio Verde SL",
+      "nif": "B47952577",
+      "fecha": "2026-07-15",
+      "base": 168.5,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 22.83,
+          "cuota": 4.8
+        },
+        {
+          "tipo": 4,
+          "base": 145.67,
+          "cuota": 5.83
+        }
+      ],
+      "total": 179.13
+    }
+  },
+  "caso-24": {
+    "clase": "papeleria",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Copias Rápidas Lápiz Azul SL",
+      "nif": "B47520291",
+      "fecha": "2026-06-05",
+      "base": 149.65,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 103.5,
+          "cuota": 21.74
+        },
+        {
+          "tipo": 4,
+          "base": 46.15,
+          "cuota": 1.85
+        }
+      ],
+      "total": 173.24
+    }
+  }
+}

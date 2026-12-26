@@ -13,6 +13,7 @@
 // guarda igual y esa fila falta (queda en el log del servidor, SCRUM-1705). Vale para ENSEÑAR; nadie
 // debe decidir nada con él. Y empieza el día que se despliega: de lo anterior solo consta la creación,
 // los gastos y las horas.
+import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2046d
 import { prisma } from '../../../core/db/prisma';
 import { listExpenses, quoteIdsDelTrabajo } from '../../expenses/domain/expenses.service';
 import { vistaDeTramos } from './parteTramos';
@@ -121,8 +122,9 @@ export async function historialDelTrabajo(
     prisma.merchant.findUnique({ where: { id: merchantId }, select: { name: true, legalName: true } }),
   ]);
   const nombres = new Map(equipo.map((e) => [e.id, e.name]));
-  // El mismo nombre del propietario que enseña la actividad del equipo (`metrics.service.ts`).
-  const propietario = merchant?.legalName || merchant?.name || null;
+  // SCRUM-2046d (c.23867): el nombre comercial y, si no lo hay, la razón social. El mismo que enseña la
+  // actividad del equipo (`metrics.service.ts`), por la misma función.
+  const propietario = nombreQueFirma(merchant, '') || null;
   const quien = (id: number | null): Quien => ({ teamMemberId: id, nombre: id == null ? propietario : nombres.get(id) ?? null });
   const conNombre = (v: number[] | string | null) => (Array.isArray(v) ? v.map((id) => ({ id, nombre: nombres.get(id) ?? null })) : v);
 

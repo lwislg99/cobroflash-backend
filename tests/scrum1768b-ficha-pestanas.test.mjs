@@ -194,7 +194,7 @@ function bloque(css) {
   assert.ok(i >= 0 && f > i, 'el bloque «S2 · SCRUM-1768b» de styles.css existe y está cerrado');
   return css.slice(i, f);
 }
-const sinComentarios = (css) => ejecutableDe(css, { ancla: '.detail-page--trabajo', donde: 'el bloque S2 · SCRUM-1768b de styles.css', almohadillaEsComentario: false });
+const sinComentarios = (css) => ejecutableDe(css, { ancla: '.detail-page--trabajo', donde: 'el bloque S2 · SCRUM-1768b de styles.css', almohadillaEsComentario: false, barraDobleEsComentario: false });
 const compacto = (s) => s.replace(/\s+/g, ' ');
 
 test('⑪ el bloque cuelga de .detail-page--trabajo, sólo usa tokens y el panel oculto no se ve', () => {

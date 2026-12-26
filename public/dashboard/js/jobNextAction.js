@@ -85,7 +85,9 @@ function jobNextAction(job, isAdmin = true) {
   const invoices = Array.isArray(job.invoices) ? job.invoices : [];
   if (isAdmin && job.customer?.phone) {
     const vieja = invoices.find((inv) => {
-      if (String(inv.status).toLowerCase() === 'paid') return false;
+      // SCRUM-2190: una anulada no se recuerda; pedía al cliente el pago de una factura que ya no existe.
+      if (['paid', 'annulled'].includes(String(inv.status).toLowerCase())) return false;
+      if (inv.rectificadaPorElTotal) return false; // SCRUM-2190h: tampoco la que una rectificativa se llevó entera
       const created = inv.createdAt ? new Date(inv.createdAt) : null;
       if (!created || isNaN(created.getTime())) return false;
       return (Date.now() - created.getTime()) >= 7 * 86400000;

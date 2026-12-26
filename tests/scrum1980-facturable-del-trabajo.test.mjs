@@ -70,7 +70,8 @@ function banco({ jobs = [], partes = [], albaranes = [], libro = [], facturas = 
     parte: partes.map((p) => M({ estado: 'firmado', invoiceId: null, customerId: 3, fecha: new Date('2026-12-01'), lineas: [], ...p })),
     albaran: albaranes.map((a) => M({ jobId: null, parteId: null, invoiceId: null, ...a })),
     libro: libro.map((l) => M(l)),
-    factura: facturas.map((f) => M({ status: 'pending', quoteId: null, ...f })),
+    // `createdAt` y `rectifiesId`, como en la tabla: los lee el reparto de las de albarán (SCRUM-2086).
+    factura: facturas.map((f) => M({ status: 'pending', quoteId: null, rectifiesId: null, createdAt: new Date('2026-12-01'), ...f })),
     quote: quotes.map((q) => M({ jobId: null, lines: [], tiers: null, quoteNumber: q.id, revision: 0, ...q })),
     gasto: gastos.map((g) => M({ quoteId: null, jobId: null, providerId: null, teamMemberId: null, receiptData: null,
       concept: 'x', amount: 1, baseAmount: null, date: new Date('2026-12-02'), ...g })),

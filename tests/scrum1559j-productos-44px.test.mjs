@@ -72,7 +72,7 @@ test('SCRUM-1559j · Productos lleva `.catalogo-productos` y sus controles caen 
   const enCatalogo = (n) => dentroDe(n, (p) => clases(p).includes('catalogo-productos'));
 
   const btnSm = nodos.filter((n) => n.tagName === 'BUTTON' && clases(n).includes('btn-sm'));
-  for (const t of ['Recargar', '⬇ Exportar CSV', '⬆ Importar CSV', 'Editar']) {
+  for (const t of ['Recargar', '⬇ Exportar CSV', '⬆ Importar productos', 'Editar']) {
     const b = btnSm.filter((n) => texto(n) === t);
     assert.ok(b.length >= 1, `🔴 CIEGO: no está «${t}» como \`.btn-sm\` con estos datos; la regla no mide nada.`);
     assert.ok(b.every(enCatalogo), `🔴 «${t}» ya no cae dentro de \`.catalogo-productos\`: la regla no le llega.`);

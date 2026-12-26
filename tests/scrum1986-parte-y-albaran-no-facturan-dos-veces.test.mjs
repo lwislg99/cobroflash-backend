@@ -14,8 +14,9 @@
 // ③ ④ ⑤ son la mitad S1, la de los albaranes (GO del fundador, SCRUM-1986 c.23258). Rojos MEDIDOS
 // antes del arreglo, el 8-dic-2026 en banco: los tres daban 201 con una segunda factura. Verdes desde
 // `partesYaFacturados` (`albaranDesdeParte.ts`), en `convertir-en-factura`, `facturar-parcial` y
-// `consolidar`. ① ② son la mitad del PARTE (`facturaDesdeParte.ts`, carril J1) y se SALTAN
-// con su motivo hasta que llegue su arreglo.
+// `consolidar`. ① ② son la mitad del PARTE (`facturaDesdeParte.ts`): rojos el 8-dic y otra vez el
+// 24-dic-2026, verdes desde SCRUM-1986c. Su mitad sin banco, y sus mutaciones, en
+// `scrum1986c-el-parte-mira-su-albaran.test.mjs`.
 import './_staging-db.mjs'; // SCRUM-60: fuerza staging (fail-closed anti-prod)
 import { URL_BANCO } from './_banco-libro.mjs'; // el banco desechable; asigna DATABASE_URL antes de cualquier dist/
 import test, { after } from 'node:test';
@@ -26,12 +27,6 @@ import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 
 const ENABLED = URL_BANCO !== '';
 // El `skip` va ESCRITO en cada caso, con su texto (lo lee por AST el censo de SCRUM-419/456).
-const SALTO = !ENABLED;
-// 🔴 ① ② · ROJO MEDIDO el 8-dic-2026 en banco desechable (201 y una segunda factura). Su arreglo es la
-// mitad del PARTE, de J1 (`facturaDesdeParte.ts`). Hasta entonces se SALTAN con su motivo: un `todo` que
-// cae sale en VERDE y lo prohíbe SCRUM-1520d; un salto se cuenta y se declara (SCRUM-419). El PR de J1
-// quita el salto, y estos dos son su rojo-primero (como SCRUM-1871 C7 → SCRUM-1883).
-const PENDIENTE = !SALTO && 'SCRUM-1986 (a): la mitad del parte, carril J1 (facturaDesdeParte.ts), todavía sin arreglar';
 
 const pedir = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((ok, mal) => {
   const u = new URL(url);
@@ -123,7 +118,7 @@ function conComercio(nombre, fn) {
 }
 
 test('SCRUM-1986 · 🔴 el parte cuyo albarán ya se convirtió en factura NO se factura otra vez (409, sin segunda factura ni número)',
-  { skip: (!ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md') || PENDIENTE }, conComercio('QA 1986 libro', async ({ e, m, cliente, cookie }) => {
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1986 libro', async ({ e, m, cliente, cookie }) => {
     const { parte, albaranId } = await trabajoConParteYAlbaran(e, m, cliente, cookie);
     const conv = await post(e, `/admin/albaranes/${albaranId}/convertir-en-factura`, cookie);
     assert.ok(conv.status < 300, `control: el albarán firmado se convierte (${conv.status} ${conv.texto.slice(0, 300)})`);
@@ -136,7 +131,7 @@ test('SCRUM-1986 · 🔴 el parte cuyo albarán ya se convirtió en factura NO s
   }));
 
 test('SCRUM-1986 · 🔴 el parte cuyo albarán está en una recapitulativa (`Albaran.invoiceId`) NO se factura otra vez',
-  { skip: (!ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md') || PENDIENTE }, conComercio('QA 1986 recap', async ({ e, m, cliente, cookie }) => {
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1986 recap', async ({ e, m, cliente, cookie }) => {
     const { parte, albaranId } = await trabajoConParteYAlbaran(e, m, cliente, cookie);
     // La recapitulativa deja `Albaran.invoiceId`; aquí, con una factura de fixture (como SCRUM-1914 ④).
     const factura = await e.prisma.invoice.create({

@@ -53,6 +53,11 @@ async function pulsarEnviar({ envio, tokenAlReleer }) {
   const boton = todos(v.contenedor).find((n) => n.tagName === 'BUTTON' && n.dataset && n.dataset.accion === 'btnEnviarFirmar');
   assert.ok(boton, '🔴 SUELO: no está «Enviar para firmar»; sin pulsarlo no se mide nada');
   boton.click();
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  // SCRUM-2169 · pregunta antes de enviar: se confirma.
+  const enviar = todos(v.contenedor).find((n) => n.getAttribute && n.getAttribute('data-confirmar-envio-enviar') !== null);
+  assert.ok(enviar, '🔴 SUELO: «Enviar para firmar» no ha preguntado antes de enviar');
+  enviar.click();
   for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0));
   const aviso = todos(v.contenedor).find((n) => typeof n.className === 'string' && n.className.split(' ').includes('alb-status'));
   const botones = aviso ? todos(aviso).filter((n) => n.tagName === 'BUTTON') : [];

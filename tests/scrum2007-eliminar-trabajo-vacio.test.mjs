@@ -1,7 +1,8 @@
 // tests/scrum2007-eliminar-trabajo-vacio.test.mjs — SCRUM-2007 (1.ª mitad, carril S1)
 //
 // D3-A del fundador (SCRUM-2006 c.23354): se borra DE VERDAD solo un trabajo VACÍO; con documentos, 409
-// con el texto firmado T5 (la salida es archivar, 2.ª mitad). Solo el jefe. Las fotos se van con él.
+// con el texto firmado T5 (la salida será archivar, 2.ª mitad, que aún no existe; por eso T5 ya no lo ofrece,
+// SCRUM-2007 c.23846). Solo el jefe. Las fotos se van con él.
 // La lista cerrada de «vacío» y lo que el cerrojo cubre y no cubre: `src/modules/jobs/domain/borradoTrabajo.ts`.
 //
 // Contra el banco desechable (LIBRO_PG_URL): crea una factura de verdad en la tabla.
@@ -19,6 +20,7 @@ const ENABLED = URL_BANCO !== '';
 // scrum2007-eliminar-trabajo-vacio-determinista.test.mjs. Aquí, con los casos SALTADOS en la pasada
 // limpia, las mutaciones saldrían CIEGAS (#3544).
 
+// T5 ENTERO (SCRUM-2006 c.23354): «Puedes archivarlo.» volvió con SCRUM-2127b.
 const T5 = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';
 
 // `node:http` sin agente (SCRUM-1218g / SCRUM-560), como `scrum1897-eliminar-presupuesto`.

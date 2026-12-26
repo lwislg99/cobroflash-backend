@@ -84,9 +84,11 @@ cierre en Jira (A13):
 - **SCRUM-809** — el paywall está del revés (cancelar deja el producto gratis). PR #1153 abierto, con GO.
 - **SCRUM-904** — 24 de 36 «Completar →» del checklist de Configuración no hacían nada. #1429 en main; queda la
   microcopy parada y un hallazgo de producto.
-- **SCRUM-328** — qué puede decir la landing de facturación: decidido el 20-ago («Preparado para VeriFactu, y
-  sin más papeleo…»), pero la enmienda de A4.1 (`docs/master/SCRUM-328.md` §6) está **sin aplicar** y
-  `docs/SPRINT_DEMO_READY_EXT.md` sigue diciendo que está prohibido. Hasta que se aplique, manda la prohibición.
+- **SCRUM-328** — qué puede decir la landing de facturación: se decidió el 20-ago («Preparado para VeriFactu, y
+  sin más papeleo…») y el fundador **retiró ese permiso el 23-dic-2026** (SCRUM-2148): prohibida hasta que el envío
+  a Hacienda funcione, porque con la declaración emitida los guards la habrían dejado publicar sin que el envío
+  exista. Ahora la para `_guard-afirmacion-fiscal.mjs` (familia D). La enmienda de A4.1 (`docs/master/SCRUM-328.md`
+  §6) no se aplicó nunca, y ya no toca.
 
 **Decidido, y no se reabre sin un jefe:** en la prueba no se puede dar de alta un técnico (`maxUsers: 1`,
 SCRUM-891). Es un límite decidido: a una empresa con técnicos se le activa Equipo a mano.

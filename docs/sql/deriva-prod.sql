@@ -24,7 +24,7 @@
 -- ajenas ni valores de enum. Y no reporta columnas de MÁS en la base: que la base vaya por
 -- delante del código es el orden seguro de un cambio aditivo, no un problema.
 --
--- Columnas esperadas: 600. Tablas: 38.
+-- Columnas esperadas: 628. Tablas: 40.
 
 WITH esperado (tabla, columna) AS (
   VALUES
@@ -130,6 +130,15 @@ WITH esperado (tabla, columna) AS (
     ('charges','status'),
     ('charges','updated_at'),
     ('charges','vencimiento'),
+    ('conexiones_ia','clave_cifrada'),
+    ('conexiones_ia','created_at'),
+    ('conexiones_ia','estado'),
+    ('conexiones_ia','id'),
+    ('conexiones_ia','merchant_id'),
+    ('conexiones_ia','origen'),
+    ('conexiones_ia','pago_declarado_at'),
+    ('conexiones_ia','proveedor'),
+    ('conexiones_ia','updated_at'),
     ('consultoria_solicitudes','contacto'),
     ('consultoria_solicitudes','created_at'),
     ('consultoria_solicitudes','empresa'),
@@ -336,6 +345,7 @@ WITH esperado (tabla, columna) AS (
     ('job_assignees','assigned_at'),
     ('job_assignees','job_id'),
     ('job_assignees','team_member_id'),
+    ('jobs','archived_at'),
     ('jobs','assigned_user_id'),
     ('jobs','created_at'),
     ('jobs','customer_id'),
@@ -518,10 +528,17 @@ WITH esperado (tabla, columna) AS (
     ('quote_requests','created_at'),
     ('quote_requests','customer_id'),
     ('quote_requests','description'),
+    ('quote_requests','espera_token'),
     ('quote_requests','id'),
     ('quote_requests','merchant_id'),
     ('quote_requests','source'),
     ('quote_requests','status'),
+    ('quote_requests','urgente'),
+    ('quote_requests','urgente_marcado_at'),
+    ('quote_requests','urgente_motivo'),
+    ('quote_requests','visita_actualizada_at'),
+    ('quote_requests','visita_desde'),
+    ('quote_requests','visita_hasta'),
     ('quote_requests','zone'),
     ('quote_templates','created_at'),
     ('quote_templates','currency'),
@@ -592,6 +609,17 @@ WITH esperado (tabla, columna) AS (
     ('team_members','role'),
     ('team_members','status'),
     ('team_members','updated_at'),
+    ('usos_ia','created_at'),
+    ('usos_ia','id'),
+    ('usos_ia','merchant_id'),
+    ('usos_ia','mes'),
+    ('usos_ia','modelo'),
+    ('usos_ia','origen'),
+    ('usos_ia','proveedor'),
+    ('usos_ia','resultado'),
+    ('usos_ia','tarea'),
+    ('usos_ia','tokens_entrada'),
+    ('usos_ia','tokens_salida'),
     ('vf_flujo_obligado','obligado_nif'),
     ('vf_flujo_obligado','siguiente_envio_desde'),
     ('vf_flujo_obligado','tiempo_espera_envio_s'),

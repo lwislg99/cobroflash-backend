@@ -15,7 +15,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { temporal } from './_temporal.mjs';
-import { medir } from '../scripts/equipo/parados.mjs';
+import { medir, PUESTOS_DEL_EQUIPO } from '../scripts/equipo/parados.mjs';
 import { enCursoDe } from '../scripts/equipo/rojos.mjs';
 import { aLineas, ramasDePuestos, correrRojosJson, SALIDA_NADA, SALIDA_HAY } from '../scripts/equipo/sala.mjs';
 
@@ -203,13 +203,15 @@ test('POR EFECTO: sala.mjs --marcador de verdad, con parados, rojos y git doblad
       return spawnSync(process.execPath, [SALA, '--jobs', jobs, '--aparcados', aparcados, ...extra], { encoding: 'utf8', env: { ...process.env, PARADOS_CLAUDE: panelDe(dos), ROJOS_GH: JSON.stringify([process.execPath, gh]), SALA_GIT: JSON.stringify([process.execPath, git]) } });
     };
 
+    // SCRUM-2023 · un aviso por puesto vacío: todos los que mira parados.mjs menos S0 (aparcado), S1, S2 y S3.
+    const vacios = PUESTOS_DEL_EQUIPO.length - 4;
     const vivas = correr('viva', ['--marcador']);
-    assert.equal(vivas.stdout.split('\n')[0], 'MARCADOR|2 trabajando|1 esperando-robot|1 aparcada(s)|2 aviso(s)', vivas.stdout + vivas.stderr);
+    assert.equal(vivas.stdout.split('\n')[0], `MARCADOR|2 trabajando|1 esperando-robot|1 aparcada(s)|${vacios} aviso(s)`, vivas.stdout + vivas.stderr);
     assert.match(vivas.stdout, /^ROBOT\|S3\|#3583\|scrum-1934-shards-tanda\|checks corriendo hace 12 min\|sesion-3 acabó su turno \(pid 703\)$/m);
     assert.equal(vivas.status, SALIDA_HAY);
 
     const parada = correr('parada', ['--marcador']);
-    assert.equal(parada.stdout.split('\n')[0], 'MARCADOR|1 trabajando|1 esperando-robot|1 aparcada(s)|3 aviso(s)', parada.stdout + parada.stderr);
+    assert.equal(parada.stdout.split('\n')[0], `MARCADOR|1 trabajando|1 esperando-robot|1 aparcada(s)|${vacios + 1} aviso(s)`, parada.stdout + parada.stderr);
 
     // Sin la opción, lo de siempre: TE ESPERA y ninguna línea nueva.
     const viejo = correr('viva');

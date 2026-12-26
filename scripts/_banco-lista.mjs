@@ -235,8 +235,7 @@ export async function servirListas(publico, rutas) {
  * Si no se puede resolver, devuelve `base: null` y NO cae hacia `origin/main`: un respaldo
  * silencioso devolvería el defecto sin que nadie se entere.
  */
-export function arbolDePartida(raiz, etiqueta = 'antes') {
-  const base = baseDeLaRama(raiz);
+export function arbolDePartida(raiz, etiqueta = 'antes', base = baseDeLaRama(raiz)) {
   if (!base) return { publico: null, base: null, ficheros: [], limpiar: () => {} };
 
   const tmp = temporal(`yaqu-816-${etiqueta}-`);
@@ -256,9 +255,47 @@ export function arbolDePartida(raiz, etiqueta = 'antes') {
 }
 
 /**
+ * SCRUM-2031b · El `public/` de UN commit fijo, para la mitad de un guard que tiene que VER el defecto.
+ *
+ * La partida de la rama no sirve para eso: al mergear el arreglo, la partida ya lo lleva y el guard se queda
+ * ciego en `main` y en todos los PR que vienen detrás (medido el 21-dic-2026, run 50895349115). Para «¿qué ha
+ * cambiado ESTA rama?» sigue valiendo `arbolDePartida`.
+ *
+ * Si el commit no está en el clon, devuelve `publico: null`: no cae a otro árbol. Quien llama tiene que decirlo.
+ */
+export function arbolDelCommit(raiz, sha, etiqueta = 'fijo') {
+  let base = { sha };
+  try {
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: raiz, stdio: 'ignore' });
+  } catch {
+    base = null;
+  }
+  // Un literal, no la llamada a secas: el censo de suelos (SCRUM-775) solo sabe leer lo que se devuelve escrito.
+  const { publico, ficheros, limpiar } = arbolDePartida(raiz, etiqueta, base);
+  return { publico, base, ficheros, limpiar };
+}
+
+/**
+ * SCRUM-2069d · DOS intentos de ARRANQUE, y ni uno más. Sólo del arranque: la medida no se repite nunca,
+ * porque un guard que mide dos veces hasta salir verde ha dejado de ser un guard.
+ */
+const INTENTOS_DE_ARRANQUE = 2;
+
+async function arrancar(puppeteer, opciones) {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await puppeteer.launch(opciones);
+    } catch (e) {
+      if (intento >= INTENTOS_DE_ARRANQUE) throw e;
+      console.error(`⚠️ el navegador no arrancó a la primera; lo intento otra vez. Motivo: ${e && e.message ? e.message : e}`);
+    }
+  }
+}
+
+/**
  * El navegador, con los TRES desenlaces separados — que es lo que hace útil un código de salida:
  *   · 2 «NO SUPE MIRAR»  — no hay navegador que usar.
- *   · 3 «no arrancó»     — lo hay, y no ha querido levantarse.
+ *   · 3 «no arrancó»     — lo hay, y no ha querido levantarse en dos intentos.
  *   · 0/1 los deja el guard, que es quien juzga.
  *
  * 🔴 EL 3 ESTABA PROMETIDO Y NO IMPLEMENTADO. Las cabeceras de los dos guards de esta familia
@@ -275,7 +312,7 @@ export async function abrirNavegador(puppeteer) {
     process.exit(2);
   }
   try {
-    const browser = await puppeteer.launch({ executablePath: nav.ruta, headless: 'new', args: ['--no-sandbox'] });
+    const browser = await arrancar(puppeteer, { executablePath: nav.ruta, headless: 'new', args: ['--no-sandbox'] });
     return { browser, quien: nav.quien };
   } catch (e) {
     console.error('🔴 NO PUDE ARRANCAR EL NAVEGADOR.');

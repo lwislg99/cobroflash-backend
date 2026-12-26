@@ -75,14 +75,43 @@ const factura = (id, number, status) => ({
   reminder7SentAt: null, reminder14SentAt: null, createdAt: F,
   customer: { id: CLIENTE.id, name: CLIENTE.name, phone: CLIENTE.phone, email: CLIENTE.email }, quote: { id: IDS.presupuesto },
 });
+// SCRUM-1858 · los dos candados viajan RESUELTOS, `{ ok, motivo }` (`puedeEditarContenido` y
+// `puedeEditarPrecios`, src/modules/jobs/domain/parteTrabajo.ts), y la vista lee `.ok`: con un booleano,
+// un borrador se medía como cerrado. `bloque` es uno de `BLOQUES_PARTE`: 'mano_obra' | 'materiales'.
+const ABIERTO = Object.freeze({ ok: true, motivo: null });
+const FIRMADO = Object.freeze({ ok: false, motivo: 'el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar' });
 const parteTecnico = {
   id: IDS.parte, jobId: IDS.trabajo, customerId: CLIENTE.id, clienteNombre: CLIENTE.name, numero: 'PT-2026-0041', fecha: F,
   obra: 'C/ Mayor 1', referencia: null, entrada: '09:00', salida: '11:00', desplazamientos: 1, kilometros: 12,
   tecnicos: ['Luis'], tipo: null, notas: '', estado: 'borrador', firmadoAt: null, firmadoPorNombre: null,
   firmadoPorCalidad: null, firmadoTecnicoAt: null, firmadoTecnicoNombre: null, firmoElCliente: false, firmoElTecnico: false,
-  firmasCompletas: false, contenidoHash: null, contenidoVersion: 1, puedeEditarContenido: true, puedeEditarPrecios: true,
-  lineas: [{ id: 1, bloque: 'material', unds: 1, descripcion: 'Grifo monomando' }],
+  firmasCompletas: false, contenidoHash: null, contenidoVersion: 1, puedeEditarContenido: ABIERTO, puedeEditarPrecios: ABIERTO,
+  lineas: [{ id: 1, bloque: 'materiales', unds: 1, descripcion: 'Grifo monomando' }],
 };
+// SCRUM-1858 · los partes como salen en la ficha del Trabajo (`partes` de `serializeJobDetail`, admin).
+const partesDelTrabajo = [
+  { id: 42, numero: 'PT-2026-0042', fecha: F, estado: 'firmado', puedeEditarContenido: FIRMADO, puedeEditarPrecios: ABIERTO, invoiceId: null, sinValorar: true },
+  { id: IDS.parte, numero: 'PT-2026-0041', fecha: F, estado: 'borrador', puedeEditarContenido: ABIERTO, puedeEditarPrecios: ABIERTO, invoiceId: null, sinValorar: true },
+];
+// Y como los ve la OFICINA (`serializeParteParaLaOficina`): con dinero, firmados y por valorar.
+const lineaOficina = (id, bloque, unds, descripcion, precioUnitario) => ({ id, bloque, unds, descripcion, precioUnitario, tipoIva: null,
+  importe: precioUnitario === null ? null : precioUnitario * unds });
+const parteOficina = (id, numero, obra, lineas) => ({
+  id, jobId: IDS.trabajo, customerId: CLIENTE.id, clienteNombre: CLIENTE.name, numero, fecha: F, obra, referencia: null, tipo: null,
+  tecnicos: ['Luis'], lineas, notas: null, queHayQueHacerPropio: [], estado: 'firmado', firmadoAt: F, firmadoPorNombre: 'Ana Ruiz',
+  sinValorar: lineas.some((l) => l.precioUnitario === null), totalBase: lineas.reduce((t, l) => t + (l.importe ?? 0), 0),
+  puedeEditarContenido: FIRMADO, puedeEditarPrecios: ABIERTO, invoiceId: null,
+});
+// Tres, porque con uno la pantalla se quedaba en 12 nodos y el censo la descartaba (suelo: 20).
+const PENDIENTES_DE_OFICINA = [
+  parteOficina(IDS.parte, 'PT-2026-0041', 'C/ Mayor 1', [
+    lineaOficina(1, 'mano_obra', 2, 'Horas de oficial', 35),
+    lineaOficina(2, 'materiales', 1, 'Grifo monomando', null),
+    lineaOficina(3, 'materiales', 3, 'Latiguillo de 40 cm', null),
+  ]),
+  parteOficina(42, 'PT-2026-0042', 'Av. del Puerto 20', [lineaOficina(1, 'materiales', 1, 'Termo de 80 l', null)]),
+  parteOficina(43, 'PT-2026-0043', 'C/ Colón 8', [lineaOficina(1, 'mano_obra', 1, 'Desplazamiento', null)]),
+];
 const cuentaCobros = { sent: 4, accepted: 2, rejected: 1, awaiting: 1, invoiced: 2, collected: 1, avgResponseHours: 5 };
 const totalesPl = { revenue: 2500, expenses: 900, profit: 1600, maintenance: 0, revenueBase: 2066.12, revenueWithVat: 2500,
   revenueSinDesglose: 0, expensesBase: 743.8, expensesWithVat: 900, expensesSinClasificar: 0, profitBase: 1322.32 };
@@ -201,21 +230,24 @@ export const CONTRATOS = Object.freeze([
     claves: ['id', 'status', 'scheduledAt', 'assignedUserId', 'notes', 'createdAt', 'titulo', 'tituloPropio', 'direccion',
       'totalAceptado', 'totalCobrado', 'estadoCobro', 'importeReferencia', 'customer', 'operarioId', 'operario', 'asignados',
       'tipoOperacion', 'quote', 'remaining', 'nextStage', 'pendingStagesCount', 'hasCustomPlan', 'albaranes', 'invoices',
-      'charge', 'entregaPendiente'],
+      'charge', 'entregaPendiente', 'partes'],
+    elementosDe: { partes: ['id', 'numero', 'fecha', 'estado', 'puedeEditarContenido', 'puedeEditarPrecios'] },
     fuente: 'src/modules/jobs/app/routes/jobs.routes.ts (serializeJobDetail sobre serializeJob)', get: '/:id',
-    dato: () => TRABAJO_DE_MUESTRA },
+    // `partes` va AQUÍ y no en `TRABAJO_DE_MUESTRA`, que comparte `guard-objetivo-tactil` (SCRUM-1858).
+    dato: () => ({ ...TRABAJO_DE_MUESTRA, partes: partesDelTrabajo }) },
   // ── partes
   { ruta: /^\/admin\/partes$/, ejemplo: '/admin/partes', forma: 'objeto', claves: ['partes'], elementosDe: { partes: ['id', 'numero', 'estado', 'lineas'] },
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/', dato: () => ({ partes: [parteTecnico] }) },
   { ruta: /^\/admin\/partes\/oficina\/pendientes$/, ejemplo: '/admin/partes/oficina/pendientes', forma: 'objeto',
     claves: ['pendientes', 'firmadosLeidos'], elementosDe: { pendientes: ['id', 'numero', 'lineas', 'sinValorar'] },
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/oficina/pendientes',
-    dato: () => ({ firmadosLeidos: 0, pendientes: [{
-      id: IDS.parte, jobId: IDS.trabajo, customerId: CLIENTE.id, clienteNombre: CLIENTE.name, numero: 'PT-2026-0041', fecha: F,
-      obra: 'C/ Mayor 1', referencia: null, tipo: null, tecnicos: ['Luis'], notas: '', estado: 'firmado', firmadoAt: F,
-      firmadoPorNombre: 'Ana Ruiz', sinValorar: true, totalBase: null, puedeEditarContenido: false, puedeEditarPrecios: true,
-      lineas: [{ id: 1, bloque: 'material', unds: 1, descripcion: 'Grifo monomando', precioUnitario: null, tipoIva: null, importe: null }],
-    }] }) },
+    dato: () => ({ firmadosLeidos: PENDIENTES_DE_OFICINA.length, pendientes: PENDIENTES_DE_OFICINA }) },
+  { ruta: /^\/admin\/partes\/\d+\/oficina$/, ejemplo: '/admin/partes/41/oficina', forma: 'objeto',
+    claves: ['id', 'jobId', 'customerId', 'clienteNombre', 'numero', 'fecha', 'obra', 'referencia', 'tipo', 'tecnicos', 'lineas', 'notas',
+      'queHayQueHacerPropio', 'estado', 'firmadoAt', 'firmadoPorNombre', 'sinValorar', 'totalBase', 'puedeEditarContenido',
+      'puedeEditarPrecios', 'invoiceId'],
+    elementosDe: { lineas: ['id', 'bloque', 'unds', 'descripcion', 'precioUnitario', 'tipoIva', 'importe'] },
+    fuente: 'src/modules/jobs/app/routes/partes.routes.ts (serializeParteParaLaOficina)', get: '/:id/oficina', dato: () => PENDIENTES_DE_OFICINA[0] },
   { ruta: /^\/admin\/partes\/\d+$/, ejemplo: '/admin/partes/41', forma: 'objeto',
     claves: ['id', 'jobId', 'numero', 'fecha', 'estado', 'lineas', 'firmasCompletas', 'puedeEditarContenido', 'puedeEditarPrecios'],
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/:id', dato: () => parteTecnico },
@@ -321,11 +353,11 @@ export const CONTRATOS = Object.freeze([
     claves: ['current', 'previous', 'rejectionReasons', 'acceptanceRate'], fuente: 'src/modules/metrics/app/routes/metrics.routes.ts', get: '/funnel',
     dato: () => ({ current: cuentaCobros, previous: cuentaCobros, rejectionReasons: [], acceptanceRate: 50 }) },
   { ruta: /^\/admin\/metrics\/home$/, ejemplo: '/admin/metrics/home', forma: 'objeto',
-    claves: ['sparkline', 'avgResponseHours', 'pendingAmount', 'pendingCount', 'quotesAwaiting', 'awaitingAmount', 'collectedThisMonth',
+    claves: ['sparkline', 'avgResponseHours', 'pendingAmount', 'pendingCount', 'quotesAwaiting', 'awaitingAmount', 'acceptedUninvoicedAmount', 'collectedThisMonth',
       'expensesThisMonth', 'expensesCount', 'profitThisMonth', 'pendingRequests', 'onboarding', 'weekly', 'recentActivity', 'topCustomers', 'topServices'],
     fuente: 'src/modules/metrics/app/routes/metrics.routes.ts', get: '/home',
     dato: () => ({ sparkline: [0, 1, 0, 2, 1, 0, 1], avgResponseHours: 5, pendingAmount: 1234.56, pendingCount: 1, quotesAwaiting: 1,
-      awaitingAmount: 1234.56, collectedThisMonth: 999.99, expensesThisMonth: 0, expensesCount: 0, profitThisMonth: 999.99, pendingRequests: 1,
+      awaitingAmount: 1234.56, acceptedUninvoicedAmount: 321.09, collectedThisMonth: 999.99, expensesThisMonth: 0, expensesCount: 0, profitThisMonth: 999.99, pendingRequests: 1,
       onboarding: { precios: true, firma: true, cobro: false },
       weekly: { quotesThisWeek: 1, quotesLastWeek: 2, collectedThisWeek: 0, collectedLastWeek: 999.99 },
       recentActivity: [{ type: 'quote', id: IDS.presupuesto, quoteNumber: 'P-2026-0011', status: 'sent', customer: CLIENTE.name, total: 1234.56, currency: 'EUR', updatedAt: F }],
@@ -334,6 +366,9 @@ export const CONTRATOS = Object.freeze([
     claves: ['steps', 'paidVia', 'quoteCreatedVia', 'bySource', 'merchants'],
     fuente: 'src/modules/metrics/app/routes/metrics.routes.ts (la del dueño de la plataforma; los demás reciben 403)', get: '/platform-funnel',
     dato: () => ({ steps: { registered: 1, firstQuote: 1, sent: 1, accepted: 1, collected: 1 }, paidVia: {}, quoteCreatedVia: {}, bySource: [], merchants: [] }) },
+  { ruta: /^\/admin\/plataforma\/consultoria$/, ejemplo: '/admin/plataforma/consultoria', forma: 'objeto', claves: ['solicitudes', 'hayMas'],
+    fuente: 'src/modules/consultoria/app/routes/solicitudesAdmin.routes.ts (solo el dueño de la plataforma; los demás reciben 403)', get: '/',
+    dato: () => ({ solicitudes: [{ fecha: F, nombre: 'Marta Ejemplo', empresa: 'Reformas de Ejemplo', contacto: 'marta@example.com', personas: '6-20', texto: null }], hayMas: false }) },
   { ruta: /^\/admin\/metrics\/services$/, ejemplo: '/admin/metrics/services', forma: 'objeto', claves: ['services'],
     fuente: 'src/modules/metrics/app/routes/metrics.routes.ts', get: '/services',
     dato: () => ({ services: [{ name: 'Reparación', quoted: 2, accepted: 1, acceptanceRate: 50, revenue: 999.99, avgPrice: 999.99 }] }) },
@@ -364,6 +399,19 @@ export const CONTRATOS = Object.freeze([
       ivaSoportado: { porTipo: [], totalBaseDeducible: 0, totalCuotaDeducible: 0, noDeducible: { count: 0, importe: 0 }, sinClasificar: { count: 0, importe: 0 } },
       diferencia: 173.55, retenciones: { disponible: false, motivo: 'sin_datos' }, borradorParaAsesor: true, from: '2026-10-01', to: '2026-12-31',
       facturasSinDesglose: { count: 0, importe: 0 }, invoiceCount: 1, expenseCount: 0, gastosNoDeducibleDeclarados: 0, avisosLibroRecibidas: [] }) },
+  // SCRUM-1721 · la forma, sacada de `construirBorradorRetenciones` con un gasto de 100 € retenido al 15 %.
+  { ruta: /^\/admin\/retenciones$/, ejemplo: '/admin/retenciones', forma: 'objeto',
+    claves: ['año', 'trimestre', 'desde', 'hasta', 'moneda', 'modelo111', 'modelo115', 'sinClasificar', 'miradas', 'sinRetencion',
+      'sinDatoDeRetencion', 'motivosParaNoFiarse', 'avisoObligatorio', 'hayRetencionAnotadaEnElAño'],
+    fuente: 'src/modules/fiscal/retenciones/retenciones.routes.ts', get: '/',
+    dato: () => ({ año: 2026, trimestre: 4, desde: '2026-09-30T22:00:00.000Z', hasta: '2026-12-31T22:59:59.999Z', moneda: 'EUR',
+      modelo111: { fuente: 'Orden EHA/586/2011, Anexo I, pág. 1',
+        actividadesEconomicasDinerarias: { perceptores: { casilla: '07', valor: 1 }, importe: { casilla: '08', valor: 100 }, retenciones: { casilla: '09', valor: 15 } },
+        sumaRetenciones: { casilla: '28', valor: 15 }, aDeducir: { casilla: '29', valor: 0 }, resultado: { casilla: '30', valor: 15 } },
+      modelo115: { fuente: 'Orden de 20-nov-2000, Anexo II, pág. 1', perceptores: { casilla: '1', valor: 0 }, base: { casilla: '2', valor: 0 },
+        retenciones: { casilla: '3', valor: 0 }, aDeducir: { casilla: '4', valor: 0 }, resultado: { casilla: '5', valor: 0 }, vacioPorque: 'sin_dato_de_arrendamiento' },
+      sinClasificar: [], miradas: 1, sinRetencion: 0, sinDatoDeRetencion: 0, motivosParaNoFiarse: [], avisoObligatorio: 'Borrador para tu asesor',
+      hayRetencionAnotadaEnElAño: true }) },
 ]);
 
 

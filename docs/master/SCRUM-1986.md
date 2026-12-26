@@ -62,3 +62,67 @@ Antes del arreglo medí también las dos vías que eran lectura: **④ `facturar
 - Para pasar a la rama nueva intenté `git switch -c`, y `guard-dangerous` lo paró: miró el checkout compartido, que es el directorio de arranque. No lo esquivé y abrí un worktree aparte (`C:/yaqu-wt/s1-8dic-1986`).
 
 - CI de #3593 (run 48122228975) en rojo en el obligatorio: `scrum1520d-nada-calla-un-caido` cazó los dos `todo` de ① ②. Un `todo` que cae sale en verde, y eso es lo que prohíbe 1520d (censo por AST de toda la tanda). MI LECTURA de por qué no salió en local: 1520d no estaba entre lo que corrió el antecesor. Cura: ① ② pasan a `skip: (sin banco) || PENDIENTE`, con su motivo; SCRUM-419 sigue declarando 7. El guard no se tocó (regla 41).
+
+## SCRUM-1986c · La mitad del PARTE (rama `scrum-1986c-el-parte-mira-su-albaran`)
+
+**Medido contra:** `origin/main` = `bb779847e405be1501fd6c285f1ac205fa585082` · 2026-12-24T06:20:10Z
+A9: sin fallo que generalice — la carrera que queda ya estaba declarada en la mitad S1; aquí solo se mide
+
+**GO para tocar `facturaDesdeParte.ts` (regla 40):** el del fundador del 8-dic (c.23258), comprobado en la transcripción (17:39:06Z, origen humano). Lo hace S1 y no J1 por c.23337. La SUBIDA pide su propio sí: el permiso ampliado del 24-dic no cubre facturas.
+
+**Qué cambia, solo en `facturarParteDeMerchant`:** si `algunAlbaranDelParteFacturado` (la función de SCRUM-1914, sin tocar) dice que sí, 409 `parte_ya_facturado`, el código que ya existía. Sin texto nuevo, sin exportar nada y sin cambiar firmas. Se mira dos veces:
+
+1. Antes de emitir.
+2. Dentro de la transacción, después de `emitInvoice`, que espera a la fila del contador del comercio. Si el albarán se facturaba a la vez y confirmó antes, aquí ya se ve, y la transacción deshace la factura y su número.
+
+**Medido (Postgres desechable, 24-dic-2026):**
+
+| qué | antes | después |
+|---|---|---|
+| ① factura del albarán y luego la del parte | 201, dos facturas | 409, una |
+| ② igual, con el albarán en una recapitulativa | 201, dos facturas | 409, una |
+| ③ ④ ⑤ y los dos controles | verdes | verdes |
+| el albarán confirma mientras el parte espera al contador (retenido a mano) | no medido | 409, una |
+
+① y ② dejan de saltarse. La mitad sin banco es `tests/scrum1986c-el-parte-mira-su-albaran.test.mjs`: 5 casos, 3 de ellos rojos antes del arreglo.
+Mutaciones: catálogo → `tests/scrum1986c-el-parte-mira-su-albaran.test.mjs`
+
+### Lo que quedaba abierto aquí
+
+Faltaba la segunda comprobación del lado del albarán y una ruta sin la primera. Las dos se cierran en el tramo siguiente (SCRUM-1986d). Sigue el límite de siempre: solo se ven los albaranes con `parteId`, que se escribe desde SCRUM-1914.
+
+## SCRUM-1986d · El albarán vuelve a mirar su parte dentro de la transacción (misma rama)
+
+**Medido contra:** `origin/main` = `cc68165f61ba68917250ac70fe8cef958c54e304` · 2026-12-24T14:27:46Z
+A9: sin fallo que generalice — el agujero estaba declarado en los tramos anteriores; el tropiezo de la medida va en «Errores»
+
+**Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 24-dic-2026, 12:34:11Z, uuid `e785dffa-3587-443e-91a6-da55a10f9bc1`: «sí, sube el arreglo de la doble factura y protege también las facturas que salen de albaranes». Alcance: la tarjeta `doble-factura-parte-24dic`. No cambia ninguna factura hecha, ni el sellado, ni la numeración, ni el PDF, ni el esquema.
+
+| qué | dónde |
+|---|---|
+| `convertir-en-factura` y `facturar-parcial`: `partesYaFacturados(tx, …)` después de `emitInvoice` → 409 `albaran_ya_facturado`, con el mensaje que ya tenía cada una | `albaranes.routes.ts` |
+| Las dos que consolidan: la misma comprobación, una sola vez, en `emitirRecapitulativas` → 409 `consolidacion_concurrente`, que las dos ya traducían | `recapitulativa.service.ts` |
+| `POST /admin/jobs/:id/consolidar-albaranes`: además, la de antes de emitir → 409 `albaran_ya_facturado` | `jobs.routes.ts`, `validarConsolidacion` (`albaran.service.ts`) |
+
+**El cerrojo es el que ya había:** el de la serie del comercio, que `emitInvoice` toma al pedir número y se suelta al confirmar. Todo el que factura pasa por él, así que quien llega segundo mira cuando el primero ya ha confirmado. Al lanzar, la transacción deshace la factura, su número y su apunte. Sin texto nuevo.
+
+**Medido en Postgres desechable, por las rutas** (`docs/master/evidencias/SCRUM-1986/cruces.mjs`, 60 por casilla, 24-dic-2026):
+
+| | cruces | una factura | dos |
+|---|---|---|---|
+| con el arreglo, forzando que llegue antes el parte (4 rutas) | 240 | 240 | 0 |
+| con el arreglo, forzando que llegue antes el albarán | 240 | 240 | 0 |
+| con el arreglo, lanzadas sin forzar el orden | 240 | 240 | 0 |
+| CONTROL, sin la comprobación nueva del albarán, llega antes el parte | 240 | 0 | 240 |
+| CONTROL, sin la del parte dentro de la transacción, llega antes el albarán | 240 | 0 | 240 |
+
+En cada cruce se comprueba también: un 201 y un 409 con su código, una sola marca (parte o albarán), serie sin huecos, contador y registro de emisión +1. Lo legítimo sigue: la parcial varias veces, albaranes sin parte, partes sin albarán, trabajos sin nada facturado, la obra única como estaba, y dos obras distintas a la vez (240 de 240, salen las dos). Un lote de dos meses con un parte que se factura a la vez no deja ninguna factura del lote.
+
+La mitad sin banco es `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs` (17 casos).
+Mutaciones: catálogo → `tests/scrum1986d-el-albaran-mira-su-parte-en-la-tx.test.mjs`
+
+**Límite de siempre:** solo se ven los albaranes con `parteId` (desde SCRUM-1914).
+
+### Errores de este tramo
+
+- La primera tanda de cruces se tiró entera: otro proceso escribió en la misma base, y además la sonda contaba cualquier cerrojo en espera y no solo el de la serie de ese comercio. Se repitió en bases nuevas con la sonda corregida.

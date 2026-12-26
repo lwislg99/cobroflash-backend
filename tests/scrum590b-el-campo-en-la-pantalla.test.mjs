@@ -254,27 +254,44 @@ test('SCRUM-590b · el campo se ve en los DOS lados (Empresa y Persona) — medi
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// ⛔ LA PROHIBICIÓN · el móvil NO entra en la deduplicación
+// ✅ LA DECISIÓN · el móvil SÍ entra en la deduplicación (SCRUM-1656 c.23797)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
+//
+// Hasta el 21-dic-2026 este caso fijaba lo contrario («⛔ el móvil NO se ha metido en la
+// deduplicación — sigue en la mesa del fundador»), porque SCRUM-590 no podía decidirlo. Lo decidió el
+// orquestador con la delegación general de firma, registrado en Jira SCRUM-1656, comentario 23797
+// (21-dic-2026): el móvil es campo identificador con el criterio de P-CONT-3, «mismo VALOR en
+// CUALQUIER campo identificador»; sigue siendo AVISO y no bloqueo, y el nombre sigue fuera. Se cambia
+// en el PR de SCRUM-2114, que cumple esa decisión. El resto del aviso lo prueba
+// `tests/scrum2114-duplicados-mira-el-movil.test.mjs`.
 
-test('SCRUM-590b · ⛔ el móvil NO se ha metido en la deduplicación — sigue en la mesa del fundador', () => {
-  // Se ejecuta la función del producto, no se lee: un móvil que coincida con el teléfono de otro
-  // cliente NO puede avisar todavía, porque esa decisión no es de esta sesión.
+test('SCRUM-590b · ✅ el móvil SÍ entra en la deduplicación, en los dos sentidos (decisión SCRUM-1656 c.23797)', async () => {
+  // Se ejecuta la función del producto, no se lee.
   const { buscarCoincidencias } = requiere('../dist/modules/system/domain/identificadoresDuplicados.js');
 
   // CONTROL POSITIVO del instrumento: por `phone` SÍ coincide. Sin esto, un «no coincide» podría
-  // significar que la función está rota y el test pasaría sin medir nada.
+  // significar que la función está rota.
   assert.ok(buscarCoincidencias({ id: 1, phone: FIJO }, [{ id: 2, phone: FIJO }]).length > 0,
     '🔴 CIEGO: la deduplicación no coincide ni por teléfono; lo de abajo no probaría nada.');
+  // CONTROL NEGATIVO: dos números distintos no coinciden, ni cruzando campos.
+  assert.deepEqual(buscarCoincidencias({ id: 1, mobile: MOVIL }, [{ id: 2, phone: FIJO }]), [],
+    '🔴 dos números distintos coinciden: el aviso saltaría con cualquiera.');
 
-  assert.deepEqual(buscarCoincidencias({ id: 1, mobile: MOVIL }, [{ id: 2, phone: MOVIL }]), [],
-    '🔴 el móvil ha entrado en la deduplicación. Es una decisión del fundador, no de este PR: '
-    + 'una línea en `IDENTIFICADORES` y el cruce sale solo, pero se decide antes.');
+  assert.deepEqual(buscarCoincidencias({ id: 1, mobile: MOVIL }, [{ id: 2, phone: MOVIL }]),
+    [{ campo: 'mobile', campoExistente: 'phone', customerId: 2 }],
+    '🔴 un móvil que otro cliente tiene como fijo no avisa: el móvil no está en `IDENTIFICADORES` '
+    + '(decisión SCRUM-1656 c.23797).');
+  assert.deepEqual(buscarCoincidencias({ id: 1, phone: MOVIL }, [{ id: 2, mobile: MOVIL_NACIONAL }]),
+    [{ campo: 'phone', campoExistente: 'mobile', customerId: 2 }],
+    '🔴 un fijo que otro cliente tiene como móvil (guardado sin prefijo) no avisa.');
 
-  // Y el modal no lo manda a preguntar.
-  const modal = fs.readFileSync(MODAL, 'utf8');
+  // Y el modal lo manda a preguntar. Solo el CÓDIGO (`soloCodigo`, SCRUM-693): un comentario que
+  // nombre `params.set("mobile"` no puede dar este verde.
+  const { soloCodigo } = await import('./_solo-codigo.mjs');
+  const modal = soloCodigo(fs.readFileSync(MODAL, 'utf8'), 'customersView.js');
   const bloque = modal.slice(modal.indexOf('async function comprobarDuplicados'), modal.indexOf('function buildModal'));
   assert.ok(bloque.length > 200, '🔴 SUELO: no encuentro la comprobación de duplicados');
-  assert.equal(/params\.set\(\s*["']mobile["']/.test(bloque), false,
-    '🔴 el formulario está preguntando por el móvil en la comprobación de duplicados.');
+  assert.ok(/params\.set\(\s*["']phone["']/.test(bloque), '🔴 SUELO: el bloque no es el que creo');
+  assert.ok(/params\.set\(\s*["']mobile["']/.test(bloque),
+    '🔴 el formulario no pregunta por el móvil en la comprobación de duplicados (decisión SCRUM-1656 c.23797).');
 });
