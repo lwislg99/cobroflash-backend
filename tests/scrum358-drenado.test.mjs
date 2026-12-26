@@ -94,7 +94,7 @@ test('SCRUM-358 · ✅ sin cobertura queda en la cola; vuelve la red, se abre la
   // 1) SIN COBERTURA — se firma contra una red que acepta y no entrega. No se espera a que la
   //    petición vuelva: contra esa red no vuelve nunca, y ésa es justo la escena.
   const b = montarAlmacen(RAIZ, { dashboard: { red: aceptaYNoEntrega() } });
-  b.ctx.PLAZO_RED_MS = 60;
+  b.ctx.PLAZO_RED_MS = 2000;
   b.ctx.firmarConRedDeSeguridad(ALBARAN_ID, CUERPO,
     () => b.ctx.apiRequest(`/admin/albaranes/${ALBARAN_ID}/firmar`, { method: 'POST' })).catch(() => {});
   await esperarEnLaCola(b, 1);

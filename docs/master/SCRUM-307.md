@@ -547,6 +547,10 @@ Medido en Chromium a 390, en parte y albarán, con el servidor simulado:
 - **Un recuadro abierto en el que aún no se ha firmado no se cierra** aunque suba una firma de antes, y debajo no se repinta: al cerrarlo, la ficha se pone al día.
 - **No cuenta como segunda firma** el mismo trazo con el nombre corregido.
 
-Pruebas de main que cambian: tres en `tests/scrum1351-viaje-firma-sin-red-albaran.test.mjs` (SCRUM-1374, 1420 y 1460), solo donde pedían que el recuadro siguiera abierto o lo cerraban a mano. La de SCRUM-1422 no choca y no se toca: su recuadro es un doble.
+Pruebas de main que cambian: tres en `tests/scrum1351-viaje-firma-sin-red-albaran.test.mjs` (SCRUM-1374, 1420 y 1460), solo donde pedían que el recuadro siguiera abierto o lo cerraban a mano. La de SCRUM-1422 no choca y no se toca: su recuadro es un doble. Y la de T6 (`tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`): el caso que pedía que con «guardada en este móvil» siguiera abierto ahora pide que se cierre, y sus mutaciones apuntan al código de ahora (de 14 a 10: las cuatro que se van protegían ese caso).
+
+La de T6 la autorizó aparte Luis, en la ventana (2026-12-26T19:27:23Z, uuid 5b66aff7-a6bb-4bf1-a514-e01da387518c), transmitido por el orquestador: «sí, cambia también la prueba de la firma guardada en el móvil para que el recuadro se cierre solo, y súbelo».
+
+En `scrum1354` y `scrum358-drenado` solo sube un dato de entrada, `PLAZO_RED_MS` de 60 a 2000: el almacén recibe la quinta parte, y 12 ms no bastan con la máquina cargada. Medido: abriendo la base hasta 150 ms más tarde, 2000 es el valor más bajo que acierta siempre (6 de 6; con 1000 ya falla). Con la máquina cargada, los dos ficheros caen 3 veces en 32 pasadas con 60 y ninguna en 32 con 2000. Ninguna comprobación cambia.
 
 Límite de T6 que sigue: un «Reintentar» que no recibe respuesta nunca se queda en «Guardando…» hasta que se pulse «Cancelar».
