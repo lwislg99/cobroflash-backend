@@ -46,7 +46,9 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // SCRUM-2167 · los EMPLEADOS de la empresa. La fila se conserva —de ella cuelgan asignaciones y firmas—
   // y desaparece quién era. `role` y `status` son el hecho, no la persona. Al irse el correo, tampoco
   // puede pedir un enlace de acceso: ese correo ya no lleva a ninguna cuenta.
-  teamMember: ['name', 'email'],
+  // SCRUM-2198 · `identityDoc` es su DNI o NIE. ⚠️ SIN DECIDIR (del fundador): el DNI que ya vaya DENTRO de un
+  // parte firmado, porque taparlo rompe su huella. Aquí sólo se tapa el de la ficha.
+  teamMember: ['name', 'email', 'identityDoc'],
   // SCRUM-1876 · `callbackNote` es la nota libre de «volver a llamar»: puede nombrar a personas. Decisión
   // del fundador, SCRUM-1876 c.22997: «1-Sí».
   customer: ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
@@ -104,7 +106,10 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // modelo son de catálogo (miles de calderas iguales), y las dos fechas, sin número de serie ni
   // cliente con nombre, no señalan a nadie. Un test comprueba que siguen INTACTAS después de
   // suprimir, para que esta lista no anonimice de más sin que nadie lo decida.
-  equipment: ['name', 'serialNumber'],
+  //
+  // SCRUM-2198 · `contractRef` (el nº de contrato del cliente con el profesional) y `location` (en qué sitio
+  // de la casa o del local está cada detector) señalan a la persona igual que el nº de serie.
+  equipment: ['name', 'serialNumber', 'contractRef', 'location'],
 });
 
 /**

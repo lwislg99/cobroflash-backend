@@ -38,7 +38,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El anonimizado se salta los equipos: nombre y nº de serie sobreviven a la supresión del art. 17.
     fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
-    de: "  equipment: ['name', 'serialNumber'],",
+    de: "  equipment: ['name', 'serialNumber', 'contractRef', 'location'],",
     a: '',
     cae: 'del equipo se anonimizan el nombre y el número de serie',
   },
