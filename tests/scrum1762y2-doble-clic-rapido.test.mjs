@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { leerFuente } from './_guard-texto.mjs';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarPeticiones } from './_esperar-respuestas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const CSS = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.catalogo-productos' });
@@ -60,6 +61,7 @@ async function montar({ guardar = 5, releer = 5 } = {}) {
     }
     return { ok: true, json: async () => (r.startsWith('/admin/providers') ? { ok: true, items: [] } : { id: 1 }) };
   };
+  Object.assign(p, vigilarPeticiones(b.ctx)); // `p.quieto()`: el servidor ya ha contestado a todo
   const captura = new Set();
   b.ctx.document.addEventListener = (tipo, f, enCaptura) => { if (tipo === 'click' && enCaptura === true) captura.add(f); };
   b.ctx.document.removeEventListener = (tipo, f) => { captura.delete(f); };
@@ -72,7 +74,7 @@ async function montar({ guardar = 5, releer = 5 } = {}) {
   const c = b.mk('div');
   b.ctx.document.body.appendChild(c);
   b.ctx.renderProductsView(c);
-  await espera(40);
+  await p.quieto();
   p.lento = true;
   const con = (clase, raiz = c) => todos(raiz).filter((n) => String(n.className || '').split(/\s+/).includes(clase));
   p.con = con;
@@ -126,9 +128,9 @@ test('SCRUM-1762y2 ③ · la misma grieta en «Crear», «Guardar» y «Editar»
   p.campo('name').value = 'Magnetotérmico';
   p.campo('price').value = '12';
   p.clic(p.boton('Crear producto'), 500, 700);
-  await espera(60);
+  await p.quieto();
   p.clic(p.boton('Crear producto'), 500, 700);
-  await espera(40);
+  await p.quieto();
   assert.equal(p.aviso.textContent, 'Producto creado.', '🔴 crear: el segundo clic lo tapa con «El nombre es obligatorio.»');
 
   p.clic(p.fila(0)[0], 800, 400);
@@ -138,9 +140,9 @@ test('SCRUM-1762y2 ③ · la misma grieta en «Crear», «Guardar» y «Editar»
   assert.ok(ventana._padre, '🔴 editar: el segundo clic cae fuera de la ventana y la cierra');
 
   p.clic(p.boton('Guardar'), 600, 500);
-  await espera(60);
+  await p.quieto();
   p.clic(p.fila(0)[1], 600, 500);
-  await espera(40);
+  await p.quieto();
   assert.deepEqual(p.enviados.map((e) => e[0]), ['alta', 1], '🔴 guardar: la ventana se va y el segundo clic desactiva el producto de debajo');
 });
 
@@ -148,8 +150,9 @@ test('SCRUM-1762y2 ④ · el aviso de Activar/Desactivar flota y no mueve las fi
   for (const falla of [null, 'servidor']) {
     const p = await montar({ guardar: 5, releer: 40 });
     p.falla = falla;
+    const releyendo = p.hastaPedir(2); // guardar y releer: se mira con la lista en el aire. Si falla, no se relee
     p.clic(p.fila(1)[1], 900, 400);
-    await espera(25);
+    await releyendo;
     assert.ok(p.aviso.classList.contains('prod-aviso-fijo'), `🔴 ${falla || 'bien'}: el aviso empuja las filas, y con la página bajada no se ve`);
     assert.equal(p.con('prod-aviso-hueco').length, 0, '🔴 no había otro aviso: no hay hueco que guardar');
     assert.equal(p.con('prod-fila').length, 3, '🔴 al releer se quitan las filas y la página encoge');
@@ -158,11 +161,11 @@ test('SCRUM-1762y2 ④ · el aviso de Activar/Desactivar flota y no mueve las fi
   p.clic(p.boton('Crear producto'), 500, 700); // «El nombre es obligatorio.», en su sitio de siempre
   await espera(10);
   p.clic(p.fila(1)[1], 900, 400);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual(p.con('prod-aviso-hueco').map((n) => n.textContent), ['El nombre es obligatorio.'], '🔴 el aviso de antes se va y las filas suben');
   p.listaCaida = true;
   p.clic(p.fila(2)[1], 900, 460);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual([p.aviso.classList.contains('prod-aviso-fijo'), p.con('prod-aviso-hueco').length], [false, 0], '🔴 con la lista caída los dos avisos van juntos, en su sitio');
   assert.ok(CSS.includes('[data-lista="productos"] > .prod-aviso-fijo { position: fixed;'), '🔴 la clase no fija nada');
   assert.ok(CSS.includes('#view-container > .catalogo-productos { animation-name: yaqu-fade-in-opacidad; }'), '🔴 con el `transform` de la aparición, lo fijo se mueve con la página');
@@ -182,7 +185,7 @@ test('SCRUM-1762y2 ⑤ · tras repintar, el foco va al botón nuevo de ese produ
       if (String(t).toLowerCase() === 'button') { x.focus = () => enfocados.push(x); Object.defineProperty(x, 'isConnected', { value: true, configurable: true }); }
       return x;
     };
-    await espera(80);
+    await p.quieto();
     assert.deepEqual(enfocados.map((x) => x === p.fila(1)[1] && x.textContent), seVa ? [] : ['Activar'], seVa ? '🔴 le quita el foco a quien ya estaba en otro sitio' : '🔴 con teclado se pierde el sitio en la lista');
   }
 });
