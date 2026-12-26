@@ -3830,6 +3830,20 @@ tr.appendChild(tdConcept);
 
     previewBox.appendChild(totalsBlock);
 
+    // SCRUM-1804c · la nota del 10 % que el cliente lee antes de firmar, con la misma condición que su página.
+    const notaIva = esDocumentoSuelto ? null : window.tiposDeIva.notaParaElCliente(currentMerchant, previewLines);
+    if (notaIva) {
+      const nota = document.createElement("div");
+      nota.className = "preview-nota-iva10";
+      const titulo = document.createElement("strong");
+      titulo.textContent = notaIva.titulo;
+      const texto = document.createElement("p");
+      texto.textContent = notaIva.texto;
+      nota.appendChild(titulo);
+      nota.appendChild(texto);
+      previewBox.appendChild(nota);
+    }
+
     // Pie legal sencillo (podremos hacerlo configurable después)
     // 🔴 SCRUM-915e1 · ESTE PIE MENTÍA, Y MENTÍA EN EL PAPEL DEL CLIENTE. Decía «válido durante
     // 30 días» fijo mientras el campo «Válido hasta» de Condiciones lleva desde A16.2 aceptando
@@ -4850,7 +4864,10 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
     }
     vatTd.appendChild(vatInput);
     // SCRUM-1804 · al elegir el 10 %, el aviso firmado debajo (texto de COPY_IVA_10; ver tiposDeIva.js).
-    window.tiposDeIva.conectarAvisoIvaAlDiez(vatInput, vatTd);
+    // SCRUM-1804c · en un PRESUPUESTO de un negocio de España, debajo se dice que el cliente también lo verá.
+    window.tiposDeIva.conectarAvisoIvaAlDiez(vatInput, vatTd, {
+      loVeElCliente: () => !esDocumentoSuelto && window.tiposDeIva.negocioDeEspana(currentMerchant),
+    });
 
     /**
      * SCRUM-500 · LA CASILLA «SUPLIDO», con su aviso.
@@ -5856,6 +5873,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       const res = await Promise.all([merchantPromise, customersPromise]);
 
       currentMerchant = res[0];
+      // SCRUM-1804c · las líneas de una plantilla se pintan antes de saber de qué país es el negocio.
+      lines.forEach((l) => { if (l.vatInput) window.tiposDeIva.refrescarAvisoIvaAlDiez(l.vatInput); });
       customersList = Array.isArray(res[1]) ? res[1] : [];
       // SCRUM-1180 · las casillas salen de las cláusulas del NEGOCIO; sin ellas no se pinta nada.
       pintarClausulas(currentMerchant && currentMerchant.clausulasPresupuesto);

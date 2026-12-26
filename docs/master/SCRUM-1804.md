@@ -218,3 +218,45 @@ solo verificar. Lo decide el orquestador: se arregla aquí o se parte en un tick
 - Sesiones: tres `POST /auth/test-login` con `scripts/qa/sesion-panel.mjs` (QA, demo para leer, QA) y un `POST /auth/logout` (la revocación de arriba).
 - Las peticiones que la página manda sola al cargar (`POST /admin/entorno`, por ejemplo) salieron como en cualquier visita mientras no
   estaba la intercepción. Con ella puesta se abortaron (una apuntada: `POST /admin/entorno {"entorno":"pestana"}`).
+
+---
+
+# SCRUM-1804c · el cliente lee en el presupuesto que el 10 % depende de cómo pague
+
+**Medido contra:** `origin/main` = `4b1ce74f6a69bb4c48f676c04f9dbc3e71e8aa1d` · 2026-12-26T18:16:04Z
+
+A9: sin fallo que generalice — amplía al cliente un aviso que ya leía el profesional.
+
+Mutaciones: catálogo → `tests/scrum1804c-iva10-aviso-al-cliente.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué cambia.** Si el negocio es de España y alguna línea va al 10 %, la página donde el cliente firma lleva una nota entre las
+condiciones de pago y la firma. «Así lo verá el cliente» enseña la misma. Al profesional, debajo del aviso que ya veía en los
+ajustes de la línea, se le dice que el cliente también lo leerá. No cambia ningún importe ni impide firmar.
+
+**La norma.** Art. 91.Uno.2.10.º LIVA, por el RDL 29/2026 (BOE-A-2026-20823, art. 7.Tres), con efectos desde el 1-dic-2026 y
+convalidado el 12-nov (BOE-A-2026-23755). Leído en el BOE el 24-dic. No nombra el Bizum: la pregunta A2 sigue sin asesor.
+
+**Permiso.** Luis, en la ventana del orquestador, 2026-12-26T17:59:39Z (uuid cf5cc8ab-7063-4f72-a2c3-ffca49cbc2b0; SCRUM-1804
+c.24939): «sí, avisa al cliente del IVA del 10 % en el presupuesto con esos textos, y súbelo con sus pruebas». Ficha:
+`docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md`.
+
+| aceptación | dónde se ve |
+|---|---|
+| La nota, letra a letra, antes de firmar; también con 10 % y 21 % mezclados | `tests/scrum1804c-iva10-aviso-al-cliente.test.mjs`, caso 1 |
+| Solo España y solo con una línea al 10 % | la misma prueba, caso 2 |
+| Con opciones, se mira cada opción | caso 3 |
+| {Negocio} va escapado | caso 4 |
+| «Así lo verá el cliente» dice lo mismo que la página | casos 6 y 7 |
+| La frase del profesional, solo en presupuestos | casos 8 y 9 |
+| Visto en yaqu.app | NO HECHO → al servirse |
+
+**Tres decisiones de detalle.** La frase del profesional va en su propio nodo y no dentro del aviso: `scrum1804` exige ese aviso
+byte a byte, y lo comparten la factura y el trabajo. No sale junto a «IVA por defecto»: ese valor no toca las líneas ya puestas,
+así que podría prometer una nota que el cliente no va a ver. Y la página de rechazar no lleva la nota.
+
+**Lo que NO hace.** El PDF no lleva la nota, ni el contenido sellado con la firma. El presupuesto rápido de Inicio conserva su
+aviso, sin la frase nueva; su cliente sí lee la nota. La página de pago no cambia.
+
+**Medido** con el código de esta rama y datos inventados, a 390 y a 1280: sin desborde. La nota del cliente mide 308×173 y 410×131.

@@ -122,6 +122,54 @@
     return c && typeof c.avisoEfectivo === 'string' && c.avisoEfectivo ? c.avisoEfectivo : null;
   }
 
+  // ── SCRUM-1804c · LO QUE LEE EL CLIENTE, Y LA FRASE QUE SE LO DICE AL PROFESIONAL ───────────
+  // Firmados por el fundador (SCRUM-1804 comentario 24939; docs/microcopy/2026-12-26-SCRUM-1804-iva-10-al-cliente.md).
+  // `titulo` y `texto` son los de la página del cliente (`TEXTOS_IVA_10_CLIENTE`, en
+  // quoteDecisionLanding.routes.ts): el navegador no puede importarlos y la prueba los compara.
+  var COPY_IVA_10_CLIENTE = {
+    titulo: 'El IVA del 10 % depende de cómo pagues',
+    texto: function (negocio) {
+      return 'En reformas y reparaciones de vivienda, el 10 % solo se aplica si pagas con tarjeta, transferencia bancaria, cheque nominativo o ingreso en cuenta. Si piensas pagar en efectivo, háblalo antes con ' + negocio + '.';
+    },
+    profesional: 'Tu cliente también lo verá en el presupuesto, antes de firmar.',
+  };
+
+  /** ¿El negocio es de España? Fuera, la norma no aplica; sin negocio cargado, no se afirma nada. PURO. */
+  function negocioDeEspana(merchant) {
+    return !!merchant && merchant.country === 'ES';
+  }
+
+  /**
+   * La nota que verá el cliente en ESTE presupuesto, o `null`. PURO. La misma condición que la página
+   * del cliente: negocio de España y alguna línea al 10 % (`tax` en fracción). `llevaLineaAlDiez` es la
+   * de invoicesView.js, que ya usa la ficha de la factura.
+   */
+  function notaParaElCliente(merchant, lineas) {
+    if (!negocioDeEspana(merchant) || !window.llevaLineaAlDiez(lineas)) return null;
+    return {
+      titulo: COPY_IVA_10_CLIENTE.titulo,
+      texto: COPY_IVA_10_CLIENTE.texto(merchant.legalName || merchant.name || 'el profesional'),
+    };
+  }
+
+  /**
+   * La frase del profesional, DEBAJO de su aviso y en su propio nodo: el aviso es un texto firmado aparte
+   * y lo comparten la factura y el trabajo, donde esta frase sería mentira. Solo sale si quien ata el
+   * selector pasa `loVeElCliente` y contesta que sí. Nace la primera vez que hace falta, como el aviso.
+   */
+  function refrescarFraseDelCliente(enlace) {
+    var toca = !!enlace.loVeElCliente && !!enlace.aviso && !enlace.aviso.hidden && enlace.loVeElCliente() === true;
+    if (!enlace.frase) {
+      if (!toca) return;
+      enlace.frase = document.createElement('p');
+      enlace.frase.className = 'aviso-iva10-cliente';
+      enlace.frase.setAttribute('role', 'status');
+      enlace.frase.textContent = COPY_IVA_10_CLIENTE.profesional;
+      enlace.aviso.insertAdjacentElement('afterend', enlace.frase);
+    }
+    enlace.frase.hidden = !toca;
+  }
+
   var avisosConectados = 0;
 
   /**
@@ -148,18 +196,20 @@
     }
     if (texto && aviso.textContent !== texto) aviso.textContent = texto;
     aviso.hidden = !(texto && avisoIvaAlDiezVisible(select.value));
+    refrescarFraseDelCliente(enlace);
   }
 
   /**
    * Ata el aviso del 10 % a `select`, para colgarlo de `contenedor` cuando haga falta —o, con
    * `opciones.trasDe`, justo DESPUÉS de ese nodo: en una fila de campos, a todo el ancho y no
    * dentro de la columna estrecha del campo—. Devuelve `true`, o `false` si ya estaba atado
-   * (conectar dos veces no pinta dos avisos).
+   * (conectar dos veces no pinta dos avisos). `opciones.loVeElCliente` (SCRUM-1804c): función que dice si
+   * este documento le enseñará la nota al cliente; sin ella no hay frase.
    */
   function conectarAvisoIvaAlDiez(select, contenedor, opciones) {
     var trasDe = opciones && opciones.trasDe ? opciones.trasDe : null;
     if (!select || !(contenedor || trasDe) || select._avisoIvaAlDiez) return false;
-    select._avisoIvaAlDiez = { contenedor: contenedor, trasDe: trasDe, aviso: null };
+    select._avisoIvaAlDiez = { contenedor: contenedor, trasDe: trasDe, aviso: null, frase: null, loVeElCliente: opciones && opciones.loVeElCliente };
     select.addEventListener('change', function () { refrescarAvisoIvaAlDiez(select); });
     refrescarAvisoIvaAlDiez(select);
     return true;
@@ -182,6 +232,9 @@
     montar: montar,
     avisoIvaAlDiezVisible: avisoIvaAlDiezVisible, // SCRUM-1804
     conectarAvisoIvaAlDiez: conectarAvisoIvaAlDiez, // SCRUM-1804
+    refrescarAvisoIvaAlDiez: refrescarAvisoIvaAlDiez, // SCRUM-1804c
+    negocioDeEspana: negocioDeEspana, // SCRUM-1804c
+    notaParaElCliente: notaParaElCliente, // SCRUM-1804c
   };
 
   // El `typeof window` es lo que permite que la suite CARGUE este fichero y EJECUTE `opciones` de
