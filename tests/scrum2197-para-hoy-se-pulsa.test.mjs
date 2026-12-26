@@ -18,28 +18,18 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 
-const T1 = 'SCRUM-2197 ① · con 230 trabajos anteriores, el de hoy llega, sin repetir ninguno y en orden';
-const T2 = 'SCRUM-2197 ② · la segunda lectura conserva el negocio, el rol y los archivados';
-const T3 = 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número';
-const T4 = 'SCRUM-2197 ④ · el filtro está a la vista y al quitarlo vuelve la lista de entrada';
-const T5 = 'SCRUM-2197 ⑤ · llegar desde Inicio suelta los filtros que hubiera puestos';
-const T6 = 'SCRUM-2197 ⑥ · «hoy» es el día del negocio, no el de quien mira';
-const T7 = 'SCRUM-2197 ⑦ · sin trabajos para hoy abre Trabajos sin filtro';
-const T8 = 'SCRUM-2197 ⑧ · la zona que se manda al panel: la guardada, Madrid en España, y si no, ninguna';
 
-const RUTA = 'src/modules/jobs/app/routes/jobs.routes.ts';
-const LISTA = 'public/dashboard/js/jobsView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RUTA, de: 'if (ultima && ultima <= ventana.lte) {', a: 'if (false) {', cae: T1 },
-  { fichero: RUTA, de: 'jobs.push(...deHoy.filter((j) => !yaEstan.has(j.id)));', a: 'jobs.push(...deHoy);', cae: T1 },
-  { fichero: RUTA, de: 'where: { ...where, merchantId: req.merchantId, scheduledAt: ventana },', a: 'where: { merchantId: req.merchantId, scheduledAt: ventana },', cae: T2 },
-  { fichero: 'public/dashboard/js/homeView.js', de: 'true, [], abrirTrabajosDeHoy);', a: 'true, []);', cae: T3 },
-  { fichero: LISTA, de: '(!jobsHoyFilter || esParaHoy(j, ahora))', a: 'true', cae: T3 },
-  { fichero: LISTA, de: '    if (jobsHoyFilter) {\n', a: '    if (false) {\n', cae: T4 },
-  { fichero: LISTA, de: "  jobsCobroFilter = 'all';\n  jobsTecnicoFilter = 'all';\n  jobsTecnicoBusqueda", a: '  jobsTecnicoBusqueda', cae: T5 },
-  { fichero: LISTA, de: 'if (!window.appZonaDelNegocio || !cal) return fecha;', a: 'return fecha;', cae: T6 },
-  { fichero: LISTA, de: 'jobsHoyFilter = cuantos > 0;', a: 'jobsHoyFilter = true;', cae: T7 },
-  { fichero: 'src/core/zonaAlPintar.ts', de: 'return zona === ZONA_POR_DEFECTO ? null : zona;', a: 'return zona;', cae: T8 },
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: 'if (ultima && ultima <= ventana.lte) {', a: 'if (false) {', cae: 'SCRUM-2197 ① · con 230 trabajos anteriores, el de hoy llega, sin repetir ninguno y en orden' },
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: 'jobs.push(...deHoy.filter((j) => !yaEstan.has(j.id)));', a: 'jobs.push(...deHoy);', cae: 'SCRUM-2197 ① · con 230 trabajos anteriores, el de hoy llega, sin repetir ninguno y en orden' },
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: 'where: { ...where, merchantId: req.merchantId, scheduledAt: ventana },', a: 'where: { merchantId: req.merchantId, scheduledAt: ventana },', cae: 'SCRUM-2197 ② · la segunda lectura conserva el negocio, el rol y los archivados' },
+  { fichero: 'public/dashboard/js/homeView.js', de: 'true, [], abrirTrabajosDeHoy);', a: 'true, []);', cae: 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: '(!jobsHoyFilter || esParaHoy(j, ahora))', a: 'true', cae: 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: '    if (jobsHoyFilter) {\n', a: '    if (false) {\n', cae: 'SCRUM-2197 ④ · el filtro está a la vista y al quitarlo vuelve la lista de entrada' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: "  jobsCobroFilter = 'all';\n  jobsTecnicoFilter = 'all';\n  jobsTecnicoBusqueda", a: '  jobsTecnicoBusqueda', cae: 'SCRUM-2197 ⑤ · llegar desde Inicio suelta los filtros que hubiera puestos' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: 'if (!window.appZonaDelNegocio || !cal) return fecha;', a: 'return fecha;', cae: 'SCRUM-2197 ⑥ · «hoy» es el día del negocio, no el de quien mira' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: 'jobsHoyFilter = cuantos > 0;', a: 'jobsHoyFilter = true;', cae: 'SCRUM-2197 ⑦ · sin trabajos para hoy abre Trabajos sin filtro' },
+  { fichero: 'src/core/zonaAlPintar.ts', de: 'return zona === ZONA_POR_DEFECTO ? null : zona;', a: 'return zona;', cae: 'SCRUM-2197 ⑧ · la zona que se manda al panel: la guardada, Madrid en España, y si no, ninguna' },
 ];
 
 // ── La ruta ───────────────────────────────────────────────────────────────────────────────────
@@ -92,7 +82,7 @@ async function pedirLista(filas, sesion) {
 
 const ANTIGUOS = Array.from({ length: 230 }, (_, i) => fila(1000 + i, -24 * (300 - i), { status: 'cerrado' }));
 
-test(T1, async () => {
+test('SCRUM-2197 ① · con 230 trabajos anteriores, el de hoy llega, sin repetir ninguno y en orden', async () => {
   const ids = await pedirLista([...ANTIGUOS, fila(1, 0)], { rol: 'admin' });
   assert.ok(ids.includes(1), `🔴 el trabajo de hoy se queda fuera de una lista de ${ids.length}`);
   assert.equal(ids.at(-1), 1, '🔴 el de hoy no va detrás de los anteriores');
@@ -104,7 +94,7 @@ test(T1, async () => {
   assert.deepEqual(await pedirLista([fila(1, 0), fila(2, 48)], { rol: 'admin' }), [1, 2]);
 });
 
-test(T2, async () => {
+test('SCRUM-2197 ② · la segunda lectura conserva el negocio, el rol y los archivados', async () => {
   const filas = [...ANTIGUOS, fila(1, 0), fila(2, 0, { operarioId: 9 }), fila(3, 0, { merchantId: 8 }), fila(4, 0, { archivedAt: new Date() }), fila(5, 0, { operarioId: 9, assignedUserId: 3 })];
   const delTecnico = await pedirLista(filas, { rol: 'tecnico', teamMemberId: 3 });
   assert.deepEqual(delTecnico.filter((id) => id < 1000).sort(), [1, 5], '🔴 el técnico no ve exactamente los suyos de hoy');
@@ -158,7 +148,7 @@ async function abrirTrabajos(b) {
 }
 
 for (const rol of ['admin', 'tecnico']) {
-  test(rol === 'admin' ? T3 : T3 + ' · operario', async () => {
+  test(rol === 'admin' ? 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número' : 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número' + ' · operario', async () => {
     const { b, caja, idas, numero } = await abrirInicio({ rol });
     assert.equal(numero, 2, 'CIEGO: la siembra tiene dos para hoy');
     assert.equal(String(caja.tagName).toLowerCase(), 'button', '🔴 «Para hoy» no es un botón: ni se pulsa ni se llega con teclado');
@@ -170,7 +160,7 @@ for (const rol of ['admin', 'tecnico']) {
   });
 }
 
-test(T4, async () => {
+test('SCRUM-2197 ④ · el filtro está a la vista y al quitarlo vuelve la lista de entrada', async () => {
   const { b, caja } = await abrirInicio();
   caja.click();
   const t = await abrirTrabajos(b);
@@ -184,7 +174,7 @@ test(T4, async () => {
   assert.equal(t.filas(), 3, '🔴 al quitarlo no vuelve «Por hacer» entera (1, 3 y 6)');
 });
 
-test(T5, async () => {
+test('SCRUM-2197 ⑤ · llegar desde Inicio suelta los filtros que hubiera puestos', async () => {
   const { b, caja, numero } = await abrirInicio();
   const vm = require('node:vm');
   vm.runInContext("jobsCobroFilter = 'Pagado'; jobsTecnicoFilter = 'sin'; jobsEstadoFilter = 'cerrado';", b.ctx);
@@ -192,7 +182,7 @@ test(T5, async () => {
   assert.equal((await abrirTrabajos(b)).filas(), numero, '🔴 un filtro de antes deja la lista con menos de los que decía Inicio');
 });
 
-test(T6, async () => {
+test('SCRUM-2197 ⑥ · «hoy» es el día del negocio, no el de quien mira', async () => {
   // Una zona en la que AHORA es otro día natural que el de esta máquina: siempre hay una de las dos.
   const dia = (d, timeZone) => new Intl.DateTimeFormat('sv-SE', timeZone ? { timeZone } : {}).format(d);
   const ahora = new Date();
@@ -214,7 +204,7 @@ test(T6, async () => {
   assert.equal(b.ctx.citaPasada(jobs[0], ahora), false, '🔴 una cita de hoy sale como «Cita pasada»');
 });
 
-test(T7, async () => {
+test('SCRUM-2197 ⑦ · sin trabajos para hoy abre Trabajos sin filtro', async () => {
   const { b, caja, idas } = await abrirInicio({ jobs: [j(3, 'agendado', mediodia(1))] });
   caja.click();
   assert.equal(idas[0][0], 'jobs');
@@ -223,7 +213,7 @@ test(T7, async () => {
   assert.equal(t.filas(), 1);
 });
 
-test(T8, () => {
+test('SCRUM-2197 ⑧ · la zona que se manda al panel: la guardada, Madrid en España, y si no, ninguna', () => {
   const { zonaDelPanel } = require('../dist/core/zonaAlPintar.js');
   assert.equal(zonaDelPanel({ timezone: 'Atlantic/Canary', country: 'ES' }), 'Atlantic/Canary');
   assert.equal(zonaDelPanel({ timezone: null, country: 'ES' }), 'Europe/Madrid');
