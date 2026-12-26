@@ -147,18 +147,18 @@ async function abrirTrabajos(b) {
   };
 }
 
-for (const rol of ['admin', 'tecnico']) {
-  test(rol === 'admin' ? 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número' : 'SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número' + ' · operario', async () => {
-    const { b, caja, idas, numero } = await abrirInicio({ rol });
-    assert.equal(numero, 2, 'CIEGO: la siembra tiene dos para hoy');
-    assert.equal(String(caja.tagName).toLowerCase(), 'button', '🔴 «Para hoy» no es un botón: ni se pulsa ni se llega con teclado');
-    caja.click();
-    assert.equal(idas.length, 1);
-    assert.equal(idas[0][0], 'jobs', '🔴 pulsar «Para hoy» no abre Trabajos');
-    const t = await abrirTrabajos(b);
-    assert.equal(t.filas(), numero, `🔴 Inicio dice ${numero} y Trabajos enseña ${t.filas()}`);
-  });
+async function pulsarParaHoy(rol) {
+  const { b, caja, idas, numero } = await abrirInicio({ rol });
+  assert.equal(numero, 2, 'CIEGO: la siembra tiene dos para hoy');
+  assert.equal(String(caja.tagName).toLowerCase(), 'button', '🔴 «Para hoy» no es un botón: ni se pulsa ni se llega con teclado');
+  caja.click();
+  assert.equal(idas.length, 1);
+  assert.equal(idas[0][0], 'jobs', '🔴 pulsar «Para hoy» no abre Trabajos');
+  const t = await abrirTrabajos(b);
+  assert.equal(t.filas(), numero, `🔴 Inicio dice ${numero} y Trabajos enseña ${t.filas()}`);
 }
+test('SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número', () => pulsarParaHoy('admin'));
+test('SCRUM-2197 ③ · «Para hoy» del Inicio es un botón y abre Trabajos filtrado: mismas filas que el número · operario', () => pulsarParaHoy('tecnico'));
 
 test('SCRUM-2197 ④ · el filtro está a la vista y al quitarlo vuelve la lista de entrada', async () => {
   const { b, caja } = await abrirInicio();
