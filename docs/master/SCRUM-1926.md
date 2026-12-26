@@ -43,10 +43,15 @@ sin tocar el camino de emisión ni `public/`. `PUERTA_GEMINI` sigue cerrada y `g
 Mutaciones: catálogo → `tests/scrum1926-sugerir-lineas-cerebro.test.mjs`
 Mutaciones: catálogo → `tests/scrum1926b-albaran-lineas-cerebro.test.mjs`
 
-## Censos que piden revisión
+## Censos ampliados, con permiso
 
-Dos ficheros enumeran a mano las tareas registradas (`scrum1924` ③, dos casos; `scrum1950` ④) y otro, los exports sin llamador
-(`scrum411`: `isAiConfigured` se queda solo para el camino viejo). Avisan a propósito; se amplían con el visto bueno del orquestador.
+**Permiso del fundador**, en la ventana del orquestador, 2026-12-26T17:59:30Z (uuid `694b2a96-cdba-47d1-9b88-24a43dcbc52c`):
+«sí, sube las dos rutas de la IA apagadas y apúntalas en las listas de las pruebas».
+
+Listas escritas a mano que se amplían, sin tocar nada más de esas pruebas:
+
+- `scrum1924` ③ (dos casos) y `scrum1950` ④: las tareas registradas suman `presupuesto.sugerir_lineas` y `albaran.sugerir_lineas`.
+- `_huerfanos-declarados.mjs` (`scrum411`): se declara `isAiConfigured`, que se queda solo para el camino viejo de Gemini.
 
 ## Lo que NO se ha hecho
 
