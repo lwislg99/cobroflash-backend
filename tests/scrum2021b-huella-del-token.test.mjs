@@ -156,7 +156,7 @@ test('SCRUM-2021b · la invitación guarda la huella y entra con su enlace', () 
 
 test('SCRUM-2021b · el código que va en la carta entra', () => conDobles(async () => {
   await A.requestMagicLink(DUENO);
-  const m = /<strong>(\d{3}) (\d{3})<\/strong>/.exec(cartas.at(-1).html);
+  const m = /<strong[^>]*>(\d{3}) (\d{3})<\/strong>/.exec(cartas.at(-1).html);
   assert.ok(m, 'la carta no lleva código: el caso no mide nada');
   const sesion = await A.canjearCodigoDeAcceso(DUENO, m[1] + m[2]);
   assert.ok(sesion && await A.getSession(sesion), 'el código de la carta no abre sesión');
