@@ -5,8 +5,9 @@ A9: sin fallo que generalice — el rojo diario era correcto; lo que cambió fue
 
 **Rama:** `scrum-1814-aviso-solo-de-los-nuevos` · ayudante del orquestador · cedido por el equipo de Javier
 
-🛑 **No se sube sin la frase escrita de Luis** (regla 41). Hasta ahora solo hay un botón: «Que avise solo de los
-nuevos» (24-dic-2026, SCRUM-1814 c.24659).
+**Autorizado por el fundador** (regla 41), escrito el 26-dic-2026 a las 22:43:12Z
+(8d3b5608-c72b-4b5d-8fd7-5f2f4f216f6b): «sí, que el aviso diario salga en rojo solo con negocios que empiecen a
+facturar después del 23 de diciembre o que aún no hayan facturado, y súbelo».
 
 ## Qué exigía y qué exige
 
