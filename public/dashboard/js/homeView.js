@@ -23,7 +23,8 @@ async function pintarTrabajoDeHoy(zona) {
     return;
   }
   if (!Array.isArray(jobs)) return;
-  pintarCifrasDeLaLista(zona, jobs);
+  // SCRUM-2197 (fundador, 26-dic) · «Para hoy» se pulsa y abre Trabajos con el filtro de hoy puesto.
+  pintarCifrasDeLaLista(zona, jobs, true, [], typeof abrirTrabajosDeHoy === 'function' ? abrirTrabajosDeHoy : null);
   zona.querySelectorAll('.jobs-cifra-dinero').forEach((cifra) => cifra.remove());
   trabajosSinCerrarDelInicio = contarTrabajosSinCerrar(jobs);
   pintarPrecargaEnHome();

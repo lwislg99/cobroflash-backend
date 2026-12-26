@@ -1002,6 +1002,16 @@ async function serializeJobDetail(job: any) {
   return { ...base, customer, invoices, charge, albaranes, partes, asignados, entregaPendiente: entrega };
 }
 
+/**
+ * SCRUM-2197 · una ventana que contiene ENTERO el día de hoy en cualquier zona horaria: dos instantes del
+ * mismo día natural nunca distan más de 25 h (el día del cambio de hora). Trae de más a propósito: qué es
+ * «hoy» lo decide un solo sitio, `esParaHoy` (jobsView.js), con la zona del negocio.
+ */
+function alrededorDeHoy(ahora: Date): { gte: Date; lte: Date } {
+  const margen = 25 * 3_600_000;
+  return { gte: new Date(ahora.getTime() - margen), lte: new Date(ahora.getTime() + margen) };
+}
+
 // GET /admin/jobs — lista para la vista "Esta semana" (simple, por fecha)
 router.get('/', async (req, res) => {
   try {
@@ -1069,6 +1079,17 @@ router.get('/', async (req, res) => {
       orderBy: [{ scheduledAt: 'asc' }, { id: 'desc' }],
       take: 200,
     });
+    // SCRUM-2197 · la lista viene del más antiguo al más nuevo: llena, los de HOY se quedaban fuera y
+    // «Para hoy» decía de menos. Con el MISMO `where` (negocio y rol) se añaden los de alrededor de ahora.
+    // Van detrás: el tope se llenó con fechas anteriores, así que el orden no cambia.
+    if (jobs.length >= 200) {
+      const yaEstan = new Set(jobs.map((j) => j.id));
+      const deHoy = await prisma.job.findMany({
+        where: { ...where, scheduledAt: alrededorDeHoy(new Date()) },
+        orderBy: [{ scheduledAt: 'asc' }, { id: 'desc' }],
+      });
+      jobs.push(...deHoy.filter((j) => !yaEstan.has(j.id)));
+    }
     // SCRUM-58: un solo lote para toda la lista → 3 consultas fijas en vez de 3 por fila.
     const refs = await loadJobRefs(jobs);
     const out = [];

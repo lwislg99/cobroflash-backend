@@ -6012,6 +6012,20 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 /* La del dinero, sobre el tinte de marca (AB1: la pantalla habla del dinero del usuario). Sobre
    ese fondo el gris de metadatos queda justo; el texto va en `--brand-tint-ink`, que es el que
    tokens.css declara para escribir encima de `--brand-tint`. */
+/* SCRUM-2197 · «Para hoy» en el Inicio es un botón. La punta de la derecha es lo que dice que se pulsa. */
+.jobs-cifra-pulsable {
+  position: relative; width: 100%; min-height: 44px; padding-right: 40px;
+  font: inherit; text-align: left; cursor: pointer; transition: border-color .15s;
+}
+.jobs-cifra-pulsable:hover { border-color: var(--brand); }
+.jobs-cifra-pulsable:focus-visible { outline: none; border-radius: var(--r-lg); box-shadow: var(--ring); }
+.jobs-cifra-pulsable::after {
+  content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+  border: solid var(--muted); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg);
+}
+/* Y el filtro que deja puesto en Trabajos: su aspa la dibuja la hoja; al lector le basta «pulsado». */
+.jobs-pantalla .jobs-filtro-hoy { min-height: 44px; border-color: var(--brand); }
+.jobs-pantalla .jobs-filtro-hoy::after { content: "✕"; content: "✕" / ""; margin-left: 8px; }
 .jobs-cifra-dinero { background: var(--brand-tint); }
 .jobs-cifra-dinero .jobs-cifra-valor { color: var(--brand-ink); }
 .jobs-cifra-dinero .jobs-cifra-rotulo,
