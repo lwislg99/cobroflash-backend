@@ -51,6 +51,7 @@ revisión es un trabajo; la visita, su parte. Por eso no hace falta tabla de rev
 | Comprobado en yaqu.app | NO HECHO → no hay nada desplegado que mirar |
 
 ## SCRUM-2198 — Partes sin facturar
+# SCRUM-2198 — Partes sin facturar
 
 ## 2198a · Los partes firmados, con importe y sin factura, en su lista
 
