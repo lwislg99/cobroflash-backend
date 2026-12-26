@@ -1153,7 +1153,8 @@ function renderProductsView(container) {
 
 
 
-    searchI.addEventListener("input", refresh);
+    let esperaDeBusqueda = null;
+    searchI.addEventListener("input", () => { clearTimeout(esperaDeBusqueda); esperaDeBusqueda = setTimeout(refresh, 300); });
     onlyActiveI.addEventListener("change", refresh);
 
 
