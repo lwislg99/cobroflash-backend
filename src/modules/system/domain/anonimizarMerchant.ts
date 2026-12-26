@@ -42,7 +42,8 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // recomendación». Ninguno lo lee el camino de emisión; sí la página de cobro de un comercio ya
   // suprimido, que pasa a pintar el texto de redacción (como ya hacía con `whatsappPhone`).
   // SCRUM-2167 · `slug` es su dirección web pública (`/p/<slug>`), que suele salir del nombre del negocio.
-  merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug'],
+  // SCRUM-2198 · `licenseNumber` es su nº de autorización: si es un autónomo, lo identifica como el NIF.
+  merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug', 'licenseNumber'],
   // SCRUM-2167 · los EMPLEADOS de la empresa. La fila se conserva —de ella cuelgan asignaciones y firmas—
   // y desaparece quién era. `role` y `status` son el hecho, no la persona. Al irse el correo, tampoco
   // puede pedir un enlace de acceso: ese correo ya no lleva a ninguna cuenta.
@@ -108,8 +109,9 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // suprimir, para que esta lista no anonimice de más sin que nadie lo decida.
   //
   // SCRUM-2198 · `contractRef` (el nº de contrato del cliente con el profesional) y `location` (en qué sitio
-  // de la casa o del local está cada detector) señalan a la persona igual que el nº de serie.
-  equipment: ['name', 'serialNumber', 'contractRef', 'location'],
+  // de la casa o del local está cada detector) señalan a la persona igual que el nº de serie. `externalRef` (la
+  // referencia de la instalación en el Excel del profesional) también, y se VACÍA: es única por empresa.
+  equipment: ['name', 'serialNumber', 'contractRef', 'location', 'externalRef'],
 });
 
 /**
@@ -117,8 +119,10 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
  * texto fijo. Con el mismo texto en todas, la segunda empresa suprimida chocaba con la primera y se
  * quedaba a medias, ya anotada. NULL no choca con NULL, no dice quién era y no parece una dirección a
  * la que escribir: quien manda correos al comercio ya comprueba si lo tiene.
+ * SCRUM-2198 · `equipment.externalRef` es única DENTRO de cada empresa: con el mismo texto chocaban dos instalaciones suyas.
  */
 const CAMPOS_QUE_SE_VACIAN: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  equipment: ['externalRef'],
   merchant: ['email', 'slug'],
 });
 

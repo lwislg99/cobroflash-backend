@@ -4,7 +4,8 @@
 // llevárselos.
 //   · borrar una instalación se lleva sus detectores (`equipments.parent_id`, sin FK) y no deja ninguno suelto;
 //   · borrar la empresa se lleva sus listas de comprobación, y los trabajos caen antes que el plan al que apuntan;
-//   · tapar sus datos alcanza el DNI de sus técnicos, el nº de contrato y el sitio de cada aparato;
+//   · tapar sus datos alcanza el DNI de sus técnicos, el nº de contrato, el sitio y la referencia de cada aparato, y su
+//     nº de autorización;
 //   · la descarga completa SÍ lleva el DNI: es sólo de administrador, y el cliente de Prisma lo omite por defecto.
 //
 // Sin base: corre siempre.
@@ -34,13 +35,25 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
     de: "teamMember: ['name', 'email', 'identityDoc'],",
     a: "teamMember: ['name', 'email'],",
-    cae: 'tapar los datos alcanza el DNI, el nº de contrato y el sitio',
+    cae: 'tapar los datos alcanza',
   },
   { // el nº de contrato y el sitio sobreviven a la supresión.
     fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
-    de: "equipment: ['name', 'serialNumber', 'contractRef', 'location'],",
-    a: "equipment: ['name', 'serialNumber'],",
-    cae: 'tapar los datos alcanza el DNI, el nº de contrato y el sitio',
+    de: "equipment: ['name', 'serialNumber', 'contractRef', 'location', 'externalRef'],",
+    a: "equipment: ['name', 'serialNumber', 'externalRef'],",
+    cae: 'tapar los datos alcanza',
+  },
+  { // la referencia lleva el mismo texto en todas: la segunda instalación choca y la supresión no sale.
+    fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
+    de: "  equipment: ['externalRef'],\n",
+    a: '',
+    cae: 'tapar los datos alcanza',
+  },
+  { // el nº de autorización de la empresa sobrevive a la supresión.
+    fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
+    de: ", 'slug', 'licenseNumber'],",
+    a: ", 'slug'],",
+    cae: 'tapar los datos alcanza',
   },
   { // la columna del DNI sale en la descarga, y vacía.
     fichero: 'src/modules/exports/domain/portabilidadCompleta.ts',
@@ -93,10 +106,12 @@ test('el orden del borrado de la empresa: los trabajos antes que el plan, y el p
   assert.deepEqual(ORDEN_BORRADO_MERCHANT.filter((m) => orden.includes(m)), orden);
 });
 
-test('tapar los datos alcanza el DNI, el nº de contrato y el sitio', () => {
+test('tapar los datos alcanza el DNI, el nº de contrato, el sitio, la referencia y el nº de autorización', () => {
   assert.equal(redaccionesPara('teamMember').identityDoc, REDACTADO);
-  const { contractRef, location } = redaccionesPara('equipment');
-  assert.deepEqual({ contractRef, location }, { contractRef: REDACTADO, location: REDACTADO });
+  assert.equal(redaccionesPara('merchant').licenseNumber, REDACTADO);
+  const { contractRef, location, externalRef } = redaccionesPara('equipment');
+  assert.deepEqual({ contractRef, location, externalRef }, { contractRef: REDACTADO, location: REDACTADO, externalRef: null },
+    'la referencia se vacía: es única por empresa');
 });
 
 test('la descarga completa pide todas las columnas por su nombre, también las que el cliente omite', async () => {

@@ -38,7 +38,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El anonimizado se salta los equipos: nombre y nº de serie sobreviven a la supresión del art. 17.
     fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
-    de: "  equipment: ['name', 'serialNumber', 'contractRef', 'location'],",
+    de: "  equipment: ['name', 'serialNumber', 'contractRef', 'location', 'externalRef'],",
     a: '',
     cae: 'del equipo se anonimizan el nombre y el número de serie',
   },
@@ -76,9 +76,10 @@ test('SCRUM-914 · equipment va DESPUÉS de los documentos que le apuntan y ANTE
 });
 
 test('SCRUM-914 · del equipo se anonimizan el nombre y el número de serie, y NADA MÁS', () => {
+  // SCRUM-2198 suma el nº de contrato, el sitio y la referencia de la instalación (permiso del fundador, 27-dic-2026).
   // Escrito a mano: si mañana cambia QUÉ se redacta, este aserto tiene que caer y obligar a
   // mirarlo. Derivarlo de la lista lo volvería tautológico.
-  assert.deepEqual([...(CAMPOS_PERSONALES.equipment ?? [])].sort(), ['name', 'serialNumber'],
+  assert.deepEqual([...(CAMPOS_PERSONALES.equipment ?? [])].sort(), ['contractRef', 'externalRef', 'location', 'name', 'serialNumber'],
     '🔴 los campos personales de `equipment` han cambiado. `type`, `brand`, `modelName`, `installedOn` y ' +
     '`warrantyUntil` se quedaron FUERA a propósito (ver `anonimizarMerchant.ts`): moverlos es una ' +
     'decisión de protección de datos, no un arreglo.');
