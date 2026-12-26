@@ -82,6 +82,8 @@ import {
 } from '../../domain/fotosDelParte'; // SCRUM-1938
 import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
+import { partesSinFacturar } from '../../domain/partesSinFacturar'; // SCRUM-2198
+import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-2198: solo se lee
 import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
 import { envioDelParteParaVer, sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
 import { sendFailureBody, sendSuccessBody, type SendFailureReason } from '../../../../lib/sendOutcome'; // SCRUM-1688
@@ -482,6 +484,40 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
     return res.json({ pendientes, firmadosLeidos: vistos.length });
   } catch (err: any) {
     console.error('[GET /admin/partes/oficina/pendientes]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── GET /admin/partes/oficina/sin-facturar — FIRMADOS, CON IMPORTE Y SIN FACTURA (SCRUM-2198) ──
+//
+// También antes de `/:id`. Qué entra lo decide `partesSinFacturar`. Solo lee: la factura se hace con el botón
+// que ya lleva el parte. Con las facturas del negocio apagadas no hay lista: el mismo portón y el mismo código
+// que `POST /:id/facturar`.
+router.get('/oficina/sin-facturar', requireRole('admin'), async (req: any, res) => {
+  try {
+    const merchant = await prisma.merchant.findUnique({
+      where: { id: req.merchantId },
+      select: { id: true, email: true, country: true, flags: true, llevaLibrosPorSii: true, timezone: true },
+    });
+    if (!merchant || getEmissionMode(merchant) === 'receipt') {
+      return res.status(409).json({ error: 'facturacion_no_disponible' });
+    }
+    const { partes, conPresupuesto } = await partesSinFacturar(prisma, req.merchantId);
+    const nombres = await nombresDeClientes(req.merchantId, partes.map((p) => p.customerId));
+    const zona = zonaAlPintar(merchant);
+    return res.json({
+      partes: partes.map((p) => ({
+        id: p.id,
+        numero: p.numero,
+        clienteNombre: p.customerId === null ? null : nombres.get(p.customerId) ?? null,
+        obra: p.obra,
+        firmadoDia: p.firmadoAt ? diaNaturalEn(p.firmadoAt, zona) : null, // el día del negocio, `YYYY-MM-DD`
+        total: p.total,
+      })),
+      conPresupuesto,
+    });
+  } catch (err: any) {
+    console.error('[GET /admin/partes/oficina/sin-facturar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
