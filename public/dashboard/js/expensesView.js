@@ -1025,7 +1025,10 @@ function openExpenseModal(expense, opts) {
     if (!file) { btnVerla.style.display = 'none'; return; }
     btnVerla.style.display = 'inline-block';
     const reader = new FileReader();
-    reader.onload = () => { preview.src = reader.result; preview.style.display = 'block'; };
+    reader.onload = () => {
+      if (!previewEsDeUnaFotoNueva) return; // SCRUM-1762ae · la han quitado mientras se leía
+      preview.src = reader.result; preview.style.display = 'block';
+    };
     reader.readAsDataURL(file);
   }
 
@@ -1086,10 +1089,7 @@ function openExpenseModal(expense, opts) {
       if (hayFotoDeEntrada && !previewEsDeUnaFotoNueva) fotoQuitada = true; // era la foto YA guardada
       if (inputCamara) inputCamara.value = '';
       if (inputArchivo) inputArchivo.value = '';
-      previewEsDeUnaFotoNueva = false;
-      preview.removeAttribute('src'); preview.style.display = 'none';
-      cajaElegida.style.display = 'none';
-      cajaElegir.style.display = 'flex';
+      volverAElegir(); // SCRUM-1762ae · si lo quitado era la nueva, vuelve la guardada; otra vez, y se quita ésa
     });
   }
 
