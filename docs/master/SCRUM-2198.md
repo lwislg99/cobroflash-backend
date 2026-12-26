@@ -63,6 +63,15 @@ Mutaciones: catálogo → `tests/scrum2198d-revision-sin-presupuesto.test.mjs`, 
 base de datos de los mantenimientos, con el DNI del técnico, y enciéndelo solo en la cuenta de pruebas». El SQL va antes y en su propio
 PR (`docs/sql/despliegue/0006`). `MAINTENANCE_ENABLED` sigue en OFF: aquí no se enciende nada.
 
+**Permiso del fundador para tapar y para las pruebas** (27-dic-2026, hora de Madrid, en la ventana del orquestador): «sí, sube los datos de
+mantenimientos, tapa esos cinco datos cuando se borre una empresa y apúntalos en las pruebas». Alcance:
+- **Se tapan al suprimir una empresa:** el DNI del técnico, el nº de contrato, el sitio del detector, la referencia de la instalación
+  (se vacía, porque es única por empresa) y el nº de autorización de la empresa.
+- **Se declaran no personales:** el nombre de la lista, su tipo de instalación, su norma y el lote de importación.
+- **Cambia lo que exigen** `scrum497` (con su censo) y `scrum914`; las dos pruebas con base se declaran en `scrum419`. El tope de «sin
+  decidir» se queda en 101.
+- **No cubre** el DNI que ya va dentro de un parte firmado.
+
 ### Qué hace
 
 | Pieza | Cómo queda |
@@ -72,14 +81,13 @@ PR (`docs/sql/despliegue/0006`). `MAINTENANCE_ENABLED` sigue en OFF: aquí no se
 | DNI del técnico | Lo omite por defecto el cliente de Prisma (`src/core/db/prisma.ts`). Las rutas de equipo devolvían la fila entera al invitar y al editar. Quien lo necesite lo pide por su nombre |
 | Borrar una instalación | Se lleva sus detectores, en la misma transacción y soltando los documentos de cada uno |
 | Borrar la empresa | Se lleva sus listas. El trabajo cae ahora antes que el plan, porque le apunta |
-| Tapar sus datos | También el DNI de sus técnicos, el nº de contrato y el sitio de cada aparato |
+| Tapar sus datos | Los cinco de arriba |
 | Descarga completa | Pide todas las columnas por su nombre: lleva las listas y el DNI. Es solo de administrador |
 | Copia de seguridad | Lleva `maintenance_checklists` |
 
 ### Sin decidir
 
 - 🔴 **El DNI que ya vaya dentro de un parte firmado.** Taparlo rompe la huella del parte. Es del fundador; aquí solo se tapa el de la ficha.
-- `equipment.externalRef` (la referencia de su Excel) y `merchant.licenseNumber` (el nº de autorización): si se redactan al suprimir. Hoy no.
 
 ### Límites
 
@@ -90,7 +98,7 @@ PR (`docs/sql/despliegue/0006`). `MAINTENANCE_ENABLED` sigue en OFF: aquí no se
 | Aceptación | Dónde se ve |
 |---|---|
 | Borrar una instalación no deja detectores sueltos | `tests/scrum2198d-borrar-tapar-exportar.test.mjs` |
-| El DNI se tapa | `tests/scrum2198d-borrar-tapar-exportar.test.mjs` |
+| El DNI y los otros cuatro se tapan | `tests/scrum2198d-borrar-tapar-exportar.test.mjs` y, contra Postgres, `tests/scrum2198d-postgres.test.mjs` |
 | Un técnico no ve el DNI de otro | `tests/scrum2198d-dni-del-tecnico.test.mjs` |
 | Una revisión vencida no crea presupuesto ni WhatsApp; un plan antiguo, igual que hoy | `tests/scrum2198d-revision-sin-presupuesto.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → no hay ruta ni pantalla que mirar |
