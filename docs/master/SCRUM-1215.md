@@ -800,6 +800,8 @@ aviso cuando falla al generar la factura, y súbelo con sus pruebas».
 - **Qué cambia:** al fallar, con un 500 o sin red, la pantalla va al aviso, como ya hacía al aceptar o rechazar (SCRUM-1233q). Los textos, la
   petición y las condiciones son los mismos. Si la factura sale bien, o no se confirma, no se mueve.
 - Rojo primero: caían los dos fallos; el control, verde.
+- El texto sigue entrando por `setStatus` y el salto va aparte (`irAlAviso`, sacado de `avisarALaVista`): los censos de textos solo leen
+  `setStatus`, y pasándolo por `avisarALaVista` las dos frases dejaban de contarse (`tests/scrum601-copy-del-documento-vs-flag.test.mjs`, de 172 a 170).
 
 Medido en navegador con el servidor simulado, sin facturar nada (borde superior del aviso, en px; negativo = por encima de la pantalla).
 Sale lo mismo con un 500, con la conexión cortada y con el navegador sin red:

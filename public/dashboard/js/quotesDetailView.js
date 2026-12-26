@@ -233,9 +233,12 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   // Aceptar, rechazar y facturar están muy por debajo de la caja de avisos: sin esto el fallo se pinta
   // fuera de la pantalla y parece que el botón no hace nada.
+  function irAlAviso() {
+    if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
+  }
   function avisarALaVista(type, msg) {
     setStatus(type, msg);
-    if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
+    irAlAviso();
   }
 
   if (!rawId || !Number.isFinite(id)) {
@@ -1579,15 +1582,17 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           // `[PENDIENTE microcopy oficial]`, en rojo y solo. Lo decide `textoDeErrorDeFacturar`
           // (`albaranAccion.js`); sin él, el texto de siempre, nunca el `message` en crudo.
           const porDefecto = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.'; // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
-          avisarALaVista('error', typeof window.textoDeErrorDeFacturar === 'function'
+          setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
             ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
+          irAlAviso(); // SCRUM-1215q · con un error del servidor
           btnInvoice.disabled = false;
           btnInvoice.textContent = original;
           return;
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        avisarALaVista('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
+        setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
+        irAlAviso(); // SCRUM-1215q · sin red
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }

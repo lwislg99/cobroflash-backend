@@ -13,9 +13,9 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEXTO = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "avisarALaVista('error', typeof window.textoDeErrorDeFacturar", a: "setStatus('error', typeof window.textoDeErrorDeFacturar",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'irAlAviso(); // SCRUM-1215q · con un error del servidor', a: '// SCRUM-1215q · con un error del servidor',
     cae: 'si el servidor falla, la pantalla va al aviso' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "avisarALaVista('error', mensajeParaPersona(err, 'No se ha podido generar la factura.", a: "setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura.",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'irAlAviso(); // SCRUM-1215q · sin red', a: '// SCRUM-1215q · sin red',
     cae: 'sin red, la pantalla va al aviso' },
 ];
 
