@@ -1325,7 +1325,7 @@ async function renderCustomer360View(container, customerId) {
     { label: 'Facturas',  value: invoices.length, sub: `${invoices.filter(i=>i.status==='paid').length} pagadas` },
     { cifra: 'totalBilled', label: 'Facturado', value: fmt(stats.totalBilled), sub: '' },
     { cifra: 'totalPaid', label: 'Cobrado',   value: fmt(stats.totalPaid), sub: '', tono: 'c360-verde' },
-    { cifra: 'profit', label: 'Beneficio', value: fmt(stats.profit), sub: '', tono: stats.profit >= 0 ? 'c360-verde' : 'c360-rojo' },
+    { cifra: 'profit', label: 'Beneficio', value: fmt(stats.profit), sub: 'con IVA', tono: stats.profit >= 0 ? 'c360-verde' : 'c360-rojo' },
   ].filter((k) => !k.cifra || stats[k.cifra] !== undefined);
 
   kpis.forEach(({ label, value, sub, tono }) => {

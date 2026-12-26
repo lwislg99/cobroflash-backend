@@ -79,6 +79,13 @@ export function aCentimos(v: unknown): number {
 
 const aEuros = (c: number): number => c / 100;
 
+/** El cubo de una factura. Sin presupuesto no hay vía a un empleado: NO se descarta, se hace visible. */
+export const cuboDeFactura = (inv: Pick<FacturaDesglose, 'quoteId' | 'quote'>): number =>
+  inv.quoteId == null ? CLAVE_SIN_ASIGNAR : inv.quote?.teamMemberId ?? CLAVE_PROPIETARIO;
+
+/** El cubo de un gasto. Un gasto SIEMPRE tiene autor: `null` es el propietario, no «sin asignar» (SCRUM-109). */
+export const cuboDeGasto = (exp: Pick<GastoDesglose, 'teamMemberId'>): number => exp.teamMemberId ?? CLAVE_PROPIETARIO;
+
 /**
  * Reparte ingresos y gastos por empleado. **Partición**: cada factura y cada gasto entra en
  * exactamente un cubo, así que la suma de las filas es el total por construcción.
@@ -96,13 +103,10 @@ export function desglosarPorEmpleado(entrada: {
   const suma = (m: Map<number, number>, k: number, c: number) => m.set(k, (m.get(k) ?? 0) + c);
 
   for (const inv of invoices) {
-    // Sin presupuesto no hay vía a un empleado: NO se descarta, se hace visible.
-    const key = inv.quoteId == null ? CLAVE_SIN_ASIGNAR : inv.quote?.teamMemberId ?? CLAVE_PROPIETARIO;
-    suma(ingresos, key, aCentimos(inv.total));
+    suma(ingresos, cuboDeFactura(inv), aCentimos(inv.total));
   }
   for (const exp of expenses) {
-    // Un gasto SIEMPRE tiene autor: `null` es el propietario, no «sin asignar» (SCRUM-109).
-    suma(gastos, exp.teamMemberId ?? CLAVE_PROPIETARIO, aCentimos(exp.amount));
+    suma(gastos, cuboDeGasto(exp), aCentimos(exp.amount));
   }
 
   const fila = (key: number, label: string): FilaDesglose => {
