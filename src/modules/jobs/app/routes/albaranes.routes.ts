@@ -1455,13 +1455,7 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
       });
       if (isReceiptNumber(inv.number)) throw new Error('facturacion_no_disponible');
 
-      // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
-      // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
-      // transacción deshace esta factura y su número.
-      const parteEntreMedias = await partesYaFacturados(tx, { merchantId: req.merchantId!, parteIds: [albaran.parteId] });
-      if (parteEntreMedias.size > 0) throw new Error(PARTE_FACTURADO_EN_LA_TX);
-
-      // SCRUM-1986 · y el PROPIO albarán, por lo mismo: entero en una recapitulativa, o por su libro. Es la
+      // SCRUM-1986 · el PROPIO albarán, otra vez y ya con el cerrojo de serie: entero en una recapitulativa, o por su libro. Es la
       // misma cuenta de arriba con lo que hay AHORA, así que dos parciales que caben siguen saliendo las dos.
       const ahora = await tx.albaran.findFirst({ where: { id: albaran.id, merchantId: req.merchantId }, select: { invoiceId: true } });
       if (ahora?.invoiceId != null) throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
@@ -1474,6 +1468,12 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
         rechazo = { error: cabe.error, message: cabe.message };
         throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
       }
+
+      // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
+      // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
+      // transacción deshace esta factura y su número.
+      const parteEntreMedias = await partesYaFacturados(tx, { merchantId: req.merchantId!, parteIds: [albaran.parteId] });
+      if (parteEntreMedias.size > 0) throw new Error(PARTE_FACTURADO_EN_LA_TX);
 
       // El libro se escribe DENTRO de la misma transacción que la factura: si algo falla, no
       // queda ni factura sin apunte ni apunte sin factura. Es lo que sostiene la derivación.
@@ -1779,13 +1779,7 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
       });
       if (isReceiptNumber(inv.number)) throw new Error('facturacion_no_disponible');
 
-      // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
-      // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
-      // transacción deshace esta factura y su número.
-      const parteEntreMedias = await partesYaFacturados(tx, { merchantId: req.merchantId!, parteIds: [albaran.parteId] });
-      if (parteEntreMedias.size > 0) throw new Error(PARTE_FACTURADO_EN_LA_TX);
-
-      // SCRUM-1986 · y el PROPIO albarán, por lo mismo. Si lo que tocaría facturar AHORA no es lo que se ha
+      // SCRUM-1986 · el PROPIO albarán, otra vez y ya con el cerrojo de serie. Si lo que tocaría facturar AHORA no es lo que se ha
       // puesto en la factura, no sale: entero ya facturado, o cambiado y hay que volver a mirarlo.
       const ahora = await casarConLoFacturado(tx);
       const mismoReparto = JSON.stringify(ahora.casacion.facturables) === JSON.stringify(facturables);
@@ -1794,6 +1788,12 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
         if (quedaAlgo) rechazo = { error: 'consolidacion_concurrente', message: 'Alguno de los partes se facturó a la vez desde otra sesión. Vuelve a intentarlo.' };
         throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
       }
+
+      // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
+      // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
+      // transacción deshace esta factura y su número.
+      const parteEntreMedias = await partesYaFacturados(tx, { merchantId: req.merchantId!, parteIds: [albaran.parteId] });
+      if (parteEntreMedias.size > 0) throw new Error(PARTE_FACTURADO_EN_LA_TX);
 
       // El libro, DENTRO de la misma transacción que la factura: si algo falla no queda ni
       // factura sin apunte ni apunte sin factura. Es lo que sostiene el acumulado por fases.
