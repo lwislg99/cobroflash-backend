@@ -588,6 +588,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // el bloqueo de la fila: que la segunda escritura espere y vuelva a mirar el estado lo hace Postgres, no un doble.
   // Sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
   'scrum2042-suspendido-no-entra.test.mjs': 1,
+  // SCRUM-2021b: pedir el enlace, entrar, cerrar sesión y convivir con una sesión de antes, por el servicio de verdad.
+  // Banco porque lo que mide es qué queda escrito en `auth_sessions` y que se encuentra al volver. Sólo el desechable
+  // (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
+  'scrum2021b-huella-del-token.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

@@ -13,6 +13,7 @@ import { generateUniqueReferralCode, resolveReferrer } from './referral.service'
 import { zonaDeAlta } from './zonaDeLaProvincia';
 import { territorioDeAlta, type DomicilioDeclarado } from './territorioDeAlta';
 import { maskEmail } from '../../../core/utils/utils';
+import { tokenNuevo, valorGuardado } from './tokenDeAcceso'; // SCRUM-2021b: se guarda la huella
 
 const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
 const SESSION_TTL_MS    = 30 * 24 * 60 * 60 * 1000; // 30 días
@@ -49,16 +50,12 @@ async function sendEmail(params: {
   return r;
 }
 
-function generateToken() {
-  return crypto.randomBytes(32).toString('hex');
-}
-
 // ── SCRUM-1894 · EL CÓDIGO DEL CORREO (hotfix del piloto, SCRUM-1893) ───────────────────────────────
 //
 // El correo del enlace mágico lleva además un código de 6 cifras para entrar desde OTRO aparato (el
 // correo en el móvil, la sesión en el ordenador). Diseño aprobado en SCRUM-1656 c.23139:
 //
-//  · El código SALE del token: no hay columna nueva ni fila nueva. La MISMA fila `magic_link`, los
+//  · El código SALE de lo guardado del token (SCRUM-2021b): no hay columna nueva ni fila nueva. La MISMA fila `magic_link`, los
 //    MISMOS 15 minutos, el MISMO `usedAt`: usar el enlace o el código la gasta para los dos.
 //  · Solo vale el código del ÚLTIMO correo de acceso de ese email. Pedir correos desde muchas IP no
 //    multiplica los códigos válidos; con los intentos limitados en la ruta (5 por IP+correo y 5 por
@@ -66,10 +63,10 @@ function generateToken() {
 //  · Las invitaciones al equipo (7 días, otra clase de correo, sin código) NO cuentan como «correo de
 //    acceso»: se distinguen por su caducidad.
 
-/** El código que acompaña a un token de enlace mágico: 6 cifras. Determinista: sin el token no se
- *  calcula. No se exporta: el test lo recalcula con SU propia copia de la receta (oráculo aparte). */
-function codigoDelEnlace(token: string): string {
-  const huella = crypto.createHash('sha256').update(`yaqu-codigo-de-acceso:${token}`).digest();
+/** El código que acompaña a un enlace mágico: 6 cifras. Sale del valor GUARDADO en la fila (SCRUM-2021b),
+ *  que es lo único que tiene el servidor al canjearlo. No se exporta: el test lo recalcula con SU propia copia de la receta (oráculo aparte). */
+function codigoDelEnlace(guardado: string): string {
+  const huella = crypto.createHash('sha256').update(`yaqu-codigo-de-acceso:${guardado}`).digest();
   return String(huella.readUInt32BE(0) % 1_000_000).padStart(6, '0');
 }
 
@@ -172,11 +169,11 @@ async function issueLoginLink(params: {
   recipientName: string;
   businessName?: string | null;
 }): Promise<ResultadoCorreo> {
-  const token = generateToken();
+  const { token, guardado } = tokenNuevo();
   const expiresAt = new Date(Date.now() + MAGIC_LINK_TTL_MS);
 
   await prisma.authSession.create({
-    data: { merchantId: params.merchantId, teamMemberId: params.teamMemberId, token, type: 'magic_link', expiresAt },
+    data: { merchantId: params.merchantId, teamMemberId: params.teamMemberId, token: guardado, type: 'magic_link', expiresAt },
   });
 
   const link = `${config.PUBLIC_BASE_URL}/auth/verify?token=${token}`;
@@ -199,7 +196,7 @@ async function issueLoginLink(params: {
         ctaUrl: link,
         // SCRUM-1894 · T1 y T2, firmados por delegación en SCRUM-1656 c.23139 (uso nº34). El código son
         // cifras calculadas aquí: no lleva nada del usuario y no hace falta escaparlo.
-        bajoElBotonHtml: `¿Vas a entrar desde otro aparato? Escribe este código en la pantalla de acceso:<br/><strong>${codigoParaLeer(codigoDelEnlace(token))}</strong>`,
+        bajoElBotonHtml: `¿Vas a entrar desde otro aparato? Escribe este código en la pantalla de acceso:<br/><strong>${codigoParaLeer(codigoDelEnlace(guardado))}</strong>`,
         footnote: 'El enlace y el código son de un solo uso y caducan en 15 minutos. Si no lo solicitaste, puedes ignorar este correo.',
       }),
       // SCRUM-508 · deja fila. Va al PROFESIONAL o a un operario suyo, nunca a un cliente:
@@ -284,14 +281,14 @@ export async function inviteTeamMember(params: {
   memberEmail: string;
   merchantName: string;
 }): Promise<{ sent: boolean; reason?: 'not_configured' | 'email_send_failed' }> {
-  const token = generateToken();
+  const { token, guardado } = tokenNuevo();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 días para aceptar invitación
 
   await prisma.authSession.create({
     data: {
       merchantId: params.merchantId,
       teamMemberId: params.teamMemberId,
-      token,
+      token: guardado,
       type: 'magic_link',
       expiresAt,
     },
@@ -336,7 +333,9 @@ export async function inviteTeamMember(params: {
 }
 
 export async function verifyMagicLink(token: string): Promise<string | null> {
-  const session = await prisma.authSession.findUnique({ where: { token } });
+  const guardado = valorGuardado(token);
+  if (!guardado) return null;
+  const session = await prisma.authSession.findUnique({ where: { token: guardado } });
 
   if (!session) return null;
   if (session.type !== 'magic_link') return null;
@@ -369,11 +368,11 @@ export async function verifyMagicLink(token: string): Promise<string | null> {
  */
 async function abrirSesionDesde(session: { merchantId: number; teamMemberId: number | null }): Promise<string | null> {
   const { teamMemberId } = session;
-  const sessionToken = generateToken();
+  const { token: sessionToken, guardado } = tokenNuevo();
   const data = {
     merchantId: session.merchantId,
     teamMemberId: teamMemberId ?? null,
-    token: sessionToken,
+    token: guardado,
     type: 'session',
     expiresAt: new Date(Date.now() + SESSION_TTL_MS),
   };
@@ -396,9 +395,10 @@ async function abrirSesionDesde(session: { merchantId: number; teamMemberId: num
 }
 
 export async function getSession(token: string) {
-  if (!token) return null;
+  const guardado = valorGuardado(token);
+  if (!guardado) return null;
   const session = await prisma.authSession.findUnique({
-    where: { token },
+    where: { token: guardado },
     include: {
       merchant: {
         // SCRUM-102: isPlatformOwner viaja con la sesión para isVerifiedPlatformOwner()
@@ -418,7 +418,9 @@ export async function getSession(token: string) {
 }
 
 export async function revokeSession(token: string): Promise<void> {
-  await prisma.authSession.deleteMany({ where: { token } });
+  const guardado = valorGuardado(token);
+  if (!guardado) return;
+  await prisma.authSession.deleteMany({ where: { token: guardado } });
 }
 
 export async function registerMerchant(params: {
