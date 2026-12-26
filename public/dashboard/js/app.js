@@ -37,8 +37,7 @@ async function initApp() {
 
   window.appMerchantId = me.merchantId;
   window.appUserRole   = me.userRole || 'admin';
-  window.appUserName   = me.name || '';
-  window.appZonaDelNegocio = me.zonaDelNegocio || null; // SCRUM-2197: con qué día se cuenta «Para hoy»
+  window.appUserName   = me.name || ''; window.appZonaDelNegocio = me.zonaDelNegocio || null; // SCRUM-2197: con qué día se cuenta «Para hoy»
   window.appTeamMemberId = me.teamMemberId ?? null; // SCRUM-1075: descarte del aviso de trimestre, por usuario
   window.appTecnicosPuedenPasar = me.tecnicosPuedenPasarTrabajos !== false; // SCRUM-2008: el interruptor del jefe
   window.appVoiceEnabled = me.voiceEnabled === true; // VZ-1: flag VOICE_QUOTE_ENABLED

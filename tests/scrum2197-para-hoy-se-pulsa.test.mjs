@@ -30,10 +30,10 @@ const T8 = 'SCRUM-2197 ⑧ · la zona que se manda al panel: la guardada, Madrid
 const RUTA = 'src/modules/jobs/app/routes/jobs.routes.ts';
 const LISTA = 'public/dashboard/js/jobsView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RUTA, de: 'if (jobs.length >= 200) {', a: 'if (false) {', cae: T1 },
+  { fichero: RUTA, de: 'if (ultima && ultima <= ventana.lte) {', a: 'if (false) {', cae: T1 },
   { fichero: RUTA, de: 'jobs.push(...deHoy.filter((j) => !yaEstan.has(j.id)));', a: 'jobs.push(...deHoy);', cae: T1 },
-  { fichero: RUTA, de: 'where: { ...where, scheduledAt: alrededorDeHoy(new Date()) },', a: 'where: { merchantId: req.merchantId, scheduledAt: alrededorDeHoy(new Date()) },', cae: T2 },
-  { fichero: 'public/dashboard/js/homeView.js', de: "typeof abrirTrabajosDeHoy === 'function' ? abrirTrabajosDeHoy : null", a: 'null', cae: T3 },
+  { fichero: RUTA, de: 'where: { ...where, merchantId: req.merchantId, scheduledAt: ventana },', a: 'where: { merchantId: req.merchantId, scheduledAt: ventana },', cae: T2 },
+  { fichero: 'public/dashboard/js/homeView.js', de: 'true, [], abrirTrabajosDeHoy);', a: 'true, []);', cae: T3 },
   { fichero: LISTA, de: '(!jobsHoyFilter || esParaHoy(j, ahora))', a: 'true', cae: T3 },
   { fichero: LISTA, de: '    if (jobsHoyFilter) {\n', a: '    if (false) {\n', cae: T4 },
   { fichero: LISTA, de: "  jobsCobroFilter = 'all';\n  jobsTecnicoFilter = 'all';\n  jobsTecnicoBusqueda", a: '  jobsTecnicoBusqueda', cae: T5 },

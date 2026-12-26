@@ -1081,11 +1081,14 @@ router.get('/', async (req, res) => {
     });
     // SCRUM-2197 · la lista viene del más antiguo al más nuevo: llena, los de HOY se quedaban fuera y
     // «Para hoy» decía de menos. Con el MISMO `where` (negocio y rol) se añaden los de alrededor de ahora.
-    // Van detrás: el tope se llenó con fechas anteriores, así que el orden no cambia.
-    if (jobs.length >= 200) {
+    // Van detrás: el tope se llenó con fechas anteriores, así que el orden no cambia. Si la última fila no
+    // tiene fecha (van al final) o es de más adelante, los de hoy ya están y no se vuelve a preguntar.
+    const ventana = alrededorDeHoy(new Date());
+    const ultima = jobs.length >= 200 ? jobs[jobs.length - 1].scheduledAt : null;
+    if (ultima && ultima <= ventana.lte) {
       const yaEstan = new Set(jobs.map((j) => j.id));
       const deHoy = await prisma.job.findMany({
-        where: { ...where, scheduledAt: alrededorDeHoy(new Date()) },
+        where: { ...where, merchantId: req.merchantId, scheduledAt: ventana },
         orderBy: [{ scheduledAt: 'asc' }, { id: 'desc' }],
       });
       jobs.push(...deHoy.filter((j) => !yaEstan.has(j.id)));
