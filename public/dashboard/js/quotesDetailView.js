@@ -231,7 +231,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     statusBox.style.display = type || msg ? 'block' : 'none';
   }
 
-  // El panel de aceptar o rechazar está muy por debajo de la caja de avisos: sin esto el fallo se pinta
+  // Aceptar, rechazar y facturar están muy por debajo de la caja de avisos: sin esto el fallo se pinta
   // fuera de la pantalla y parece que el botón no hace nada.
   function avisarALaVista(type, msg) {
     setStatus(type, msg);
@@ -1579,7 +1579,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           // `[PENDIENTE microcopy oficial]`, en rojo y solo. Lo decide `textoDeErrorDeFacturar`
           // (`albaranAccion.js`); sin él, el texto de siempre, nunca el `message` en crudo.
           const porDefecto = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.'; // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
-          setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
+          avisarALaVista('error', typeof window.textoDeErrorDeFacturar === 'function'
             ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
           btnInvoice.disabled = false;
           btnInvoice.textContent = original;
@@ -1587,7 +1587,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
+        avisarALaVista('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
