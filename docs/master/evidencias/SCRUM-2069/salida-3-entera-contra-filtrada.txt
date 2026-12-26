@@ -1,0 +1,73 @@
+| guard | peso CI | mutaciones | comparadas | iguales | sin filtro | repetidas enteras | entero | con filtro |
+|---|---|---|---|---|---|---|---|---|
+| scrum710b-anclaje-por-identidad | 199 s | 5 | 5 | 5 | 0 | 0 | 187 s | 58 s |
+| scrum307t4-parar-sin-cobertura | 164 s | 26 | 26 | 26 | 0 | 0 | 227 s | 111 s |
+| scrum976-guards-entrada-con-techo | 158 s | 9 | 9 | 9 | 0 | 0 | 168 s | 48 s |
+| scrum307t5-cola-de-firmas-con-plazo | 147 s | 15 | 13 | 13 | 2 | 0 | 195 s | 96 s |
+| scrum1762y2-doble-clic-rapido | 125 s | 15 | 15 | 15 | 0 | 0 | 152 s | 64 s |
+| scrum2195-volver-a-facturar | 124 s | 34 | 34 | 34 | 0 | 0 | 219 s | 135 s |
+| scrum307t6-firma-cuando-vuelve-la-red | 114 s | 14 | 14 | 14 | 0 | 0 | 173 s | 84 s |
+| scrum1885-la-pasada-colgada-se-dice | 103 s | 6 | 6 | 6 | 0 | 0 | 126 s | 90 s |
+| scrum2196-pdf-aguanta-imagen-ilegible | 99 s | 10 | 10 | 10 | 0 | 0 | 140 s | 65 s |
+| scrum1194d-trinquete-vocabulario-ofrecido | 85 s | 7 | 7 | 7 | 0 | 0 | 79 s | 79 s |
+| scrum1326-vale-pregunta-una-vez | 85 s | 19 | 19 | 19 | 0 | 0 | 147 s | 69 s |
+| scrum2039b-apendice-al-final | 82 s | 19 | 19 | 19 | 0 | 0 | 522 s | 129 s |
+| scrum307t3-reabrir-sin-cobertura | 75 s | 21 | 21 | 21 | 0 | 0 | 107 s | 81 s |
+| scrum804b-el-barrido-de-la-42 | 68 s | 3 | 3 | 3 | 0 | 0 | 265 s | 75 s |
+| scrum2084-contraste-mide-en-reposo | 67 s | 4 | 4 | 4 | 0 | 0 | 59 s | 42 s |
+| scrum775-suelo-que-no-dispara | 62 s | 3 | 3 | 3 | 0 | 0 | 117 s | 86 s |
+| scrum1297-copiar-el-enlace-es-enviar | 61 s | 22 | 22 | 22 | 0 | 0 | 151 s | 110 s |
+| scrum765-la-puerta-y-el-suelo | 59 s | 6 | 6 | 6 | 0 | 0 | 66 s | 41 s |
+| scrum2129-plazo-por-avance | 58 s | 3 | 3 | 3 | 0 | 0 | 64 s | 55 s |
+| scrum2154b-hoja-de-cobro | 55 s | 5 | 5 | 5 | 0 | 0 | 34 s | 25 s |
+| scrum853c-el-vigia-no-se-cree-un-error | 53 s | 3 | 3 | 3 | 0 | 0 | 73 s | 30 s |
+| scrum813-trinquete-de-zona | 49 s | 24 | 24 | 24 | 0 | 0 | 88 s | 88 s |
+| scrum1500-el-cotejo-contra-el-master | 48 s | 17 | 17 | 17 | 0 | 0 | 67 s | 66 s |
+| scrum1999f-la-casilla-de-las-fotos-en-el-pdf | 43 s | 16 | 16 | 16 | 0 | 0 | 143 s | 79 s |
+| scrum1509h-veinte-entrantes-por-hora | 42 s | 4 | 4 | 4 | 0 | 0 | 71 s | 61 s |
+| scrum742-internos-de-prisma | 41 s | 3 | 3 | 3 | 0 | 0 | 42 s | 17 s |
+| scrum1007-1011-1026-relevo-lanzar-bloqueo | 40 s | 3 | 3 | 3 | 0 | 0 | 49 s | 23 s |
+| scrum1339d-senal-de-nombres | 40 s | 9 | 9 | 9 | 0 | 0 | 46 s | 39 s |
+| scrum1503c-el-lector-ve-el-caminante | 39 s | 5 | 5 | 5 | 0 | 0 | 63 s | 63 s |
+| scrum1506d-cerradura-falla-cerrada | 39 s | 3 | 3 | 3 | 0 | 0 | 45 s | 22 s |
+| scrum759-el-guard-ciego-fuera-de-su-fichero | 39 s | 4 | 4 | 4 | 0 | 0 | 84 s | 84 s |
+| scrum1798c-meta-guard-ve-los-guards-de-navegador | 38 s | 5 | 5 | 5 | 0 | 0 | 74 s | 39 s |
+| scrum810b-los-suelos-derivados | 38 s | 4 | 4 | 4 | 0 | 0 | 91 s | 91 s |
+| scrum1762s-informes-del-anio-elegido | 37 s | 15 | 15 | 15 | 0 | 0 | 69 s | 52 s |
+| scrum745-comparar-por-identidad | 36 s | 4 | 4 | 4 | 0 | 0 | 42 s | 26 s |
+| scrum858b-la-tanda-sin-veredicto | 36 s | 3 | 3 | 3 | 0 | 1 | 39 s | 27 s |
+| scrum959b-el-arranque-no-duplica-el-equipo | 35 s | 2 | 2 | 2 | 0 | 0 | 41 s | 18 s |
+| scrum1244c-tanda-entera-por-tramos | 34 s | 1 | 1 | 1 | 0 | 0 | 36 s | 29 s |
+| scrum1405c-tuberia-bloqueante | 34 s | 14 | 14 | 14 | 0 | 0 | 40 s | 40 s |
+| scrum2073-cierre-ordenado | 34 s | 6 | 6 | 6 | 0 | 0 | 44 s | 44 s |
+| scrum754-el-juez-que-oscila | 34 s | 8 | 8 | 8 | 0 | 0 | 80 s | 42 s |
+| scrum951a-equipo-configurable | 33 s | 13 | 11 | 11 | 2 | 0 | 141 s | 84 s |
+| scrum1233t-por-que-no-se-factura | 32 s | 8 | 8 | 8 | 0 | 0 | 198 s | 86 s |
+| scrum753-censo-de-alcanzabilidad | 32 s | 5 | 5 | 5 | 0 | 0 | 112 s | 153 s |
+| scrum810-el-suelo-a-la-primera | 32 s | 3 | 3 | 3 | 0 | 0 | 204 s | 64 s |
+| scrum1762y-un-envio-cada-vez | 31 s | 15 | 15 | 15 | 0 | 0 | 55 s | 49 s |
+| scrum836-ancla-de-mutacion-viva | 31 s | 1 | 1 | 1 | 0 | 0 | 33 s | 20 s |
+| scrum1363-tests-que-cubren | 30 s | 2 | 2 | 2 | 0 | 0 | 60 s | 62 s |
+| scrum1494-cortados-de-zona | 30 s | 2 | 2 | 2 | 0 | 0 | 34 s | 34 s |
+| scrum1865-canarios-primero | 30 s | 2 | 2 | 2 | 0 | 0 | 34 s | 34 s |
+| scrum2160c-total-siempre-a-la-vista | 30 s | 1 | 1 | 1 | 0 | 0 | 11 s | 11 s |
+| scrum307t1-el-pad-ensena-lo-guardado | 30 s | 16 | 16 | 16 | 0 | 0 | 54 s | 64 s |
+| scrum1695-pantalla-albaran-de-este-parte | 29 s | 11 | 11 | 11 | 0 | 0 | 48 s | 48 s |
+| scrum1330-una-sellada-no-se-resella | 27 s | 5 | 5 | 5 | 0 | 0 | 38 s | 32 s |
+| scrum1581-banco-pglite | 27 s | 4 | 4 | 4 | 0 | 0 | 35 s | 35 s |
+| scrum1545d-plantilla-con-opciones | 25 s | 7 | 7 | 7 | 0 | 0 | 37 s | 33 s |
+| scrum1897b-pantalla-eliminar-presupuesto | 25 s | 9 | 9 | 9 | 0 | 0 | 39 s | 36 s |
+| scrum2014c-editor-factura-del-trabajo | 25 s | 7 | 7 | 7 | 0 | 0 | 114 s | 57 s |
+| scrum2063-lista-de-espera-pantalla | 24 s | 20 | 20 | 20 | 0 | 0 | 51 s | 51 s |
+| scrum808-el-arbol-que-queda-mutado | 24 s | 4 | 4 | 4 | 0 | 0 | 28 s | 21 s |
+| scrum1603-el-banco-mide-con-la-fuente-del-panel | 22 s | 10 | 9 | 9 | 1 | 0 | 37 s | 33 s |
+| scrum750-los-dos-calendarios | 22 s | 4 | 4 | 4 | 0 | 0 | 35 s | 25 s |
+| restauracion-del-arbol-ejecutable | 21 s | 3 | 3 | 3 | 0 | 0 | 27 s | 18 s |
+| scrum2046c-pestana-historial | 21 s | 10 | 10 | 10 | 0 | 0 | 63 s | 49 s |
+| scrum1721c-campo-retencion-del-gasto | 20 s | 11 | 11 | 11 | 0 | 0 | 42 s | 43 s |
+| scrum1907b-confirmaciones-de-envio | 20 s | 9 | 9 | 9 | 0 | 0 | 32 s | 32 s |
+
+66 guards · 581 mutaciones · 576 comparadas · 0 con veredicto distinto · entero 6086 s · corredor nuevo 3697 s
+sin comparar: {"su `cae` no nombra un caso único en verde":3,"su limpia sola no vale":2}
+enteras que no salen VIVA: 1
+  MUDA · scrum858b-la-tanda-sin-veredicto.test.mjs · una tanda MUDA más que el tope sale con 3, y para SOLO su árbol · el guard NO cayó. Test que debía ponerse rojo: «una tanda MUDA más que el tope sale con 3, y para SOLO su árbol» → en la pasada MUTADA ese test: PASÓ (corrió y no falló). Recuento: 5 pasados · 0 caídos · 1 saltados. Y en la LIMPIA: 5 pasados · 0 caídos.

@@ -896,6 +896,13 @@
       "dueno": "**J2**"
     },
     {
+      "patron": "scripts/_pesos-del-meta-guard.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/_sin-fila-declarados.json",
       "puesto": "S0",
       "tipo": "contenedor",

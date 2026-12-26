@@ -302,23 +302,40 @@ jobs:
             const r = await fetch(`${GITHUB_API_URL}/repos/${REPO}/${ruta}`, { method: cuerpo ? 'POST' : 'GET', body: cuerpo && JSON.stringify(cuerpo),
               headers: { authorization: 'Bearer ' + GH_TOKEN, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) });
             if (!r.ok) throw new Error('GitHub contestó ' + r.status);
-            return r.json();
+            return ruta.endsWith('/logs') ? r.text() : r.json();
           };
-          // Entera: las K partes del meta-guard y el trinquete, todas con veredicto (verde o rojo, no canceladas).
-          const acabo = (jobs) => {
+          // SCRUM-2069g · Un lento en rojo cuenta solo si JUZGÓ TODO lo suyo: mudo cuenta; cortado o ciego, no. La
+          // conclusión del job no los distingue (los dos son `failure`): lo dice su log. Sin veredicto en el log, no cuenta.
+          const sinMirar = async (j) => {
+            const log = await pedir(`actions/jobs/${j.id}/logs`);
+            if (/^trinquete/.test(j.name)) return /🔴 (EL TRINQUETE HABLA|UNA CENSADA SE APAGÓ) · /.test(log) ? null : 'sin veredicto';
+            const v = [...log.matchAll(/vivas \d+ · mudas \d+ · ciegas (\d+) · ficheros muertos (\d+) · sobre (\d+) juzgadas de (\d+) declaraciones/g)].pop();
+            if (!v) return 'sin veredicto';
+            const [ciegas, muertos, juzgadas, todas] = v.slice(1).map(Number);
+            return ciegas || muertos || juzgadas !== todas ? `${todas - juzgadas} sin juzgar, ${ciegas} ciegas, ${muertos} muertos` : null;
+          };
+          const NO_CUENTAN = [];
+          // Entera: las K partes del meta-guard y el trinquete, todas con veredicto (ninguna cancelada) y sobre todo lo suyo.
+          const acabo = async (jobs, run) => {
             const l = jobs.filter((j) => /^meta-guard · parte \d+ de \d+$|^trinquete · /.test(j.name));
             const k = Number((l.map((j) => / de (\d+)$/.exec(j.name)).find(Boolean) || [])[1]);
             const entera = k > 0 && l.length >= k + 1 && l.every((j) => ['success', 'failure'].includes(j.conclusion));
-            return entera ? Math.max(...l.map((j) => Date.parse(j.completed_at))) : null;
+            if (!entera) return null;
+            for (const j of l.filter((x) => x.conclusion === 'failure')) {
+              const motivo = await sinMirar(j);
+              if (motivo) { NO_CUENTAN.push(`run ${run}, ${j.name}: ${motivo}`); return null; }
+            }
+            return Math.max(...l.map((j) => Date.parse(j.completed_at)));
           };
           (async () => {
             const runs = (await pedir('actions/workflows/ci.yml/runs?branch=main&event=push&per_page=100')).workflow_runs;
             if (!Array.isArray(runs) || !runs.length) throw new Error('no llegó ningún run de main');
             let ultima = null;
             for (const r of runs.filter((x) => x.conclusion !== 'cancelled')) {
-              const fin = acabo((await pedir(`actions/runs/${r.id}/jobs?per_page=100`)).jobs);
+              const fin = await acabo((await pedir(`actions/runs/${r.id}/jobs?per_page=100`)).jobs, r.id);
               if (fin) { ultima = { fin, sha: r.head_sha }; break; }
             }
+            if (NO_CUENTAN.length) decir(`Pasadas de main que acabaron sin mirarlo todo: ${NO_CUENTAN.length}. La más nueva, ${NO_CUENTAN[0]}.`);
             const desde = ultima ? ultima.fin : Math.min(...runs.map((r) => Date.parse(r.created_at)));
             const horas = (Date.now() - desde) / 36e5; const h = horas.toFixed(1) + ' h';
             if (ultima && ultima.sha === PUNTA) return decir(`Lentos de main: la punta ya tiene su pasada entera (hace ${h}).`);
@@ -332,7 +349,8 @@ jobs:
               if (c.length < 100) break;
             }
             await pedir(`issues/${NUM}/comments`, { body: `${marca}\n🛑 **main lleva ${h} sin una pasada lenta entera** (meta-guard y trinquete). `
-              + `Es la condición de vuelta atrás de SCRUM-2069f: se apaga con \`gh workflow disable soltar-lentos.yml\`.` });
+              + `Es la condición de vuelta atrás de SCRUM-2069f: se apaga con \`gh workflow disable soltar-lentos.yml\`.`
+              + (NO_CUENTAN.length ? ` Pero ${NO_CUENTAN.length} pasadas acabaron sin mirarlo todo, y eso no lo arregla apagarlo. La más nueva: ${NO_CUENTAN[0]}.` : '') });
             decir(`Avisado en #${NUM}.`);
           })().catch((e) => { decir(`🔴 NO PUDE MIRAR los lentos de main: ${e.message}.`); process.exitCode = 1; });
           GUION

@@ -120,6 +120,22 @@ router.post('/', async (req, res) => {
       return res.json({ ok: true, status: `already_${charge.status}` });
     }
 
+    // SCRUM-2191h · Caducar una PÁGINA de Stripe es el fin de un intento, no del cobro: se apunta y el cobro
+    // se queda como está, para que el mismo enlace vuelva a ofrecer todas las formas de pago. Una vez por
+    // página (`bank_ref` es su id), aunque Stripe repita el aviso.
+    if (body.event === 'payment.expired' && body.method === 'card:stripe') {
+      const yaApuntada = await prisma.event.findFirst({
+        where: { chargeId, type: 'card_session_expired', payload: { path: ['bank_ref'], equals: body.bank_ref } },
+        select: { id: true },
+      });
+      if (!yaApuntada) {
+        await prisma.event.create({
+          data: { chargeId, type: 'card_session_expired', payload: body as any },
+        });
+      }
+      return res.json({ ok: true, status: charge.status });
+    }
+
     if (body.event === 'payment.confirmed') {
       // SCRUM-397 · el instante del cobro sale de UN generador: columna y evento con la misma
       // fecha. `body.ts` ya venía en el esquema y no lo leía nadie — es la fecha DECLARADA del
