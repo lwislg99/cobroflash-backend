@@ -43,10 +43,22 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
   faltara, no se recuerda sola ninguna factura posterior a la rectificativa, del mismo negocio y cliente, que no tenga enlace de pago. En
   ese caso raro puede callarse un recordatorio legítimo. Enviar a mano no cambia.
 - La nueva sí sale como pendiente en Inicio, informes, resumen semanal del profesional y portal del cliente.
-- 🟠 **La ficha del trabajo dice «Pagado» con la nueva aún pendiente**, hasta que se recalcula: rectificar no recalcula el cobrado del
-  trabajo (tampoco antes de este cambio). En cuanto se recalcula, la vieja y su rectificativa suman cero y manda lo cobrado de la nueva.
+- **Rectificar recalcula lo cobrado del trabajo** (SCRUM-2195e, abajo): con la nueva aún pendiente, ese dinero ya no cuenta como cobrado.
 - Sin presupuesto (parte, gasto o albarán), el recálculo que entra por la rectificativa encuentra sus trabajos en la auditoría, porque las
   marcas ya se soltaron. Lo vigilan ⑧ y `scrum2016c`, que se queda como estaba.
+
+## SCRUM-2195e · al rectificar, el trabajo recalcula lo cobrado
+
+Permiso del fundador, 26-dic-2026 (17:59:23Z, uuid `4742dde1-f5d7-4885-ad17-957679a9bdad`, c.24937): «sí, que al rectificar una factura
+cobrada el trabajo recalcule lo cobrado, y ajusta esa prueba».
+
+Una llamada en `/rectify`, después de la transacción y del sellado: `recalcJobCobradoForInvoice` de la rectificativa, sin esperarla y con
+el error capturado. No cambian la transacción, el sellado, la numeración, la respuesta ni la factura original.
+
+- «Cobrado» pasa a ser lo cobrado de las facturas que siguen valiendo. Si el cliente ya pagó la vieja, el trabajo dirá «Pendiente» o
+  «Parcial» hasta que se marque cobrada la nueva.
+- Los trabajos con una rectificada de antes no se corrigen solos: lo harán cuando algo suyo se recalcule.
+- **Prueba ajustada:** ⑧ de `scrum2195` ya no llama al recálculo, lo hace la ruta. Sigue vigilando que el otro trabajo no se mueva.
 
 ## Una rectificada entera ya no se anula
 
@@ -55,7 +67,7 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 
 ## Pruebas
 
-- `tests/scrum2195-volver-a-facturar.test.mjs` (22) y `tests/scrum2195-pantalla-volver-a-facturar.test.mjs` (4).
+- `tests/scrum2195-volver-a-facturar.test.mjs` (24) y `tests/scrum2195-pantalla-volver-a-facturar.test.mjs` (4).
 - `docs/master/evidencias/SCRUM-2195/cruce.mjs`, contra un Postgres desechable en la propia máquina: 49 casos, 49 bien.
 
 - **Cambiadas por permiso** (c.24898): `scrum2014f` ② y `scrum1233u` (sus dos primeras), que pedían que el presupuesto de una anulada no se
