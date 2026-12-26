@@ -95,7 +95,8 @@ momento de la entrada en vigor de la Norma EN ó UNE, en la que se desarrollen l
 ### Decisiones
 
 - Un punto «por elemento» en una instalación sin elementos apuntados se contesta una vez. Si no, saldría completa sin probar un detector.
-- «Completa» es nada sin contestar. Un «mal» cuenta como contestado; una nota o una foto sin resultado, no.
+- «Completa» es nada sin contestar. Un «mal» cuenta solo con su nota (SCRUM-2198 c.25086): sin ella se guarda a medias y sigue pendiente. Una
+  nota o una foto sin resultado tampoco cuenta.
 - La anual lleva un punto del anexo III (las señales de test automático): con él mira todo lo de la trimestral, salvo lo de hacerla a
   distancia. Lo comprueba la prueba ③. Que una visita valga por las dos **no lo dice la norma**: es una lectura.
 - La validación devuelve códigos, no frases.
@@ -107,12 +108,13 @@ momento de la entrada en vigor de la Norma EN ó UNE, en la que se desarrollen l
 - 🔴 `tests/scrum411-exports-inalcanzables.test.mjs` cae: nadie llama aún al módulo (5 inalcanzables, tope 4). No se ha subido el tope: baja solo
   cuando la segunda mitad de la tarea lo use desde sus rutas.
 - 🟠 La copia firmada que hay que dar al usuario no es un punto: se entrega después de firmar, y la lista se cierra al firmar.
-- Los textos están SIN FIRMAR: `docs/microcopy/2026-12-26-SCRUM-2198-listas-de-alarmas.md`.
+
+Textos: `docs/microcopy/2026-12-26-SCRUM-2198-listas-de-alarmas.md`, firmados en SCRUM-2198 comentario 25086.
 
 | Aceptación | Dónde se ve |
 |---|---|
 | Las dos plantillas, con plazos, norma y fecha del texto | `PLANTILLAS_DE_ALARMA`; pruebas ① y ② |
 | Validación cerrada de los puntos y de lo contestado | pruebas ④, ⑥, ⑦ y ⑨ |
-| «¿Está completa?» = nada sin contestar | pruebas ⑤ y ⑧ |
+| «¿Está completa?» = nada sin contestar | pruebas ⑤, ⑧ y ⑩ |
 | Editar una lista sube su versión; otro comercio no la ve | NO HECHO → segunda mitad de la tarea, con las rutas |
 | Comprobado en yaqu.app | NO HECHO → nada lo usa todavía |

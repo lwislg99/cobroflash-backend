@@ -1,6 +1,6 @@
 # Las listas de comprobación de alarmas, anual y trimestral
 
-**PENDIENTE DE FIRMA.** Propuestos en SCRUM-2198e; sin aprobar por nadie todavía.
+**Aprobado por el orquestador por delegación del fundador** el 27-dic-2026 — SCRUM-2198 comentario 25086.
 
 Viven en `src/modules/jobs/domain/listasDeAlarmas.ts`. Hoy no se pintan en ningún sitio: los verán el técnico en el parte y
 el cliente en el PDF cuando se construyan. Cada punto se contesta con bien, mal o no aplica; por eso están escritos
@@ -166,5 +166,5 @@ Comparte con la anual, con la misma frase: «La central receptora ha puesto el s
 
 ## 5 · Las tres respuestas
 
-Aún no están escritas en el código (allí son las claves `bien`, `mal` y `no_aplica`): se aplican con la pantalla del parte. Propuesta: «Bien»,
-«Mal», «No aplica».
+Aprobadas con la misma firma: «Bien», «Mal» y «No aplica». Van sin cita porque aún no están escritas en el código (allí son las claves `bien`,
+`mal` y `no_aplica`): se aplican con la pantalla del parte, y entonces se citan.

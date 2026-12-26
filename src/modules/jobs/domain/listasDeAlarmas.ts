@@ -312,13 +312,20 @@ export function validarContestada(
   return { ok: true, valor: { respuestas: casillas.flatMap((c) => porCasilla.get(claveDe(c)) ?? []), piezas } };
 }
 
-/** Lo que queda sin contestar. Un «mal» está contestado: la avería es otra cosa que la revisión. */
+/**
+ * ¿Cuenta como contestado? «Mal» exige nota: el papel tiene que decir qué falla (SCRUM-2198 c.25086). Sin ella se
+ * GUARDA a medias —se marca y se escribe después—, pero el punto sigue pendiente.
+ */
+const contestado = (r: RespuestaPunto): boolean =>
+  RESULTADOS_DE_PUNTO.includes(r.resultado as ResultadoPunto) && (r.resultado !== 'mal' || !!r.nota?.trim());
+
+/** Lo que queda sin contestar. Un «mal» con su nota está contestado: la avería es otra cosa que la revisión. */
 export function sinContestar(
   items: readonly PuntoDeLista[],
   elementos: readonly number[],
   respuestas: readonly RespuestaPunto[],
 ): Casilla[] {
-  const hechas = new Set(respuestas.filter((r) => RESULTADOS_DE_PUNTO.includes(r.resultado as ResultadoPunto)).map(claveDe));
+  const hechas = new Set(respuestas.filter(contestado).map(claveDe));
   return casillasDe(items, elementos).filter((c) => !hechas.has(claveDe(c)));
 }
 

@@ -18,7 +18,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "if (!validas.has(clave)) return mal('casilla_no_valida', donde);", a: '', cae: 'SCRUM-2198e ⑥' },
   { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: "if (porCasilla.has(clave)) return mal('casilla_repetida', donde);", a: '', cae: 'SCRUM-2198e ⑥' },
   { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'casillas.flatMap((c) => porCasilla.get(claveDe(c)) ?? [])', a: '[...porCasilla.values()]', cae: 'SCRUM-2198e ⑦' },
-  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'respuestas.filter((r) => RESULTADOS_DE_PUNTO.includes(r.resultado as ResultadoPunto)).map(claveDe)', a: 'respuestas.map(claveDe)', cae: 'SCRUM-2198e ⑧' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'RESULTADOS_DE_PUNTO.includes(r.resultado as ResultadoPunto) && (', a: '(', cae: 'SCRUM-2198e ⑧' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: " && (r.resultado !== 'mal' || !!r.nota?.trim())", a: '', cae: 'SCRUM-2198e ⑩' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: '!!r.nota?.trim()', a: 'r.nota !== null', cae: 'SCRUM-2198e ⑩' },
+  { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: '    const fotos = validarFotos(r.fotos);', a: "    if (resultado === 'mal' && !r.nota) return mal('nota_no_valida', donde);\n    const fotos = validarFotos(r.fotos);", cae: 'SCRUM-2198e ⑩' },
   { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: 'items.length > 0 && sinContestar', a: 'sinContestar', cae: 'SCRUM-2198e ⑧' },
   { fichero: 'src/modules/jobs/domain/listasDeAlarmas.ts', de: '&& elementos.includes(p.elementoId)', a: '', cae: 'SCRUM-2198e ⑨' },
 ];
@@ -121,8 +124,8 @@ test('SCRUM-2198e ⑦ · lo mismo en otro orden sale igual, con la nota limpia y
   assert.equal(x.valor.respuestas[2].nota, 'No salta');
 });
 
-test('SCRUM-2198e ⑧ · completa = nada sin contestar; un «mal» cuenta y una nota sola no', () => {
-  const todas = [resp('a', null, 'mal'), resp('b', 7, 'no_aplica'), resp('b', 8)];
+test('SCRUM-2198e ⑧ · completa = nada sin contestar; un «mal» con nota cuenta y una nota sola no', () => {
+  const todas = [resp('a', null, 'mal', { nota: 'No carga' }), resp('b', 7, 'no_aplica'), resp('b', 8)];
   assert.equal(estaCompleta(ITEMS, [7, 8], todas), true);
   assert.deepEqual(sinContestar(ITEMS, [7, 8], todas.slice(0, 2)), [{ puntoId: 'b', elementoId: 8 }]);
   const aMedias = [...todas.slice(0, 2), resp('b', 8, null, { nota: 'Local cerrado' })];
@@ -130,6 +133,17 @@ test('SCRUM-2198e ⑧ · completa = nada sin contestar; un «mal» cuenta y una 
   assert.deepEqual(sinContestar(ITEMS, [7, 8], aMedias), [{ puntoId: 'b', elementoId: 8 }]);
   assert.equal(estaCompleta(ITEMS, [7, 8], aMedias), false);
   assert.equal(estaCompleta([], [], []), false, '🔴 una lista vacía no es una revisión hecha');
+});
+
+test('SCRUM-2198e ⑩ · un «mal» sin nota se guarda, pero sigue pendiente hasta que se escribe', () => {
+  const con = (nota) => [resp('a', null, 'mal', { nota }), resp('b', 7)];
+  for (const nota of [null, '   ']) {
+    assert.equal(error(contestada(con(nota), [7])), 'ok', 'hay que poder guardarlo a medias');
+    assert.deepEqual(sinContestar(ITEMS, [7], con(nota)), [{ puntoId: 'a', elementoId: null }]);
+    assert.equal(estaCompleta(ITEMS, [7], con(nota)), false, '🔴 completa sin decir qué falla');
+  }
+  assert.equal(estaCompleta(ITEMS, [7], con('No carga')), true);
+  assert.equal(estaCompleta(ITEMS, [7], [resp('a', null, 'no_aplica'), resp('b', 7)]), true, 'solo «mal» la exige');
 });
 
 test('SCRUM-2198e ⑨ · las piezas van a un elemento suyo o a la instalación, con cantidad', () => {
