@@ -38,7 +38,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 import type { ParamsPdfPresupuesto } from '../../invoicing/infra/pdf/pdf.service';
 import { leerClausulasDelMerchant } from './clausulas';
-import { zonaDelMerchant } from '../../../core/zonaDelMerchant'; // SCRUM-643 · SCRUM-1470
+import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-1470 · SCRUM-2200: sin zona, España es Madrid
 import { getLocale } from '../../../core/i18n/locales';
 import { textoDeValidez } from './validez';
 import type { FotoDelPdf } from '../../invoicing/infra/pdf/hojaDeFotos'; // SCRUM-1999
@@ -182,7 +182,9 @@ export function paramsDePresupuestoParaPdf(f: FuentesDelPresupuesto): ParamsComp
     // el guard de SCRUM-643 lo cazó con razón (un `timezone ?? X` es una segunda decisión sobre
     // qué hacer cuando falta). Ahora viaja ya resuelta; el documento la vuelve a pasar por
     // `zonaDelMerchant`, que sobre una zona resuelta devuelve la misma: el día impreso no cambia.
-    zona: zonaDelMerchant(merchant),
+    // SCRUM-2200 · la zona de PINTAR: un negocio de España sin zona guardada lee la hora de Madrid en la
+    // firma y en su sello, como en el albarán (SCRUM-2187). La validez de arriba no va con ella: ver `validez.ts`.
+    zona: zonaAlPintar(merchant),
     fotos: f.fotos,
   };
 }
