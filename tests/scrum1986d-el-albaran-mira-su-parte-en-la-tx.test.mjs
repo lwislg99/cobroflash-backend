@@ -57,6 +57,49 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: 'if (a.invoiceId != null) {',
     cae: 'consolidar-albaranes: el parte YA facturado → 409 y nada emitido',
   },
+  // ── SCRUM-1986f · el propio albarán, facturado entre medias por otra petición.
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (ahora?.invoiceId != null) throw',
+    a: 'if (false) throw',
+    cae: 'SCRUM-1986f · facturar-parcial: el albarán entra entero en otra factura entre medias → 409',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (!cabe.ok) {',
+    a: 'if (false) {',
+    cae: 'SCRUM-1986f · facturar-parcial: lo pedido se factura entre medias → 409 y ningún apunte suyo',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (ahora.enRecapitulativa || ahora.apuntesPropios !== apuntesPropios || !mismoReparto) {',
+    a: 'if (ahora.apuntesPropios !== apuntesPropios || !mismoReparto) {',
+    cae: 'SCRUM-1986f · convertir-en-factura: el albarán entra entero en otra factura entre medias → 409',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (ahora.enRecapitulativa || ahora.apuntesPropios !== apuntesPropios || !mismoReparto) {',
+    a: 'if (ahora.enRecapitulativa || !mismoReparto) {',
+    cae: 'SCRUM-1986f · convertir-en-factura: con el presupuesto sin cantidad, el apunte ajeno también lo para',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (ahora.enRecapitulativa || ahora.apuntesPropios !== apuntesPropios || !mismoReparto) {',
+    a: 'if (ahora.enRecapitulativa || ahora.apuntesPropios !== apuntesPropios) {',
+    cae: 'SCRUM-1986f · convertir-en-factura: otro albarán del trabajo se lleva esa línea entre medias → 409',
+  },
+  {
+    fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
+    de: 'if (quedaAlgo) rechazo =',
+    a: 'if (false) rechazo =',
+    cae: 'SCRUM-1986f · convertir-en-factura: se factura la mitad entre medias → 409 y se pide volver a intentarlo',
+  },
+  {
+    fichero: 'src/modules/jobs/domain/recapitulativa.service.ts',
+    de: 'if (apuntes.length > 0) throw',
+    a: 'if (false) throw',
+    cae: 'SCRUM-1986f · consolidar: una línea suya se factura entre medias → 409 consolidacion_concurrente',
+  },
 ];
 
 const CLIENTE = 7987;
@@ -237,3 +280,40 @@ test('SCRUM-1986d · consolidar-albaranes: la obra única sigue sin agruparse, c
   assert.equal(r.body.error, 'consolidacion_no_aplica');
   assert.equal(facturas().length, 0);
 });
+
+// ── SCRUM-1986f · EL MISMO ALBARÁN, facturado por otra petición entre la primera mirada y la transacción.
+const apunte = (cantidad, albaranId = ALBARAN) => ({ merchantId: M_ES, albaranId, lineaIndex: 0, invoiceId: 4243, cantidad });
+async function alaVez({ modo, ir }, pasa, esperado, preparar) {
+  sembrar(modo);
+  preparar?.();
+  alAbrirLaTx = pasa;
+  const r = await ir();
+  assert.equal(r.code, 409, JSON.stringify(r.body));
+  assert.deepEqual(r.body, esperado);
+  assert.deepEqual(tablas.libro.filter((l) => l.invoiceId !== 4243), [], 'ningún apunte de la factura que no sale');
+}
+const SIN_CANTIDAD = () => { delete banco.tablas.quote[0].lines[0].qty; };
+const enteroEnOtra = () => { tablas.albaran[0].invoiceId = 4243; };
+
+test('SCRUM-1986f · convertir-en-factura: lo mismo se factura entre medias → 409 y ningún apunte suyo', () => alaVez(CONVERTIR, () => { tablas.libro.push(apunte(2)); }, CONVERTIR.previo));
+test('SCRUM-1986f · convertir-en-factura: el albarán entra entero en otra factura entre medias → 409', () => alaVez(CONVERTIR, enteroEnOtra, CONVERTIR.previo));
+test('SCRUM-1986f · convertir-en-factura: se factura la mitad entre medias → 409 y se pide volver a intentarlo', () => alaVez(CONVERTIR, () => { tablas.libro.push(apunte(1)); }, CONCURRENTE));
+test('SCRUM-1986f · convertir-en-factura: otro albarán del trabajo se lleva esa línea entre medias → 409', () => alaVez(CONVERTIR, () => {
+  tablas.albaran.push({ ...tablas.albaran[0], id: 57, parteId: null });
+  tablas.libro.push(apunte(2, 57));
+}, CONCURRENTE));
+test('SCRUM-1986f · convertir-en-factura: con el presupuesto sin cantidad, el apunte ajeno también lo para', () => alaVez(CONVERTIR, () => { tablas.libro.push(apunte(2)); }, CONCURRENTE, SIN_CANTIDAD));
+
+test('SCRUM-1986f · facturar-parcial: lo pedido se factura entre medias → 409 y ningún apunte suyo', () => alaVez(PARCIAL, () => { tablas.libro.push(apunte(2)); },
+  { error: 'cantidad_excede_pendiente', message: 'De "Mano de obra" solo quedan 0 por facturar.' }));
+test('SCRUM-1986f · facturar-parcial: el albarán entra entero en otra factura entre medias → 409', () => alaVez(PARCIAL, enteroEnOtra, PARCIAL.previo));
+test('SCRUM-1986f · facturar-parcial: control, dos parciales a la vez que caben salen las dos', async () => {
+  sembrar('VALORADO');
+  alAbrirLaTx = () => { tablas.libro.push(apunte(1)); };
+  const r = await invocar(albaranes, '/:id/facturar-parcial', ALBARAN, { lineas: [{ index: 0, cantidad: 1 }] });
+  assert.equal(r.code, 201, JSON.stringify(r.body));
+  assert.equal(tablas.libro.length, 2);
+});
+
+test('SCRUM-1986f · consolidar: una línea suya se factura entre medias → 409 consolidacion_concurrente', () => alaVez(CONSOLIDAR, () => { tablas.libro.push(apunte(1)); }, CONCURRENTE));
+test('SCRUM-1986f · consolidar-albaranes: una línea suya se factura entre medias → 409 consolidacion_concurrente', () => alaVez(CONSOLIDAR_TRABAJO, () => { tablas.libro.push(apunte(1)); }, CONCURRENTE));

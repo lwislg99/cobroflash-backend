@@ -138,6 +138,15 @@ export async function emitirRecapitulativas(
       const partesFacturados = await partesYaFacturados(tx, { merchantId, parteIds: origenes.map((a) => a.parteId) });
       if (partesFacturados.size > 0) throw new Error('consolidacion_concurrente');
 
+      // SCRUM-1986 · y el libro: el albarán con líneas facturadas por su cuenta no lleva `invoiceId`, así que
+      // el `updateMany` de arriba no lo ve. Quien consolida ya los descartó antes; si hay uno, es de ahora.
+      const apuntes = await tx.albaranLineaFacturada.findMany({
+        where: { merchantId, albaranId: { in: groupIds } },
+        select: { id: true },
+        take: 1,
+      });
+      if (apuntes.length > 0) throw new Error('consolidacion_concurrente');
+
       out.push({ id: invoice.id, number: invoice.number, mesLabel: g.mesLabel, total });
     }
     return out;
