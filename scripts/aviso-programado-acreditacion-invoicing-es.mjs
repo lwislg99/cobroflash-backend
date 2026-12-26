@@ -37,7 +37,7 @@
 // secundaria, nunca como la única.
 //
 // ── LOS TRES VEREDICTOS DEL GUARD, EXTENDIDOS CON UNA CUARTA CAUSA DE CEGUERA ────────────────
-// `0` limpio Y avisado · `1` HALLAZGO (se intenta avisar siempre; manda igual aunque el envío
+// `0` limpio (cero acreditados, o ninguno NUEVO: SCRUM-1814) Y avisado · `1` HALLAZGO (se intenta avisar siempre; manda igual aunque el envío
 // falle — Railway ya marca la pasada en rojo por el exit code) · `2` CIEGO, que aquí cubre CUATRO
 // causas: sin bandera / configuración de aviso incompleta, host inesperado, no se pudo medir
 // (igual que el guard original), O la medición fue limpia pero el email NO se entregó. Este
@@ -52,6 +52,8 @@ import { PrismaClient } from '@prisma/client';
 import {
   medirAcreditacion,
   lineasDeclarado,
+  nuevosDe,
+  CORTE_CONOCIDOS,
   verificarSoloLecturaEstructural,
   MERCHANT_DEMO_ID,
   FLAG_INVOICING_ES,
@@ -87,7 +89,7 @@ export function validarHost(url, hostEsperado) {
  * Construye el aviso (asunto + cuerpo) a partir del resultado de `medirAcreditacion`. Puro:
  * mismo texto que verá el destinatario, probado sin red ni email real.
  */
-export function construirAviso({ resultado, host, ahora }) {
+export function construirAviso({ resultado, host, ahora, corte = CORTE_CONOCIDOS }) {
   const cabecera = `fecha: ${ahora.toISOString()}\nhost: ${host}\nconsulta: ${CONSULTA_TEXTO}`;
 
   if (resultado.ciego) {
@@ -99,12 +101,18 @@ export function construirAviso({ resultado, host, ahora }) {
     };
   }
   if (resultado.filas.length > 0) {
-    const ids = resultado.filas.map((f) => f.id).join(', ');
+    // SCRUM-1814 · rojo solo si hay alguno que no estaba; los ids salen siempre, todos.
+    const nuevos = nuevosDe(resultado);
+    const ids = (xs) => xs.map((f) => f.id).join(', ');
     return {
-      limpio: false,
+      limpio: nuevos.length === 0,
       ciego: false,
-      asunto: `🔴 [YaQu · SCRUM-1097] HALLAZGO — ${resultado.filas.length} merchant(es) acreditado(s) sin deber estarlo`,
-      cuerpo: `${cabecera}\nsuelo: ${resultado.floor} merchant(s) ES no-demo\nrecuento: ${resultado.filas.length}\nmerchant id(s): ${ids}${lineasDeclarado(resultado).map((l) => `\n${l}`).join('')}`,
+      asunto: nuevos.length
+        ? `🔴 [YaQu · SCRUM-1097] HALLAZGO — ${nuevos.length} merchant(es) NUEVO(s) acreditado(s), de ${resultado.filas.length} en total`
+        : `✔ [YaQu · SCRUM-1097] sin nuevos — ${resultado.filas.length} merchant(es) acreditado(s), todos conocidos`,
+      cuerpo: `${cabecera}\nsuelo: ${resultado.floor} merchant(s) ES no-demo\nrecuento: ${resultado.filas.length}`
+        + `\nnuevos (sin factura fiscal anterior a ${corte}): ${nuevos.length ? ids(nuevos) : 'ninguno'}`
+        + `\nmerchant id(s): ${ids(resultado.filas)}${lineasDeclarado(resultado).map((l) => `\n${l}`).join('')}`,
     };
   }
   return {
@@ -235,7 +243,7 @@ export function crearTransportadorResend(apiKey, { peticion } = {}) {
   };
 }
 
-export async function ejecutarPasada({ prisma, transportador, remitente, destinatario, rutaGuard, host, ahora = () => new Date() }) {
+export async function ejecutarPasada({ prisma, transportador, remitente, destinatario, rutaGuard, host, ahora = () => new Date(), corte = CORTE_CONOCIDOS }) {
   const auto = verificarSoloLecturaEstructural(rutaGuard);
   if (auto.prohibidos.length) {
     return {
@@ -249,7 +257,7 @@ export async function ejecutarPasada({ prisma, transportador, remitente, destina
   traza('① midiendo', 'conectando y consultando');
   let resultado;
   try {
-    resultado = await conLimite(medirAcreditacion(prisma), LIMITES.medicion, 'medicion');
+    resultado = await conLimite(medirAcreditacion(prisma, corte), LIMITES.medicion, 'medicion');
   } catch (e) {
     // 🔴 No se puede tratar como «cero»: no se ha medido nada. Sale por el camino de CIEGO.
     traza('🔴 ① FALLÓ', e.message);
@@ -260,7 +268,7 @@ export async function ejecutarPasada({ prisma, transportador, remitente, destina
     };
   }
   traza('① medido', `filas: ${resultado && Array.isArray(resultado.filas) ? resultado.filas.length : '?'}`);
-  const aviso = construirAviso({ resultado, host, ahora: ahora() });
+  const aviso = construirAviso({ resultado, host, ahora: ahora(), corte });
 
   let avisoEnviado = false;
   let errorEnvio = null;

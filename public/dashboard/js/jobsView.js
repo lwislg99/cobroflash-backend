@@ -43,6 +43,24 @@ let jobsTecnicoFilter = 'all';
 // SCRUM-816 · y el TEXTO escrito en el buscador de técnicos, por el mismo motivo: `paint()`
 // rehace la barra entera, así que sin esto la caja se vaciaría sola al elegir en el selector.
 let jobsTecnicoBusqueda = '';
+// SCRUM-2197 · el filtro «Para hoy». Lo pone el Inicio (`abrirTrabajosDeHoy`) y se quita con su botón.
+let jobsHoyFilter = false;
+
+/**
+ * SCRUM-2197 · el destino de «Para hoy · N trabajos» del Inicio: Trabajos, con el filtro de hoy puesto.
+ *
+ * Los demás filtros se SUELTAN: son persistentes, y un técnico o un cobro elegido antes dejaría en la
+ * lista menos filas que las que decía el Inicio. «Todos» y no «Por hacer», porque un trabajo en curso con
+ * la cita hoy también cuenta (`esParaHoy`). Sin ninguno para hoy no se filtra: sería abrir una lista vacía.
+ */
+function abrirTrabajosDeHoy(cuantos) {
+  jobsHoyFilter = cuantos > 0;
+  jobsEstadoFilter = jobsHoyFilter ? 'all' : 'por_hacer';
+  jobsCobroFilter = 'all';
+  jobsTecnicoFilter = 'all';
+  jobsTecnicoBusqueda = '';
+  if (window.renderAppView) window.renderAppView('jobs');
+}
 
 /**
  * SCRUM-816 · comparar nombres SIN tildes y sin mayúsculas.
@@ -278,6 +296,24 @@ async function renderJobsView(container) {
     const barra = document.createElement('div');
     barra.className = 'data-card-toolbar jobs-barra';
     let enLaBarra = 0;
+    // SCRUM-2197 · el filtro de hoy, a la vista mientras está puesto. Pulsarlo lo quita y devuelve la
+    // pestaña de entrada; el foco pasa a ella, porque este botón desaparece.
+    if (jobsHoyFilter) {
+      const hoy = document.createElement('button');
+      hoy.type = 'button';
+      hoy.className = 'btn-secondary btn-sm jobs-filtro-hoy';
+      hoy.setAttribute('aria-pressed', 'true');
+      hoy.textContent = 'Para hoy'; // el rótulo firmado de la cifra (SCRUM-917 c.15881)
+      hoy.addEventListener('click', () => {
+        jobsHoyFilter = false;
+        jobsEstadoFilter = 'por_hacer';
+        paint();
+        const activa = filterBar.querySelector('.data-card-tab.active');
+        if (activa && typeof activa.focus === 'function') activa.focus();
+      });
+      barra.appendChild(hoy);
+      enLaBarra++;
+    }
     // SCRUM-2127b · los números del cobro son los de la mitad que se está mirando (la viva o la archivada).
     // Se reescriben los textos, no el desplegable: rehacerlo le quitaría el foco.
     let contarCobro = null;
@@ -417,7 +453,8 @@ async function renderJobsView(container) {
       : jobsEstadoFilter === 'por_hacer' ? jobs.filter((j) => JOBS_ESTADO_POR_HACER.includes(pestanaDeTrabajo(j)))
         : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);
     const porCobro = jobsCobroFilter === 'all' ? deEsaPestana : deEsaPestana.filter((j) => j.estadoCobro === jobsCobroFilter);
-    const shown = porCobro.filter((j) => pasaFiltroTecnico(j, jobsTecnicoFilter));
+    const ahora = new Date();
+    const shown = porCobro.filter((j) => pasaFiltroTecnico(j, jobsTecnicoFilter) && (!jobsHoyFilter || esParaHoy(j, ahora)));
     // P2 de c.22098: bajo «Todos» los cerrados siguen plegados; la pestaña «Cerrado» los enseña.
     // Y «Archivados» también: quien la pulsa ha pedido verlos todos.
     renderJobRows(list, shown, container, jobs.concat(archivados || []), equipo, enArchivados || jobsEstadoFilter === 'cerrado');
@@ -483,8 +520,21 @@ function pestanaALaVista(tira, boton) {
 // NO ESTABA en ningún sitio de esta pantalla — los filtros cuentan TRABAJOS, no euros, y para
 // saber que le debían 4.197,51 € había que salirse de Trabajos. No era estilo: el dato no estaba.
 
-/** Mismo día en la hora LOCAL de quien mira: «hoy» es el suyo, no el del servidor. */
+/**
+ * SCRUM-2197 · el día natural de un instante en la zona del NEGOCIO (`/admin/me`), como un `Date` a
+ * mediodía de ese día: sirve para comparar días, no horas. Sin zona, la de quien mira, como siempre.
+ */
+function diaDelNegocio(fecha) {
+  const cal = window.quoteCaducidad;
+  if (!window.appZonaDelNegocio || !cal) return fecha;
+  const [y, m, d] = cal.diaNaturalEn(fecha, window.appZonaDelNegocio).split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+/** Mismo día en el calendario del negocio: quien mira desde otra zona ve el mismo «hoy» que el taller. */
 function mismoDiaLocal(a, b) {
+  a = diaDelNegocio(a);
+  b = diaDelNegocio(b);
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
@@ -515,15 +565,17 @@ function grupoDeTrabajo(j, ahora) {
 /**
  * SCRUM-2009 (D2-A, SCRUM-2006 c.23354) · ¿la cita de este agendado ya pasó?
  *
- * Por DÍA y en la hora LOCAL de quien mira, como «hoy» (`mismoDiaLocal`): una cita de esta mañana
+ * Por DÍA y en el calendario del negocio, como «hoy» (`mismoDiaLocal`): una cita de esta mañana
  * a las 9 sigue siendo de hoy a las 18, no «pasada». Solo el `agendado`: es una MARCA sobre ese
  * estado, no un estado nuevo (Parte L intacta). Un trabajo en curso o terminado ya no espera cita.
  */
 function citaPasada(j, ahora) {
   if (!j || j.status !== 'agendado' || !j.scheduledAt) return false;
-  const d = new Date(j.scheduledAt);
-  if (Number.isNaN(d.getTime())) return false;
-  const inicioDeHoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const cita = new Date(j.scheduledAt);
+  if (Number.isNaN(cita.getTime())) return false;
+  const d = diaDelNegocio(cita);
+  const hoy = diaDelNegocio(ahora);
+  const inicioDeHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   return d.getTime() < inicioDeHoy.getTime();
 }
 
@@ -606,10 +658,17 @@ function resumenDeLaLista(jobs, ahora, archivados = []) {
   };
 }
 
-/** Una cifra: rótulo, valor y pie. Tres nodos de texto; ni un `innerHTML` con datos. */
-function cifraDeLaLista(rotulo, valor, pie, extra) {
-  const caja = document.createElement('div');
-  caja.className = 'jobs-cifra' + (extra ? ' ' + extra : '');
+/**
+ * Una cifra: rótulo, valor y pie. Tres nodos de texto; ni un `innerHTML` con datos.
+ * Con `alPulsar` (SCRUM-2197) la caja es un `<button>`: el teclado y el foco vienen con él.
+ */
+function cifraDeLaLista(rotulo, valor, pie, extra, alPulsar) {
+  const caja = document.createElement(alPulsar ? 'button' : 'div');
+  caja.className = 'jobs-cifra' + (extra ? ' ' + extra : '') + (alPulsar ? ' jobs-cifra-pulsable' : '');
+  if (alPulsar) {
+    caja.type = 'button';
+    caja.addEventListener('click', alPulsar);
+  }
   const r = document.createElement('span');
   r.className = 'jobs-cifra-rotulo';
   r.textContent = rotulo;
@@ -647,7 +706,7 @@ function veEstadoDeCobro(rol) {
 }
 if (typeof window !== 'undefined') window.veEstadoDeCobro = veEstadoDeCobro;
 
-function pintarCifrasDeLaLista(zona, jobs, veCobro = true, archivados = []) {
+function pintarCifrasDeLaLista(zona, jobs, veCobro = true, archivados = [], alPulsarHoy = null) {
   if (!zona) return;
   zona.innerHTML = '';
   const { deHoy, porCobrar } = resumenDeLaLista(jobs, new Date(), archivados);
@@ -659,6 +718,8 @@ function pintarCifrasDeLaLista(zona, jobs, veCobro = true, archivados = []) {
     'Para hoy',
     `${n} ${n === 1 ? 'trabajo' : 'trabajos'}`,
     n ? deHoy.map((j) => (j.customer && j.customer.name) || 'Cliente').join(' · ') : 'Nada para hoy.',
+    '',
+    alPulsarHoy ? () => alPulsarHoy(n) : null,
   ));
 
   if (!porCobrar || !veCobro) return;

@@ -1025,7 +1025,10 @@ function openExpenseModal(expense, opts) {
     if (!file) { btnVerla.style.display = 'none'; return; }
     btnVerla.style.display = 'inline-block';
     const reader = new FileReader();
-    reader.onload = () => { preview.src = reader.result; preview.style.display = 'block'; };
+    reader.onload = () => {
+      if (!previewEsDeUnaFotoNueva) return; // SCRUM-1762ae · la han quitado mientras se leía
+      preview.src = reader.result; preview.style.display = 'block';
+    };
     reader.readAsDataURL(file);
   }
 
@@ -1033,6 +1036,11 @@ function openExpenseModal(expense, opts) {
   // cancelar el selector con una foto ya puesta— vuelve al estado de elegir, no se queda a medias
   // mostrando el botón de leer sobre un input sin fichero.
   function volverAElegir() {
+    if (hayFotoDeEntrada && previewEsDeUnaFotoNueva) { // SCRUM-1762ad · se guardará la que ya había: se enseña esa, no la descartada
+      preview.src = `/admin/expenses/${expense.id}/foto`; preview.style.display = 'block';
+      btnVerla.style.display = 'inline-block';
+      btnLeerTicket.style.display = 'none'; // sin fichero elegido no hay qué leer
+    }
     previewEsDeUnaFotoNueva = false;
     // Si YA había una foto guardada (edición) y no se quitó a propósito, cancelar el selector de
     // fichero la deja tal cual estaba — no la borra ni oculta lo que no ha cambiado.
@@ -1081,10 +1089,7 @@ function openExpenseModal(expense, opts) {
       if (hayFotoDeEntrada && !previewEsDeUnaFotoNueva) fotoQuitada = true; // era la foto YA guardada
       if (inputCamara) inputCamara.value = '';
       if (inputArchivo) inputArchivo.value = '';
-      previewEsDeUnaFotoNueva = false;
-      preview.removeAttribute('src'); preview.style.display = 'none';
-      cajaElegida.style.display = 'none';
-      cajaElegir.style.display = 'flex';
+      volverAElegir(); // SCRUM-1762ae · si lo quitado era la nueva, vuelve la guardada; otra vez, y se quita ésa
     });
   }
 
