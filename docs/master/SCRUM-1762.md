@@ -678,3 +678,17 @@ Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. 
 
 Mutaciones: catálogo → tests/scrum1762ac-foto-elegida.test.mjs y tests/scrum1762s-informes-del-anio-elegido.test.mjs
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs
+## 26-dic-2026 · SCRUM-1762ad · Dos fallos al editar: la foto descartada de un gasto y la ventana del segundo producto
+
+**Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T22:05:22Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ad-dos-fallos-al-editar.test.mjs`
+
+- **Gasto con foto:** al elegir otra y cancelar después el selector, se quedaba a la vista la descartada, y se guardaba la de antes. Ahora
+  vuelve la que ya tenía, con su «Verla» y sin el botón de leer el ticket.
+- **Productos:** si se cerraba «Editar» mientras guardaba y se abría otro producto, al acabar el primero se cerraba la ventana del segundo,
+  con lo escrito. Ahora se queda abierta, y se puede guardar.
+
+Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1762ad-dos-fallos-al-editar.test.mjs

@@ -404,9 +404,10 @@ function renderProductsView(container) {
             const soltar = ocuparBoton(saveBtn);
             const acabar = tragarClicRepetido(clic);
             saveBtn.textContent = 'Guardando…';
+            const guardado = _editing;
             try {
               await updateProduct(_editing.merchantId, _editing.id, payload);
-              closeEditModal();
+              if (_editing === guardado) closeEditModal(); // SCRUM-1762ad · si ya han abierto otro producto, su ventana se queda
               avisarSinMover('success', 'Producto actualizado.');
               await refresh();
             } catch (e) {
