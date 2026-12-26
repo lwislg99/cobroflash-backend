@@ -1340,7 +1340,8 @@ html, body { overflow-x: clip; }
   color: var(--green-700);
   border-color: var(--green-100);
 }
-.alert.warning {
+.alert.warning,
+#po-detalle .alert[data-ya-facturado] {
   background: #fff7ed;
   color: #b45309;
   border-color: #fed7aa;
@@ -3014,6 +3015,8 @@ owrap) y su columna no baja de
    toca, ni el ancho de columna (la cabecera casa con la línea), ni «Guardar precios» (c.22779). */
 #po-detalle .po-linea > input.po-col-precio { min-height: 44px; }
 /* SCRUM-1998 ③ · el IVA del parte: rótulo y selector en una fila, con el toque de 44 px (AB6). */
+/* SCRUM-1535c · «ya está facturado», a la vista: sin tono, la regla de `.alert` de arriba lo ocultaba. */
+#po-detalle .alert[data-ya-facturado] { display: block; margin: 0 0 12px; }
 #po-detalle .po-iva { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink); }
 #po-detalle .po-iva > select { min-height: 44px; min-width: 88px; }
 /* El `@media` va DETRÁS de las reglas base: con la misma especificidad gana la última (ya mordió:

@@ -78,6 +78,27 @@ function parteOficinaSelectorIva(lineas, editable) {
   return { fila: fila, select: select };
 }
 
+const PARTE_OFICINA_SIN_GUARDAR = 'No se han podido guardar los precios';
+
+/**
+ * SCRUM-1535c · ¿no se guardó porque el parte se facturó mientras se ponían los precios? Devuelve el parte como está ahora, o `null`.
+ *
+ * El servidor contesta el mismo 409 `parte_locked` si el parte está en un albarán, y solo los distingue el `message`. No se decide por
+ * ese texto: se vuelve a leer el parte y manda su candado. Si no se puede leer, `null`: el error de siempre, con su «Reintentar».
+ */
+async function parteOficinaYaFacturado(e, id, detalle) {
+  if (!e || e.status !== 409 || e.code !== 'parte_locked') return null;
+  detalle.innerHTML = '';
+  uiSkeletonCards(detalle, 1);
+  try {
+    const parte = await apiRequest('/admin/partes/' + id + '/oficina');
+    const candado = parte && parte.puedeEditarPrecios;
+    return candado && !candado.ok && candado.motivo !== 'en_albaran' ? parte : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /** La pantalla: la lista de lo que falta por valorar, y el parte elegido al lado. */
 async function renderPartesOficinaView(container, opts) {
   container.innerHTML =
@@ -172,8 +193,11 @@ async function renderPartesOficinaView(container, opts) {
  *
  * `yaTraido` evita una segunda vuelta a la red tras guardar: el PATCH ya contesta con la vista
  * de oficina, que es exactamente lo que esta pantalla necesita.
+ *
+ * SCRUM-1535c · `sinGuardar`: se llega aquí porque el servidor no guardó los precios, al haberse facturado
+ * el parte mientras tanto. El aviso lo dice y se trae a la vista: «Guardar precios» estaba debajo de las líneas.
  */
-async function pintarParte(id, detalle, container, opts, yaTraido) {
+async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
   detalle.innerHTML = '';
   uiSkeletonCards(detalle, 1);
 
@@ -210,10 +234,15 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   const enAlbaran = !!parte.puedeEditarPrecios && parte.puedeEditarPrecios.motivo === 'en_albaran';
   if (!editable && !enAlbaran) {
     const aviso = document.createElement('p');
+    // SCRUM-1535c · `alert` sin tono no se ve (styles.css la oculta). Se enseña por este atributo, con los colores de Aviso.
+    // El `motivo` del servidor no se añade: repetía lo mismo con otras palabras.
     aviso.className = 'alert';
-    aviso.textContent = 'Este parte ya está facturado: sus precios no se tocan. '
-      + (parte.puedeEditarPrecios && parte.puedeEditarPrecios.motivo ? parte.puedeEditarPrecios.motivo : '');
+    aviso.setAttribute('data-ya-facturado', '1');
+    aviso.textContent = (sinGuardar ? PARTE_OFICINA_SIN_GUARDAR + '. ' : '')
+      + 'Este parte ya está facturado: sus precios no se tocan.';
+    if (sinGuardar) aviso.setAttribute('role', 'alert');
     card.appendChild(aviso);
+    if (sinGuardar && typeof aviso.scrollIntoView === 'function') aviso.scrollIntoView({ block: 'center' });
   }
 
   const entradas = [];
@@ -347,8 +376,10 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
       // única forma de que el jefe vea LO QUE SE GUARDÓ y no lo que él tecleó. Si el servidor
       // hubiera redondeado o rechazado algo, aquí se ve.
       pintarParte(actualizado.id, detalle, container, opts, actualizado);
-    }).catch(function () {
-      uiErrorState(detalle, 'No se han podido guardar los precios',
+    }).catch(async function (e) {
+      const facturado = await parteOficinaYaFacturado(e, parte.id, detalle);
+      if (facturado) { pintarParte(parte.id, detalle, container, opts, facturado, true); return; }
+      uiErrorState(detalle, PARTE_OFICINA_SIN_GUARDAR,
         function () { pintarParte(parte.id, detalle, container, opts); });
     });
   };
