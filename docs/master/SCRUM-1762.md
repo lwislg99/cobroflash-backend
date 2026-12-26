@@ -722,3 +722,22 @@ pequeños y cambia esas pruebas») y `scrum1762y2` ⑥ (Luis, 2026-12-26 a las 2
 la prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de acceso, y sube las dos cosas»).
 
 Mutaciones: catálogo → tests/scrum1762ac-aviso-dentro-de-editar.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ag · El título de un apartado, sin «0%» en el PDF; y el fallo de un proveedor, fuera de la ventana de otro
+
+**Medido contra:** `origin/main` = `55bdae3546dfe4cf8ed491d3a8eaa9a01498c8c3` · 2026-12-26T23:08:38Z, encima de SCRUM-1762ae
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ag-titulo-sin-iva-y-aviso-de-otro.test.mjs`
+
+- **PDF del presupuesto:** el título de un apartado enseñaba «0%» en la columna del IVA y las demás celdas vacías, porque el esquema guarda
+  `tax: 0` en toda línea que no lo trae. Ahora esa celda también va vacía. Una línea al 0 %, aunque su precio sea 0, sigue diciendo «0%».
+  La fila la pinta `pintarFila`, que vive dentro de `generateQuotePdf`: la factura tiene la suya y no se toca.
+- **Proveedores:** si fallaba el guardado de uno con la ventana de otro ya abierta, el error salía en la del otro. Ahora va en la página, en
+  el aviso fijo, como en Productos (SCRUM-1762ac). Si la cerraron y no hay otra, también: antes, con la página bajada, no se veía. Con la
+  ventana de otro abierta, el aviso de la página queda detrás, difuminado, hasta que se cierra; en Productos pasa lo mismo.
+- **`docs/master/SCRUM-1978.md`:** el «servidor Debian de Javier» no existe. Corregido debajo de la frase, con fecha y fuente.
+
+El PDF, mirado como imagen antes y ahora. Proveedores, en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ningún texto
+cambia. De las pruebas de `main` solo se reancla una mutación de `scrum1762z`, que sigue exigiendo lo mismo.
+
+Mutaciones: catálogo → tests/scrum1762ag-titulo-sin-iva-y-aviso-de-otro.test.mjs
