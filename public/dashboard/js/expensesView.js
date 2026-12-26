@@ -1031,6 +1031,11 @@ function openExpenseModal(expense, opts) {
   // cancelar el selector con una foto ya puesta— vuelve al estado de elegir, no se queda a medias
   // mostrando el botón de leer sobre un input sin fichero.
   function volverAElegir() {
+    if (hayFotoDeEntrada && previewEsDeUnaFotoNueva) { // SCRUM-1762ad · se guardará la que ya había: se enseña esa, no la descartada
+      preview.src = `/admin/expenses/${expense.id}/foto`; preview.style.display = 'block';
+      btnVerla.style.display = 'inline-block';
+      btnLeerTicket.style.display = 'none'; // sin fichero elegido no hay qué leer
+    }
     previewEsDeUnaFotoNueva = false;
     // Si YA había una foto guardada (edición) y no se quitó a propósito, cancelar el selector de
     // fichero la deja tal cual estaba — no la borra ni oculta lo que no ha cambiado.
