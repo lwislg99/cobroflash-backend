@@ -232,7 +232,7 @@ async function renderPartesOficinaView(container, opts) {
     + 'Los partes que tu equipo ya ha firmado y todavía no tienen precios.</p>'
     + '</div>'
     + '<div id="po-lista"></div>'
-    + '<div id="po-sin-facturar" hidden></div>'
+    + '<div id="po-por-emitir" hidden></div>'
     + '<div id="po-detalle" class="pov-detalle"></div>'
     + '</div>';
 
@@ -245,7 +245,7 @@ async function renderPartesOficinaView(container, opts) {
       titulo: cabecera[0],
       subtitulo: cabecera[1],
       lista: lista,
-      sinFacturar: document.getElementById('po-sin-facturar'),
+      sinFacturar: document.getElementById('po-por-emitir'),
       detalle: detalle,
     }, container, opts);
   }

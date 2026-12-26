@@ -2973,9 +2973,9 @@ owrap) y su columna no baja de
    El anillo de foco NO puede venir del `:focus-visible` global: pesa lo mismo que `.customers-card`,
    que va después y pone su sombra encima (medido en yaqu.app: con el foco en la fila no se veía nada).
    Va por `#po-lista` y no por una clase propia: la fila conserva la clase exacta `customers-card`. */
-#po-sin-facturar > button.customers-card,
+#po-por-emitir > button.customers-card,
 #po-lista > button.customers-card { width: 100%; text-align: left; font: inherit; color: inherit; }
-#po-sin-facturar > button.customers-card:focus-visible,
+#po-por-emitir > button.customers-card:focus-visible,
 #po-lista > button.customers-card:focus-visible { outline: none; box-shadow: var(--ring); }
 /* J3: SCRUM-1639c · las tarjetas de trabajos y presupuestos de la ficha del operario (`teamView.js`)
    son `role="button"`: la misma trampa de arriba, `.customers-card` pisa el `:focus-visible` global. */
@@ -2986,12 +2986,12 @@ owrap) y su columna no baja de
 .equipo-cabecera > .btn-sm { min-height: 44px; }
 /* SCRUM-1692 · la fila ABIERTA: el mismo marcado de selección que `.quote-cliente-opcion[aria-pressed]`
    (borde de marca + un píxel por dentro + fondo suave), sin tokens nuevos ni sólo color (WCAG 1.4.1). */
-#po-sin-facturar > button.customers-card[aria-current="true"],
+#po-por-emitir > button.customers-card[aria-current="true"],
 #po-lista > button.customers-card[aria-current="true"] {
   border-color: var(--brand); background: var(--brand-tint);
   box-shadow: inset 0 0 0 1px var(--brand);
 }
-#po-sin-facturar > button.customers-card[aria-current="true"]:focus-visible,
+#po-por-emitir > button.customers-card[aria-current="true"]:focus-visible,
 #po-lista > button.customers-card[aria-current="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--brand), var(--ring); }
 /* SCRUM-1699 · el detalle de «Partes por valorar»: columnas con rótulo (N11). La cabecera del bloque
    y cada línea usan LAS MISMAS clases de columna, así que no se pueden desalinear. Anchuras y letra,
@@ -9000,7 +9000,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .pov-pestanas { padding: 0; margin-bottom: 16px; border-bottom-color: var(--neutral-200); }
 .pov-pestanas .data-card-tab { min-height: 44px; padding: 0 10px; }
 .pov-pestanas .data-card-tab:focus-visible { box-shadow: inset var(--ring); }
-#po-sin-facturar > button.customers-card {
+#po-por-emitir > button.customers-card {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 14px; margin-bottom: 8px; cursor: pointer;
 }

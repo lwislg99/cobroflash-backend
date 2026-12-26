@@ -45,7 +45,7 @@ async function montar({ sinFacturar = { partes: [fila(21, 121), fila(22, 0.1)], 
   const nodos = () => todos(v.contenedor);
   const porId = (id) => nodos().find((n) => n.id === id);
   const pestana = (clave) => nodos().find((n) => n.getAttribute && n.getAttribute('data-po-pestana') === clave);
-  const filas = () => todos(porId('po-sin-facturar')).filter((n) => n.getAttribute && n.getAttribute('data-po-parte'));
+  const filas = () => todos(porId('po-por-emitir')).filter((n) => n.getAttribute && n.getAttribute('data-po-parte'));
   const pulsar = async (n) => { n.click(); await respirar(); };
   return { pedidas, respuesta, nodos, porId, pestana, filas, pulsar };
 }
@@ -53,23 +53,23 @@ async function montar({ sinFacturar = { partes: [fila(21, 121), fila(22, 0.1)], 
 test('SCRUM-2198 · 🔴 la pestaña «Sin facturar» dice cuántos hay sin abrirla, y al abrirla enseña los partes y lo que suman', async () => {
   const p = await montar();
   assert.equal(plano(p.pestana('facturar')).replace(/ /g, ''), 'Sinfacturar2');
-  assert.equal(p.porId('po-sin-facturar').hidden, true, '🔴 la pantalla ya no abre por «Por valorar»');
+  assert.equal(p.porId('po-por-emitir').hidden, true, '🔴 la pantalla ya no abre por «Por valorar»');
   await p.pulsar(p.pestana('facturar'));
-  assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-sin-facturar').hidden], [true, false]);
+  assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-por-emitir').hidden], [true, false]);
   assert.equal(plano(p.porId('po-cabecera').children[0]), 'Partes sin facturar');
-  assert.match(plano(p.porId('po-sin-facturar')), /2 partes · 121,10 € sin IVA/);
+  assert.match(plano(p.porId('po-por-emitir')), /2 partes · 121,10 € sin IVA/);
   const [primera] = p.filas();
   assert.equal(primera.tagName, 'BUTTON', '🔴 la fila no se abre con teclado');
   assert.match(plano(primera), /PT-2026-021.*Los Olivos · Garaje.*Firmado el 03\/12\/2026.*121,00 €/);
   await p.pulsar(p.pestana('valorar'));
   assert.equal(plano(p.porId('po-cabecera').children[0]), 'Partes por valorar');
-  assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-sin-facturar').hidden], [false, true]);
+  assert.deepEqual([p.porId('po-lista').hidden, p.porId('po-por-emitir').hidden], [false, true]);
 });
 
 test('SCRUM-2198 · 🔴 pulsar una fila ABRE ese parte y no escribe nada; la factura, con el botón que el parte ya lleva', async () => {
   const p = await montar();
   await p.pulsar(p.pestana('facturar'));
-  const botonesDeLaLista = todos(p.porId('po-sin-facturar')).filter((n) => n.tagName === 'BUTTON');
+  const botonesDeLaLista = todos(p.porId('po-por-emitir')).filter((n) => n.tagName === 'BUTTON');
   assert.equal(botonesDeLaLista.length, p.filas().length, '🔴 la lista lleva algún botón que no es una fila');
   await p.pulsar(p.filas()[0]);
   assert.ok(p.pedidas.includes('GET /admin/partes/21/oficina'), `🔴 no abre el parte: ${p.pedidas.join(' | ')}`);
@@ -91,17 +91,17 @@ test('SCRUM-2198 · 🔴 operario, facturas apagadas o modo desconocido: ni pest
 test('SCRUM-2198 · 🔴 los de trabajos con presupuesto se dicen, también con la lista vacía', async () => {
   const uno = await montar({ sinFacturar: { partes: [], conPresupuesto: 1 } });
   await uno.pulsar(uno.pestana('facturar'));
-  assert.match(plano(uno.porId('po-sin-facturar')), /No te queda ningún parte por facturar\..*Hay 1 parte más de un trabajo con presupuesto\. Míralo en el trabajo\./);
+  assert.match(plano(uno.porId('po-por-emitir')), /No te queda ningún parte por facturar\..*Hay 1 parte más de un trabajo con presupuesto\. Míralo en el trabajo\./);
   const tres = await montar({ sinFacturar: { partes: [fila(21, 121)], conPresupuesto: 3 } });
   await tres.pulsar(tres.pestana('facturar'));
-  assert.match(plano(tres.porId('po-sin-facturar')), /Hay 3 partes más de trabajos con presupuesto\. Míralos en cada trabajo\./);
+  assert.match(plano(tres.porId('po-por-emitir')), /Hay 3 partes más de trabajos con presupuesto\. Míralos en cada trabajo\./);
 });
 
 test('SCRUM-2198 · 🔴 si no se puede leer se dice, nunca «no te queda ninguno»; y al volver a entrar se pide otra vez', async () => {
   for (const roto of [{ status: 500, sinFacturar: { error: 'internal_error' } }, { sinFacturar: { otra: 'forma' } }]) {
     const p = await montar(roto);
     await p.pulsar(p.pestana('facturar'));
-    const t = plano(p.porId('po-sin-facturar'));
+    const t = plano(p.porId('po-por-emitir'));
     assert.match(t, /No se han podido cargar los partes/);
     assert.doesNotMatch(t, /No te queda/);
     p.respuesta.status = 200;
