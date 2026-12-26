@@ -1,6 +1,6 @@
 # SCRUM-1921 · La hoja de ejemplo del logo (parte 1: sin base de datos y sin tocar la factura)
 
-**Medido contra:** `origin/main` = `3323530c021907e9037c3809a51304822edb2200` · 2026-12-26T19:20:51Z
+**Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T22:04:40Z
 
 **Skill UI:** cargada (yaqu-premium-ui). Una pantalla (Ajustes › Marca), con tokens de `tokens.css`, sin tokens nuevos y sin `style=`.
 

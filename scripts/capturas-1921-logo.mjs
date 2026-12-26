@@ -59,7 +59,15 @@ try {
       const sel = document.querySelector('.logo-doc').parentElement.querySelector('input[type=file]');
       sel.files = dt.files; sel.dispatchEvent(new Event('change'));
     });
-    await pag.waitForFunction(() => { const i = document.querySelector('.logo-doc__img'); return i && i.src && i.naturalWidth > 0; }, { timeout: 10000 });
+    const puesto = await pag.evaluate(async () => {
+      for (let n = 0; n < 100; n += 1) {
+        const i = document.querySelector('.logo-doc__img');
+        if (i && i.src && i.naturalWidth > 0) return true;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return false;
+    });
+    if (!puesto) throw new Error('el logo no ha llegado a la hoja en 10 segundos');
     for (const tipo of ['presupuesto', 'factura']) {
       await pag.evaluate((t) => { const r = document.querySelector(`input[name="logo-hoja"][value="${t}"]`); r.closest('label').click(); }, tipo);
       await new Promise((r) => setTimeout(r, 200));
