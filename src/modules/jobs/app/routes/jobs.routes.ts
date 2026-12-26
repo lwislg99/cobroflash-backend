@@ -2442,6 +2442,7 @@ router.post('/:id/consolidar-albaranes', requireRole('admin'), async (req, res) 
     if (err?.message === 'consolidacion_no_disponible') {
       return res.status(409).json({ error: 'consolidacion_no_disponible', message: 'La factura recapitulativa no está disponible en este modo.' });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/jobs/:id/consolidar-albaranes]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }

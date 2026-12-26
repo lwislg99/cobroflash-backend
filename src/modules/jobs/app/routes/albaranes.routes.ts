@@ -32,7 +32,7 @@ import {
 import { allocateAlbaranNumber, AlbaranSerieSinAnioError } from '../../domain/albaranNumber.service'; // SCRUM-302: dentro de la tx
 import { siguienteNumeroDeAlbaran } from '../../domain/albaranSerie'; // SCRUM-1184: vista previa del número
 import { datosDuplicado } from '../../domain/albaranDuplicado'; // SCRUM-302: qué viaja al duplicado
-import { partesYaFacturados, PARTE_FACTURADO_EN_LA_TX } from '../../domain/albaranDesdeParte'; // SCRUM-1986: el albarán mira si su parte ya se facturó
+import { ALBARAN_FACTURADO_EN_LA_TX, partesYaFacturados, PARTE_FACTURADO_EN_LA_TX } from '../../domain/albaranDesdeParte'; // SCRUM-1986: el albarán mira si su parte ya se facturó
 // SCRUM-300 (C5): microcopy y normalización del firmante, en su fuente única.
 import { ERROR_ALBARAN_CAMBIADO, exigirNombreFirmante, normalizarLugarEntrega, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 // SCRUM-361 (H6 · fase 2): dos editores a la vez dejaban de existir el uno para el otro.
@@ -97,6 +97,9 @@ import { sePuedeCambiarOcultarPrecios } from '../../domain/albaranPrecios'; // S
 import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupuesto'; // SCRUM-684
 
 const router = Router();
+
+/** El 409 de quien se cruza con otra factura del mismo albarán. */
+const CONSOLIDACION_CONCURRENTE = { error: 'consolidacion_concurrente', message: 'Alguno de los partes se facturó a la vez desde otra sesión. Vuelve a intentarlo.' };
 
 /**
  * SCRUM-301 · el lector de verdad del listado. Cada consulta recibe el `merchantId` y lo pone en
@@ -595,11 +598,12 @@ router.post('/consolidar', requireRole('admin'), async (req, res) => {
     return res.status(201).json({ ok: true, customer, facturas });
   } catch (err: any) {
     if (err?.message === 'consolidacion_concurrente') {
-      return res.status(409).json({ error: 'consolidacion_concurrente', message: 'Alguno de los partes se facturó a la vez desde otra sesión. Vuelve a intentarlo.' });
+      return res.status(409).json(CONSOLIDACION_CONCURRENTE);
     }
     if (err?.message === 'consolidacion_no_disponible') {
       return res.status(409).json({ error: 'consolidacion_no_disponible', message: 'La factura recapitulativa no está disponible en este modo.' });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/albaranes/consolidar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -1440,6 +1444,7 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
     // SCRUM-665 · idem para el emisor, y a coste cero: `merchant` ya trae los siete campos.
     const emisorCongelado = congelarEmisorDesdeFicha(merchant);
 
+    let rechazo: { error: string; message: string } = yaFacturado; // SCRUM-1986 · lo que se contesta si la tx se deshace
     const invoice = await prisma.$transaction(async (tx) => {
       const inv = await emitInvoice(tx, {
         merchantId: req.merchantId!, customerId: job.customerId, total,
@@ -1453,6 +1458,20 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
         emisorCongelado,
       });
       if (isReceiptNumber(inv.number)) throw new Error('facturacion_no_disponible');
+
+      // SCRUM-1986 · el PROPIO albarán, otra vez y ya con el cerrojo de serie: entero en una recapitulativa, o por su libro. Es la
+      // misma cuenta de arriba con lo que hay AHORA, así que dos parciales que caben siguen saliendo las dos.
+      const ahora = await tx.albaran.findFirst({ where: { id: albaran.id, merchantId: req.merchantId }, select: { invoiceId: true } });
+      if (ahora?.invoiceId != null) throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
+      const libroAhora = await tx.albaranLineaFacturada.findMany({
+        where: { merchantId: req.merchantId, albaranId: albaran.id },
+        select: { lineaIndex: true, cantidad: true, invoiceId: true },
+      });
+      const cabe = validarPeticionParcial(req.body?.lineas, pendientePorLinea(lineas, facturadoPorLinea(libroAhora)));
+      if (!cabe.ok) {
+        rechazo = { error: cabe.error, message: cabe.message };
+        throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
+      }
 
       // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
       // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
@@ -1470,10 +1489,10 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
       });
       return inv;
     }).catch((e: any) => {
-      if (e?.message === PARTE_FACTURADO_EN_LA_TX) return null; // SCRUM-1986
+      if (e?.message === PARTE_FACTURADO_EN_LA_TX || e?.message === ALBARAN_FACTURADO_EN_LA_TX) return null; // SCRUM-1986
       throw e;
     });
-    if (!invoice) return res.status(409).json(yaFacturado);
+    if (!invoice) return res.status(409).json(rechazo);
 
     // Sellado FUERA de la transacción (SCRUM-173): dentro, las facturas de un lote no se ven
     // entre sí y todas encadenarían al mismo registro anterior. Un fallo aquí NO revierte la
@@ -1511,6 +1530,7 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
     if (err?.message === 'facturacion_no_disponible') {
       return res.status(409).json({ error: 'facturacion_no_disponible', message: 'La facturación por partes no está disponible en este modo.' });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/albaranes/:id/facturar-parcial]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -1655,22 +1675,29 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
 
     // Lo ya facturado se acumula sobre TODOS los albaranes del Trabajo, no solo sobre éste: dos
     // partes distintos pueden entregar la misma línea del presupuesto por fases.
-    const albaranesDelJob = await prisma.albaran.findMany({
-      where: { merchantId: req.merchantId, jobId: job.id },
-      select: { id: true, lineas: true },
-    });
-    const libro = await prisma.albaranLineaFacturada.findMany({
-      where: { merchantId: req.merchantId, albaranId: { in: albaranesDelJob.map((a) => a.id) } },
-      select: { albaranId: true, lineaIndex: true, cantidad: true },
-    });
-
     const lineasAlbaran = (Array.isArray(albaran.lineas) ? albaran.lineas : []) as any[];
-    const casacion = casarLineas(
-      lineasAlbaran,
-      // SCRUM-887 · el precio firmado es el de DESPUÉS del dto de línea.
-      (quote ? lineasParaFacturar(quote) : []) as any[],
-      yaFacturadoPorLineaDePresupuesto(albaranesDelJob as any, libro as any),
-    );
+    // SCRUM-1986 · se hace DOS veces, aquí y dentro de la transacción: es la misma cuenta, no dos.
+    const casarConLoFacturado = async (db: Pick<typeof prisma, 'albaran' | 'albaranLineaFacturada'>) => {
+      const albaranesDelJob = await db.albaran.findMany({
+        where: { merchantId: req.merchantId, jobId: job.id },
+        select: { id: true, lineas: true, invoiceId: true },
+      });
+      const libro = albaranesDelJob.length === 0 ? [] : await db.albaranLineaFacturada.findMany({
+        where: { merchantId: req.merchantId, albaranId: { in: albaranesDelJob.map((a) => a.id) } },
+        select: { albaranId: true, lineaIndex: true, cantidad: true },
+      });
+      return {
+        casacion: casarLineas(
+          lineasAlbaran,
+          // SCRUM-887 · el precio firmado es el de DESPUÉS del dto de línea.
+          (quote ? lineasParaFacturar(quote) : []) as any[],
+          yaFacturadoPorLineaDePresupuesto(albaranesDelJob as any, libro as any),
+        ),
+        enRecapitulativa: albaranesDelJob.some((a) => a.id === albaran.id && a.invoiceId != null),
+        apuntesPropios: libro.filter((l) => l.albaranId === albaran.id).length,
+      };
+    };
+    const { casacion, apuntesPropios } = await casarConLoFacturado(prisma);
 
     // EL SUELO. Si el casador no encontró nada, NO se emite. Una factura con cero líneas es un
     // documento fiscal que no dice nada, y una factura emitida no se edita ni se borra (regla 29).
@@ -1739,6 +1766,7 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
     // SCRUM-665 · idem para el emisor, a coste cero: `merchant` ya trae los siete campos.
     const emisorCongelado = congelarEmisorDesdeFicha(merchant);
 
+    let rechazo: { error: string; message: string } = yaFacturado; // SCRUM-1986 · lo que se contesta si la tx se deshace
     const invoice = await prisma.$transaction(async (tx) => {
       const inv = await emitInvoice(tx, {
         merchantId: req.merchantId!, customerId: job.customerId, total,
@@ -1756,6 +1784,16 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
       });
       if (isReceiptNumber(inv.number)) throw new Error('facturacion_no_disponible');
 
+      // SCRUM-1986 · el PROPIO albarán, otra vez y ya con el cerrojo de serie. Si lo que tocaría facturar AHORA no es lo que se ha
+      // puesto en la factura, no sale: entero ya facturado, o cambiado y hay que volver a mirarlo.
+      const ahora = await casarConLoFacturado(tx);
+      const mismoReparto = JSON.stringify(ahora.casacion.facturables) === JSON.stringify(facturables);
+      if (ahora.enRecapitulativa || ahora.apuntesPropios !== apuntesPropios || !mismoReparto) {
+        const quedaAlgo = !ahora.enRecapitulativa && (ahora.apuntesPropios === apuntesPropios || ahora.casacion.facturables.length > 0);
+        if (quedaAlgo) rechazo = CONSOLIDACION_CONCURRENTE;
+        throw new Error(ALBARAN_FACTURADO_EN_LA_TX);
+      }
+
       // SCRUM-1986 · el parte, otra vez y DESPUÉS de emitir: `emitInvoice` espera al cerrojo de serie del
       // comercio, así que si el parte se facturaba a la vez y confirmó antes, aquí ya se ve. La
       // transacción deshace esta factura y su número.
@@ -1772,10 +1810,10 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
       });
       return inv;
     }).catch((e: any) => {
-      if (e?.message === PARTE_FACTURADO_EN_LA_TX) return null; // SCRUM-1986
+      if (e?.message === PARTE_FACTURADO_EN_LA_TX || e?.message === ALBARAN_FACTURADO_EN_LA_TX) return null; // SCRUM-1986
       throw e;
     });
-    if (!invoice) return res.status(409).json(yaFacturado);
+    if (!invoice) return res.status(409).json(rechazo);
 
     // Sellado FUERA de la transacción (SCRUM-173/205): dentro, las facturas de un lote no se ven
     // entre sí. Un fallo aquí NO revierte la emisión —deshacer va contra la regla 29—: se dice.
@@ -1845,6 +1883,7 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
     if (err?.message === 'facturacion_no_disponible') {
       return res.status(409).json({ error: 'facturacion_no_disponible', message: MICROCOPY_PENDIENTE_290 });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/albaranes/:id/convertir-en-factura]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
