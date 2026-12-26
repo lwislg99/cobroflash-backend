@@ -101,7 +101,7 @@ test('SCRUM-1762u ③ · 🔴 en Informes no queda una tarjeta vacía, y el erro
   for (const ruta of [EMBUDO, SERVICIOS]) {
     const r = await informes([ruta]);
     assert.equal(r.vacias, 0, `🔴 falla ${ruta} y queda una tarjeta blanca`);
-    assert.match(r.ve, /Error al cargar analytics\./, '🔴 se ha escondido el error');
+    assert.match(r.ve, /Error al cargar los datos\./, '🔴 se ha escondido el error');
   }
   const sinPl = await informes([PL]);
   assert.equal(sinPl.vacias, 0, '🔴 falla la cuenta del año y queda una tarjeta blanca');
