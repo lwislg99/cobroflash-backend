@@ -1009,9 +1009,10 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     // SCRUM-307 (T2) · se escribe SÓLO si el parte sigue en el estado en que se leyó: un guardado que
     // empezó con el parte en borrador no puede acabar escribiendo sobre uno que acaban de firmar. Si no
     // casa se vuelve a empezar, y con el estado nuevo deciden los candados de arriba.
+    // SCRUM-1535b · y sólo si sigue con la factura que se leyó (ninguna): facturar no cambia el estado.
     let updated;
     try {
-      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado }, data });
+      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado, invoiceId: parte.invoiceId }, data });
     } catch (e: any) {
       if (e?.code !== 'P2025' || intento >= REINTENTOS_DEL_GUARDADO) throw e;
       return editarParte(req, res, _next, intento + 1);
