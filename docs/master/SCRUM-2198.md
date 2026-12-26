@@ -16,7 +16,7 @@ Doce líneas, cambiadas en su sitio y sin añadir ninguna, para no mover las cit
 | Parte | Cambio |
 |---|---|
 | R · MANT-1 | Qué entra (Excel, lo que vence, visita, lista de comprobación, piezas, PDF firmado), reglas, qué no entra y qué no se puede anunciar |
-| L · Job | Revisión `pendiente → completa`: es un dato del trabajo, no otra máquina. Firmar no la completa si queda algo sin contestar |
+| L · línea de estados | Revisión `pendiente → completa`: es un dato del trabajo, no otra máquina. Firmar no la completa si queda algo sin contestar |
 | P | `MAINTENANCE_ENABLED` sigue en OFF hasta probarlo; encenderlo a un comercio pide el sí del fundador |
 | R · JOB-1 | La lista de comprobación sale del cajón F3, solo para revisiones de mantenimiento |
 | C2, U2, X1, Z2 | Nota fechada que apunta a MANT-1 |
@@ -43,6 +43,6 @@ revisión es un trabajo; la visita, su parte. Por eso no hace falta tabla de rev
 | Aceptación | Dónde se ve |
 |---|---|
 | El módulo consta en el máster, con lo que entra y lo que no | `docs/YAQU_MASTER.md`, MANT-1 |
-| Los estados están cerrados | Parte L, línea de Job |
+| Los estados están cerrados | Parte L, primera línea de estados |
 | El cambio de la base se enseña antes de aplicarlo | NO HECHO → lo enseña el orquestador; sin su sí no se aplica |
 | Comprobado en yaqu.app | NO HECHO → no hay nada desplegado que mirar |
