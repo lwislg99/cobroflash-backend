@@ -36,6 +36,7 @@
 // Esta función recibe `quote` y no lo va a buscar: quien la llame tiene que pasarle la fila que
 // vale AHORA, y eso está escrito aquí para que no se lea como un detalle.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
+import { tamanoDelLogoEnDocumento } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import type { ParamsPdfPresupuesto } from '../../invoicing/infra/pdf/pdf.service';
 import { leerClausulasDelMerchant } from './clausulas';
 import { zonaDelMerchant } from '../../../core/zonaDelMerchant'; // SCRUM-643 · SCRUM-1470
@@ -124,6 +125,8 @@ export function paramsDePresupuestoParaPdf(f: FuentesDelPresupuesto): ParamsComp
       address: merchant.address ?? null,
       whatsappPhone: merchant.whatsappPhone ?? null,
       logoUrl: merchant.logoUrl ?? null,
+      // SCRUM-1921 · uno firmado antes de elegir el tamaño se queda como estaba.
+      logoTamano: estaFirmado(quote) ? tamanoDelLogoEnDocumento(merchant, quote.acceptedAt ?? new Date(0)) : tamanoDelLogoEnDocumento(merchant, null),
     },
     // A20.4: cliente empresa — la razón social manda sobre el nombre dentro del documento.
     customer: {

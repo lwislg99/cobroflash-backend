@@ -36,7 +36,19 @@ const TEXTOS_HOJA = {
   presupuesto: 'Presupuesto',
   factura: 'Factura',
   marca: 'Ejemplo',
+  tamano: 'Tamaño del logo',
+  pequeno: 'Pequeño',
+  normal: 'Normal',
+  grande: 'Grande',
 };
+// SCRUM-1921 · cuánto baja lo que va debajo de la cabecera cuando el logo es alto: las cajas y el aire son los
+// de `src/core/documentos/tamanoDelLogo.ts`, y el mismo test los ata.
+const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 70] };
+function bajadaPorElLogo(tamano, ancho, alto, finDeCabecera) {
+  const caja = LOGO_CAJAS[tamano];
+  if (!caja || !(ancho > 0) || !(alto > 0)) return 0;
+  return Math.max(0, 50 + alto * Math.min(caja[0] / ancho, caja[1] / alto) + 6 - finDeCabecera);
+}
 // Lo que el PDF escribe DEBAJO de la cabecera, con datos inventados. Cada fila es
 // [x, línea base, cuerpo, ancla ('i' izquierda, 'd' derecha, 'c' centro), negrita, texto], en puntos de un A4
 // y desde arriba. No están puestas a ojo: tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs genera los dos
@@ -47,7 +59,7 @@ function filaDeHoja(base, negrita, celdas) {
 }
 const HOJAS_DE_EJEMPLO = {
   presupuesto: {
-    documento: TEXTOS_LOGO.documento, numero: TEXTOS_LOGO.numero, titulo: TEXTOS_LOGO.titulo, raya: 220.9,
+    documento: TEXTOS_LOGO.documento, numero: TEXTOS_LOGO.numero, titulo: TEXTOS_LOGO.titulo, raya: 220.9, finDeCabecera: 96,
     textos: [
       [50, 112.2, 12, 'i', false, 'Emisor: Tu empresa'],
       [50, 126.1, 12, 'i', false, 'NIF: B00000000'],
@@ -64,7 +76,7 @@ const HOJAS_DE_EJEMPLO = {
     ],
   },
   factura: {
-    documento: 'FACTURA', numero: 'Nº EJEMPLO', titulo: TEXTOS_HOJA.tituloFactura, raya: 221.8,
+    documento: 'FACTURA', numero: 'Nº EJEMPLO', titulo: TEXTOS_HOJA.tituloFactura, raya: 221.8, finDeCabecera: 96.9,
     textos: [
       [545.3, 92, 11, 'd', false, 'Fecha: 01/01/2026'],
       [50, 113.1, 12, 'i', false, 'Emisor: Tu empresa'],
@@ -84,7 +96,7 @@ const HOJAS_DE_EJEMPLO = {
 };
 
 /** El texto de una hoja, como SVG a escala del A4. Es un DIBUJO: no emite, no guarda y no pide nada. */
-function dibujarHojaDeEjemplo(tipo) {
+function dibujarHojaDeEjemplo(tipo, bajada) {
   const NS = 'http://www.w3.org/2000/svg';
   const hoja = HOJAS_DE_EJEMPLO[tipo];
   const nodo = (etiqueta, atributos, texto) => {
@@ -95,10 +107,10 @@ function dibujarHojaDeEjemplo(tipo) {
   };
   const svg = nodo('svg', { viewBox: '0 0 595.28 841.89', class: 'logo-doc__papel', 'aria-hidden': 'true', focusable: 'false' });
   svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', transform: 'rotate(-35 297.6 445)', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
-  svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya, y2: hoja.raya, class: 'logo-doc__raya' }));
+  svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya + bajada, y2: hoja.raya + bajada, class: 'logo-doc__raya' }));
   hoja.textos.forEach(([x, y, cuerpo, ancla, negrita, texto]) => {
     svg.appendChild(nodo('text', {
-      x, y, 'font-size': cuerpo, 'text-anchor': { i: 'start', d: 'end', c: 'middle' }[ancla], 'font-weight': negrita ? 700 : 400,
+      x, y: y > hoja.finDeCabecera ? y + bajada : y, 'font-size': cuerpo, 'text-anchor': { i: 'start', d: 'end', c: 'middle' }[ancla], 'font-weight': negrita ? 700 : 400,
       ...(cuerpo === 9 || cuerpo === 11 ? { class: 'logo-doc__gris' } : {}), // la fecha y el pie van en gris, como en el PDF
     }, texto));
   });
@@ -694,7 +706,7 @@ function renderSettingsView(container) {
     // la izquierda en su caja de 110×40 pt, «Presupuesto» y su número a la derecha. Las medidas viven en
     // el CSS (`.logo-doc*`, 1 pt = 100cqw/595) y las ata al PDF tests/scrum1896-logo-con-vista-previa.test.mjs.
     // Se pinta con el valor del campo, así que enseña el logo elegido ANTES de pulsar «Guardar cambios».
-    // El TAMAÑO del logo en el PDF no se elige aquí: es SCRUM-1921 (columna nueva + generadores, S1).
+    // SCRUM-1921 · y el TAMAÑO se elige aquí encima: la hoja cambia al momento y viaja con «Guardar cambios».
     const logoDoc = document.createElement("div");
     logoDoc.className = "logo-doc";
     logoDoc.setAttribute("data-logo", "vista-previa");
@@ -742,34 +754,59 @@ function renderSettingsView(container) {
     const logoDocOpciones = document.createElement("div");
     logoDocOpciones.className = "segmented";
     let logoDocPapel = null;
+    let logoDocTipo = "presupuesto";
+    let logoTamano = "normal";
+    let logoTamanoGuardado = "normal";
     function ponerHoja(tipo) {
       const hoja = HOJAS_DE_EJEMPLO[tipo];
+      logoDocTipo = tipo;
       logoDocTitulo.textContent = hoja.titulo;
       logoDocDocumento.textContent = hoja.documento;
       logoDocNumero.textContent = hoja.numero;
       logoDocHoja.classList.toggle("logo-doc__hoja--factura", tipo === "factura");
+      logoDocHoja.classList.toggle("logo-doc__hoja--pequeno", logoTamano === "pequeno");
+      logoDocHoja.classList.toggle("logo-doc__hoja--grande", logoTamano === "grande");
       if (logoDocPapel) logoDocPapel.remove();
-      logoDocPapel = dibujarHojaDeEjemplo(tipo);
+      logoDocPapel = dibujarHojaDeEjemplo(tipo, fLogoUrl.input.value ? bajadaPorElLogo(logoTamano, logoDocImg.naturalWidth, logoDocImg.naturalHeight, hoja.finDeCabecera) : 0);
       logoDocHoja.appendChild(logoDocPapel);
     }
-    ["presupuesto", "factura"].forEach((tipo) => {
-      const opcion = document.createElement("label");
-      opcion.className = "segmented-option";
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.name = "logo-hoja";
-      radio.value = tipo;
-      radio.className = "segmented-input";
-      radio.checked = tipo === "presupuesto";
-      radio.addEventListener("change", () => { if (radio.checked) ponerHoja(tipo); });
-      const rotulo = document.createElement("span");
-      rotulo.textContent = TEXTOS_HOJA[tipo];
-      opcion.append(radio, rotulo);
-      logoDocOpciones.appendChild(opcion);
-    });
+    function opcionesDeHoja(grupo, valores, elegido, alElegir) {
+      const radios = valores.map((valor) => {
+        const opcion = document.createElement("label");
+        opcion.className = "segmented-option";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = grupo;
+        radio.value = valor;
+        radio.className = "segmented-input";
+        radio.checked = valor === elegido;
+        radio.addEventListener("change", () => { if (radio.checked) alElegir(valor); });
+        const rotulo = document.createElement("span");
+        rotulo.textContent = TEXTOS_HOJA[valor];
+        opcion.append(radio, rotulo);
+        return { opcion, radio };
+      });
+      return radios;
+    }
+    opcionesDeHoja("logo-hoja", ["presupuesto", "factura"], "presupuesto", ponerHoja)
+      .forEach((o) => logoDocOpciones.appendChild(o.opcion));
+    const logoDocTamano = document.createElement("fieldset");
+    logoDocTamano.className = "segmented-field logo-doc__cual";
+    const logoDocTamanoLeyenda = document.createElement("legend");
+    logoDocTamanoLeyenda.className = "segmented-legend";
+    logoDocTamanoLeyenda.textContent = TEXTOS_HOJA.tamano;
+    const logoDocTamanos = document.createElement("div");
+    logoDocTamanos.className = "segmented";
+    const radiosDeTamano = opcionesDeHoja("logo-tamano", ["pequeno", "normal", "grande"], "normal", (t) => { logoTamano = t; refreshLogoUI(); });
+    radiosDeTamano.forEach((o) => logoDocTamanos.appendChild(o.opcion));
+    logoDocTamano.append(logoDocTamanoLeyenda, logoDocTamanos);
+    function ponerTamanoGuardado(t) {
+      logoTamano = logoTamanoGuardado = LOGO_CAJAS[t] ? t : "normal";
+      radiosDeTamano.forEach((o) => { o.radio.checked = o.radio.value === logoTamano; });
+    }
     logoDocCual.append(logoDocLeyenda, logoDocOpciones);
     ponerHoja("presupuesto");
-    logoDoc.append(logoDocCual, logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
+    logoDoc.append(logoDocTamano, logoDocCual, logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
     fLogoUrl.wrapper.appendChild(logoDoc);
 
     // Lo que hay GUARDADO (lo que llegó del servidor o lo último que se guardó bien): con él se sabe si
@@ -779,13 +816,15 @@ function renderSettingsView(container) {
     function marcarTamanoLogo(ancho) {
       logoDocAviso.hidden = !(ancho > 0 && ancho < LOGO_ANCHO_MIN);
     }
-    logoDocImg.addEventListener("load", () => marcarTamanoLogo(logoDocImg.naturalWidth));
+    logoDocImg.addEventListener("load", () => { marcarTamanoLogo(logoDocImg.naturalWidth); ponerHoja(logoDocTipo); });
 
     function refreshLogoUI() {
       const v = fLogoUrl.input.value;
-      logoDocPendiente.hidden = v === logoGuardado;
+      logoDocPendiente.hidden = v === logoGuardado && logoTamano === logoTamanoGuardado;
+      logoDocTamano.hidden = !v; // sin logo no hay tamaño que elegir
       logoDocCaja.hidden = !v;
       if (v) logoDocImg.src = v; else { logoDocImg.removeAttribute("src"); marcarTamanoLogo(0); }
+      ponerHoja(logoDocTipo);
       if (v) {
         logoPreview.src = v;
         logoPreview.style.display = "block";
@@ -1213,6 +1252,7 @@ function renderSettingsView(container) {
           ? merchant.activityKind : ACT_NO_CONSTA;
         fLogoUrl.input.value = merchant.logoUrl || "";
         logoGuardado = fLogoUrl.input.value; // SCRUM-1896: lo cargado ES lo guardado
+        ponerTamanoGuardado(merchant.logoTamano); // SCRUM-1921
         refreshLogoUI(); // preview del logo actual (URL antigua o data-URI)
         montarDatosDeEjemplo(merchant); // SCRUM-314 (D3)
         fGoogleReviewUrl.input.value = merchant.googleReviewUrl || "";
@@ -1422,6 +1462,7 @@ function renderSettingsView(container) {
         // S2: SCRUM-1072d · «no consta» viaja como NULL, igual que los otros estados fiscales.
         activityKind: selActividad.value === ACT_NO_CONSTA ? null : selActividad.value,
         logoUrl: fLogoUrl.input.value.trim() || null,
+        logoTamano: logoTamano, // SCRUM-1921
         // A2.5: normalizar — si pegan "g.page/r/…" sin protocolo, anteponer https://
         googleReviewUrl: (function () {
           var v = fGoogleReviewUrl.input.value.trim();
@@ -1462,6 +1503,7 @@ function renderSettingsView(container) {
         if (repintarQrConColor) repintarQrConColor(payload.brandColor);
         // SCRUM-1896 · guardado: la miniatura deja de decir «Todavía no está guardado».
         logoGuardado = fLogoUrl.input.value;
+        logoTamanoGuardado = payload.logoTamano;
         refreshLogoUI();
         setAlert("success", "Datos de empresa guardados correctamente.");
       } catch (err) {

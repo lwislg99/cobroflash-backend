@@ -3,6 +3,7 @@
 // transiciones borrador→emitido→firmado, validación del shape de lineas (condición 4
 // del OK del fundador), serialización y regeneración del PDF bajo demanda (el disco
 // de Railway es efímero — mismo patrón que ensureInvoicePdf).
+import { tamanoDelLogoEnDocumento } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { ZONA_POR_DEFECTO, mesNaturalEn } from '../../../core/zonaDelMerchant'; // SCRUM-643
 import path from 'path';
 import fs from 'fs';
@@ -823,7 +824,7 @@ export async function ensureAlbaranPdf(
       where: { id: albaran.merchantId },
       // SCRUM-1445: `timezone`, para que el papel imprima sus fechas en el día del negocio.
       // SCRUM-2187: `country`, para que uno de España sin zona guardada las vea en la de Madrid.
-      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, whatsappPhone: true, timezone: true, country: true },
+      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, logoTamano: true, logoTamanoDesde: true, whatsappPhone: true, timezone: true, country: true },
     }),
     prisma.job.findUnique({ where: { id: albaran.jobId } }),
   ]);
@@ -871,7 +872,9 @@ export async function ensureAlbaranPdf(
     // es correcto: el sello no los nombra, así que no puede contradecir al papel. Queda declarado
     // en `docs/master/SCRUM-452.md`. ⚠️ `logoUrl` no tiene arreglo posible por esta vía ni en un
     // v:4: congelar la URL no congela la imagen que hay detrás de ella.
-    merchant: merchant ?? { address: null, logoUrl: null, whatsappPhone: null, timezone: null, country: null },
+    merchant: merchant
+      ? { ...merchant, logoTamano: tamanoDelLogoEnDocumento(merchant, albaran.firmadoAt) } // SCRUM-1921
+      : { address: null, logoUrl: null, whatsappPhone: null, timezone: null, country: null },
     customer: { taxId: customer?.taxId ?? null },
     // ── SCRUM-300 + SCRUM-438 · EL PDF IMPRIME LO QUE SE SELLÓ, Y AHORA SON LOS CINCO ────────
     //

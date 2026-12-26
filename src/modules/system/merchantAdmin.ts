@@ -4,6 +4,7 @@ import { isDemoMerchant } from '../invoicing/domain/emission.service'; // SCRUM-
 // no aqui: aqui solo se lee la base y se lanza el error.
 import { bloqueoCambioDeSerie, numerosDeLaSerie, anioDeLaSerie } from '../../core/validation/fiscalInput';
 import { prisma } from '../../core/db/prisma';
+import { leerTamanoDelLogo, type TamanoDelLogo } from '../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { normalizarClausulasParaGuardar } from '../quotes/domain/clausulas';
 import { TEXTO_FORAL_EN_AJUSTES } from '../auth/domain/territorioDeAlta'; // SCRUM-1536d
 
@@ -19,6 +20,7 @@ export type MerchantProfileInput = {
   defaultCurrency?: string;
   invoiceSeriesPrefix?: string;
   logoUrl?: string | null;
+  logoTamano?: TamanoDelLogo; // SCRUM-1921
   whatsappPhone?: string | null;
   googleReviewUrl?: string | null;
   country?: string;
@@ -138,6 +140,7 @@ export async function getMerchantProfile(merchantId: number = DEFAULT_MERCHANT_I
       timezone: true,
       invoiceSeriesPrefix: true,
       logoUrl: true,
+      logoTamano: true, // SCRUM-1921
       whatsappPhone: true,
       bizumPhone: true, // C1-4
       connectStatus: true, // C1-1 (solo lectura; lo gobierna el webhook)
@@ -283,6 +286,14 @@ export async function updateMerchantProfile(
   }
 
   // profileZones: Json — null se guarda como [] (limpiar chips)
+  // SCRUM-1921 · el tamaño del logo se guarda con SU fecha, y sólo si cambia: el formulario lo manda siempre, y
+  // mover la fecha en cada guardado devolvería a «normal» lo emitido desde la elección de verdad.
+  if (data.logoTamano !== undefined) {
+    const actual = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { logoTamano: true } });
+    if (leerTamanoDelLogo(actual?.logoTamano) === data.logoTamano) delete data.logoTamano;
+    else (data as Record<string, unknown>).logoTamanoDesde = new Date();
+  }
+
   const { profileZones, ...rest } = data;
 
   // SCRUM-656 (T7 fase B) · se sanean ANTES de guardar, no solo al pintar. Guardar una cláusula

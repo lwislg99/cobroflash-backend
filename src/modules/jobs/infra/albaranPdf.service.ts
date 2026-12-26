@@ -10,6 +10,7 @@ import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCR
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
+import { pintarLogoConTamano, HUECO_DEL_LOGO, type TamanoDelLogo } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { exigirImagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { albaranesDir } from '../../../core/storage/dirs';
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
@@ -55,6 +56,7 @@ export async function generateAlbaranPdf(params: {
   merchant: {
     address?: string | null;
     logoUrl?: string | null;
+    logoTamano?: TamanoDelLogo; // SCRUM-1921 · ausente = normal
     whatsappPhone?: string | null;
     // SCRUM-1445 · la zona del negocio, para imprimir sus fechas en SU día. Mismo cajón: el sello
     // no la nombra. Ausente: Madrid si `country` es `ES` (SCRUM-2187) y, si no, `ZONA_POR_DEFECTO` (UTC).
@@ -175,18 +177,27 @@ export async function generateAlbaranPdf(params: {
 
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
+  // SCRUM-1921 · en «normal», la línea de siempre.
+  const tamano = params.merchant.logoTamano ?? 'normal';
+  let deLogo = { hueco: logoBuf ? HUECO_DEL_LOGO : 0, xTexto: M };
   if (logoBuf) {
-    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
+    try {
+      exigirImagenLegible(logoBuf);
+      if (tamano === 'normal') doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] });
+      else deLogo = pintarLogoConTamano(doc, logoBuf, tamano, M, hY);
+    } catch { /* logo inválido */ }
   }
+  const wTexto = M + W - deLogo.xTexto;
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
-    .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
+    .text('ALBARÁN / PARTE DE TRABAJO', deLogo.xTexto, hY, { width: wTexto, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
-    .text(`Albarán ${params.numero} · Versión ${params.version}`, { width: W, align: 'right' })
+    .text(`Albarán ${params.numero} · Versión ${params.version}`, { width: wTexto, align: 'right' })
     // SCRUM-67: fecha de EMISIÓN del documento y fecha de ENTREGA/EJECUCIÓN por separado
     // (esta última es la que cuenta para el mes natural de la recapitulativa, SCRUM-17).
-    .text(`Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${fmtInstante(params.fecha)}`, { width: W, align: 'right' });
+    .text(`Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${fmtInstante(params.fecha)}`, { width: wTexto, align: 'right' });
   doc.fillColor('#000');
-  doc.y = Math.max(doc.y, hY + (logoBuf ? 46 : 0));
+  doc.x = M;
+  doc.y = Math.max(doc.y, hY + deLogo.hueco);
   doc.moveDown(1);
 
   // ── Emisor / Receptor / Obra / Referencia ────────────────────────────────
