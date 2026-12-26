@@ -687,7 +687,8 @@ function montarEquiposDelCliente(card, customerId, viva) {
  * comentarios 17574 y 17575, que corrige al anterior; registro en `docs/microcopy/2026-09-29-SCRUM-1126-fusion-de-clientes.md`).
  * Tres se REUSAN byte a byte de donde ya estaban firmados, y un test los ancla contra su origen:
  * `generico` (`patronDetalleAcciones.js`, SCRUM-1124), `sinResultados` (`buscadorDeClientes.js`)
- * y `cancelar`.
+ * y `cancelar`. El motivo `factura_sin_congelar` lo firmó el fundador el 23-oct-2026 (SCRUM-1058 c.20493;
+ * registro en `docs/microcopy/2026-10-23-SCRUM-1058-fusion-con-facturas.md`).
  *
  * ⛔ El `error` que devuelve el servidor en el 409 NO se pinta: se traduce por `motivo()`, y un
  * código que no esté en la tabla cae en el genérico (regla 39, el aviso de SCRUM-1135).
@@ -705,7 +706,7 @@ const FUSION_CLIENTE = {
     sinResultados: 'Sin resultados para tu búsqueda',
     generico: 'No se ha podido completar la acción. Vuelve a intentarlo.',
     MOTIVOS: {
-      factura_emitida: 'No se puede fusionar: uno de los dos tiene una factura emitida, y una factura emitida no se modifica.',
+      factura_sin_congelar: 'No se puede fusionar: una factura del cliente que desaparece no tiene guardados su nombre y su NIF.', // ✅ FIRMADO por el fundador, SCRUM-1058 c.20493
       mismo_cliente: 'Elige un cliente distinto.',
       cliente_no_encontrado: 'Uno de los clientes ya no existe. Recarga la lista.',
     },
@@ -718,7 +719,7 @@ const FUSION_CLIENTE = {
    */
   todoPasa(fusionado, principal) {
     return 'Todo lo de ' + fusionado + ' pasa a ' + principal
-      + ': presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, notas, cobros, partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.';
+      + ': presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, equipos, notas, cobros, facturas emitidas (solo cambian de cliente; el documento no se toca), partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.'; // ✅ FIRMADO por el fundador, SCRUM-1058 c.23733
   },
   /** `desvincularYBorrar` deja sin empresa a quien la tenía en el fusionado: NO se re-enlazan. */
   sinEmpresa(fusionado) { return 'Las personas de contacto de ' + fusionado + ' se quedan sin empresa.'; },
@@ -1325,7 +1326,7 @@ async function renderCustomer360View(container, customerId) {
     { label: 'Facturas',  value: invoices.length, sub: `${invoices.filter(i=>i.status==='paid').length} pagadas` },
     { cifra: 'totalBilled', label: 'Facturado', value: fmt(stats.totalBilled), sub: '' },
     { cifra: 'totalPaid', label: 'Cobrado',   value: fmt(stats.totalPaid), sub: '', tono: 'c360-verde' },
-    { cifra: 'profit', label: 'Beneficio', value: fmt(stats.profit), sub: '', tono: stats.profit >= 0 ? 'c360-verde' : 'c360-rojo' },
+    { cifra: 'profit', label: 'Beneficio', value: fmt(stats.profit), sub: 'con IVA', tono: stats.profit >= 0 ? 'c360-verde' : 'c360-rojo' },
   ].filter((k) => !k.cifra || stats[k.cifra] !== undefined);
 
   kpis.forEach(({ label, value, sub, tono }) => {

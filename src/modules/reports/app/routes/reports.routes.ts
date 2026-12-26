@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import { originalesRectificadas, r1DeLoNoCobrado } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
-import { desglosarPorEmpleado } from '../../domain/desgloseEmpleado'; // SCRUM-228
+import { cuboDeFactura, cuboDeGasto, desglosarPorEmpleado } from '../../domain/desgloseEmpleado'; // SCRUM-228
 import { filasDelInforme } from '../../domain/cobrosPorCubo'; // SCRUM-488 / SCRUM-491
 import { leerLibroRegistro } from '../../../invoicing/domain/libroRegistro.repo'; // SCRUM-389: un solo agregador
 import { leerLibroRecibidas } from '../../../invoicing/domain/libroRecibidas.repo'; // SCRUM-1151: solo lectura (regla 38)
@@ -91,6 +91,18 @@ router.get('/pl', async (req, res) => {
       monthlyExpenses[m] += Number(exp.amount);
     }
 
+    // SCRUM-1438 (cara 2) · la base de un trozo del año (un mes, un empleado), con la misma cuenta y las mismas
+    // listas que la del año: los trozos suman `totals.revenueBase/expensesBase/profitBase` al céntimo.
+    const baseDe = (
+      deFactura: (inv: (typeof paidInvoices)[number]) => boolean,
+      deGasto: (exp: (typeof expenses)[number]) => boolean,
+    ) => {
+      const { revenueBase, expensesBase, profitBase } = calcularBeneficioSobreLaBase({
+        invoices: paidInvoices.filter(deFactura), expenses: expenses.filter(deGasto),
+      });
+      return { revenueBase, expensesBase, profitBase };
+    };
+
     const months = MONTHS_ES.map((label, i) => ({
       month: i + 1,
       label,
@@ -98,6 +110,7 @@ router.get('/pl', async (req, res) => {
       expenses: Math.round(monthlyExpenses[i] * 100) / 100,
       profit:   Math.round((monthlyRevenue[i] - monthlyExpenses[i]) * 100) / 100,
       maintenance: Math.round(monthlyMaintenance[i] * 100) / 100, // A15.3
+      ...baseDe((inv) => new Date(inv.paidAt!).getMonth() === i, (exp) => new Date(exp.date).getMonth() === i),
     }));
 
     const totalRevenue  = monthlyRevenue.reduce((a, b) => a + b, 0);
@@ -149,7 +162,10 @@ router.get('/pl', async (req, res) => {
         expensesSinClasificar: baseImponible.expensesSinClasificar,
         profitBase: baseImponible.profitBase,
       },
-      byEmployee: desglose.filas,
+      byEmployee: desglose.filas.map((f) => ({
+        ...f,
+        ...baseDe((inv) => cuboDeFactura(inv) === f.key, (exp) => cuboDeGasto(exp) === f.key),
+      })),
       prevYear: {
         revenue:  Math.round(prevRev * 100) / 100,
         expenses: Math.round(prevExp * 100) / 100,
