@@ -18,6 +18,10 @@ las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en p
 recuento del importador, la hora del albarán y el total del correo, con sus pruebas». Cubre el comentario del esquema y las cuatro
 pruebas que esperaban: ver «Lo que esperaba permiso».
 
+**Tercer permiso.** El fundador, por escrito en la ventana del orquestador, el 26-dic-2026 a las 17:58:31Z (uuid
+`f5fd4e9d-9f91-46ce-be88-4c545c5820d5`): «sí, cambia también las dos pruebas del estado del parte y súbelo». Cubre `scrum652` y
+`scrum1226`, y la subida.
+
 ## Lo que cambia
 
 - `ESTADOS_PARTE` es `borrador | firmado`, lo que fija la Parte L.
@@ -57,7 +61,7 @@ porque el árbol ya no tiene ese veredicto.
 
 ## 652 y 1226, en su propio commit
 
-No están en el permiso por su nombre. Ningún caso se borra.
+Las cubre el tercer permiso. Ningún caso se borra.
 
 | prueba | antes | después |
 |---|---|---|
