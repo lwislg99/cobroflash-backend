@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -72,6 +73,65 @@ const FICHA = new Set([
   'status', 'paidAt', 'paidVia', 'chargeId', 'pdfUrl', 'tags',
   'reminder7SentAt', 'reminder14SentAt', 'sentAt', 'stageLabel',
 ]);
+
+/**
+ * SCRUM-1058d · EXCEPCIONES DECLARADAS al cerrojo 878b. `customerId` SIGUE en FISCAL: lo que se
+ * declara es UNA ESCRITURA, no un campo. El cerrojo la descuenta SOLO si casan las tres cosas:
+ * el fichero, la función que la contiene (por AST, la nombrada más interna) y el conjunto EXACTO
+ * de campos. Una columna de más, otra función u otro fichero, y vuelve a caer.
+ *
+ * Quién lo decide: Javier, opción A (SCRUM-1058 c.25040, tarjeta 1226-48 del Puente, respuesta
+ * `guard878-a-excepcion`, 2026-12-26T19:57:50Z), por delegación de Luis (c.23737). Regla 41: el
+ * guard no se ajusta sin esa firma, y la firma cubre esta entrada y ninguna otra.
+ *
+ * La línea de la declaración es el ancla de la mutación del catálogo (`MUTACIONES_QUE_ME_TUMBAN`).
+ */
+const EXCEPCIONES_FISCAL_DECLARADAS = Object.freeze([
+  {
+    fichero: 'src/modules/system/domain/fusionClientes.ts',
+    funcion: 'fusionarClientes',
+    campos: ['customerId'],
+    motivo: 'La fusión reasigna el ENLACE de las facturas del cliente que desaparece '
+      + '(`tx.invoice.updateMany` con `data: { customerId: principalId }`) y nada más. SCRUM-1058 c.20474 '
+      + '(decisión de Javier, 23-oct-2026): reasignar el enlace no es editar la factura; el documento '
+      + 'guarda sus columnas congeladas y los cuatro lectores leen la columna (`clienteCongelado.ts`). '
+      + 'c.23733: firma de Luis del texto «solo cambian de cliente; el documento no se toca». c.23737: '
+      + 'Luis delega en Javier el ajuste del guard. c.25040: Javier elige la opción A (tarjeta 1226-48, '
+      + '`guard878-a-excepcion`, 2026-12-26T19:57:50Z).',
+  },
+]);
+
+const ARBOLES_DE_FUENTE = new Map();
+/** El nombre de la función NOMBRADA más interna que contiene la línea (1-based), o null. */
+function funcionQueContiene(fichero, linea) {
+  if (!ARBOLES_DE_FUENTE.has(fichero)) {
+    const ruta = path.join(RAIZ, fichero);
+    ARBOLES_DE_FUENTE.set(fichero, fs.existsSync(ruta)
+      ? ts.createSourceFile(fichero, fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true) : null);
+  }
+  const sf = ARBOLES_DE_FUENTE.get(fichero);
+  if (!sf) return null;
+  let nombre = null;
+  const ver = (n) => {
+    const desde = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+    const hasta = sf.getLineAndCharacterOfPosition(n.getEnd()).line + 1;
+    if (linea < desde || linea > hasta) return;
+    if ((ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n)) && n.name) nombre = n.name.getText(sf);
+    else if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n))
+      && ts.isVariableDeclaration(n.parent) && ts.isIdentifier(n.parent.name)) nombre = n.parent.name.text;
+    ts.forEachChild(n, ver);
+  };
+  ts.forEachChild(sf, ver);
+  return nombre;
+}
+
+/** La excepción declarada que cubre esta escritura —fichero, función y campos EXACTOS—, o null. */
+function excepcionQueLaCubre(e) {
+  const campos = JSON.stringify([...camposDe(e)].sort());
+  return EXCEPCIONES_FISCAL_DECLARADAS.find((x) => x.fichero === e.fichero
+    && JSON.stringify([...x.campos].sort()) === campos
+    && x.funcion === funcionQueContiene(e.fichero, e.linea)) || null;
+}
 
 /**
  * Los campos que toca una escritura, del literal y de lo resuelto indirectamente.
@@ -334,7 +394,8 @@ function acusacion(escrituras) {
 }
 
 test('SCRUM-878b · 🔒 EL CERROJO: ninguna escritura sobre Invoice toca contenido FISCAL', () => {
-  const fiscales = CLASIFICADAS.filter((e) => e.clase === 'FISCAL');
+  // SCRUM-1058d · se descuenta SOLO lo que cubre una excepción declarada (fichero, función y campos exactos).
+  const fiscales = CLASIFICADAS.filter((e) => e.clase === 'FISCAL' && !excepcionQueLaCubre(e));
 
   // 🔴 SUELO ANTES DEL VEREDICTO: un cerrojo sobre una población vacía siempre está en verde.
   assert.ok(CENSO.escrituras.length > 0,
@@ -394,4 +455,71 @@ test('SCRUM-878b · ✅ VERDE REAL DEL CERROJO: el puntero al cobro NO lo dispar
     + 'contenido fiscal, y un cerrojo que lo acusa se apaga en una semana — con razón.');
   assert.deepEqual(acusacion([]), '',
     '🔴 la acusación no está vacía con cero acusados: el cerrojo imprimiría un rojo sin nadie dentro.');
+});
+
+// ═════════════════════════════════════════════════════════════════════
+// SCRUM-1058d · LA EXCEPCIÓN DECLARADA (c.25040): exactamente la medida, y nada más ancho
+// ═════════════════════════════════════════════════════════════════════
+
+/** Se vacía la lista de excepciones y el cerrojo tiene que volver a caer sobre `fusionClientes.ts`. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'tests/scrum878-poblacion-del-guard-29.test.mjs',
+    de: 'const EXCEPCIONES_FISCAL_DECLARADAS = Object.freeze([\n  {',
+    a: 'const EXCEPCIONES_FISCAL_DECLARADAS = Object.freeze([].slice(0, 0), [\n  {',
+    cae: 'SCRUM-878b · 🔒 EL CERROJO: ninguna escritura sobre Invoice toca contenido FISCAL',
+  },
+];
+
+/** Los nombres de función que el AST ve en un fichero (la misma regla de nombre que `funcionQueContiene`). */
+function funcionesDe(fichero) {
+  funcionQueContiene(fichero, 1); // carga el árbol en la caché
+  const sf = ARBOLES_DE_FUENTE.get(fichero);
+  const nombres = [];
+  const ver = (n) => {
+    if ((ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n)) && n.name) nombres.push(n.name.getText(sf));
+    ts.forEachChild(n, ver);
+  };
+  if (sf) ts.forEachChild(sf, ver);
+  return nombres;
+}
+
+const CUBIERTAS = () => CLASIFICADAS.filter((e) => e.clase === 'FISCAL' && excepcionQueLaCubre(e));
+
+test('SCRUM-1058d · 🔴 las excepciones declaradas al cerrojo son exactamente las medidas, y llevan su motivo', () => {
+  assert.equal(EXCEPCIONES_FISCAL_DECLARADAS.length, 1,
+    '🔴 la firma de c.25040 cubre UNA escritura; otra excepción necesita su propia decisión (regla 41)');
+  for (const x of EXCEPCIONES_FISCAL_DECLARADAS) {
+    for (const cita of ['c.20474', 'c.23733', 'c.23737', 'c.25040']) {
+      assert.ok(x.motivo.includes(cita), `🔴 el motivo de ${x.fichero} no cita ${cita}`);
+    }
+    assert.ok(fs.existsSync(path.join(RAIZ, x.fichero)), `🔴 ${x.fichero} no existe: la excepción está declarada, no medida`);
+    assert.ok(funcionesDe(x.fichero).includes(x.funcion), `🔴 el AST no ve la función ${x.funcion} en ${x.fichero}`);
+    assert.deepEqual(x.campos, ['customerId'], '🔴 la decisión es SOLO el enlace `customerId`');
+    assert.ok(CUBIERTAS().some((e) => excepcionQueLaCubre(e) === x),
+      `🔴 la excepción de ${x.fichero} no cubre ninguna escritura del censo: está caducada y se quita`);
+  }
+  assert.deepEqual(CUBIERTAS().map((e) => e.fichero), ['src/modules/system/domain/fusionClientes.ts'],
+    '🔴 la excepción cubre otra cosa que la escritura medida:\n' + acusacion(CUBIERTAS()));
+});
+
+test('SCRUM-1058d · 🔴 CONTROL SEMBRADO: la misma escritura con una columna de más, en otra función o en otro fichero, vuelve a caer', () => {
+  const [origen] = CUBIERTAS();
+  assert.ok(origen, '🔴 CIEGO: ninguna escritura del censo casa con la excepción, y sin ella los controles de abajo pasan solos');
+  assert.ok(excepcionQueLaCubre(origen), '🔴 el positivo: la escritura medida tiene que casar con la excepción');
+
+  const ancla = 'customerId: principalId';
+  assert.equal(origen.data.split(ancla).length - 1, 1, `🔴 la siembra no puede entrar: «${ancla}» no está una vez en \`${origen.data}\``);
+  const conNombre = { ...origen, data: origen.data.replace(ancla, `${ancla}, customerName: f.name`) };
+  const otroFichero = { ...origen, fichero: 'src/modules/system/customerAdmin.ts' };
+  const fuente = fs.readFileSync(path.join(RAIZ, origen.fichero), 'utf8').split(/\r?\n/);
+  const lineaPrevia = fuente.findIndex((l) => l.includes('export async function previsualizarFusion(')) + 1;
+  assert.ok(lineaPrevia > 0, '🔴 no encuentro `previsualizarFusion` para sembrar «otra función»');
+  const otraFuncion = { ...origen, linea: lineaPrevia };
+  assert.equal(funcionQueContiene(origen.fichero, lineaPrevia), 'previsualizarFusion', '🔴 la siembra de otra función no entró');
+
+  const sembradas = [conNombre, otroFichero, otraFuncion].map((e) => ({ ...e, ...clasifica(e) }));
+  assert.deepEqual(sembradas.map((e) => e.clase), ['FISCAL', 'FISCAL', 'FISCAL'], '🔴 `customerId` tiene que seguir en FISCAL');
+  const caen = sembradas.filter((e) => e.clase === 'FISCAL' && !excepcionQueLaCubre(e));
+  assert.equal(caen.length, 3, '🔴 el cerrojo dejaría pasar una escritura más ancha que la declarada:\n' + acusacion(sembradas));
 });
