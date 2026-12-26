@@ -45,6 +45,9 @@ async function banco() {
   return { app: await montarAppReal(), ultima: () => ultima };
 }
 
+/** El token que recibe quien entra: el de la cookie (SCRUM-2021b: la fila guarda su huella). */
+const tokenDe = (r) => /pf_session=([^;]+)/.exec(r.cookies.join('; '))?.[1];
+
 const creadas = () => bancoDePrisma().escrituras.filter((e) => e.modelo === 'authSession' && e.op === 'create');
 
 test('SCRUM-1555b · 🔴 con `miembro` la sesión es la del Técnico y una ruta de propietario le da 403', async () => {
@@ -54,7 +57,7 @@ test('SCRUM-1555b · 🔴 con `miembro` la sesión es la del Técnico y una ruta
   assert.equal(r.status, 200, `🔴 test-login con miembro contesta ${r.status}: ${r.texto}`);
   assert.equal(creadas().length, 1, '🔴 esperaba UNA sesión escrita');
   assert.equal(ultima().teamMemberId, TECNICO.id, '🔴 la sesión no lleva el teamMemberId del Técnico: abre como propietario');
-  const equipo = await app.pedir('/admin/team', { token: ultima().token });
+  const equipo = await app.pedir('/admin/team', { token: tokenDe(r) });
   assert.equal(equipo.status, 403, `🔴 el Técnico entra en /admin/team (${equipo.status}): la sesión no lleva su rol`);
   assert.equal(equipo.json?.error, 'forbidden');
 });
@@ -65,7 +68,7 @@ test('SCRUM-1555b · el cuerpo de hoy (sin `miembro`) sigue abriendo la sesión 
   const r = await app.pedir('/auth/test-login', { metodo: 'POST', cuerpo: { email: PROPIETARIA, secret: SECRETO } });
   assert.equal(r.status, 200, `test-login sin miembro contesta ${r.status}: ${r.texto}`);
   assert.equal(ultima().teamMemberId ?? null, null, '🔴 sin miembro la sesión ya no es de la propietaria');
-  const equipo = await app.pedir('/admin/team', { token: ultima().token });
+  const equipo = await app.pedir('/admin/team', { token: tokenDe(r) });
   assert.ok(![401, 403].includes(equipo.status), `🔴 la propietaria no entra en /admin/team (${equipo.status}): ${equipo.texto}`);
 });
 

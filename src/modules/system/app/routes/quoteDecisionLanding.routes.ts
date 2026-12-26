@@ -22,6 +22,7 @@ import { TITULO_OBSERVACIONES } from '../../../invoicing/infra/pdf/pdf.service';
 import { buildBillingPlanView } from '../../../quotes/domain/billingPlanView';
 // SCRUM-633 · el calendario en el que vive el merchant. Sitio único desde SCRUM-643.
 import { zonaDelMerchant } from '../../../../core/zonaDelMerchant';
+import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2200
 // SCRUM-987 · «Válido hasta el …»: la frase y su fecha, en el sitio que comparte con el PDF.
 import { textoDeValidez } from '../../../quotes/domain/validez';
 import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444: el número de la página es el del papel
@@ -639,7 +640,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
         // máquina que las sirve.
         const fechaAcept = quote.acceptedAt
           ? new Date(quote.acceptedAt).toLocaleDateString('es-ES', {
-            timeZone: zonaDelMerchant((quote as any).merchant),
+            timeZone: zonaAlPintar((quote as any).merchant), // SCRUM-2200: la misma que la firma del PDF
             day: '2-digit', month: 'long', year: 'numeric',
           })
           : null;
@@ -659,7 +660,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
         // SCRUM-633 · la cuarta, por el mismo motivo que la de arriba.
         const fechaRechazo = quote.rejectedAt
           ? new Date(quote.rejectedAt).toLocaleDateString('es-ES', {
-            timeZone: zonaDelMerchant((quote as any).merchant),
+            timeZone: zonaAlPintar((quote as any).merchant), // SCRUM-2200: la misma que la firma del PDF
             day: '2-digit', month: 'long', year: 'numeric',
           })
           : null;
