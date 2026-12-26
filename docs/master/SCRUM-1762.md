@@ -692,3 +692,32 @@ A9: comprobación → `tests/scrum1762ad-dos-fallos-al-editar.test.mjs`
 Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1762ad-dos-fallos-al-editar.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ae · «Quitarla» quita la foto que se ve, y la ventana del segundo proveedor
+
+**Medido contra:** `origin/main` = `4f0d375ee30c52c20ce2b961b2be753292c75a9c` · 2026-12-26T22:24:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs`
+
+- **Gasto con foto:** al elegir otra y pulsar «Quitarla» la pantalla se quedaba sin foto, pero al guardar seguía la de antes, y pulsándola
+  no había forma de quitarla. Ahora se descarta la nueva y vuelve la guardada; pulsada otra vez, se quita y se borra al guardar.
+- **Proveedores:** guardar uno ya no cierra la ventana de otro abierto mientras tanto, como en Productos (SCRUM-1762ad).
+
+Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ac · El cuarto retoque: lo que falla en «Editar» se dice dentro de la ventana
+
+**Medido contra:** `origin/main` = `3dcb7857586023063eeecde196ed6170b6973eb6` · 2026-12-26T22:52:03Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ac-aviso-dentro-de-editar.test.mjs`
+
+Lo que falla al editar un producto (sin nombre, precio a 0, guardado rechazado, sin red) salía en la página, detrás de la ventana: a 390,
+768 y 1280 no se veía. Ahora se dice dentro, con el mismo texto. Si la cierran mientras guarda, o abren otro producto, va en la página.
+
+Pruebas de `main` cambiadas: `scrum1762x-accion-hecha-lista-caida` ⑧ (Luis, 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques
+pequeños y cambia esas pruebas») y `scrum1762y2` ⑥ (Luis, 2026-12-26 a las 22:44:13Z, 2b742986-cfb3-46aa-b049-2c265bae1b3f: «sí, cambia
+la prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de acceso, y sube las dos cosas»).
+
+Mutaciones: catálogo → tests/scrum1762ac-aviso-dentro-de-editar.test.mjs

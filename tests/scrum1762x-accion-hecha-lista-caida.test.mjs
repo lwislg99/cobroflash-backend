@@ -109,7 +109,7 @@ test('SCRUM-1762x ⑧ · si la acción falla de verdad, todo como antes: su erro
     const p = await montar();
     p.accion = { ok: false, error: 'internal_error' };
     await hacer(p);
-    assert.deepEqual(p.avisos(), [['mal', error]], `🔴 ${que}`);
+    assert.deepEqual(p.avisos(), que === 'guardar' ? [] : [['mal', error]], `🔴 ${que}`);
     assert.equal(p.tabla(), true, `🔴 ${que}: la lista no tenía por qué irse`);
     if (que === 'crear') assert.equal(p.campo('name').value, 'Magnetotérmico', '🔴 no se ha creado y se ha perdido lo escrito');
   }

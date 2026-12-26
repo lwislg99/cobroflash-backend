@@ -174,6 +174,7 @@ function renderProvidersView(container) {
         const soltar = ocuparBoton(saveBtn);
         const acabar = tragarClicRepetido(clic); // el segundo clic caía en la fila de debajo
         saveBtn.textContent = 'Guardando…';
+        const guardado = _editingProvider;
         try {
           await updateProvider(_editingProvider.merchantId, _editingProvider.id, {
             name,
@@ -183,7 +184,7 @@ function renderProvidersView(container) {
             taxId: taxId || null,
             notes: notes || null,
           });
-          closeProviderEditModal();
+          if (_editingProvider === guardado) closeProviderEditModal(); // SCRUM-1762ae · la de otro, abierta mientras tanto, se queda
           avisarSinMover('success', 'Proveedor actualizado.');
           await refresh();
         } catch (e) {
