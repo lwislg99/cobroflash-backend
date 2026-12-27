@@ -15,7 +15,7 @@ delete process.env.MAINTENANCE_ENABLED; // el interruptor lo decide el negocio d
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   // ── la empresa ──
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'where: { merchantId, parentId: null }', a: 'where: { parentId: null }', cae: 'SCRUM-2198f F2' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'const where = { merchantId, parentId: null,', a: 'const where: any = { parentId: null,', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: datos.customerId, merchantId: req.merchantId }', a: 'where: { id: datos.customerId }', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: customerSiteId, merchantId, customerId }', a: 'where: { id: customerSiteId, merchantId }', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: customerSiteId, merchantId, customerId }', a: 'where: { id: customerSiteId, customerId }', cae: 'SCRUM-2198f F2' },
@@ -25,7 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: equipmentId, merchantId }', a: 'where: { id: equipmentId }', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: checklistId, merchantId, archivedAt: null }', a: 'where: { id: checklistId, archivedAt: null }', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'const elSuyo = { id, merchantId: req.merchantId, ...SOLO_REVISIONES };', a: 'const elSuyo = { id, ...SOLO_REVISIONES };', cae: 'SCRUM-2198f F2' },
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'where: { merchantId, ...SOLO_REVISIONES }', a: 'where: { ...SOLO_REVISIONES }', cae: 'SCRUM-2198f F2' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'const where = { merchantId, active: true,', a: 'const where = { active: true,', cae: 'SCRUM-2198f F2' },
   // ── el interruptor y el rol ──
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.get('/revisiones', soloConMantenimientos, requireRole('admin'),", a: "router.get('/revisiones', requireRole('admin'), soloConMantenimientos,", cae: 'SCRUM-2198f F1' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.put('/planes/:id', soloConMantenimientos, requireRole('admin'),", a: "router.put('/planes/:id', soloConMantenimientos,", cae: 'SCRUM-2198f F1' },
@@ -42,13 +42,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'const elSuyo = { id, merchantId: req.merchantId, ...SOLO_REVISIONES };', a: 'const elSuyo = { id, merchantId: req.merchantId };', cae: 'SCRUM-2198f F5' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: '      const { intervalMonths, maxIntervalMonths } = { ...actual, ...cambios };\n      exigirTope(intervalMonths, maxIntervalMonths);\n', a: '', cae: 'SCRUM-2198f F5' },
   // ── lo que vence ──
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "!p.active ? 'en_pausa' : ", a: '', cae: 'SCRUM-2198f F6' },
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'const hoy = diaNaturalEn(ahora, zona);', a: 'const hoy = ahora.toISOString().slice(0, 10);', cae: 'SCRUM-2198f F6' },
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'p.nextDueAt < desdeHoy', a: 'p.nextDueAt < ahora', cae: 'SCRUM-2198f F6' },
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'p.nextDueAt < mesQueViene', a: 'p.nextDueAt <= ahora', cae: 'SCRUM-2198f F6' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'active: true, ...SOLO_REVISIONES', a: '...SOLO_REVISIONES', cae: 'SCRUM-2198f F6' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'const hoy = diaNaturalEn(ahora, zona);', a: 'const hoy = ahora.toISOString().slice(0, 10);', cae: 'SCRUM-2198f F6' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'lista({ lt: desdeHoy })', a: 'lista({ lt: ahora })', cae: 'SCRUM-2198f F6' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'lista({ gte: mesQueViene })', a: 'lista({ gt: ahora })', cae: 'SCRUM-2198f F6' },
   { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: '.getTime() + MEDIO_DIA_MS)', a: '.getTime())', cae: 'SCRUM-2198f F6' },
   { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'Math.min(d, new Date(Date.UTC(anio, mes, 0)).getUTCDate())', a: 'd', cae: 'SCRUM-2198f F7' },
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'filas.slice((n - 1) * POR_PAGINA, n * POR_PAGINA)', a: 'filas.slice(0, POR_PAGINA)', cae: 'SCRUM-2198f F6' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'skip: (pagina - 1) * POR_PAGINA,\n      }),\n    ]);', a: '}),\n    ]);', cae: 'SCRUM-2198f F6' },
 ];
 
 const A = 7, B = 8, APAGADA = 9;
@@ -94,9 +94,7 @@ for (const tabla of ['customer', 'customerSite', 'equipment', 'maintenanceCheckl
 }
 inyectarBase(doble);
 const router = moduloDeDist('../dist/modules/maintenance/app/routes/maintenance.routes.js').default;
-const { sumarMeses, venceElDia } = moduloDeDist('../dist/modules/maintenance/domain/agendaRevisiones.js');
-const { listaDeRevisiones } = moduloDeDist('../dist/modules/maintenance/domain/filtrosDeMantenimiento.js');
-const agenda = (instante, pagina = 1, mas = {}) => listaDeRevisiones(A, new Date(instante), { orden: 'vence', pagina, ...mas });
+const { agendaDeRevisiones, sumarMeses, venceElDia } = moduloDeDist('../dist/modules/maintenance/domain/agendaRevisiones.js');
 const express = requiere('express');
 
 async function pedir(metodo, ruta, cuerpo, { de = A, rol = 'admin' } = {}) {
@@ -161,7 +159,8 @@ test('SCRUM-2198f F2 · cliente, sitio, instalación, lista y plan son de la mis
   const deB = plan({ merchantId: B, customerId: CLI_B, equipmentId: INST_B, checklistId: LISTA_B, title: 'De B' });
   const antes = structuredClone(T);
   assert.deepEqual((await pedir('GET', '/instalaciones', null, { de: B })).cuerpo.instalaciones.map((i) => i.id), [INST_B]);
-  assert.deepEqual((await pedir('GET', '/revisiones', null, { de: B })).cuerpo.revisiones.map((r) => r.id), [deB.id]);
+  const { vencidas, esteMes, proximas } = (await pedir('GET', '/revisiones', null, { de: B })).cuerpo;
+  assert.deepEqual([vencidas, esteMes, proximas].flatMap((l) => l.revisiones.map((r) => r.id)), [deB.id]);
   const alta = { type: 'alarma', name: 'x' };
   for (const [esperado, ...peticion] of [
     ['customer_not_found', 'POST', '/instalaciones', { ...alta, customerId: CLI_B }],
@@ -189,7 +188,7 @@ test('SCRUM-2198f F3 · los detectores cuelgan de su instalación, un solo nivel
     [201, 'Almacén', 'Bar Sol', `Sitio ${SITIO}`, 'C-9', '2024-02-29', [], []]);
   const det = await pedir('POST', `/instalaciones/${INST}/elementos`, { ...DETECTOR, location: 'Pasillo' });
   assert.deepEqual([det.status, det.cuerpo.parentId, det.cuerpo.customerId, det.cuerpo.location], [201, INST, CLI, 'Pasillo']);
-  const lista = (await pedir('GET', `/instalaciones?clientes=${CLI}`)).cuerpo;
+  const lista = (await pedir('GET', `/instalaciones?customerId=${CLI}`)).cuerpo;
   assert.deepEqual([lista.total, lista.instalaciones.map((i) => [i.id, i.elementCount])], [3, [[INST, 2], [INST2, 0], [alta.cuerpo.id, 0]]]);
   assert.deepEqual((await pedir('GET', `/instalaciones/${INST}`)).cuerpo.elements.map((e) => e.id), [DET, det.cuerpo.id]);
 
@@ -256,8 +255,8 @@ test('SCRUM-2198f F6 · vencida, este mes y próxima, cada una en su sitio con e
   plan({ proposeQuote: true });
   plan({ equipmentId: null });
   const ver = async (instante, pagina = 1) => {
-    const a = await agenda(instante, pagina);
-    return [a.hoy, ...['vencidas', 'este_mes', 'proximas'].map((k) => a.revisiones.filter((r) => r.cuando === k).map((r) => r.nextDueOn))];
+    const a = await agendaDeRevisiones(A, new Date(instante), pagina);
+    return [a.hoy, ...['vencidas', 'esteMes', 'proximas'].map((k) => a[k].revisiones.map((r) => r.nextDueOn))];
   };
   const el10 = ['2027-01-10', dias.slice(0, 2), dias.slice(2, 4), dias.slice(4)];
   assert.deepEqual(await ver('2027-01-09T23:30:00Z'), el10, 'en Madrid ya es día 10; en UTC todavía 9');
@@ -269,12 +268,12 @@ test('SCRUM-2198f F6 · vencida, este mes y próxima, cada una en su sitio con e
   assert.deepEqual(await ver('2027-01-10T12:00:00Z'), el10);
   zonas[A] = null;
 
-  const [una] = (await agenda('2027-01-10T12:00:00Z')).revisiones;
+  const [una] = (await agendaDeRevisiones(A, new Date('2027-01-10T12:00:00Z'), 1)).vencidas.revisiones;
   assert.deepEqual([una.installation.name, una.installation.customerName, una.installation.site.name], ['Central', 'Bar Sol', `Sitio ${SITIO}`]);
 
   for (let i = 0; i < 200; i++) plan({ nextDueAt: venceElDia('2026-06-01', 'Europe/Madrid') });
-  const [p1, p2] = [await agenda('2027-01-10T12:00:00Z'), await agenda('2027-01-10T12:00:00Z', 2)];
-  assert.deepEqual([p1.total, p1.opciones.cuando.map((o) => o.n), p1.revisiones.length, p2.revisiones.map((r) => r.nextDueOn)], [206, [202, 2, 2, 1], 200, dias]);
+  const [p1, p2] = [await agendaDeRevisiones(A, new Date('2027-01-10T12:00:00Z'), 1), await agendaDeRevisiones(A, new Date('2027-01-10T12:00:00Z'), 2)];
+  assert.deepEqual([p1.vencidas.total, p1.vencidas.revisiones.length, p2.vencidas.revisiones.map((r) => r.nextDueOn)], [202, 200, dias.slice(0, 2)]);
   assert.deepEqual(await no('GET', '/revisiones?pagina=0'), MAL);
 });
 

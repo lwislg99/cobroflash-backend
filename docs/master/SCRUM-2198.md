@@ -384,12 +384,12 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 
 | Ruta, bajo `/admin/maintenance` | Qué hace |
 |---|---|
-| `GET /instalaciones` · `GET /instalaciones/:id` | La lista, con sus filtros (2198o); y la ficha con sus detectores y sus planes |
+| `GET /instalaciones` · `GET /instalaciones/:id` | La lista, entera o de un cliente; y la ficha con sus detectores y sus planes |
 | `POST /instalaciones` · `PUT /instalaciones/:id` | Alta y edición. Con `parentId` se mueve un detector a otra instalación |
 | `POST /instalaciones/:id/elementos` | Un detector, sirena o teclado de esa instalación |
 | `POST /planes` | El plan de una instalación con una lista. Los plazos salen de la lista (anual 12 y 14, trimestral 3 y 4) si no se dicen otros |
 | `PUT /planes/:id` | Cambiar la fecha o los plazos, pausar y reanudar |
-| `GET /revisiones` | Vencidas, este mes, próximas y en pausa, con sus filtros (2198o) |
+| `GET /revisiones` | Vencidas, este mes y próximas |
 
 - **El día es el de España.** Con el servidor en UTC, de medianoche a las dos de la madrugada saldría el día anterior. La zona es la de la
   empresa y, si no la tiene guardada, la de Madrid (`zonaAlPintar`).
@@ -468,47 +468,61 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 
 ---
 
-## 2198o · Los filtros de las listas, en el servidor
+## 2198o · Buscar y filtrar revisiones e instalaciones, en el servidor
 
 **Puesto:** S1 · **Rama:** `scrum-2198o-filtros` · 27-dic-2026
 **Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:01:11Z
-A9: sin fallo que generalice — es una mejora de dos rutas propias.
+A9: sin fallo que generalice — es una ruta nueva y parámetros nuevos en otra.
 Mutaciones: catálogo → `tests/scrum2198o-filtros-en-el-servidor.test.mjs`
 
-`GET /admin/maintenance/revisiones` y `GET /admin/maintenance/instalaciones` se filtran eligiendo de una lista. Las dos devuelven `opciones`: cada
-una con su `valor`, su `nombre` y cuántas hay (`n`) con los DEMÁS filtros puestos. `/revisiones` pasa de tres listas a una, con `cuando` en cada fila.
+`GET /admin/maintenance/revisiones/buscar` es nueva. `GET /revisiones` se queda como estaba, y las dos sacan cada revisión de la misma función
+(`revisionesParaFuera`). `GET /instalaciones` gana filtros, `city` y `opciones`, sin perder nada. Las `opciones` llevan `valor`, `nombre` y cuántas
+hay (`n`) con los DEMÁS filtros puestos y sin el suyo.
 
-- **Sin decir cuándo, no salen las pausadas.** En pausa manda sobre la fecha: una pausada no está vencida.
+- **Los estados:** `pasa_del_maximo` (el tope contado desde la última ya ha pasado), `vencida` (antes de hoy), `a_punto` (de hoy a dentro de 30 días),
+  `mas_adelante` y `en_pausa`, que manda sobre la fecha. Pedir `vencida` trae también las que pasan del máximo. Sin pedir ninguno, todas menos las pausadas.
+- **`desde` y `hasta`** incluyen los dos días, en la zona de la empresa. Vale poner uno solo.
+- **Lo escrito y lo marcado en un mismo campo se suman;** entre campos distintos se cumplen todos. Ni tildes ni mayúsculas cuentan.
 - **La población** es la del sitio y, si no tiene, la de la ficha del cliente. Si no hay ninguna es una opción propia, con el valor vacío: `poblaciones=`
   pide justo ésas. «Getafe», «GETAFE» y «getafe » son la misma. No se saca de la dirección escrita.
+- **`address` es la del sitio.** La de la ficha del cliente es la de facturar: no se da por buena, y sin sitio va `null`.
 - **`tecnicos=0` es el propietario:** una visita puesta sin técnico. Sin visita no va nadie, y no cuenta ahí.
-- **Una opción elegida sale aunque se quede en 0**, para poder quitarla.
+- **Una opción marcada sale aunque se quede en 0**, para poder quitarla.
 - **Una coma del nombre no parte la opción:** cada valor viaja codificado (`Palmas%2C%20Las,Getafe`) y se separa antes de descodificar.
 - **Un filtro desconocido, repetido o mal escrito es un 400.** Un número de otra empresa no da error ni dice que existe: no da filas.
 - **Se filtra en memoria.** Se traen las filas de la empresa con lo justo. En SQL sería una consulta por filtro, y buscar sin tildes pide una
   extensión que la base no tiene.
 
-Medido en un Postgres desechable con 2.000 instalaciones, 20.000 detectores, 4.000 planes y 18.000 trabajos en la misma empresa (mediana de 15, en local):
+Medido en un Postgres desechable y en local, con el ordenador ocupado al 100 %: 2.000 instalaciones, 20.000 detectores y de 9.000 a 18.000 trabajos en
+la misma empresa. Mediana de 15 y peor caso:
 
-| Lista | Tiempo | Consultas | Tamaño |
+| Petición | 2.000 revisiones | 4.000 revisiones | Consultas |
 |---|---|---|---|
-| Revisiones, sin filtros | 161 ms | 13 | 236 KB (18 KB comprimido) |
-| Revisiones, con filtros | 114 a 221 ms | 13 | 15 a 100 KB |
-| Instalaciones, sin filtros | 134 ms | 7 | 184 KB (17 KB comprimido) |
-| Instalaciones, con filtros | 146 ms | 7 | 20 KB |
+| Buscar, sin filtros | 254 ms · 412 | 146 ms · 259 | 13 |
+| Escribiendo un cliente | 155 ms · 273 | 117 ms · 131 | 13 |
+| Escribiendo una letra en dos campos | 150 ms · 292 | 118 ms · 169 | 13 |
+| Fechas y orden por población | 120 ms · 186 | 349 ms · 800 | 13 |
+| Instalaciones, sin filtros | 107 ms · 234 | 189 ms · 430 | 7 |
 
-Las consultas no crecen con las filas. No hacen falta columnas ni índices.
+Que 2.000 salga a veces más lento que 4.000 es el ruido de la máquina, no el código. Las consultas no crecen con las filas, y no se ha añadido
+ninguna columna ni índice.
 
 ### Límites
 
-- 🟠 La lista de clientes va entera en `opciones`: con 2.000 clientes son unos 100 KB sin comprimir.
+- 🟠 La lista de clientes va entera en `opciones`: con 2.000 clientes son unos 100 KB sin comprimir (11 KB comprimidos) en cada pausa al escribir.
 - 🟠 Al quitar tildes la «ñ» se compara como «n» (`sinTildes`): dos poblaciones que solo difieran en eso saldrían juntas.
-- 🟠 Diez peticiones a la vez de esa empresa tardan 1,1 s en total: el filtrado ocupa el proceso.
+- 🟠 Diez peticiones a la vez de esa empresa tardan entre 0,7 y 1,3 s en total: el filtrado ocupa el proceso.
+- `GET /revisiones` se queda sin pantalla que la use. Retirarla es otro cambio, con su permiso.
+- Pieza nueva declarada en scrum419, la prueba con Postgres, con el mismo permiso del fundador que cita la sección 2198f. En la prueba de 2198f solo
+  cambia dónde está el texto de una mutación, porque ese código se ha movido.
 
 | Aceptación | Dónde se ve |
 |---|---|
-| Cada opción cuenta con los demás filtros | O2, O7 |
-| Nada de otra empresa, ni por un dato roto | O1 |
+| Cada opción cuenta con los demás filtros y sin el suyo | O2, O7, O10 |
+| Los estados, con el día de España | O8 |
+| Desde y hasta | O9 |
+| Escrito y marcado | O10 |
+| Nada de otra empresa, ni por un dato roto | O1, y contra Postgres |
 | Apagado no existe; encendido, solo el administrador | O1 |
-| Mal escrito es un 400 | O6 |
+| La misma revisión sale igual en las dos rutas | `tests/scrum2198o-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |

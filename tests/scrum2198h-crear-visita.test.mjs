@@ -25,8 +25,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: '      await escribirAsignados(tx as unknown as ClienteDeAsignacion, trabajo.id, asignados);\n', a: '', cae: 'SCRUM-2198h H3' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'maintenanceDueOn: aFecha(nextDueOn),', a: 'maintenanceDueOn: new Date(datos.scheduledAt),', cae: 'SCRUM-2198h H3' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "if (abierta) throw new Rechazo(409, { error: 'visit_already_open', details: abierta });", a: '', cae: 'SCRUM-2198h H4' },
-  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null }', a: 'VISITA_ABIERTA = { archivedAt: null }', cae: 'SCRUM-2198h H4' },
-  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null }', a: 'VISITA_ABIERTA = { maintenanceCompletedOn: null }', cae: 'SCRUM-2198h H4' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'maintenanceCompletedOn: null, archivedAt: null }', a: 'archivedAt: null }', cae: 'SCRUM-2198h H4' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'maintenanceCompletedOn: null, archivedAt: null }', a: 'maintenanceCompletedOn: null }', cae: 'SCRUM-2198h H4' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "if (!plan.active) throw new Rechazo(409, { error: 'plan_paused' });", a: '', cae: 'SCRUM-2198h H5' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'scheduledAt: z.iso.datetime({ offset: true })', a: 'scheduledAt: z.iso.datetime({ offset: true, local: true })', cae: 'SCRUM-2198h H5' },
 ];
@@ -38,7 +38,7 @@ const cumple = (v, c) => {
   return Object.entries(c).every(([op, x]) => ({ in: () => x.includes(v), not: () => v !== x, lt: () => v < x, gte: () => v >= x })[op]());
 };
 const casa = (f, where) => Object.entries(where).every(([k, c]) => c === undefined || cumple(f[k], c));
-const elige = (f, select) => f && Object.fromEntries(Object.keys(select).map((k) => [k, k === 'customer' ? { name: 'Bar Sol' } : k === 'assignees' ? T.jobAssignee.filter((x) => x.jobId === f.id) : f[k]]));
+const elige = (f, select) => f && Object.fromEntries(Object.keys(select).map((k) => [k, k === 'customer' ? { name: 'Bar Sol' } : f[k]]));
 const doble = {
   'merchant.findUnique': ({ where }) => ({ id: where.id, country: 'ES', timezone: null, flags: where.id === APAGADA ? {} : { MAINTENANCE_ENABLED: true } }),
   'jobAssignee.createMany': ({ data }) => { escrito.push('jobAssignee.createMany'); T.jobAssignee.push(...data); return { count: data.length }; },
@@ -147,7 +147,8 @@ test('SCRUM-2198h H4 · con la visita abierta lo dice y no crea otra; completada
   T.job[0].status = 'cerrado';
   assert.equal((await crear()).status, 409, 'cerrar el trabajo no completa la revisión');
   assert.deepEqual((await pedir('GET', `/instalaciones/${INST}`)).cuerpo.plans.map((p) => p.openVisit), [abierta]);
-  assert.deepEqual((await pedir('GET', '/revisiones')).cuerpo.revisiones.map((x) => x.openVisit), [abierta]);
+  const agenda = (await pedir('GET', '/revisiones')).cuerpo;
+  assert.deepEqual(['vencidas', 'esteMes', 'proximas'].flatMap((k) => agenda[k].revisiones.map((x) => x.openVisit)).at(0), abierta);
 
   T.job[0].archivedAt = new Date();
   assert.equal((await crear()).status, 201, 'archivada = no se hizo');

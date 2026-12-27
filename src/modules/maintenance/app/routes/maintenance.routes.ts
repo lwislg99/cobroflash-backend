@@ -14,10 +14,10 @@ import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems } from '../../../job
 import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-2198f
 import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
 import {
-  aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
+  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
-import { CUANDO, listaDeInstalaciones, listaDeRevisiones, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
@@ -294,12 +294,13 @@ const numeros = (minimo: number) => z.string().regex(/^\d{1,10}(,\d{1,10})*$/).t
   .refine((ids) => ids.every((id) => id >= minimo && id <= INT_COLUMNA_MAX)).transform((ids) => ids.map(String)).optional();
 const deEstos = (codigos: readonly string[]) => z.string().transform((s) => s.split(',')).refine((v) => v.every((c) => codigos.includes(c))).optional();
 const textos = z.array(z.string().max(200));
-const comunes = { clientes: numeros(1), poblaciones: textos.optional(), q: z.string().trim().max(200).transform(sinTildes).optional(), pagina: paginaSchema };
-const instalacionesSchema = z.strictObject({ ...comunes, tipos: textos.refine((v) => v.every((t) => t.trim())).optional() });
-const revisionesSchema = z.strictObject({
-  ...comunes, cuando: deEstos(CUANDO), listas: numeros(1), tecnicos: numeros(0),
-  visita: z.enum(VISITA).transform((v) => [v]).optional(), orden: z.enum(['vence', 'cliente']).default('vence'),
-});
+const escrito = z.string().trim().max(200).transform(sinTildes).optional(); // vacío no filtra: es la caja recién borrada
+const comunes = { clientes: numeros(1), clienteTexto: escrito, poblaciones: textos.optional(), poblacionTexto: escrito, q: escrito, pagina: paginaSchema };
+const instalacionesSchema = z.strictObject({ ...comunes, customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), tipos: textos.refine((v) => v.every((t) => t.trim())).optional() });
+const buscarSchema = z.strictObject({
+  ...comunes, estado: deEstos(ESTADO), listas: numeros(1), listaTexto: escrito, tecnicos: numeros(0), tecnicoTexto: escrito, desde: dia.optional(), hasta: dia.optional(),
+  visita: z.enum(VISITA).transform((v) => [v]).optional(), orden: z.enum(ORDEN).default('vence'),
+}).refine((f) => !f.desde || !f.hasta || f.desde <= f.hasta, { path: ['desde'] });
 /**
  * Los filtros tal como vienen. Los de texto se separan ANTES de descodificar: en `poblaciones=Palmas%2C%20Las,Getafe`
  * la primera coma es del nombre y la segunda separa, y en `req.query` ya no se distinguen. Repetido o ilegible no
@@ -543,11 +544,19 @@ router.post('/planes/:id/visitas', soloConMantenimientos, requireRole('admin'), 
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/planes/:id/visitas', err); }
 });
 
-// GET /admin/maintenance/revisiones — lo que vence y lo pausado, con sus filtros
+// GET /admin/maintenance/revisiones — vencidas, este mes y próximas
 router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    return res.json(await listaDeRevisiones(req.merchantId, new Date(), leer(revisionesSchema, filtrosDe(req))));
+    const { pagina } = leer(z.strictObject({ pagina: paginaSchema }), req.query);
+    return res.json(await agendaDeRevisiones(req.merchantId, new Date(), pagina));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones', err); }
+});
+
+// GET /admin/maintenance/revisiones/buscar — SCRUM-2198o: lo que vence y lo pausado en una lista, con sus filtros
+router.get('/revisiones/buscar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await buscarRevisiones(req.merchantId, new Date(), leer(buscarSchema, filtrosDe(req))));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones/buscar', err); }
 });
 
 function serialize(p: {
