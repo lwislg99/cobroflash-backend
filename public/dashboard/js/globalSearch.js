@@ -184,7 +184,9 @@
       }));
 
       html += section('Facturas', invoices, (inv, q) => ({
-        h: fila(inv.number, inv.customer?.name, q, `${dinero(inv.total, inv.currency)}${pill(window.invoiceStatusMeta(inv.status))}`),
+        h: fila(inv.number, inv.customer?.name, q,
+          // SCRUM-1762am · sin importe del servidor (el operario) no hay ni cifra ni estado de cobro que pintar.
+          inv.total === undefined ? '' : `${dinero(inv.total, inv.currency)}${pill(window.invoiceStatusMeta(inv.status))}`),
         action: { type: 'invoice', id: inv.id },
       }));
 

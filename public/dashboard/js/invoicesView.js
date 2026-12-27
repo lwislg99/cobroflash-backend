@@ -302,6 +302,18 @@ async function fetchInvoices(options = {}) {
     wrapper.className = 'data-card';
     container.appendChild(wrapper);
 
+    // SCRUM-1762am · el operario ve sus facturas sin dinero: ni importe, ni estado de cobro, ni lo que cuelga de ellos
+    // (filtrar por estado, marcar en bloque, el CSV). Lo decide el servidor al no mandar el total; el rol solo adelanta
+    // la respuesta, para que la tabla no nazca con columnas que se van a quitar.
+    let sinDinero = false;
+    function quitarElDinero() {
+      if (sinDinero) return;
+      sinDinero = true;
+      // De la cabecera se quedan número, cliente, fecha y acciones: las mismas celdas que pinta cada fila de abajo.
+      const columnas = [...thead.querySelectorAll('th')].filter((_, i) => ![1, 2, 3, 8].includes(i));
+      [exportBtn, header.querySelector('.btn-primary'), selectStatus, bulkBar, ...columnas].forEach((n) => n && n.remove());
+    }
+
     // Cabecera: título + conteo + acciones
     const header = document.createElement('div');
     header.className = 'data-card-header';
@@ -331,6 +343,7 @@ async function fetchInvoices(options = {}) {
     // existe cuando lo que se va a crear ES una factura — el veredicto lo calcula el servidor
     // con `modoDocumentoSuelto` y viaja en /admin/me: aquí NO se reimplementa la regla.
     // Rótulo con [PENDIENTE microcopy oficial] (regla 30) y su guard en la suite.
+    const restringido = window.appUserRole != null && window.appUserRole !== 'admin'; // SCRUM-1762am
     if (window.appDocumentoSuelto !== 'no') { // SCRUM-600: ya no cuelga del modal, ver abajo
       const nuevaFacturaBtn = document.createElement('button');
       nuevaFacturaBtn.type = 'button';
@@ -367,7 +380,7 @@ async function fetchInvoices(options = {}) {
       nuevaFacturaBtn.addEventListener('click', () => {
         if (window.renderAppView) window.renderAppView('invoices-new');
       });
-      if (window.atajoNuevo) {
+      if (window.atajoNuevo && !restringido) {
         // La tecla se pinta en los DOS casos: el atajo funciona igual, y un botón con atajo y
         // otro sin él en la misma pantalla enseñaría que a veces no va.
         //
@@ -674,6 +687,7 @@ async function fetchInvoices(options = {}) {
         // después: al revés, una etiqueta dejaría de ofrecerse en cuanto se filtrara por otra.
         repoblarEtiquetas(traidas);
         const invoices = FC.filtrarPorEtiqueta(traidas, etiquetaActiva);
+        if (traidas.some((f) => f.total === undefined)) quitarElDinero();
         tbody.innerHTML = '';
         selectedIds.clear();
         updateBulkBar();
@@ -857,6 +871,7 @@ async function fetchInvoices(options = {}) {
             tdTags.title = susTags.join(', ');
           }
           tr.appendChild(tdTags);
+          if (sinDinero) [tdCheck, tdTotal, tdStatus, tdMetodo, tdTags].forEach((td) => td.remove()); // SCRUM-1762am
 
           // ── SCRUM-1562g · LA FACTURA, TAMBIÉN SIN RATÓN ─────────────────────────────────────
           // Un `<tr>` con clic no recibe foco ni teclas, y dentro sólo estaba la casilla del lote:
@@ -1110,6 +1125,7 @@ async function fetchInvoices(options = {}) {
     });
 
     // Primera carga
+    if (restringido) quitarElDinero();
     reload();
     // Badge de "Pendientes" visible desde el primer render, sin esperar a que el usuario
     // pulse la pestaña (decisión fundador: la urgencia se ve sin rehacer la expectativa).

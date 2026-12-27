@@ -238,10 +238,10 @@ test('SCRUM-1403 · 🔴 las tres puertas A LA VEZ: ninguna da ya la cifra — n
       assert.notEqual(porFacturas, TOTAL, `🔴 la lista de facturas da el total del negocio (${porFacturas} = ${TOTAL})`);
       assert.notEqual(porPresupuestos, DE_BLAS, `🔴 las fichas de presupuesto dan lo cobrado por un compañero (${porPresupuestos} = ${DE_BLAS})`);
       assert.notEqual(porPestana, TOTAL, `🔴 las facturas de las fichas de cliente dan el total del negocio (${porPestana} = ${TOTAL})`);
-      // Lo que SÍ sigue pudiendo sumar es lo suyo: 100 de 1.050.
-      assert.equal(porFacturas, 100);
+      // SCRUM-1762am (fundador, 27-dic-2026, SCRUM-1656): ni lo suyo suma ya, sus facturas le llegan sin importe (eran 100).
+      assert.equal(porFacturas, 0);
       assert.equal(porPresupuestos, 0);
-      assert.equal(porPestana, 100);
+      assert.equal(porPestana, 0);
 
       // SCRUM-1403b · LA DECISIÓN DEL FUNDADOR (c.20375, 23-oct-2026): «salida 1, no recibe los
       // agregados», y los eventos con importe «sin el texto del detalle». Hasta ella este aserto era

@@ -32,6 +32,7 @@ import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities'; // SCR
 // SCRUM-1403 · las dos puertas de «autor o asignado», para la pestaña de documentos de la ficha.
 import { whereFacturasVisibles, quienPideDe } from '../../../../core/documentos/accesoALaFactura';
 import { wherePresupuestosVisibles } from '../../../../core/documentos/accesoAlPresupuesto';
+import { facturaEnUnaFila } from '../../../../core/documentos/facturaParaElRol'; // SCRUM-1762am
 import { historialDelCliente } from '../../domain/historialDelCliente'; // SCRUM-980
 import { r1DeLoNoCobrado } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { saldosPendientesPorCliente } from '../../domain/saldoPendiente'; // SCRUM-1043
@@ -245,7 +246,7 @@ router.patch('/:id', actualizarClienteHandler);
  * enlace. Eso no lo cierra esta pregunta (SCRUM-1390.md, tramo 1390e).
  */
 async function puedeLlevarseElPortal(req: Request, customerId: number): Promise<boolean> {
-  const quien = quienPideDe(req);
+  const quien = { ...quienPideDe(req), paraElPortal: true }; // SCRUM-1762am
   const recortePresupuestos = await wherePresupuestosVisibles(quien);
   const recorteFacturas = await whereFacturasVisibles(quien);
   if (recortePresupuestos === null && recorteFacturas === null) return true;
@@ -838,7 +839,8 @@ router.get('/:id/detail', async (req, res) => {
     return res.json({
       customer: { ...customer, portalUrl },
       quotes,
-      invoices,
+      // SCRUM-1762am · las facturas del operario, sin importe, sin estado de cobro y sin PDF.
+      invoices: sinDinero ? invoices.map(facturaEnUnaFila) : invoices,
       events: sinDinero ? eventosSinImporte(events) : events,
       stats: {
         totalQuotes,
@@ -851,8 +853,8 @@ router.get('/:id/detail', async (req, res) => {
           totalPending: pendiente.get(id)?.total ?? 0,
           totalExpenses: Number(expenses._sum.amount ?? 0),
           profit: totalPaid - Number(expenses._sum.amount ?? 0),
+          pendingCount: pendiente.get(id)?.count ?? 0, // SCRUM-1762am: cuántas debe también es estado de cobro
         }),
-        pendingCount: pendiente.get(id)?.count ?? 0,
         // SCRUM-1108 · ausente = no tiene (ausente no es cero). `aviso` = ya se puede reclamar y sigue sin cobrar.
         ...(garantias?.has(id) ? { garantiaRetenida: garantias.get(id)! } : {}),
       },

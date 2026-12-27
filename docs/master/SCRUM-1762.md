@@ -849,3 +849,37 @@ El administrador ve la misma ficha que en `main`: comparada en navegador, a 390 
 permiso cambiado. **No hecho:** prueba en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762al-presupuesto-del-operario.test.mjs
+
+## 27-dic-2026 · SCRUM-1762am · El operario ve sus facturas sin precio y sin PDF
+
+**Medido contra:** `origin/main` = `b1187c2a69f6df72574a27d9b6691e291eb94add` · 2026-12-27T17:39:31Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762am-facturas-sin-precio.test.mjs`
+
+Decisión del fundador (27-dic-2026, SCRUM-1656; propuesta en SCRUM-1762 c.25191). La lista de lo que sale es cerrada
+(`facturaParaElRol.ts`): una columna nueva de la factura nace tapada, y un rol que no se conoce recibe lo mismo que el operario.
+
+| Dónde | Al operario le llegaba | Le llega ahora |
+|---|---|---|
+| Lista de facturas | la fila entera, con importe y estado | número, fecha y cliente |
+| Ficha | todo, con el QR, el enlace de cobro y el presupuesto | eso, los conceptos con su cantidad y quién la lleva |
+| Ficha del cliente y buscador | importe, estado y PDF | número y fecha |
+| PDF | se bajaba | 403 |
+
+Las líneas de «Descuento global» y «Menos anticipo facturado» no salen: solo restan dinero. En pantalla desaparecen las columnas, los
+botones y las casillas que ya no puede usar; no queda ningún «0,00 €».
+
+Abre también las facturas de los presupuestos que tiene asignados y de sus revisiones, por la misma puerta que ya le abría el
+presupuesto. Eso no le da el enlace del portal de ningún cliente más: el portal enseña los importes.
+
+El administrador recibe lo mismo: 48 respuestas comparadas byte a byte con las de `main` sobre la misma base (de los seis PDF, solo
+que salen), y 14 pantallas (siete, a 390 y 1280) con el mismo HTML.
+
+Cambian `scrum1397` (su factura ya no suma y su PDF contesta 403) y `scrum1403` (sus sumas pasan de 100 a 0).
+
+**No hecho, a la espera de decisión:** la factura dentro de la ficha del presupuesto sigue llevando importe y estado; `?status=` sigue
+filtrando por estado de cobro; el globo del menú dice cuántas están pendientes; el historial del cliente dice «Pago recibido»; la lista
+de presupuestos trae cómo se cobró; el portal de un cliente cuyas facturas ya eran suyas se le sigue dando. Un importe escrito a mano en
+un concepto se lee. En Facturas › Pendientes el operario ve «No se han podido cargar los pendientes de facturar»: ya pasaba en `main`.
+
+Mutaciones: catálogo → tests/scrum1762am-facturas-sin-precio.test.mjs

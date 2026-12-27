@@ -13,6 +13,9 @@
 // principio y evitar errores». Ante la duda de si una factura es suya, el lado seguro es
 // ENSEÑÁRSELA: por eso aquí cada camino que une una factura con una persona SUMA, y ninguno resta.
 //
+// SCRUM-1762am (fundador, 27-dic-2026, SCRUM-1656): y si nace de un presupuesto que puede abrir —también el que
+// tiene ASIGNADO, y las revisiones de los suyos—. Lo que ve de ella va sin precio: `facturaParaElRol.ts`.
+//
 // ── POR QUÉ ES UNA FUNCIÓN Y NO TRES `where` ─────────────────────────────────────────────
 //
 // Porque tres copias de un criterio de acceso divergen, y la que se queda atrás no da error: da
@@ -37,12 +40,15 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma';
 import { seesAllJobs } from '../http/roleCapabilities';
 import { whereSuyoElTrabajo } from '../../modules/jobs/domain/accesoAlTrabajo';
+import { presupuestosDeLaPersona } from './accesoAlPresupuesto';
 
 /** Quién pregunta: lo que `requireAuth` deja en la petición. */
 export interface QuienPide {
   merchantId: number;
   userRole: string | null | undefined;
   teamMemberId: number | null | undefined;
+  /** SCRUM-1762am · pregunta por el ENLACE DEL PORTAL del cliente: ver `whereFacturasVisibles`. */
+  paraElPortal?: boolean;
 }
 
 /** SCRUM-1403 · quién pregunta, tal como lo deja `requireAuth` en la petición. */
@@ -72,6 +78,10 @@ export async function trabajosDeLaPersona(quien: QuienPide, persona: number) {
  *
  * 🔴 Sin identidad no hay nada suyo: se casa el conjunto vacío. `{ quote: { teamMemberId: null } }`
  * serían «las facturas de la oficina», justo lo contrario.
+ *
+ * `quien.paraElPortal`: las que cuentan como suyas para llevarse el ENLACE DEL PORTAL del cliente, que las enseña con su
+ * importe. Son las de antes de SCRUM-1762am: poder abrir, sin precio, la de un presupuesto asignado no da el enlace de
+ * ningún cliente más.
  */
 export async function whereFacturasVisibles(quien: QuienPide): Promise<Prisma.InvoiceWhereInput | null> {
   if (seesAllJobs(quien.userRole)) return null;
@@ -97,6 +107,12 @@ export async function whereFacturasVisibles(quien: QuienPide): Promise<Prisma.In
     ...libro.map((l) => l.invoiceId),
   ])];
 
+  // SCRUM-1762am · los presupuestos que puede abrir: el criterio es el de su puerta, aquí no se escribe otro.
+  const susPresupuestos = quien.paraElPortal ? [] : await prisma.quote.findMany({
+    where: { merchantId: quien.merchantId, AND: [await presupuestosDeLaPersona(quien, persona, trabajos)] }, // regla 2
+    select: { id: true },
+  });
+
   const suya: Prisma.InvoiceWhereInput[] = [
     // AUTOR del presupuesto del que nace. Vale antes de que exista el Trabajo.
     { quote: { teamMemberId: persona } },
@@ -107,6 +123,8 @@ export async function whereFacturasVisibles(quien: QuienPide): Promise<Prisma.In
     { quoteId: { in: presupuestoIds } },         // el presupuesto que abrió el Trabajo
     { quote: { jobId: { in: trabajoIds } } },    // un adicional que cuelga del Trabajo
     { id: { in: porAlbaran } },                  // un albarán del Trabajo
+    // El PRESUPUESTO que tiene asignado, o una revisión de uno suyo.
+    { quoteId: { in: susPresupuestos.map((q) => q.id) } },
   ];
   // La RECTIFICATIVA de una suya también es suya. La que nace de un presupuesto ya entra arriba
   // (copia el `quoteId` de la original); la de una factura de albarán sólo la une `rectifiesId`.
