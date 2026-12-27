@@ -26,6 +26,7 @@ test('CONTRA POSTGRES: dos toques a la vez crean un solo trabajo, se ve en la ag
     const { prisma } = await cargar();
     const express = requiere('express');
     const router = requiere('../dist/modules/maintenance/app/routes/maintenance.routes.js').default;
+    const { listaParaLaVisita } = requiere('../dist/modules/jobs/domain/listaComprobacion.js');
     const sello = `${process.pid}-${Date.now()}`;
     const alta = (n) => ({ name: `QA 2198h ${n}`, email: `qa-2198h-${n}-${sello}@test.local`, country: 'ES', flags: { MAINTENANCE_ENABLED: true } });
     const app = express();
@@ -73,6 +74,9 @@ test('CONTRA POSTGRES: dos toques a la vez crean un solo trabajo, se ve en la ag
         const job = await prisma.job.findUnique({ where: { id: jobId }, include: { assignees: true } });
         assert.deepEqual([job.status, job.equipmentId, job.maintenancePlanId, job.maintenanceDueOn.toISOString().slice(0, 10), job.scheduledAt.toISOString(), job.quoteId, job.totalAceptado, job.assignees.map((x) => x.teamMemberId)],
           ['agendado', inst.id, plan.id, '2026-01-10', '2027-01-12T08:00:00.000Z', null, null, [ana.id]]);
+        // Y el parte de esa visita nacerá con la lista de su plan (2198g): es lo que lo distingue de un trabajo cualquiera.
+        const suLista = await listaParaLaVisita(prisma, a.id, job);
+        assert.deepEqual([suLista?.lista.id, suLista?.instalacion?.id], [lista.id, inst.id], '🔴 la visita no trae su lista');
         const agenda = (await pedir(a.id, 'GET', '/revisiones')).cuerpo;
         assert.deepEqual(agenda.vencidas.revisiones.map((x) => x.openVisit.jobId), [jobId], 'sigue vencida: crear la visita no la hace');
 

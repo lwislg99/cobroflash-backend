@@ -317,6 +317,61 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 
 ---
 
+## 2198g · La lista dentro del parte, lo que se firma y cuándo queda hecha la revisión (tareas 8 y 9, servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198g-lista-en-el-parte` · 27-dic-2026
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:10:48Z, con `scrum-2198e-listas-de-alarmas` (`2d1d63d1e`) y `scrum-2198f-instalaciones-y-planes` (`c0d548573`) fusionadas
+A9: sin fallo que generalice — es una pieza nueva, no un defecto.
+Mutaciones: catálogo → `tests/scrum2198g-lista-en-el-parte.test.mjs`
+Mutaciones: con base → `tests/scrum2198g-revision-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Sin rutas nuevas, sin esquema y sin pantalla. Nada de esto crea presupuestos ni facturas, ni manda mensajes.
+
+### Qué hace
+
+| Paso | Cómo queda |
+|---|---|
+| Abrir el parte de una revisión | Nace con su copia: la lista entera con su versión y su norma, la instalación, sus detectores y qué toca contestar |
+| Segunda visita | Copia la lista de la **primera**, no la de la empresa, y trae solo lo que falta. Cuenta lo que firmó el técnico, no los partes a medias |
+| Contestar | `PATCH /admin/partes/:id` con `checklist: { respuestas, piezas }`, entero. Las fotos, por su número: la huella la pone el servidor |
+| Firmar | Versión 3 del sello: la 2 más la lista. Después no se puede cambiar |
+| Terminar | Al firmar el técnico, si entre todas las visitas firmadas no falta nada: día de la revisión en el trabajo, última y próxima en el plan. Una sola vez |
+
+- **Un parte sin lista da la huella de siempre.** Hay cuatro huellas calculadas con el código anterior y fijadas en la prueba, dos por versión.
+- **La próxima** se cuenta en meses de calendario desde el día en que firma el técnico, con la hora de la empresa (en España sin zona, la de Madrid),
+  y se guarda al mediodía de ese día. La cuenta es la de la agenda de revisiones (`venceElDia` y `sumarMeses`, 2198f), no una copia.
+- **Dos visitas firmadas a la vez** se esperan: cerrojo sobre el trabajo antes de firmar. Sin él, ninguna ve la otra y la revisión no acabaría nunca.
+- **Un parte con lista se comprueba siempre al firmar,** aunque quien firma no mande huella: si alguien guardó entre medias, 409 `parte_cambiado`.
+- **Una foto puesta en un punto no se borra** hasta quitarla del punto: 409 `foto_en_la_lista`.
+- **Sin material ni horas también se firma,** si hay al menos un punto contestado: ya dice qué se hizo. Un «mal» sin su nota no cuenta. Un parte
+  sin lista y sin líneas sigue dando `parte_vacio`.
+- El estado del trabajo no cambia.
+
+**Con `MAINTENANCE_ENABLED` apagado** el parte nace sin lista, y un `checklist` en el PATCH se ignora, como cualquier campo que no existe. Si se
+apaga con una revisión a medias, el parte que ya llevaba lista se sigue rellenando y firmando: no se pierde lo escrito.
+
+### Límites
+
+- 🟠 La pantalla del parte todavía trata como vacío todo parte sin líneas; la de la revisión es la tarea 10.
+- El parte copia el nombre y el sitio de cada aparato, y quedan dentro de lo firmado, como el resto del parte. Es así a propósito: taparlos
+  después rompería la huella.
+- El nº de contrato no se copia al parte, a propósito.
+- 🟠 Una avería apuntada («mal», con su nota) cuenta como contestada y no vuelve a salir en la segunda visita.
+- 🟠 Un detector que se da de alta con la revisión empezada entra en la siguiente.
+- La lista no sale en `GET /admin/partes`, solo al abrir el parte.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 y scrum1194d (el `checklist` del PATCH, sin pantalla todavía) y scrum419 (las cinco
+  pruebas que necesitan Postgres). Salen de scrum411 y scrum1185 `estaCompleta`, `sinContestar` y `validarContestada`, que ya se usan. Permiso de
+  Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las 02:00:24.823 UTC (uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f,
+  registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las
+  listas de pruebas». No cambia lo que mira ninguna prueba.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Un parte sin lista da la misma huella que hoy; los sellados con 1 y 2 se siguen comprobando | `tests/scrum2198g-lista-en-el-parte.test.mjs` |
+| Cambiar una respuesta firmada rompe la huella | La misma, dato a dato, y contra Postgres en `tests/scrum2198g-revision-postgres.test.mjs` |
+| Local cerrado: firmado y sigue pendiente | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Segunda visita: solo salen los puntos que faltan | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Dos firmas a la vez, una sola próxima fecha | `tests/scrum2198g-revision-postgres.test.mjs` |
 ## 2198f · Instalaciones, detectores, planes de revisión y lo que vence
 
 **Puesto:** S1 · **Rama:** `scrum-2198f-instalaciones-y-planes` · 27-dic-2026
@@ -375,7 +430,7 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 ## 2198h · «Crear visita»: la revisión pasa a ser un trabajo (mitad servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198h-crear-visita` · 27-dic-2026
-**Medido contra:** `origin/main` = `0f2a3faa940c5c1aa67158db776a7388e9e005ed` · 2026-12-27T02:57:57Z
+**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:05:17Z, con `scrum-2198g-lista-en-el-parte` (`43b2c99af`) fusionada
 A9: sin fallo que generalice — es una ruta nueva.
 Mutaciones: catálogo → `tests/scrum2198h-crear-visita.test.mjs`
 Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
@@ -404,6 +459,7 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 | Aceptación | Dónde se ve |
 |---|---|
 | Nace con técnico, fecha e instalación | H3 |
+| El parte de la visita nace con la lista de su plan | `tests/scrum2198h-postgres.test.mjs` |
 | Dos toques a la vez crean uno solo | `tests/scrum2198h-postgres.test.mjs` |
 | Con visita abierta lo dice y no crea otra | H4 |
 | Ni presupuesto ni avisos | H3, y contra Postgres |

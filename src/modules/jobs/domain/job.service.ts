@@ -10,6 +10,9 @@ import { facturasPorSuDocumento } from './facturasPorSuDocumento'; // SCRUM-2016
 import { facturasDeAlbaran, trabajosDeLaFacturaDeAlbaran } from './facturasDeAlbaran'; // SCRUM-2016 p.3
 import { trabajosDeLaSoltada } from './soltarLoFacturado'; // SCRUM-2195
 import { recordAudit } from '../../system/audit.service';
+import { diaNaturalEn } from '../../../core/zonaDelMerchant'; // SCRUM-2198g
+import { sumarMeses, venceElDia } from '../../maintenance/domain/agendaRevisiones'; // SCRUM-2198g
+import { revisionCompleta, type ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
 
 export const JOB_STATES = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'] as const;
 export type JobState = (typeof JOB_STATES)[number];
@@ -93,6 +96,48 @@ export async function empezarTrabajoAlAbrirParte(
     data: { scheduledAt: args.alta },
   });
   return true;
+}
+
+/**
+ * SCRUM-2198g · EL TÉCNICO FIRMA UN PARTE CON LISTA: se guarda su firma y, si entre todas las visitas firmadas no
+ * queda nada sin contestar, se apunta la revisión como hecha y se calcula la próxima. Todo o nada.
+ *
+ * 🔴 El cerrojo del trabajo va ANTES de firmar. Dos visitas del mismo trabajo firmadas a la vez no se ven la una a la
+ * otra: sin él, cada una diría «aún falta lo de la otra» y la revisión no se completaría nunca.
+ *
+ * Firmar no la termina: si el local estaba cerrado, el parte queda firmado y la revisión sigue pendiente. No cambia el
+ * estado del trabajo, ni crea presupuestos ni facturas, ni manda nada.
+ */
+export async function firmarYCompletarRevision<T>(
+  tx: Prisma.TransactionClient,
+  visita: { merchantId: number; jobId: number; lista: ListaDelParte; firmadoEl: Date; zona: string },
+  firmar: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  const { merchantId, jobId, lista, firmadoEl, zona } = visita;
+  await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "jobs" WHERE "id" = ${jobId} AND "merchant_id" = ${merchantId} FOR NO KEY UPDATE`);
+  const firmado = await firmar(tx);
+
+  const visitas = await tx.parteTrabajo.findMany({
+    where: { merchantId, jobId, firmadoTecnicoAt: { not: null } }, select: { checklist: true },
+  });
+  if (!revisionCompleta(lista, visitas)) return firmado;
+
+  const dia = diaNaturalEn(firmadoEl, zona);
+  const suTrabajo = { id: jobId, merchantId };
+  const { count } = await tx.job.updateMany({
+    where: { ...suTrabajo, maintenanceCompletedOn: null }, data: { maintenanceCompletedOn: new Date(dia) },
+  });
+  if (count === 0) return firmado; // ya estaba completa: su próxima fecha ya se calculó
+
+  const job = await tx.job.findFirst({ where: suTrabajo, select: { maintenancePlanId: true } });
+  const plan = job?.maintenancePlanId == null ? null : await tx.maintenancePlan.findFirst({
+    where: { id: job.maintenancePlanId, merchantId }, select: { id: true, intervalMonths: true },
+  });
+  if (plan) {
+    const proxima = venceElDia(sumarMeses(dia, plan.intervalMonths), zona);
+    await tx.maintenancePlan.updateMany({ where: { id: plan.id, merchantId }, data: { lastDoneOn: new Date(dia), nextDueAt: proxima } });
+  }
+  return firmado;
 }
 
 /**
