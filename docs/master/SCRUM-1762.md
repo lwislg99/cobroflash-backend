@@ -963,3 +963,35 @@ pestaña no tiene dirección propia, así que `#invoices` guardada abre la lista
 A9: comprobación → `tests/scrum1762am-facturas-pendientes.test.mjs`
 
 Mutaciones: catálogo → tests/scrum1762am-facturas-sin-precio.test.mjs y tests/scrum1762am-facturas-pendientes.test.mjs y tests/scrum1762am-rectificativas-y-anuladas.test.mjs
+
+## 27-dic-2026 · SCRUM-1762as · El operario tampoco ve el cobro por otros sitios
+
+**Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:08:28Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762as-operario-sin-cobro.test.mjs`
+
+Decisión del fundador: «sí, quita a los operarios esos cuatro sitios donde aún se ve el precio o el cobro, cambia las pruebas que lo
+exigen, y súbelo» (2026-12-27T20:50:53.918Z, uuid b60c5955-c707-46a2-8058-1b04dba8cc46; tarjeta `operario-otras-vias-precio-27dic`).
+Son los que SCRUM-1762am dejó a la espera, arriba.
+
+| Dónde | Al operario le llegaba | Ahora |
+|---|---|---|
+| Menú Facturas | cuántas tiene sin cobrar | sin número |
+| `GET /admin/invoices?status=` | solo las pagadas, o solo las que se deben | todas las suyas, pida lo que pida |
+| Enlace del portal | si todo lo del cliente era suyo | además, si el cliente no tiene ninguna factura |
+| Historial del cliente | «Pago recibido», importe distinto, disputa, valoración tras el pago y recordatorio de cobro no entregado | nada de eso |
+| Lista de presupuestos | cómo se cobró, y «Pagado» en un borrador con el cobro hecho | ni lo uno ni lo otro, y sin la columna «Método» |
+| Ficha del presupuesto | el cobro, y el importe y el estado de cada factura | número, fecha, qué documento es, si está anulada y si sigue valiendo |
+
+Sigue viendo el precio de sus presupuestos, con sus plazos. Del historial le quedan la factura y el presupuesto enviados, sin importe. El
+siguiente paso de un presupuesto facturado es abrir la factura. Un rol que no se conoce recibe lo mismo que él.
+
+El recordatorio de cobro se reconoce por su título: comparte tipo de evento con el del presupuesto, que sí le llega.
+
+**Lo que sigue diciendo algo:** en la ficha del presupuesto viaja qué plazos están ya facturados, no si están cobrados. Un enlace del
+portal que se dio antes sigue abriendo: es del cliente y no caduca.
+
+Cambian, solo en lo que exigía lo contrario: `scrum1317`, `scrum1390e`, `scrum1403`, `scrum1762am`, `scrum2138`, `scrum2140`,
+`scrum2150` y `scrum2195f`. Cada una comprueba también que el administrador lo recibe.
+
+Mutaciones: catálogo → tests/scrum1762as-operario-sin-cobro.test.mjs y tests/scrum1762as-factura-en-el-presupuesto.test.mjs
