@@ -1244,6 +1244,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     // SCRUM-1725h · la IDENTIDAD del CTA, que no depende de su peso: desde 1749 puede ir relleno o con
     // contorno, y `guard:escalera-por-estado` lo buscaba por `btn-primary` (se quedó ciego y mudo).
     cta.dataset.accion = 'cta';
+    // SCRUM-1762ao · cobrar y emitir, uno cada vez: la lista y la ficha del albarán usan las mismas claves.
+    const claveDelCta = { cobrar: 'cobrar:' + job.id, emitir: 'emitir:' + nextAct.albaranId }[nextAct.kind];
     cta.addEventListener('click', async () => {
       // 🔴 S2 · SCRUM-1907b · tres de las ramas de abajo MANDAN un WhatsApp al cliente, y «Cobrar el resto»
       // ni lo dice en el rótulo. Antes del POST, la confirmación con el destinatario: el cliente del trabajo,
@@ -1251,23 +1253,29 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       const queSeEnvia = ENVIO_DEL_CTA[nextAct.kind];
       if (queSeEnvia) {
         const cli = job.customer || {};
+        tragarElRepetidoDelEnvio(); // SCRUM-1762ao · y al contestar, abajo
         const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
           que: queSeEnvia, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: cta,
           antes: nextAct.kind === 'cobrar' ? window.antesDeCobrar(job) : '', // SCRUM-2169 · cobrar además crea la factura
         });
+        tragarElRepetidoDelEnvio();
         if (!confirmado) return;
       }
       // SCRUM-1748 (c.22021) · emitir no manda nada, pero fija los datos del cliente: también se pregunta.
       if (nextAct.kind === 'emitir') {
+        tragarElRepetidoDelEnvio();
         const emitir = typeof window.confirmarEmision === 'function' && await window.confirmarEmision({ junto: cta });
+        tragarElRepetidoDelEnvio();
         if (!emitir) return;
       }
       cta.disabled = true;
       const orig = cta.textContent;
       cta.textContent = 'Enviando…';
+      const fin = claveDelCta ? ponerEnMarcha(claveDelCta) : () => {};
       try {
         if (nextAct.kind === 'cobrar') {
           const r = await apiRequest(`/admin/jobs/${job.id}/collect-rest`, { method: 'POST' });
+          fin(true);
           // SCRUM-126: la factura se crea siempre; el envío es un efecto secundario con su
           // propio resultado en r.whatsapp.sent (ver api.js: waCollectRestSent).
           const waSent = waCollectRestSent(r.whatsapp);
@@ -1293,6 +1301,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           cta.disabled = false; cta.textContent = orig; // el albarán sigue emitido: no se refresca
         } else if (nextAct.kind === 'emitir') {
           await apiRequest(`/admin/albaranes/${nextAct.albaranId}/emitir`, { method: 'POST' });
+          fin(true);
           showToast('✓ Albarán emitido.');
           refresh();
         } else if (nextAct.kind === 'nuevo') {
@@ -1334,6 +1343,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         // «reversible», y la FSM no deja volver de `en_curso` (SCRUM-1909). Con la variante B el paso
         // no existe: el trabajo empieza al abrir su primer parte, en el servidor.
       } catch (err) {
+        fin(false);
         falloDelCta(err);
         // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
         if (nextAct.kind === 'cobrar' && err && err.status === 409 && err.code === 'trabajo_cambiado') {
@@ -1344,6 +1354,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         cta.textContent = orig;
       }
     });
+    if (claveDelCta && !cta.disabled) seguirEnMarcha(claveDelCta, cta, 'Enviando…');
     enCabecera('cta', cta);
   }
 
@@ -2612,6 +2623,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   consolidarBtn.addEventListener('click', () => setConsolidaMode(true));
   consolidaCancel.addEventListener('click', () => setConsolidaMode(false));
   consolidaConfirm.addEventListener('click', () => {
+    tragarElRepetidoDelEnvio(); // SCRUM-1762ao · y en «Crear», abajo
     const sel = consolidaCheckboxes.filter((c) => consolidaSelected.has(c.alb.id)).map((c) => c.alb);
     if (!sel.length) return;
     // Preview de rotura por mes en cliente (el backend hace la rotura real y autoritativa).
@@ -2651,16 +2663,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     cancelM.addEventListener('click', () => overlay.remove());
     goM.addEventListener('click', async () => {
       goM.disabled = true;
+      tragarElRepetidoDelEnvio();
+      const fin = ponerEnMarcha('consolidar:' + job.id);
       try {
         const res = await apiRequest(`/admin/jobs/${job.id}/consolidar-albaranes`, { method: 'POST', body: JSON.stringify({ albaranIds: sel.map((a) => a.id) }) });
+        fin(true);
         overlay.remove();
         showToast(`✓ ${res.facturas.length} ${res.facturas.length === 1 ? 'factura creada' : 'facturas creadas'}.`);
         refresh();
       } catch (e) {
+        fin(false);
         goM.disabled = false;
         setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.'));
       }
     });
+    seguirEnMarcha('consolidar:' + job.id, goM, goM.textContent, () => overlay.remove()); // SCRUM-1762ao · cerrada y vuelta a abrir
     btnRow.append(cancelM, goM);
     // SCRUM-1762an · el error salía en la caja de la página, detrás de esta ventana: no se leía.
     const avisoAqui = document.createElement('div');
@@ -3299,7 +3316,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           bz.className = 'btn-secondary btn-sm job-toolbar-btn-44';
           bz.textContent = '📲 Confirmar Bizum recibido';
           let armed = false;
-          bz.addEventListener('click', async () => {
+          bz.addEventListener('click', async (ev) => {
+            tragarClicRepetido(ev)(); // SCRUM-1762ao · un doble clic no contesta a la pregunta
             if (!armed) {
               armed = true;
               bz.className = 'btn-primary btn-sm job-toolbar-btn-44';
@@ -3309,8 +3327,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             }
             bz.disabled = true;
             bz.textContent = 'Confirmando…';
+            const fin = ponerEnMarcha('bizum:' + inv.chargeId);
             try {
               const confirmado = await apiRequest(`/admin/charges/${inv.chargeId}/confirm-bizum`, { method: 'POST' });
+              fin(true);
               showToast('✓ Bizum confirmado: factura cobrada.');
               // SCRUM-885 · el cobro SÍ está hecho, así que el ✓ se queda; si además el documento no
               // ha salido, se dice aparte. La fila que pinta `refresh()` lo conserva.
@@ -3318,11 +3338,13 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
               if (avisoEnvio.mostrar) showToast(avisoEnvio.texto, 'warn');
               refresh();
             } catch (e) {
+              fin(false);
               const msgs = { bizum_disabled: 'Los cobros por Bizum no están activados todavía.', charge_not_pending: 'Este cobro ya no está pendiente.' };
               setStatus('error', msgs[e?.data?.error] || 'No se pudo confirmar el Bizum.');
               bz.disabled = false; armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido';
             }
           });
+          seguirEnMarcha('bizum:' + inv.chargeId, bz, 'Confirmando…');
           bizumBtn = bz;
         }
 
@@ -4631,7 +4653,16 @@ function openFacturarParcialSheet(alb, ctx) {
   }
   body.appendChild(cajaRevision);
 
+  // SCRUM-1762ao · un envío cada vez. Se apaga ANTES de guardar el NIF, que también es una petición, y se suelta en cada salida.
+  tragarElRepetidoDelEnvio(); // el que abre esta hoja
+  const clave = 'facturar-albaran:' + alb.id;
+  const rotuloEmitir = emitir.textContent;
+  const soltarEmitir = () => { emitir.disabled = false; emitir.textContent = rotuloEmitir; };
+  seguirEnMarcha(clave, emitir, 'Emitiendo…', cerrar); // la hoja se cerró y se ha vuelto a abrir
+
   emitir.addEventListener('click', async () => {
+    if (emitir.disabled) return;
+    tragarElRepetidoDelEnvio();
     const todas = inputs.map((i) => ({ index: i.index, cantidad: Number(i.input.value) }));
     const lineas = todas.filter((l) => l.cantidad > 0);
 
@@ -4647,6 +4678,7 @@ function openFacturarParcialSheet(alb, ctx) {
         err.style.display = 'block';
         return;
       }
+      emitir.disabled = true;
       try {
         await apiRequest(`/admin/customers/${clienteA1.id}`, {
           method: 'PATCH', body: JSON.stringify({ taxId: nif }),
@@ -4656,13 +4688,16 @@ function openFacturarParcialSheet(alb, ctx) {
       } catch {
         err.textContent = 'No hemos podido guardar el NIF en la ficha del cliente. Inténtalo otra vez.'; // procedencia: SCRUM-292
         err.style.display = 'block';
+        soltarEmitir();
         return;
       }
+      if (!overlay.parentNode) return; // la han cerrado mientras se guardaba: eso es cancelar
     }
 
     if (lineas.length === 0) {
       err.textContent = 'Indica qué cantidad quieres facturar de al menos una línea.';
       err.style.display = 'block';
+      soltarEmitir();
       return;
     }
     // SCRUM-271: antes solo avisaba si se caían TODAS. Con tres líneas y una sin cantidad se
@@ -4676,25 +4711,27 @@ function openFacturarParcialSheet(alb, ctx) {
       err.textContent = 'Revisa las líneas sin cantidad: no se facturarán.';
       err.style.display = 'block';
       avisadoDeLineasSinCantidad = true;
+      soltarEmitir();
       return;
     }
     emitir.disabled = true;
-    const orig = emitir.textContent;
     emitir.textContent = 'Emitiendo…';
+    const fin = ponerEnMarcha(clave);
     try {
       const d = await apiRequest(`/admin/albaranes/${alb.id}/facturar-parcial`, {
         method: 'POST', body: JSON.stringify({ lineas }),
       });
+      fin(true);
       cerrar();
       // El sellado que falla NO se calla (mismo criterio que la consolidación).
       showToast(d && d.veriFactu === false ? '⚠️ Factura emitida, revisa su registro' : '✓ Factura emitida.');
       if (d && d.message) setStatus('error', d.message);
       refresh();
     } catch (e) {
+      fin(false);
       err.textContent = mensajeParaPersona(e, 'No se pudo emitir la factura.');
       err.style.display = 'block';
-      emitir.disabled = false;
-      emitir.textContent = orig;
+      soltarEmitir();
     }
   });
 
