@@ -224,7 +224,7 @@ Mutaciones: catálogo → `tests/scrum1986g-la-factura-relee-el-parte.test.mjs`
 
 **Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:59:49Z
 A9: sin fallo que generalice — es la mitad de pantalla del tramo 1986g
-Skill `yaqu-premium-ui`: cargada antes de tocar la pantalla.
+**Skill UI:** cargada (`yaqu-premium-ui`). El aviso es la caja `.alert.warning` de siempre; en la hoja, solo su separación y que parta renglón dentro de la tabla.
 
 **Qué cambia:** con el 409 `parte_cambiado` se cierra la confirmación, se vuelve a leer el parte, se repinta y sale «El parte acaba de cambiar. Míralo de nuevo antes de continuar.» (`docs/microcopy/2026-12-27-SCRUM-1986-parte-cambiado-al-emitir.md`), con el foco puesto. Cualquier otro rechazo sigue igual. No se toca el servidor ni la llamada a `/facturar`.
 

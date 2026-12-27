@@ -1,7 +1,6 @@
 # El parte cambia mientras se emite su factura
 
-**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — el número del comentario de SCRUM-1656 lo apunta el
-orquestador.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — SCRUM-1656 comentario PENDIENTE.
 
 Se pinta donde se ofrece «+ Nueva factura» de un parte: la ficha del parte (`public/dashboard/js/parteDetailView.js`), su fila en
 la ficha del trabajo (`jobDetailView.js`) y «Partes por valorar» (`parteOficinaView.js`). Sale cuando el servidor no emite porque
