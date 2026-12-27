@@ -163,7 +163,7 @@ test('SCRUM-2198o O2 · cada opción cuenta con los DEMÁS filtros, y sin decir 
   const uno = await rev('?clientes=1&estado=vencida');
   assert.deepEqual([ids(uno), corto(uno.opciones.estado)], [[41, 42], estados(0, 2, 0, 0, 1)]);
   assert.deepEqual(uno.opciones.clientes.map((o) => [o.valor, o.n]), [['1', 2]], 'el 2 no tiene vencidas');
-  assert.deepEqual((await rev('?clientes=1')).opciones.clientes.map((o) => [o.valor, o.n]), [['2', 2], ['1', 2]], 'elegir uno no esconde los otros');
+  assert.deepEqual((await rev('?clientes=1')).opciones.clientes.map((o) => `${o.valor}: ${o.n}`), ['2: 2', '1: 2'], 'elegir uno no esconde los otros');
 
   const cruzado = await rev('?clientes=1&estado=mas_adelante');
   assert.deepEqual([cruzado.total, corto(cruzado.opciones.clientes)], [0, { 1: 0, 2: 2 }], 'el elegido sigue saliendo, con 0, para poder quitarlo');
