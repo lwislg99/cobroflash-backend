@@ -99,3 +99,24 @@ el error capturado. No cambian la transacción, el sellado, la numeración, la r
 
 **No hecho:** capturas de las dos pantallas ni prueba en yaqu.app; quitar «Emitir factura rectificativa» de la rectificada entera
 (fuera de este encargo); ningún texto nuevo.
+
+## SCRUM-2195f · la ficha del presupuesto no cobra ni da por viva una factura sin efecto
+
+**Rama:** `scrum-2195f-presupuesto-factura-sin-efecto` · 27-dic-2026 · solo pantalla (`quotesDetailView.js`, lista «Facturas»)
+**Permiso:** el ampliado del fundador, 24-dic-2026 (00:47:20Z, uuid `202e5a87-264d-48ec-8226-1a091c8b3010`).
+**Skill UI:** cargada (`yaqu-premium-ui`; 0 CSS, 0 tokens, 0 textos nuevos).
+A9: sin fallo que generalice — dos defectos de una misma lista, vistos en yaqu.app.
+Mutaciones: catálogo → `tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs` (4, cada una tumba la suya).
+
+- **D1.** «Marcar como pagada», con su método y su fecha, ya no sale en una pendiente rectificada por el importe entero: el servidor la
+  rechaza (409). Lo dice el servidor con `vale`, que es lo que llega a esta ficha; para una pendiente es el mismo criterio que
+  `rectificadaPorElTotal` en las fichas de factura y de trabajo. Rectificada en parte, o sin el dato: como siempre.
+- **D2.** Cada factura dice su estado junto al número con la pieza de la ficha del trabajo (`invoiceStatusMeta` y `.status-pill`):
+  PENDIENTE, PAGADA, VENCIDA o ANULADA.
+- **La rectificada entera sin cobrar sale sin estado.** «PENDIENTE» no sería verdad y no hay un texto aprobado para ella. La ficha del
+  trabajo y la de la factura siguen diciendo «PENDIENTE»: no se tocan aquí.
+- **La rectificativa dice «PAGADA»**, como en la ficha del trabajo; allí la acompaña el rótulo «Rectificativa», que aquí no se puede poner
+  porque el servidor no manda el tipo de la factura a esta ficha.
+
+**Comprobado** en un navegador local con respuestas simuladas, a 390 y 1280: viva, pagada, anulada, rectificada entera sin cobrar, cobrada y
+rectificada, rectificada en parte, la rectificativa y un plan de tres tramos con el del medio anulado. **No hecho:** prueba en yaqu.app.

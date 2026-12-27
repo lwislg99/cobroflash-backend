@@ -1,0 +1,94 @@
+// tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs — SCRUM-2195f, la lista de facturas de la ficha del presupuesto.
+//
+// D1: no ofrece «Marcar como pagada» en una rectificada entera (el servidor contesta 409). D2: cada factura dice su
+// estado con la pieza de la ficha del trabajo (`invoiceStatusMeta`), así que una anulada no parece viva.
+//
+// La vista REAL en el banco. QUÉ NO MIDE: que el servidor mande `vale` (scrum2195-volver-a-facturar).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+
+const RAIZ = path.resolve(import.meta.dirname, '..');
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: "if (inv.status === 'pending' && !yaNoSeDebe) {",
+    a: "if (inv.status === 'pending') {",
+    cae: 'SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, ni dice «PENDIENTE»',
+  },
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: "const pillEstado = yaNoSeDebe ? '' : ",
+    a: 'const pillEstado = ',
+    cae: 'SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, ni dice «PENDIENTE»',
+  },
+  { // Sin el dato del servidor se escondería el cobro de una viva.
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: "inv.status === 'pending' && inv.vale === false;",
+    a: "inv.status === 'pending' && !inv.vale;",
+    cae: 'SCRUM-2195f · CONTROL: la viva, la rectificada en parte y la que no trae el dato se marcan como siempre',
+  },
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: '</strong>${pillEstado}<br>',
+    a: '</strong><br>',
+    cae: 'SCRUM-2195f · 🔴 la anulada dice «ANULADA», y no se puede cobrar',
+  },
+];
+
+const FACTURA = (mas) => ({ id: 1, number: 'F-0001', status: 'pending', total: '121.00', currency: 'EUR', createdAt: '2026-11-02T09:00:00.000Z', pdfUrl: null, stageLabel: null, vale: true, ...mas });
+
+/** Lo que enseña la tarjeta de cada factura: sus etiquetas de estado, si ofrece cobrarla y si pregunta la fecha. */
+async function tarjetas(...invoices) {
+  const dato = {
+    id: 1, number: 1, quoteNumber: 1, revision: 0, numeroConRevision: 'P1', revisiones: [], vigenteId: 1, status: 'accepted', total: '121.00', currency: 'EUR', payToken: 'tok1',
+    lines: [{ concept: 'ZZCONCEPTO', qty: 1, price: 100, tax: 0.21 }], createdAt: '2026-09-20T10:00:00.000Z', updatedAt: '2026-09-20T10:00:00.000Z',
+    customer: { id: 1, name: 'ZZCLIENTE', phone: '34000000001', email: null, notes: null, tieneNumeroDeContacto: true },
+    merchant: { id: 7, name: 'QA 2195', legalName: null, taxId: null, address: null, whatsappPhone: null, defaultCurrency: 'EUR', logoUrl: null }, charge: null,
+    decision: { acceptedAt: '2026-09-20T10:00:00.000Z', rejectedAt: null, decisionChannel: 'backoffice', decisionComment: null, rejectionReason: null, paymentTerms: 'FULL_UPFRONT', evidence: null },
+    billingPlan: [], tramosFacturados: [], nextStage: null, hasCustomPlan: false, asignados: [], waDelivery: null, tags: null, internalNotes: null, signatureUrl: null, firmaConTrazo: false,
+    albaranOrigen: { elegible: false, jobId: null, motivo: 'sin_trabajo' }, invoices,
+  };
+  const banco = cargarDashboard(RAIZ, { datos: (u) => (/\/admin\/quotes\/1$/.test(String(u)) ? dato : []) });
+  banco.ctx.appModoEmision = 'fiscal';
+  banco.ctx.renderAppView = () => {};
+  const r = await pintarVista(banco, 'renderQuoteDetailView', 1);
+  assert.equal(r.error, null, `🔴 CIEGO: la ficha revienta: ${r.error && r.error.message}`);
+  const items = todos(r.contenedor).filter((n) => String(n.className || '') === 'invoice-item');
+  assert.equal(items.length, invoices.length, `🔴 CIEGO: ${items.length} tarjetas para ${invoices.length} facturas`);
+  return items.map((item) => {
+    const nodos = todos(item);
+    const html = nodos.map((n) => String(n.innerHTML || '')).find((h) => h.includes('Creada:'));
+    assert.ok(html, '🔴 CIEGO: la tarjeta no tiene resumen');
+    return {
+      estado: [...html.matchAll(/<span[^>]*class="status-pill ([\w-]+)"[^>]*>([^<]*)<\/span>/g)].map((m) => [m[2], m[1]]),
+      cobrar: nodos.some((n) => n.tagName === 'BUTTON' && n.textContent === 'Marcar como pagada'),
+      pregunta: nodos.some((n) => /^¿Cuándo/.test(String(n.textContent || ''))),
+    };
+  });
+}
+const PENDIENTE = [['PENDIENTE', 'status-pill-pending']];
+const PAGADA = [['PAGADA', 'status-pill-accepted']];
+const ANULADA = [['ANULADA', 'status-pill-rejected']];
+
+test('SCRUM-2195f · CONTROL: la viva, la rectificada en parte y la que no trae el dato se marcan como siempre', async () => {
+  const como = { estado: PENDIENTE, cobrar: true, pregunta: true };
+  assert.deepEqual(await tarjetas(FACTURA()), [como], 'viva');
+  assert.deepEqual((await tarjetas(FACTURA(), FACTURA({ id: 2, number: 'R-0001', status: 'paid', total: '-20.00' })))[0], como, 'en parte');
+  assert.deepEqual(await tarjetas(FACTURA({ vale: undefined })), [como], 'sin el dato');
+});
+
+test('SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, ni dice «PENDIENTE»', async () => {
+  assert.deepEqual(await tarjetas(FACTURA({ vale: false })), [{ estado: [], cobrar: false, pregunta: false }]);
+});
+
+test('SCRUM-2195f · 🔴 la anulada dice «ANULADA», y no se puede cobrar', async () => {
+  assert.deepEqual(await tarjetas(FACTURA({ status: 'annulled', vale: false })), [{ estado: ANULADA, cobrar: false, pregunta: false }]);
+});
+
+test('SCRUM-2195f · 🔴 la cobrada dice «PAGADA», también si luego se rectificó entera', async () => {
+  const como = { estado: PAGADA, cobrar: false, pregunta: false };
+  assert.deepEqual(await tarjetas(FACTURA({ status: 'paid' })), [como]);
+  assert.deepEqual(await tarjetas(FACTURA({ status: 'paid', vale: false })), [como]);
+});

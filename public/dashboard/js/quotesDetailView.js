@@ -1390,8 +1390,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       div.style.cursor = 'pointer';
       const resumen = document.createElement('p');
       resumen.style.margin = '0';
+      // SCRUM-2195f · el estado, con la pieza de la ficha del trabajo. La rectificada entera sin cobrar ya no se debe (lo
+      // dice el servidor, `vale`): ni se cobra ni se dice «PENDIENTE», y sale sin estado porque no hay texto aprobado.
+      const yaNoSeDebe = inv.status === 'pending' && inv.vale === false;
+      const estado = window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
+      const pillEstado = yaNoSeDebe ? '' : ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>`;
       resumen.innerHTML =
-        `<strong>${escHtml(inv.number)}</strong><br>` +
+        `<strong>${escHtml(inv.number)}</strong>${pillEstado}<br>` +
         `Total: <span class="amount-muted">${fmtQuoteMoney(inv.total, inv.currency || cur)}</span><br>` +
         `Creada: ${inv.createdAt ? new Date(inv.createdAt).toLocaleString('es-ES') : '—'}`;
       div.appendChild(resumen);
@@ -1407,7 +1412,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFactura(); }
       });
 
-      if (inv.status === 'pending') {
+      if (inv.status === 'pending' && !yaNoSeDebe) {
         // SCRUM-441 · mismo selector que el detalle de factura, MISMA pieza. Dos desplegables de
         // metodos escritos por separado serian dos listas, que es justo lo que este ticket evita.
         let selMetodo = null;
