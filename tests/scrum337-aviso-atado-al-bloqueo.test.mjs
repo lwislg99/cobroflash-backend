@@ -234,6 +234,13 @@ const BORRADOS_DECLARADOS = [
   // acción MANUAL de un admin (`DELETE /admin/customers/:id/equipos/:equipoId`, `requireRole('admin')`
   // por c.22811 P4), o el borrado del cliente por un admin (c.22828 ②). Sin cron ni trial de por medio.
   'src/modules/system/customerAdmin.ts::equipment.deleteMany#1',
+  // SCRUM-2198m · CONTESTADA: NO se disparan al vencer la prueba ni por inactividad. Son «Deshacer» de una importación de
+  // instalaciones de alarma: acción MANUAL de un admin (`POST /admin/maintenance/import/lote/:lote/deshacer`), que quita sólo
+  // lo que trajo ese Excel y nadie ha usado ni tocado. #1 los detectores, #2 las instalaciones, y sus planes de revisión.
+  // Sin cron ni trial. Alta en la lista: frase del fundador del 27-dic-2026 (SCRUM-1656 c.25120).
+  'src/modules/maintenance/domain/importarInstalaciones.ts::equipment.deleteMany#1',
+  'src/modules/maintenance/domain/importarInstalaciones.ts::equipment.deleteMany#2',
+  'src/modules/maintenance/domain/importarInstalaciones.ts::maintenancePlan.deleteMany#1',
   // SCRUM-1868a · CONTESTADA (decisión del fundador, SCRUM-1868 descripción y c.22850): NO se disparan al
   // vencer la prueba ni por inactividad. Van dentro de `borrarClienteYSusDocumentos`: los sitios, el
   // historial y las solicitudes se van con su cliente, en la misma transacción, sólo cuando un admin lo
