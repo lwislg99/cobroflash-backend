@@ -15,26 +15,22 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 const requiere = createRequire(import.meta.url);
 delete process.env.MAINTENANCE_ENABLED; // el interruptor lo decide la empresa del banco
 
-const RUTAS = 'src/modules/team/app/routes/team.routes.ts';
-const DNI_TS = 'src/modules/team/domain/dniDelTecnico.ts';
-const FICHA = 'src/modules/system/merchantAdmin.ts';
-const ESQUEMA = 'src/core/validation/schemas.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RUTAS, de: "router.use(requireRole('admin'));\n", a: '', cae: 'SCRUM-2198n N1' },
-  { fichero: RUTAS, de: "router.get('/:id/dni', async (req, res, next) => {\n  try {\n    if (!(await mantenimientosEncendidos(req.merchantId))) return next();\n", a: "router.get('/:id/dni', async (req, res, next) => {\n  try {\n", cae: 'SCRUM-2198n N1' },
-  { fichero: RUTAS, de: "router.put('/:id/dni', async (req, res, next) => {\n  try {\n    if (!(await mantenimientosEncendidos(req.merchantId))) return next();\n", a: "router.put('/:id/dni', async (req, res, next) => {\n  try {\n", cae: 'SCRUM-2198n N1' },
-  { fichero: DNI_TS, de: 'findFirst({ where: { id, merchantId }, select: { identityDoc: true } })', a: 'findFirst({ where: { id }, select: { identityDoc: true } })', cae: 'SCRUM-2198n N2' },
-  { fichero: DNI_TS, de: 'tx.teamMember.findFirst({ where: { id: p.id, merchantId: p.merchantId }', a: 'tx.teamMember.findFirst({ where: { id: p.id }', cae: 'SCRUM-2198n N2' },
-  { fichero: DNI_TS, de: "valido && (tipo === 'DNI' || tipo === 'NIE')", a: 'valido', cae: 'SCRUM-2198n N3' },
-  { fichero: DNI_TS, de: "valido && (tipo === 'DNI' || tipo === 'NIE')", a: 'dni', cae: 'SCRUM-2198n N3' },
-  { fichero: DNI_TS, de: 'if (valor === null)', a: 'if (valor == null)', cae: 'SCRUM-2198n N3' },
-  { fichero: DNI_TS, de: 'meta: { habia: antes.identityDoc !== null,', a: 'meta: { habia: antes.identityDoc,', cae: 'SCRUM-2198n N4' },
-  { fichero: DNI_TS, de: '    if (antes.identityDoc === p.dni) return true;\n', a: '', cae: 'SCRUM-2198n N4' },
-  { fichero: RUTAS, de: "err?.name ?? 'error', err?.code ?? ''", a: 'err', cae: 'SCRUM-2198n N5' },
-  { fichero: FICHA, de: "...(isFlagEnabled('MAINTENANCE_ENABLED', { merchant }) ? { licenseNumber } : {}),", a: 'licenseNumber,', cae: 'SCRUM-2198n N6' },
-  { fichero: FICHA, de: '  if (await mantenimientosEncendidos(merchantId)) return body;\n', a: '  return body;\n', cae: 'SCRUM-2198n N6' },
-  { fichero: ESQUEMA, de: 'licenseNumber: z.string().trim().max(40)', a: 'licenseNumber: z.string().trim()', cae: 'SCRUM-2198n N7' },
-  { fichero: ESQUEMA, de: '.transform((v) => v || null)', a: '.transform((v) => v)', cae: 'SCRUM-2198n N7' },
+  { fichero: 'src/modules/team/app/routes/team.routes.ts', de: "router.use(requireRole('admin'));\n", a: '', cae: 'SCRUM-2198n N1' },
+  { fichero: 'src/modules/team/app/routes/team.routes.ts', de: "router.get('/:id/dni', async (req, res, next) => {\n  try {\n    if (!(await mantenimientosEncendidos(req.merchantId))) return next();\n", a: "router.get('/:id/dni', async (req, res, next) => {\n  try {\n", cae: 'SCRUM-2198n N1' },
+  { fichero: 'src/modules/team/app/routes/team.routes.ts', de: "router.put('/:id/dni', async (req, res, next) => {\n  try {\n    if (!(await mantenimientosEncendidos(req.merchantId))) return next();\n", a: "router.put('/:id/dni', async (req, res, next) => {\n  try {\n", cae: 'SCRUM-2198n N1' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: 'findFirst({ where: { id, merchantId }, select: { identityDoc: true } })', a: 'findFirst({ where: { id }, select: { identityDoc: true } })', cae: 'SCRUM-2198n N2' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: 'tx.teamMember.findFirst({ where: { id: p.id, merchantId: p.merchantId }', a: 'tx.teamMember.findFirst({ where: { id: p.id }', cae: 'SCRUM-2198n N2' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: "valido && (tipo === 'DNI' || tipo === 'NIE')", a: 'valido', cae: 'SCRUM-2198n N3' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: "valido && (tipo === 'DNI' || tipo === 'NIE')", a: 'dni', cae: 'SCRUM-2198n N3' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: 'if (valor === null)', a: 'if (valor == null)', cae: 'SCRUM-2198n N3' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: 'meta: { habia: antes.identityDoc !== null,', a: 'meta: { habia: antes.identityDoc,', cae: 'SCRUM-2198n N4' },
+  { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: '    if (antes.identityDoc === p.dni) return true;\n', a: '', cae: 'SCRUM-2198n N4' },
+  { fichero: 'src/modules/team/app/routes/team.routes.ts', de: "err?.name ?? 'error', err?.code ?? ''", a: 'err', cae: 'SCRUM-2198n N5' },
+  { fichero: 'src/modules/system/merchantAdmin.ts', de: "...(isFlagEnabled('MAINTENANCE_ENABLED', { merchant }) ? { licenseNumber } : {}),", a: 'licenseNumber,', cae: 'SCRUM-2198n N6' },
+  { fichero: 'src/modules/system/merchantAdmin.ts', de: '  if (await mantenimientosEncendidos(merchantId)) return body;\n', a: '  return body;\n', cae: 'SCRUM-2198n N6' },
+  { fichero: 'src/core/validation/schemas.ts', de: 'licenseNumber: z.string().trim().max(40)', a: 'licenseNumber: z.string().trim()', cae: 'SCRUM-2198n N7' },
+  { fichero: 'src/core/validation/schemas.ts', de: '.transform((v) => v || null)', a: '.transform((v) => v)', cae: 'SCRUM-2198n N7' },
 ];
 
 const A = 7, B = 8, APAGADA = 9, ANA = 51, LUIS = 52, DE_B = 53, DE_APAGADA = 54;
