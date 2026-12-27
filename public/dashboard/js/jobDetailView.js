@@ -792,7 +792,8 @@ function lineasDeQuoteParaAlbaran(lines) {
 // Las que no están (emitir, nuevo…) no envían nada y no piden confirmación.
 const ENVIO_DEL_CTA = Object.freeze({ cobrar: 'cobro', recordar: 'recordatorio', firmar: 'albaranAFirmar' });
 
-async function renderJobDetailView(container, jobId, altaAlbaran) {
+// `avisoAlVolver` (SCRUM-1986m) · el aviso de error que ya se estaba leyendo cuando la ficha se recarga sola.
+async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver) {
   // SCRUM-1768 (vuelta 2) · la pestaña abierta se conserva sólo si se repinta ESTA ficha (un `refresh()`
   // tras guardar algo): el hueco todavía la enseña. Volver al Trabajo desde otra pantalla abre la de
   // defecto, que es la que cuenta lo que toca hacer ahora.
@@ -927,6 +928,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     return;
   }
   body.innerHTML = '';
+  if (avisoAlVolver) setStatus('error', avisoAlVolver);
 
   // SCRUM-31 (F1): refresh se define arriba porque el CTA de cobro se pinta ahora en el
   // HÉROE (antes vivía al fondo, en 'Cobros'). Lo reutilizan también las acciones de albarán/factura.
@@ -1340,6 +1342,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       } catch (err) {
         fin(false);
         falloDelCta(err);
+        // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
+        if (nextAct.kind === 'cobrar' && err && err.status === 409 && err.code === 'trabajo_cambiado') {
+          if (page.parentNode === container) await renderJobDetailView(container, job.id, undefined, statusBox.textContent);
+          return;
+        }
         cta.disabled = false;
         cta.textContent = orig;
       }

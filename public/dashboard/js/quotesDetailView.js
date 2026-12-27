@@ -113,7 +113,8 @@ function huellaDelPlanDeCobro(q) {
   ]);
 }
 
-async function renderQuoteDetailView(container, forcedQuoteId) {
+// `avisoAlVolver` (SCRUM-1986m) · el aviso de error que ya se estaba leyendo cuando la ficha se recarga sola.
+async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   const rawId =
     typeof forcedQuoteId !== 'undefined'
       ? String(forcedQuoteId)
@@ -272,6 +273,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 
   setStatus('', '');
+  if (avisoAlVolver) avisarALaVista('error', avisoAlVolver);
 
   // A1.2: número por merchant — el h2 se pintó sin número antes del fetch (SCRUM-1482);
   // al cargar, se le pone el número visible (y se corrige el título de la vista).
@@ -1624,6 +1626,11 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
             ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
           irAlAviso(); // SCRUM-1215q · con un error del servidor
+          // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
+          if (res.status === 409 && ['version_superada', 'has_billing_plan'].includes(data.error)) {
+            if (page.parentNode === container) await renderQuoteDetailView(container, quote.id, statusBox.textContent);
+            return;
+          }
           btnInvoice.disabled = false;
           btnInvoice.textContent = original;
           return;

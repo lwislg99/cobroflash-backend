@@ -78,6 +78,7 @@ import { formasDePagoACongelar } from './formasDePagoACongelar';
 import { ERROR_CAUSA_LINEA_NO_EMITIBLE } from '../../../core/validation/causaLineaEmitible';
 // SCRUM-2014f · el MISMO cerrojo de serie que C3 toma antes de contar sus tramos (re-entrante en la tx).
 import { tomarCerrojoDeSerie } from '../../jobs/domain/albaranIdempotencia';
+import { resolveBillingPlan } from '../../quotes/domain/billingPlan'; // SCRUM-1986m
 import { facturasQueValen } from '../../quotes/domain/facturasQueValen'; // SCRUM-2195
 import { facturasDelPresupuesto, rectificadasEntre } from '../../quotes/domain/facturasQueValen.repo';
 
@@ -361,6 +362,9 @@ async function facturarTrabajoDeMerchant(args: {
         if (suyas !== 0) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);
         const sigue = await tx.quote.count({ where: { id: presupuestoId, merchantId, status: 'accepted' } });
         if (sigue !== 1) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);
+        // SCRUM-1986m · y que se siga cobrando de una vez, la misma regla que lo ofrece (`facturableDelTrabajo`).
+        const plazos = await tx.quote.findFirst({ where: { id: presupuestoId, merchantId }, select: { paymentTerms: true, customBillingPlan: true } });
+        if (!plazos || resolveBillingPlan(plazos).length > 1) throw new Error(TRABAJO_CAMBIADO_EN_LA_TX);
       }
       // 1) Emitir. Sin presupuesto (`quoteId: null`): los precios son los del parte y los del gasto. Con él
       //    (SCRUM-2014f), su `quoteId`: cuenta como su factura para C3 y C4.
