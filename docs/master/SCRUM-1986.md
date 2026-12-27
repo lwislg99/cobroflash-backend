@@ -292,7 +292,8 @@ Mutaciones: catálogo → `tests/scrum1986h-aviso-parte-cambiado.test.mjs`
 
 **Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T08:02:07Z
 A9: sin fallo que generalice — es un redondeo puesto antes de sumar, y vivía en una regla con dos copias ya atadas entre sí
-**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos: cambia cuándo sale cada rótulo que ya había.
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos: cambia cuándo sale cada rótulo que ya había y cómo se escribe su número.
+**Permiso:** el ampliado de Luis (24-dic 00:47:20Z, uuid 202e5a87-264d-48ec-8226-1a091c8b3010, cobros incluidos), citado por el coordinador. No toca emisión.
 
 **Qué fallaba:** `validateCustomBillingPlan` y su gemela de pantalla, `planTramosEstado`, redondeaban cada tramo al entero antes de sumar. Fallaba en los dos sentidos:
 
@@ -311,16 +312,17 @@ Medido por `POST /quote/create` y `PATCH /admin/quotes/:id/billing-plan`, en Pos
 
 **Qué cambia:** se suma lo que se escribió y se compara con 100, con un margen que solo cubre el ruido de la coma flotante. El mismo en el servidor (`billingPlan.ts`), en la ficha (`api.js`) y en el rótulo del editor (`quotesView.js`), que llevaba su propia cuenta y podía decir lo contrario que «Generar».
 
+**Los números, en español:** «Suman 101,2 %» en la ficha y en el editor (antes, con punto), y la vista previa del editor igual. «Condiciones de pago» de la ficha deja de redondear al entero: 33,33 se lee «33,33%», y 50 sigue siendo «50%». La suma no se corta a dos decimales: 100,004 se leería «100» al lado de «deben sumar 100».
+
 **Lo ya guardado no se toca:** la regla solo se mira al crear y al cambiar un plan. Leer, repartir y facturar no pasan por ella: un plan viejo de 50,4 + 49,5 da los mismos dos importes que antes. No se modifica `src/lib/invoicing.ts`, `facturaDelTrabajo.ts` ni ninguna ruta.
 
 **Límites:**
 
 - Un plan viejo que no suma 100 se factura como hasta ahora, pero para cambiarlo o para generar una copia hay que cuadrarlo. Si lo que descuadra son tramos ya facturados, puede no haber forma de cuadrarlo.
-- «50 %» sigue saliendo sin decimales en la línea «Condiciones» de la ficha y en la página del cliente cuando hay opciones: 33,33 se lee «33%». Ya era así.
-- La suma se pinta con punto («Suman 101.2 %»), como ya hacía el editor.
+- La página del cliente, cuando hay opciones, sigue redondeando al entero: 33,33 se lee «33%». Es superficie pública y va aparte (1986k).
 - Con un total de muy pocos céntimos y muchos tramos, el redondeo al céntimo puede dejar el último tramo a cero. Es del reparto (SCRUM-32), no de esta regla.
 
-**Fotos** (ficha real, base desechable; antes y después, 101,2 y 100 en tercios): `docs/master/evidencias/SCRUM-1986/1986j-antes-despues-390.png`.
+**Fotos** (ficha real, base desechable; antes y después, 101,2 y 100 en tercios; la última, «Condiciones de pago» ya con decimales): `docs/master/evidencias/SCRUM-1986/1986j-antes-despues-390.png`.
 
-Pruebas: `tests/scrum1986j-el-plan-suma-cien.test.mjs` (7 casos).
+Pruebas: `tests/scrum1986j-el-plan-suma-cien.test.mjs` (9 casos).
 Mutaciones: catálogo → `tests/scrum1986j-el-plan-suma-cien.test.mjs`

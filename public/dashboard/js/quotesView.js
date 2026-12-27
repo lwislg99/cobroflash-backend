@@ -1082,7 +1082,7 @@ descWrapper.appendChild(descLabel);
     function recalcStagesSum() {
       const total = stages.reduce((s, st) => s + (parseFloat(String(st.pctInput.value).replace(",", ".")) || 0), 0);
       const ok = Math.abs(total - 100) < 1e-7; // SCRUM-1986j: el margen de `planTramosEstado`, aquí en puntos
-      const suman = Math.round(total * 1e4) / 1e4;
+      const suman = String(Math.round(total * 1e4) / 1e4).replace(".", ","); // sin cortar a 2 decimales: 100,004 no puede leerse «100»
       stagesSum.textContent = ok
         ? `Suman ${suman} % ✓`
         : `Suman ${suman} % — deben sumar 100 %`;
@@ -3636,7 +3636,7 @@ descWrapper.appendChild(descLabel);
               break;
             case "CUSTOM": // SCRUM-27: muestra los tramos del editor en la vista previa
               label = stages.length
-                ? stages.map((s) => `${(s.labelInput.value || "").trim() || "Tramo"} ${s.pctInput.value || 0}%`).join(" · ")
+                ? stages.map((s) => `${(s.labelInput.value || "").trim() || "Tramo"} ${fmtNumeroEs(parseFloat(String(s.pctInput.value).replace(",", ".")))}%`).join(" · ")
                 : "Plan personalizado por tramos.";
               break;
             default:

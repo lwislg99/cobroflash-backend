@@ -58,16 +58,30 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: 'const ok = Math.round(total) === 100;',
     cae: 'SCRUM-1986j · editor: el rótulo y «Generar» dicen lo mismo que el servidor',
   },
+  {
+    // La suma vuelve a salir con punto en la ficha.
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: "const suman = String(est.sumaPct).replace('.', ',');",
+    a: 'const suman = est.sumaPct;',
+    cae: 'SCRUM-1986j · ficha: «Guardar plan» se enciende solo con lo que suma 100, y dice cuánto suma',
+  },
+  {
+    // «Condiciones de pago» vuelve a redondear al entero.
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: 'fmtNumeroEs(Math.round(s.percent * 10000) / 100)',
+    a: 'fmtNumeroEs(Math.round(s.percent * 100))',
+    cae: 'SCRUM-1986j · ficha: «Condiciones de pago» dice el porcentaje con sus decimales, y el entero como siempre',
+  },
 ];
 
-/** En puntos, como se teclean. `suma` = lo que tiene que leer la persona. */
+/** En puntos, como se teclean. `suma` = lo que tiene que leer la persona, con coma. */
 const VALEN = [
   [30, 70], [100], [33.33, 33.33, 33.34], [12.5, 12.5, 12.5, 12.5, 12.5, 12.5, 12.5, 12.5],
   [33.334, 33.333, 33.333], [7, 28, 65], [10, 20, 70], [0.4, 99.6], Array(10).fill(10), [58.1, 41.9],
 ];
 const NO_VALEN = [
   { t: [50.4, 50.4, 0.4], suma: 101.2 }, { t: [49.5, 49.5], suma: 99 }, { t: Array(10).fill(9.5), suma: 95 },
-  { t: [33.33, 33.33, 33.33], suma: 99.99 }, { t: [50.004, 50.004], suma: 100.008 }, { t: [100.4], suma: 100.4 },
+  { t: [33.33, 33.33, 33.33], suma: 99.99 }, { t: [50.004, 50.004], suma: 100.008 }, { t: [50.002, 50.002], suma: 100.004 }, { t: [100.4], suma: 100.4 },
   { t: [30, 100], suma: 130 },
 ];
 const NO_POSITIVOS = [[0, 100], [-20, 120], [100, 0]];
@@ -109,6 +123,7 @@ test('SCRUM-1986j · un plan YA guardado que no suma 100 se lee y se reparte com
 
 const respirar = async (n = 60) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const texto = (n) => String(n.textContent || '');
+const conComa = (n) => String(n).replace('.', ',');
 const responder = (cuerpo) => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => cuerpo, text: async () => '', blob: async () => ({}) });
 const CLIENTE = { id: 3, name: 'Cliente 1986j', phone: '34000198601', mobile: null, email: null, notes: null };
 const DETALLE = (t) => ({
@@ -176,7 +191,7 @@ async function enElEditor(t) {
   assert.ok(generar, 'SUELO: el editor no tiene «Generar»');
   generar.disparar('click');
   await respirar(120);
-  return { rotulo, mandado: k.envios.filter((e) => /\/quote\/create/.test(e.u)).map((e) => e.cuerpo.customBillingPlan) };
+  return { rotulo, textos: todos(v.contenedor).map(texto), mandado: k.envios.filter((e) => /\/quote\/create/.test(e.u)).map((e) => e.cuerpo.customBillingPlan) };
 }
 const llega = (mandado, t) => {
   assert.equal(mandado.length, 1, `🔴 ${t.join(' + ')} suma 100 y no deja guardarlo`);
@@ -191,7 +206,7 @@ test('SCRUM-1986j · ficha: «Guardar plan» se enciende solo con lo que suma 10
   }
   for (const { t, suma } of NO_VALEN) {
     const f = await enLaFicha(t);
-    assert.equal(f.rotulo, `Suman ${suma} % — ${NO_SUMA}`);
+    assert.equal(f.rotulo, `Suman ${conComa(suma)} % — ${NO_SUMA}`);
     assert.ok(f.apagado, `🔴 deja guardar un plan que suma ${suma} %`);
   }
   for (const t of NO_POSITIVOS) assert.ok((await enLaFicha(t)).apagado, `🔴 deja guardar ${t.join(' + ')}`);
@@ -205,10 +220,27 @@ test('SCRUM-1986j · editor: el rótulo y «Generar» dicen lo mismo que el serv
   }
   for (const { t, suma } of NO_VALEN) {
     const e = await enElEditor(t);
-    assert.equal(e.rotulo, `Suman ${suma} % — deben sumar 100 %`);
+    assert.equal(e.rotulo, `Suman ${conComa(suma)} % — deben sumar 100 %`);
     assert.deepEqual(e.mandado, [], `🔴 crea el presupuesto con un plan que suma ${suma} %`);
   }
   for (const t of NO_POSITIVOS) assert.deepEqual((await enElEditor(t)).mandado, [], `🔴 crea el presupuesto con ${t.join(' + ')}`);
+});
+
+test('SCRUM-1986j · ficha: «Condiciones de pago» dice el porcentaje con sus decimales, y el entero como siempre', async () => {
+  for (const [t, dice] of [
+    [[33.33, 33.33, 33.34], 'T1 33,33% · T2 33,33% · T3 33,34%'], [[12.5, 87.5], 'T1 12,5% · T2 87,5%'],
+    [[50, 50], 'T1 50% · T2 50%'], [[7, 28, 65], 'T1 7% · T2 28% · T3 65%'],
+  ]) {
+    const v = await pintarVista(panel(DETALLE(t)).b, 'renderQuoteDetailView', 1);
+    assert.equal(v.error, null, `SUELO: la ficha no monta: ${v.error && v.error.message}`);
+    const textos = todos(v.contenedor).filter((n) => n.tagName === 'DD').map(texto);
+    assert.ok(textos.includes(dice), `🔴 no dice «${dice}»: ${JSON.stringify(textos)}`);
+  }
+});
+
+test('SCRUM-1986j · editor: la vista previa dice los porcentajes con coma', async () => {
+  const e = await enElEditor([12.5, 87.5]);
+  assert.ok(e.textos.includes('T1 12,5% · T2 87,5%'), '🔴 la vista previa no dice «T1 12,5% · T2 87,5%»');
 });
 
 test('SCRUM-1986j · la pantalla y el servidor aceptan los mismos planes, al centésimo', () => {

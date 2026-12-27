@@ -921,7 +921,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // SCRUM-34: plan personalizado visible ("{label} {pct}% · …"); presets y "sin
   // condiciones", como hoy. addDefRow usa textContent → label crudo, sin escapes.
   const planText = (quote.hasCustomPlan && Array.isArray(quote.billingPlan) && quote.billingPlan.length)
-    ? quote.billingPlan.map((s) => `${s.label} ${Math.round(s.percent * 100)}%`).join(' · ')
+    ? quote.billingPlan.map((s) => `${s.label} ${fmtNumeroEs(Math.round(s.percent * 10000) / 100)}%`).join(' · ')
     : getPaymentTermsLabel(d.paymentTerms);
   addDefRow(decDl, 'Condiciones de pago', planText);
   if (!decDl.children.length) {
@@ -1311,9 +1311,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // copia en el front, atada al dominio por un test diferencial.
     function recalcular() {
       const est = planTramosEstado(leerTramos(), emitidos);
+      const suman = String(est.sumaPct).replace('.', ',');
       resumen.textContent = est.ok
-        ? `Suman ${est.sumaPct} % ✓`
-        : `Suman ${est.sumaPct} % — ${est.error}`;
+        ? `Suman ${suman} % ✓`
+        : `Suman ${suman} % — ${est.error}`;
       resumen.style.color = est.ok ? 'var(--green-600)' : 'var(--danger)';
       btnGuardar.disabled = !est.ok || !esAdmin;
     }
