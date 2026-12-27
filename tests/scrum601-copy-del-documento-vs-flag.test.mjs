@@ -347,7 +347,11 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // CONJUNTOS con `censoCopy` sobre origin/main 4942b9dfd (8/12/171) y sobre la rama (8/12/172): es el único
 // texto que entra y no sale ninguno («Ver factura» y «Ver justificante» siguen en ②, con una puerta más).
 // Re-anclaje autorizado por el orquestador con la delegación del fundador, SCRUM-1656 c.24220.
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 172 };
+// 172 → 174 · 27-dic-2026 (SCRUM-2198a y SCRUM-1921) · entran dos y no sale ninguna: «No te queda ningún parte por facturar.»
+// (`parteOficinaView.js`), en la lista de partes sin factura, y «FACTURA» (`settingsView.js`), el rótulo de la hoja de ejemplo del logo. Las dos se
+// pintan solo con `appDocumentoSuelto === 'factura'`: quien no factura no las lee. Una tercera fila era el `id` de un hueco y se renombró en el código.
+// Re-anclaje autorizado por el fundador por escrito el 26-dic-2026 (23:33:22 UTC, uuid c27b0e30-dcbc-4843-9410-cefa7fb4f724).
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 174 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA
