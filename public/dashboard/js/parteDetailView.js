@@ -1928,6 +1928,7 @@
     confirmar.hidden = true;
     confirmar.setAttribute('data-parte-emision-confirmar', String(parte.id));
     var pregunta = document.createElement('p');
+    pregunta.id = 'parte-emision-pregunta-' + parte.id;
     // Literal firmado (nº18 C), EN LÍNEA y no en una constante: así el censo de SCRUM-601 lo LEE.
     pregunta.textContent = '¿Emitir la factura de este parte? Una factura emitida no se puede cambiar.';
     var fila = document.createElement('div');
@@ -1942,6 +1943,7 @@
     cancelar.type = 'button';
     cancelar.className = 'btn-ghost btn-sm job-toolbar-btn-44';
     cancelar.setAttribute('data-parte-emision-cancelar', String(parte.id));
+    cancelar.setAttribute('aria-describedby', pregunta.id); // SCRUM-1535f · con el foco aquí, el lector lee la pregunta
     cancelar.textContent = 'Cancelar';
     fila.appendChild(emitir);
     fila.appendChild(cancelar);
@@ -1953,6 +1955,7 @@
     boton.addEventListener('click', function () {
       boton.hidden = true;
       confirmar.hidden = false;
+      cancelar.focus(); // SCRUM-1535f · a la salida que no emite, como `preguntarJuntoA`: un Enter de más no factura
     });
     cancelar.addEventListener('click', function () {
       confirmar.hidden = true;

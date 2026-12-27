@@ -220,3 +220,20 @@ Medido en navegador con respuestas simuladas, de 390 a 1680 (22 anchos), como je
 foco, con ratón y con teclado, a 390, 768 y 1280. Sin textos nuevos.
 
 Mutaciones: catálogo → tests/scrum1535e-tablas-del-trabajo-a-tableta.test.mjs y tests/scrum1535e-cancelar-devuelve-el-foco.test.mjs
+
+## 27-dic-2026 · SCRUM-1535f · Al abrir la pregunta de la factura el foco va a «Cancelar», y los botones del albarán no van pegados
+
+**Medido contra:** `origin/main` = `44522189bb9dab96c19f25cd6d122f73207a29fb` · 2026-12-27T05:03:23Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535f-foco-al-abrir-y-botones-separados.test.mjs`
+
+- **«+ Nueva factura».** Al pulsarlo se escondía con el foco puesto y este caía en la página; el primer tabulador llevaba a «Emitir factura».
+  Pasa así desde que existe el botón (`59791cbab`, 28-nov-2026, SCRUM-1780). Ahora va a «Cancelar», como en las demás confirmaciones en la
+  página, y «Cancelar» lleva la pregunta como descripción para el lector de pantalla. Un segundo Enter cierra la pregunta y no emite. Vale para
+  la fila del trabajo, la ficha del parte y «Partes por valorar» (la misma pieza). Lo que se envía a facturar no se toca.
+- **«Emitir» y «Editar líneas», a 0 px en la fila del albarán.** Desde `94e52bcb3` (5-ago-2026, SCRUM-304): la lista pasó a tabla y se perdió la
+  caja que los separaba (8 px desde SCRUM-14, 12-jul). Vuelven a ir en una caja a 8 px (`spacing.sm`), también cuando el segundo baja de renglón.
+
+Medido en navegador a 390, 768 y 1280, con ratón y con teclado, antes y ahora, con respuestas simuladas. Sin textos nuevos.
+
+Mutaciones: catálogo → tests/scrum1535f-foco-al-abrir-y-botones-separados.test.mjs
