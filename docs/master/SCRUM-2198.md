@@ -929,6 +929,7 @@ misma pregunta del navegador, y «Cancelar» ni cierra ni borra. Sin nada pendie
 - **Con red espera** hasta 4 segundos a lo que está subiendo. Si llega, cierra sin preguntar. Sin red no espera.
 - Cuenta también lo que quedó de otro día sin abrir el parte, y lo que el móvil no ha dejado guardar. No cuenta lo de otra cuenta ni lo caducado.
 - Dos toques en «Salir» mientras espera hacen una sola pregunta.
+- Si no se puede mirar qué hay, sale sin esa pregunta: «Salir» funciona siempre (SCRUM-455).
 - **Dictado:** un «Ordenar» que acababa después de salir volvía a dejar lo dictado en el móvil. Ya no.
 
 Comprobado en Chromium con el panel entero, a 390 y 1280: sin red pregunta y al cancelar sigue todo; al volver la red sube; con la red lenta espera,

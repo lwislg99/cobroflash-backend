@@ -15,6 +15,7 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/app.js', de: 'if (delParte) preguntas.push(TEXTO_PARTE_SIN_SUBIR_AL_CERRAR);', a: '', cae: '① lo escrito sin red' },
   { fichero: 'public/dashboard/js/app.js', de: 'preguntasAlCerrarSesion(n, rechazadas, paros, delParte)', a: 'preguntasAlCerrarSesion(n, rechazadas, paros)', cae: '① lo escrito sin red' },
+  { fichero: 'public/dashboard/js/app.js', de: 'try { return await window.hayCosasDelParteSinSubir(); } catch (_e) { return false; }', a: 'return await window.hayCosasDelParteSinSubir();', cae: '④ si no se puede mirar' },
   { fichero: 'public/dashboard/js/app.js', de: '  if (preguntandoSiSeCierra) return;', a: '', cae: '③ dos toques' },
   { fichero: 'public/dashboard/js/app.js', de: 'finally { preguntandoSiSeCierra = false; }', a: 'finally { }', cae: '① lo escrito sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k])", a: 'false', cae: '② si el móvil no deja guardar' },
@@ -280,6 +281,22 @@ test('2198t ④ sin nada pendiente, o con todo subido, se cierra sin preguntar n
   const antes = Date.now();
   assert.deepEqual([await g.salir(), g.fuera()], [[], true]);
   assert.ok(Date.now() - antes < 1000);
+});
+
+test('2198t ④ si no se puede mirar, «Salir» funciona igual y lo demás se sigue preguntando', async () => {
+  const falla = [() => { throw new Error('roto'); }, async () => { throw new Error('roto'); }, undefined];
+  for (const f0 of falla) {
+    const f = await abrir({ conFicha: false });
+    f.b.ctx.hayCosasDelParteSinSubir = f0;
+    f.corta();
+    await f.b.ctx.encolarFirma(7, { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'Ana' }, 'parte');
+    f.acepta = true;
+    assert.deepEqual([await f.salir(), f.fuera()], [[FIRMA], true]);
+  }
+  // Y si lo que falla está dentro (la lista), tampoco se queda sin salir.
+  const g = await abrir({ conFicha: false });
+  g.b.ctx.parteLista.quedaSinSubir = () => { throw new Error('roto'); };
+  assert.deepEqual([await g.salir(), g.fuera()], [[], true]);
 });
 
 test('2198t ④ ni lo de otra cuenta, ni lo caducado, ni lo vacío: nadie podría recuperarlo', async () => {

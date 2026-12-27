@@ -987,6 +987,10 @@ async function firmasSinSubirAlCerrar() {
 const TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR = 'Has parado el tiempo de un parte y aún no se ha subido. Si cierras sesión ahora, se pierde la hora a la que paraste. ¿Cerrar sesión?';
 // SCRUM-2198t · y lo escrito, contestado, dictado o fotografiado en un parte. Qué cuenta lo sabe `parteDetailView.js`.
 const TEXTO_PARTE_SIN_SUBIR_AL_CERRAR = 'Hay cosas de un parte sin subir. Si cierras sesión, se pierden.'; // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25174)
+/** `false` también si no se ha podido mirar: «Salir» tiene que funcionar siempre (SCRUM-455). */
+async function cosasDelParteSinSubirAlCerrar() {
+  try { return await window.hayCosasDelParteSinSubir(); } catch (_e) { return false; }
+}
 async function parosSinSubirAlCerrar() {
   try { return (await window.leerParosPendientes()).paros.length; } catch (_e) { return 0; }
 }
@@ -999,7 +1003,7 @@ async function parosSinSubirAlCerrar() {
  */
 async function confirmarCierreConFirmasSinSubir() {
   // Lo primero: espera a lo que está subiendo, y un «Parar» que no llegue acaba en los paros que se cuentan debajo.
-  const delParte = typeof window.hayCosasDelParteSinSubir === 'function' && await window.hayCosasDelParteSinSubir();
+  const delParte = await cosasDelParteSinSubirAlCerrar();
   let n = await firmasSinSubirAlCerrar();
   let paros = await parosSinSubirAlCerrar();
   // Con red, primero se intenta subirlas: preguntar por algo que se arregla solo es ruido. El
