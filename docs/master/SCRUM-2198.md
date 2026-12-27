@@ -1052,3 +1052,35 @@ se conserva, y ahí el aviso de siempre es el verdadero.
 - 🟠 «Se guardará solo» es verdad con el parte abierto. Cerrado, sube al volver a abrirlo (límite de 2198r).
 - 🟠 Las líneas también se quedan en el móvil, pero su aviso («No se han podido guardar las líneas — vuelve a intentarlo») es otro texto y no se toca.
 - 🟠 Si la red va tan lenta que la petición caduca, no se sabe si llegó: sigue el aviso de siempre.
+
+## 2198z · Lo que quedaba de lo escrito sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198z-lo-que-quedaba-sin-cobertura` · 27-dic-2026
+**Medido contra:** `origin/main` = `f4e2a9e366ccd0db3e73fd40709bf6e040d42a79` · 2026-12-27T18:30:17Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
+
+Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada caso se vio fallar antes de arreglarlo.
+
+1. **«Quitar» un punto** que falla, y otra vez con la red de vuelta: se llevaba el que añadió otro. La lista va entera. Ahora, si el anterior falló, se
+   relee antes de mandarla, también al añadir. Corrige a 2198r, que solo releía con un punto añadido pendiente.
+2. **Un número a medio teclear no sube solo.** Entrada, salida, desplazamientos, kilómetros y cantidades: si la app se cierra con el cursor dentro,
+   «1» puede ser la mitad de «12». Vuelve a su casilla con «Solo en este móvil» y sube cuando se pasa por ella y se sale. No se cuela al corregir otra
+   línea ni al firmar, y el cuadro de firma avisa de que hay un cambio sin guardar. Los textos siguen subiendo solos.
+3. **No se pregunta contra lo propio.** Si se perdió la respuesta y se siguió escribiendo, YaQu tiene lo que mandó este móvil: se manda lo nuevo. Si hay
+   algo de otro, se pregunta. En los campos y en las líneas.
+4. Lo que se escribe en la casilla de un punto mientras viaja un «Quitar» se queda.
+5. **Un parte firmado por otro** se dice aunque el cursor esté en una casilla. Antes decía que lo volvía a intentar hasta salir de ella.
+6. **«Salir» no pregunta** por lo escrito en un parte ya firmado: no va a subir, y se dijo al abrirlo.
+7. **La lista y lo dictado** se guardan con su cuenta, como lo demás. Lo de otra ni se enseña ni se pregunta. Una copia de antes, sin cuenta, vale.
+8. **El aviso «Sin conexión…» también en las líneas**, corregidas y nuevas, con la condición de 2198w. Y si vuelve la red pero falla otra cosa, deja de
+   decir que no la hay, en líneas y en campos.
+
+### Límites
+
+- 🟠 **La lista de comprobación** sí pregunta contra lo que mandó este mismo móvil: `scrum2198p-dos-moviles-pantalla` (④ y ⑤) lo exige, y se queda así.
+- 🟠 Un rechazo que no es un 400 (un 413, por ejemplo) se sigue intentando cada 30 s con el parte abierto. Dejar de guardarlo perdería lo escrito si el
+  rechazo es de un intermediario.
+- 🟠 «Salir» sí pregunta por un parte que otro ha firmado y que no se ha vuelto a abrir en este móvil: aquí aún no se sabe.
+- 🟠 Al decir que otro ha firmado se pierde una línea nueva a medio escribir, sin cantidad o sin descripción: esa no se guarda en el móvil.
