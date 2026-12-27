@@ -213,6 +213,10 @@ model Merchant {
   /// papel de la revisión. NULL = no consta. Es de la empresa, no de una persona.
   licenseNumber String? @map("license_number")
 
+  /// SCRUM-2198u · DNI o NIE del dueño, para los partes de revisión que firma él. Dato personal: el cliente de Prisma
+  /// lo omite en toda consulta que no lo nombre (`src/core/db/prisma.ts`). Va en su propia ruta, no en la ficha.
+  ownerIdentityDoc String? @map("owner_identity_doc")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1424,6 +1428,9 @@ model CustomerSite {
   contactName String? @map("contact_name")
   phone       String? @map("phone")
 
+  /// SCRUM-2198u · la importación de instalaciones que creó este sitio, para poder deshacerla. NULL = no lo creó ninguna.
+  importLote String? @map("import_lote")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1983,6 +1990,9 @@ model ParteTrabajo {
   signatureTecnicoUrl  String?   @map("signature_tecnico_url") @db.Text
   firmadoTecnicoAt     DateTime? @map("firmado_tecnico_at")
   firmadoTecnicoNombre String?   @map("firmado_tecnico_nombre")
+  /// SCRUM-2198u · el DNI o NIE de quien firmó arriba, copiado al firmar un parte de revisión. NULL = no constaba. NO
+  /// entra en `contenidoHash`. Dato personal: el cliente lo omite en toda consulta que no lo nombre.
+  firmadoTecnicoDni    String?   @map("firmado_tecnico_dni")
   /// Huella del CONTENIDO (sin precios) y su versión de canónico.
   contenidoHash     String?   @map("contenido_hash")
   contenidoVersion  Int?      @map("contenido_version")
@@ -2057,9 +2067,14 @@ model ParteTramo {
   origen     String    @map("origen")
   /// TeamMember.id de quien lo creó (NULL = el dueño, sesión sin empleado)
   creadoPor  Int?      @map("creado_por")
+  /// SCRUM-2198u · la pone el móvil para que un envío repetido no apunte el tiempo dos veces. NULL = llegó sin ella.
+  claveEnvio String?   @map("clave_envio") @db.VarChar(64)
+  /// SCRUM-2198u · de qué día es, si quien lo apuntó lo dijo. NULL = el día en que se apuntó (`createdAt` no se falsea).
+  dia        DateTime? @map("dia") @db.Date
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  @@unique([merchantId, claveEnvio])
   @@index([merchantId, parteId], map: "parte_tramos_merchant_parte")
   @@map("parte_tramos")
 }

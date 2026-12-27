@@ -166,6 +166,7 @@ const SIN_DECIDIR = Object.freeze({
   'parteTrabajo.firmadoPorNombre': 'el nombre de quien FIRMA el parte de trabajo por el cliente: ¿se redacta como customer.name?',
   'parteTrabajo.firmadoTecnicoNombre': 'el nombre del TÉCNICO que firma el parte: misma pregunta que teamMember.name',
   'albaran.signatureUrl': 'la firma MANUSCRITA del cliente (data-URI): ¿la conserva la prueba de entrega o se borra con la baja?',
+  'parteTrabajo.firmadoTecnicoDni': 'SCRUM-2198u: el DNI del TÉCNICO copiado en un parte de revisión al firmarlo. ¿Se tapa como teamMember.identityDoc o se conserva con el parte firmado? No entra en su huella',
   'parteTrabajo.signatureUrl': 'la firma MANUSCRITA del cliente en el parte: misma pregunta que albaran.signatureUrl',
   'parteTrabajo.signatureTecnicoUrl': 'la firma MANUSCRITA del técnico: misma pregunta que albaran.signatureUrl y teamMember.name',
   'quote.signatureUrl': 'la firma MANUSCRITA del cliente al aceptar, dentro de un presupuesto que puede estar sellado (regla 29)',
@@ -347,8 +348,14 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
     + '  o a `FUERA_DE_ANONIMIZADO` y baja este número a mano, en el mismo commit.\n'
     + '  Si no, el censo ha dejado de verlos y «cero pendientes» significa «no supe mirar».');
 
-  assert.equal(reparto.sinDecidir.length, 101,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 101 (` +
+  // 102 · SCRUM-2198u: la tarjeta «base-datos-cuatro-27dic» que contestó el fundador autorizaba «apuntarlos en las listas de
+  // pruebas que vigilan la base y el borrado de empresas», y decía del DNI: «En los partes ya firmados está sin decidir: antes de
+  // encender Mantenimientos para una empresa de verdad te preguntaré eso». Su frase: 27-dic-2026 15:03:31.547Z,
+  // uuid 5c580a4e-4398-4dc5-9e99-10f2e224bf8e. Este número apunta la pregunta; NO la contesta.
+  assert.equal(reparto.sinDecidir.length, 102,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 102 (` +
+    'SCRUM-2198u sumó, el 27-dic-2026 y sobre 101, `parteTrabajo.firmadoTecnicoDni`, el DNI del técnico copiado al firmar una revisión: ' +
+    'columna nueva, SIN decidir —decide el fundador, antes de encender Mantenimientos para una empresa de verdad—; ' +
     'SCRUM-2167 restó, el 23-dic-2026 y sobre 104, `teamMember.name`, `teamMember.email` y `merchant.slug`, que ya se tapan; ' +
     'SCRUM-2063 sumó, el 21-dic-2026 y sobre 103, `quoteRequest.urgenteMotivo`, el porqué de la urgencia que escribe el cliente final: ' +
     'columna nueva de texto libre, misma pregunta que `job.notes`, SIN decidir —decide el fundador—; ' +
@@ -643,9 +650,10 @@ test('SCRUM-497 · CONTROL: la supresión sigue cubriendo merchant y customer, n
   // SCRUM-1569d suma `bizumPhone`, `iban` y `clabe` a `merchant` y `mobile` a `customer` (c.20142).
   // SCRUM-1876d suma `callbackNote` a `customer` (SCRUM-1876 c.22997).
   // SCRUM-2167 suma `slug` a `merchant` y los dos del empleado.
+  // SCRUM-2198u suma `ownerIdentityDoc` (el DNI del dueño) a `merchant` (permiso del fundador, 27-dic-2026 15:03:31Z).
   // SCRUM-2198 suma `licenseNumber` a `merchant` e `identityDoc` (el DNI) al empleado (permiso del fundador, 27-dic-2026).
   assert.deepEqual([...CAMPOS_PERSONALES.merchant],
-    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug', 'licenseNumber'],
+    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'ownerIdentityDoc', 'slug', 'licenseNumber'],
     '🔴 han cambiado los campos personales de `merchant`.');
   assert.deepEqual([...CAMPOS_PERSONALES.customer],
     ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
