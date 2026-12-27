@@ -173,6 +173,14 @@
     } catch (e) { return false; }
   }
 
+  /** SCRUM-2198t · ¿queda algo de alguna lista sin subir? Lo de la memoria, y lo que otro día se quedó en este móvil. Solo mira. */
+  function quedaSinSubir() {
+    if (Object.keys(MEMORIA).some(function (id) { return haySinGuardar(MEMORIA[id]) || !!MEMORIA[id].piezaNueva; })) return true;
+    return window.parteGuardadoEnEsteMovil('yaqu_parte_lista_', function (g) {
+      return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;
+    });
+  }
+
   /** Lo que se ve: lo del servidor con lo pendiente encima. Un cambio de un punto que ya no toca no cuenta. */
   function vistaDe(lista, m) {
     var guardadas = porClave(lista.respuestas);
@@ -833,6 +841,6 @@
         : []);
   }
 
-  window.parteLista = { pintar: pintar, atar: atar, algoContestado: algoContestado, paraFirmar: paraFirmar };
+  window.parteLista = { pintar: pintar, atar: atar, algoContestado: algoContestado, paraFirmar: paraFirmar, quedaSinSubir: quedaSinSubir };
   window.PARTE_LISTA_TEXTOS = TEXTOS_LISTA;
 })();

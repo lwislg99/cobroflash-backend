@@ -440,7 +440,67 @@
     });
     vivos.push(este);
     GUARDANDOSE.set(parte, vivos);
+    apuntarLoQueSube(este); // SCRUM-2198t · «Salir» también lo espera, aunque aún no haya llegado a viajar
     return promesa;
+  }
+  // ── SCRUM-2198t · LO QUE SE PERDERÍA AL CERRAR SESIÓN ───────────────────────────────────────────
+  // «Salir» vacía el móvil a propósito (SCRUM-455). Antes pregunta, y qué hay sin subir de un parte lo sabe esta ficha.
+  var SUBIENDO = 0;
+  var SE_QUEDARON_FUERA = 0; // lo que al fallar no queda en ningún sitio: una foto, un tiempo, un dato que YaQu rechaza
+  var ESPERA_AL_SALIR_MS = 4000;
+
+  function apuntarLoQueSube(promesa, seQuedaFuera) {
+    SUBIENDO += 1;
+    promesa.then(function () { SUBIENDO -= 1; }, function (e) {
+      SUBIENDO -= 1;
+      if (!seQuedaFuera || seQuedaFuera(e)) SE_QUEDARON_FUERA += 1;
+    });
+    return promesa;
+  }
+  /** El mismo `pedir`, apuntando lo que escribe en el parte. Enviarlo, facturarlo o firmarlo no: no es algo que falte por subir, y la firma tiene su cola. */
+  function apuntandoLoQueSube(pedir) {
+    return function (ruta, op) {
+      var r = pedir.apply(null, arguments);
+      var que = op && op.method && op.method !== 'GET' && /^\/admin\/partes\/\d+(\/(?:fotos|tramos)(?:\/.*)?)?$/.exec(ruta);
+      if (!que || !r || typeof r.then !== 'function') return r;
+      return apuntarLoQueSube(r, function (e) {
+        if (que[1] === '/tramos/parar') return false; // si no llega, se queda en los paros, que ya preguntan
+        return !!que[1] || (!!e && e.status === 400);
+      });
+    };
+  }
+  /** ¿Hay en este móvil alguna copia de `prefijo` sin caducar en la que `hayAlgo`? Solo mira: ni borra ni cambia nada. */
+  function guardadoEnEsteMovil(prefijo, hayAlgo) {
+    try {
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var clave = window.localStorage.key(i);
+        if (String(clave).indexOf(prefijo) !== 0) continue;
+        try {
+          var g = JSON.parse(window.localStorage.getItem(clave) || 'null');
+          if (g && Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS && hayAlgo(g)) return true;
+        } catch (_e) { /* no se entiende: esa copia tampoco se podría recuperar */ }
+      }
+    } catch (_e) { /* sin almacén no hay nada guardado */ }
+    return false;
+  }
+  function quedaAlgoSinSubir() {
+    var cuenta = cuentaDeAhora();
+    return Object.keys(LO_ESCRITO).some(function (k) { return k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k]); }) ||
+      guardadoEnEsteMovil('yaqu_parte_escrito_', function (g) { return g.cuenta === cuenta && hayAlgoEscrito(loQueEncaja(g)); }) ||
+      guardadoEnEsteMovil('yaqu_parte_dictado_', function (b) { return !!String(b.texto || '').trim() || !!b.respuesta; }) ||
+      !!(window.parteLista && window.parteLista.quedaSinSubir && window.parteLista.quedaSinSubir());
+  }
+  /**
+   * ¿Se pierde algo de un parte si se cierra sesión ahora? Con red espera un momento a lo que está subiendo: preguntar por algo que
+   * se arregla solo es ruido. Lo que siga subiendo al acabar la espera, y lo que haya fallado mientras, cuenta. Sin nada, no espera.
+   */
+  async function hayCosasDelParteSinSubir() {
+    var fuera = SE_QUEDARON_FUERA;
+    var hasta = Date.now() + ESPERA_AL_SALIR_MS;
+    while (SUBIENDO > 0 && navigator.onLine !== false && Date.now() < hasta) {
+      await new Promise(function (r) { setTimeout(r, 50); });
+    }
+    return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera || quedaAlgoSinSubir();
   }
   /**
    * SCRUM-307 (T2) · LA HUELLA DE LO QUE ESTA PANTALLA ENSEÑA. La calcula el servidor y viaja con la
@@ -2376,6 +2436,8 @@
   function guardarBorradorDelDictado(parteId, cambios) {
     var n = idDelBorrador(parteId);
     if (n === null) return;
+    // SCRUM-2198t · un «Ordenar» que acaba después de «Salir» no vuelve a dejar lo dictado en el móvil.
+    if (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil()) return;
     try {
       var b = leerBorradorDelDictado(n) || {};
       Object.keys(cambios || {}).forEach(function (p) { b[p] = cambios[p]; });
@@ -3262,6 +3324,7 @@
     var o = opciones || {};
     var pedir = o.apiRequest || window.apiRequest;
     if (typeof pedir !== 'function') return false;
+    pedir = apuntandoLoQueSube(pedir); // SCRUM-2198t
 
     var caja = contenedor.querySelector && contenedor.querySelector('[data-dictado-propuesta]');
     if (caja && caja.hasAttribute && caja.hasAttribute('data-propuesta-viajando')) return false;
@@ -3685,6 +3748,7 @@
     var o = opciones || {};
     var pedir = o.apiRequest || window.apiRequest;
     if (!contenedor || typeof pedir !== 'function') return false;
+    pedir = apuntandoLoQueSube(pedir); // SCRUM-2198t
     if (dejarDeEscucharLaColaDelParte) { dejarDeEscucharLaColaDelParte(); dejarDeEscucharLaColaDelParte = null; }
     if (dejarDeReleer) dejarDeReleer();
     if (dejarDeSubirSolo) dejarDeSubirSolo();
@@ -5312,6 +5376,9 @@
   window.parteOrdenarDictado = ordenarElDictado;
   window.parteLineasConfirmadas = lineasConfirmadas;
   window.firmarParte = firmarParte;
+  window.hayCosasDelParteSinSubir = hayCosasDelParteSinSubir; // SCRUM-2198t · lo pregunta el cierre de sesión (`app.js`)
+  window.parteApuntarLoQueSube = apuntarLoQueSube;
+  window.parteGuardadoEnEsteMovil = guardadoEnEsteMovil;
   window.PARTE_TEXTOS = TEXTOS;
   window.parteLineasOCeguera = lineasOCeguera;
   window.parteCuerpoDeCampo = cuerpoDeCampo;

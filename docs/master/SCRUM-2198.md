@@ -904,5 +904,40 @@ anuncian. El servidor de las pruebas copia ahora las reglas de la ruta.
 - 🟠 Una línea nueva o un punto cuya respuesta se perdió, y que se corrige antes del siguiente intento, puede quedar dos veces: como llegó y corregida.
 - 🟠 El mismo parte en dos pestañas del mismo móvil, las dos con lo mismo pendiente: gana la última, y una línea nueva puede entrar dos veces.
 - 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
-- 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
+- 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Resuelto en 2198t.
 - 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.
+
+## 2198t · Cerrar sesión con cosas de un parte sin subir
+
+**Puesto:** S4 (el cierre de sesión, `app.js`, es de S2) · **Rama:** `scrum-2198t-salir-con-cosas-sin-subir` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:34:50Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198t-salir-con-cosas-sin-subir.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198t-salir-con-cosas-sin-subir.test.mjs`
+
+«Salir» borra el móvil a propósito (SCRUM-455). Ya preguntaba por las firmas y por un «Parar» sin subir. Ahora también por lo de un parte, con la
+misma pregunta del navegador, y «Cancelar» ni cierra ni borra. Sin nada pendiente sale igual que antes.
+
+| Qué queda sin subir | ¿Se perdía al salir? | Ahora |
+|---|---|---|
+| Lo escrito en el parte, líneas y puntos (2198r) | Sí, callado | Pregunta |
+| La lista de comprobación (2198j) | Sí, callado | Pregunta |
+| Lo dictado sin añadir (SCRUM-1675) | Sí, callado | Pregunta |
+| Una foto o un tiempo que está subiendo | Sí, callado: no se guardan en el móvil | Espera, y si no llega pregunta |
+| Firmas en cola y «Parar» | Sí, preguntando | Igual |
+
+- **Con red espera** hasta 4 segundos a lo que está subiendo. Si llega, cierra sin preguntar. Sin red no espera.
+- Cuenta también lo que quedó de otro día sin abrir el parte, y lo que el móvil no ha dejado guardar. No cuenta lo de otra cuenta ni lo caducado.
+- Dos toques en «Salir» mientras espera hacen una sola pregunta.
+- **Dictado:** un «Ordenar» que acababa después de salir volvía a dejar lo dictado en el móvil. Ya no.
+
+Comprobado en Chromium con el panel entero, a 390 y 1280: sin red pregunta y al cancelar sigue todo; al volver la red sube; con la red lenta espera,
+llega y sale.
+
+### Límites
+
+- 🟠 Una foto que falló antes de pulsar «Salir» ya se dijo en su sitio y no se guarda: por ella no se pregunta.
+- 🟠 Una línea nueva a medias y un punto escrito sin pulsar «Añadir» no se guardan (límite de 2198r): tampoco se pregunta.
+- 🟠 Un gasto del parte que esté subiendo en ese momento no cuenta: va por su propia pantalla.
+- 🟠 Mientras espera no se ve nada en pantalla, como ya pasaba al subir las firmas.
+- 🟠 Si la sesión caduca sola no hay «Salir» ni pregunta; el móvil tampoco se vacía.
