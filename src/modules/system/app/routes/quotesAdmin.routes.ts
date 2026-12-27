@@ -32,6 +32,7 @@ import { puedeArchivarse, ERROR_NO_ARCHIVABLE, COPY_NO_ARCHIVABLE } from '../../
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo, validarEdicionPlan } from '../../../quotes/domain/billingPlan'; // SCRUM-37
 import { facturasQueValen, tramosDelPlan } from '../../../quotes/domain/facturasQueValen'; // SCRUM-2195
 import { facturasDelPresupuesto, rectificadasEntre, tramoQueToca } from '../../../quotes/domain/facturasQueValen.repo';
+import { exigirPlazosVigentes, sonPlazosCambiados } from '../../../quotes/domain/plazosVigentes.repo'; // SCRUM-1986m
 import { sendQuoteWhatsAppToCustomer } from '../../../quotes/domain/sendQuote.service';
 import { ensureQuoteDecisionToken } from '../../../quotes/domain/quoteToken.service'; // SCRUM-1653
 import { entregarPorEnlace, metaDeEntrega, seEntregoPorEnlace } from '../../../quotes/domain/entregaPorEnlace'; // SCRUM-1297
@@ -357,6 +358,7 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
       // de abajo, esta transacción no ha escrito ni una fila. Es la lección literal de
       // `albaranIdempotencia.ts` (SCRUM-358), de donde viene `tomarCerrojoDeSerie`.
       await tomarCerrojoDeSerie(tx, quote.merchantId);
+      await exigirPlazosVigentes(tx, quote, plan); // SCRUM-1986m
 
       // El recuento de VERDAD, ya serializado. `quote.Invoice` se leyó fuera y pudo quedarse
       // viejo entre aquel `findFirst` y este punto; esto no puede.
@@ -443,6 +445,8 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
       veriFactu: vfApplied,
     });
   } catch (err) {
+    // SCRUM-1986m · el presupuesto ya no es el que se leyó. Sin `message`: la pantalla pone su frase de siempre.
+    if (sonPlazosCambiados(err)) return res.status(409).json({ error: ERROR_VERSION_SUPERADA });
     console.error('[POST /admin/quotes/:id/invoice] error', err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,
@@ -559,29 +563,56 @@ router.patch('/:id/billing-plan', requireRole('admin'), async (req, res) => {
     });
     if (!quote) return res.status(404).json({ error: 'quote_not_found' });
 
-    // SCRUM-2195 · los intocables son los tramos con una factura que VALE, no los N primeros.
-    const { ocupados } = tramosDelPlan(quote, quote.Invoice, await rectificadasEntre(quote.merchantId, quote.Invoice));
-    const emitidas = ocupados.length;
-    const val = validarEdicionPlan((quote as any).customBillingPlan, req.body?.customBillingPlan, ocupados);
-    if (!val.ok) {
-      // 409 para lo que choca con el estado (tramo ya facturado); 400 para un plan mal formado.
-      const status = val.error === 'tramo_emitido_intocable' ? 409 : 400;
-      return res.status(status).json({ error: val.error, message: val.message });
-    }
-
-    // 🔴 SCRUM-1285 · la versión va DENTRO del `where`, no en una comprobación previa: aquí
-    // reemplazaba a ciegas, y un PATCH hecho sobre una versión vieja devolvía la base al plan viejo.
-    const actualizado = await prisma.quote.update({
-      where: { id: quote.id, updatedAt: leida.version },
-      data: { customBillingPlan: req.body.customBillingPlan },
+    // SCRUM-1986m · qué tramos están facturados se mira bajo el cerrojo de serie, el mismo que toma quien emite,
+    // y ahí mismo se guarda. `rectificadas` se lee antes, como en la emisión: no pide otra conexión dentro.
+    // La fila del presupuesto va ANTES que la serie: quien la tenga cogida no nos deja esperando con la serie en la
+    // mano, y nadie que emita bloquea esa fila (su factura solo la referencia, y eso no choca con este bloqueo).
+    const rectificadas = await rectificadasEntre(quote.merchantId, quote.Invoice);
+    const guardado = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "quotes" WHERE "id" = ${quote.id} AND "merchantId" = ${quote.merchantId} FOR NO KEY UPDATE`;
+      await tomarCerrojoDeSerie(tx, quote.merchantId);
+      // SCRUM-2195 · los intocables son los tramos con una factura que VALE, no los N primeros.
+      const suyas = await facturasDelPresupuesto(tx, quote.merchantId, quote.id);
+      const { ocupados } = tramosDelPlan(quote, suyas, rectificadas);
+      const val = validarEdicionPlan((quote as any).customBillingPlan, req.body?.customBillingPlan, ocupados);
+      if (!val.ok) return { rechazo: val };
+      // SCRUM-1986m · sin plan propio no hay tramos con los que comparar, pero lo facturado cuenta igual: con una
+      // factura que vale es como tener el tramo 1 ya emitido, y sale el mismo 409 con su misma frase.
+      const propio = (quote as any).customBillingPlan;
+      if (!(Array.isArray(propio) && propio.length > 0) && facturasQueValen(suyas, rectificadas).length > 0) {
+        const facturado = validarEdicionPlan([{}], req.body?.customBillingPlan, [0]);
+        if (!facturado.ok) return { rechazo: facturado };
+      }
+      // 🔴 SCRUM-1285 · la versión va DENTRO del `where`, no en una comprobación previa: aquí
+      // reemplazaba a ciegas, y un PATCH hecho sobre una versión vieja devolvía la base al plan viejo.
+      const actualizado = await tx.quote.update({
+        where: { id: quote.id, updatedAt: leida.version },
+        data: { customBillingPlan: req.body.customBillingPlan },
+      });
+      return { actualizado, emitidas: ocupados.length };
     });
+    if (guardado.rechazo) {
+      // 409 para lo que choca con el estado (tramo ya facturado); 400 para un plan mal formado.
+      const { error, message } = guardado.rechazo;
+      return res.status(error === 'tramo_emitido_intocable' ? 409 : 400).json({ error, message });
+    }
+    const { actualizado, emitidas } = guardado;
     return res.json({ ok: true, customBillingPlan: actualizado.customBillingPlan, emitidas, version: actualizado.updatedAt });
   } catch (err: any) {
     if (esVersionSuperada(err)) return res.status(409).json({ error: ERROR_VERSION_SUPERADA });
     console.error('[PATCH /admin/quotes/:id/billing-plan]', err?.message || err);
+    // SCRUM-1986m · no dio turno a tiempo y no se ha guardado nada. Sin `message`: el de las emisiones habla de crear
+    // un documento, y aquí no se crea ninguno; la pantalla pone el suyo.
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: cuerpoCerrojoSaturado().error });
     return res.status(500).json({ error: 'internal_error' });
   }
 });
+
+/** El 409 de `invoice-manual` cuando hay plan, se vea al leer el presupuesto o al ir a emitir (SCRUM-1986m). */
+const TIENE_PLAN_DE_TRAMOS = {
+  error: 'has_billing_plan',
+  message: 'Este presupuesto tiene plan de tramos: su factura se emite por tramos, no a mano.',
+};
 
 router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
   try {
@@ -613,10 +644,7 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
     // dos veces lo mismo, y una factura emitida no se borra (regla 29).
     const plan = resolveBillingPlan(quote);
     if (plan.length > 0) {
-      return res.status(409).json({
-        error: 'has_billing_plan',
-        message: 'Este presupuesto tiene plan de tramos: su factura se emite por tramos, no a mano.',
-      });
+      return res.status(409).json(TIENE_PLAN_DE_TRAMOS);
     }
 
     // FAIL-CLOSED 2 — UN documento por presupuesto. No es una restricción técnica: es la regla 29
@@ -680,6 +708,7 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
       // SCRUM-2195 · la misma pregunta de arriba, bajo el cerrojo de serie y ANTES de pedir número
       // (SCRUM-814).
       await tomarCerrojoDeSerie(tx, quote.merchantId);
+      await exigirPlazosVigentes(tx, quote, plan); // SCRUM-1986m · sigue sin plan de tramos
       const suyas = await facturasDelPresupuesto(tx, quote.merchantId, quote.id);
       if (facturasQueValen(suyas, rectificadas).length > 0) return null;
       const invoiceNumber = await allocateInvoiceNumber(tx, quote.merchantId, {
@@ -721,6 +750,7 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
       veriFactu: vfApplied,
     });
   } catch (err) {
+    if (sonPlazosCambiados(err)) return res.status(409).json(TIENE_PLAN_DE_TRAMOS); // SCRUM-1986m
     console.error('[POST /admin/quotes/:id/invoice-manual] error', err);
     // SCRUM-246: no hay nada que cobrar. No se ha emitido NI consumido número, así que el
     // profesional arregla el presupuesto y vuelve — la serie sigue intacta.
@@ -731,6 +761,7 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
     if (esErrorGastoYaFacturado(err)) {
       return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });
     }
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado()); // SCRUM-1986m
     return res.status(500).json({ error: 'internal_error' });
   }
 });
