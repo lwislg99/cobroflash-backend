@@ -19,11 +19,6 @@
     volver: '← Volver', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     verMas: 'Ver más', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    vencidas: 'Vencidas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    esteMes: 'Este mes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    proximas: 'Próximas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    ningunaVencida: 'No tienes ninguna revisión vencida.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    ayudaVence: 'Pulsa una revisión para ver la instalación o cambiarle la fecha.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     vencio: 'Venció el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     venceHoy: 'Vence hoy', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     venceEl: 'Vence el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
@@ -36,10 +31,8 @@
 
     nuevaInstalacion: '+ Nueva instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     deQueCliente: 'Cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    todosLosClientes: 'Todos los clientes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     sinInstalaciones: 'Aún no hay instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     sinInstalacionesAyuda: 'Apunta la primera: de qué cliente es y dónde está.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    sinInstalacionesDelCliente: 'Este cliente no tiene instalaciones.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     errorInstalaciones: 'No se han podido cargar las instalaciones.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     unAparato: '1 aparato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     variosAparatos: '{n} aparatos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
@@ -125,81 +118,79 @@
 
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md. «Fecha y hora» y el aviso de que falta son los de «Agendar».
   const VISITA = {
-    // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
-    crear: 'Crear visita',
-    ver: 'Ver la visita',
-    puesta: 'Visita puesta',
-    cuando: 'El {fecha} a las {hora}',
-    sinFecha: 'Sin fecha',
-    quienVa: 'Quién va',
-    siNadie: 'Si no marcas a nadie, va el propietario de la cuenta.', // quien mira puede ser otro administrador
-    soloTu: 'Vas tú: no hay nadie más en tu equipo.',
-    sinAvisos: 'No se avisa a nadie: ni al cliente ni a quien va.',
-    creada: 'Visita creada.',
-    yaTenia: 'Esta revisión ya tenía una visita. No se ha creado otra.',
-    pausada: 'Esta revisión está en pausa. Reanúdala para crear la visita.',
-    noPuedeIr: 'Una de las personas que has marcado ya no puede ir. Elige otra vez quién va.',
-    yaNoEsta: 'Esta revisión o su instalación ya no están. Vuelve a entrar en Mantenimientos.',
-    errorEquipo: 'No se ha podido cargar tu equipo.',
+    crear: 'Crear visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    ver: 'Ver la visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    puesta: 'Visita puesta', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    cuando: 'El {fecha} a las {hora}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    sinFecha: 'Sin fecha', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    quienVa: 'Quién va', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    siNadie: 'Si no marcas a nadie, va el propietario de la cuenta.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    soloTu: 'Vas tú: no hay nadie más en tu equipo.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    sinAvisos: 'No se avisa a nadie: ni al cliente ni a quien va.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    creada: 'Visita creada.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    yaTenia: 'Esta revisión ya tenía una visita. No se ha creado otra.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    pausada: 'Esta revisión está en pausa. Reanúdala para crear la visita.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    noPuedeIr: 'Una de las personas que has marcado ya no puede ir. Elige otra vez quién va.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    yaNoEsta: 'Esta revisión o su instalación ya no están. Vuelve a entrar en Mantenimientos.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    errorEquipo: 'No se ha podido cargar tu equipo.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
   };
 
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-filtros-de-mantenimientos.md.
   const FILTROS = {
-    // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
-    estado: 'Estado',
-    vence: 'Vence',
-    cliente: 'Cliente',
-    poblacion: 'Población',
-    revision: 'Revisión',
-    tecnico: 'Técnico',
-    visita: 'Visita',
-    tipo: 'Tipo',
-    buscar: 'Buscar',
-    queBuscar: 'Alarma, cliente o contrato',
-    masFiltros: 'Más filtros',
-    masFiltrosPuestos: 'Más filtros · {n}',
-    menosFiltros: 'Menos filtros',
-    vencida: 'Vencida',
-    aPunto: 'A punto',
-    aPuntoDetalle: 'Vence en los próximos 30 días',
-    masAdelante: 'Más adelante',
-    pausada: 'En pausa',
-    conVisita: 'Con visita',
-    sinVisita: 'Sin visita',
-    elPropietario: 'El propietario',
-    sinPoblacion: 'Sin población',
-    quitarTodos: 'Quitar filtros',
-    quitarUno: 'Quitar',
-    ordenar: 'Ordenar',
-    porUrgencia: 'Lo más urgente',
-    porCliente: 'Por cliente',
-    porPoblacion: 'Por población',
-    unaVencida: '1 vencida',
-    variasVencidas: '{n} vencidas',
-    ningunaVencida: 'Ninguna vencida',
-    cuantasAPunto: '{n} a punto',
-    cuantasMasAdelante: '{n} más adelante',
-    verUna: 'Ver 1 revisión',
-    verVarias: 'Ver {n} revisiones',
-    verUnaInstalacion: 'Ver 1 instalación',
-    verInstalaciones: 'Ver {n} instalaciones',
-    unaInstalacion: '1 instalación',
-    variasInstalaciones: '{n} instalaciones',
-    nada: 'Ninguna revisión con estos filtros',
-    nadaInstalaciones: 'Ninguna instalación con estos filtros',
-    quitaAlguno: 'Quita alguno para ver más:',
-    filtroPuesto: '{campo}: {valor}',
-    instalacionYCliente: 'Instalación y cliente',
-    accion: 'Acción',
-    hoy: 'Hoy',
-    ayer: 'Ayer',
-    manana: 'Mañana',
-    haceDias: 'Hace {n} días',
-    enDias: 'En {n} días',
-    haceMeses: 'Hace {n} meses',
-    enMeses: 'En {n} meses',
-    plazoSuperado: 'Plazo máximo superado',
-    aparatos: 'Aparatos',
+    estado: 'Estado', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    vence: 'Vence', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    cliente: 'Cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    poblacion: 'Población', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    revision: 'Revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    tecnico: 'Técnico', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    visita: 'Visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    tipo: 'Tipo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    buscar: 'Buscar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    queBuscar: 'Alarma, cliente o contrato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    masFiltros: 'Más filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    masFiltrosPuestos: 'Más filtros · {n}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    menosFiltros: 'Menos filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    vencida: 'Vencida', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    aPunto: 'A punto', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    aPuntoDetalle: 'Vence en los próximos 30 días', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    masAdelante: 'Más adelante', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    pausada: 'En pausa', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    conVisita: 'Con visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    sinVisita: 'Sin visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    elPropietario: 'El propietario', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    sinPoblacion: 'Sin población', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    quitarTodos: 'Quitar filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    quitarUno: 'Quitar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    ordenar: 'Ordenar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    porUrgencia: 'Lo más urgente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    porCliente: 'Por cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    porPoblacion: 'Por población', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    unaVencida: '1 vencida', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    variasVencidas: '{n} vencidas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    ningunaVencida: 'Ninguna vencida', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    cuantasAPunto: '{n} a punto', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    cuantasMasAdelante: '{n} más adelante', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    verUna: 'Ver 1 revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    verVarias: 'Ver {n} revisiones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    verUnaInstalacion: 'Ver 1 instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    verInstalaciones: 'Ver {n} instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    unaInstalacion: '1 instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    variasInstalaciones: '{n} instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    nada: 'Ninguna revisión con estos filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    nadaInstalaciones: 'Ninguna instalación con estos filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    quitaAlguno: 'Quita alguno para ver más:', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    filtroPuesto: '{campo}: {valor}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    instalacionYCliente: 'Instalación y cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    accion: 'Acción', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    hoy: 'Hoy', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    ayer: 'Ayer', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    manana: 'Mañana', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    haceDias: 'Hace {n} días', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    enDias: 'En {n} días', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    haceMeses: 'Hace {n} meses', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    enMeses: 'En {n} meses', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    plazoSuperado: 'Plazo máximo superado', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    aparatos: 'Aparatos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
   };
 
   const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`
@@ -461,7 +452,7 @@
    * La barra de una lista (buscador y filtros) y la lista debajo. `pintarLista(caja, r)`
    * pinta la primera página y devuelve cómo añadir las siguientes; `vacia()` es lo que se ve si no hay nada apuntado.
    */
-  function listaConFiltros(zona, { clave, ruta, ver, cifras, ordenes, pintarLista, vacia, nada, error, accion }) {
+  function listaConFiltros(zona, { clave, leer, ver, cifras, ordenes, pintarLista, vacia, nada, error, accion }) {
     const f = filtros[clave];
     const barra = createElement('div', 'mant-filtros mant-filtros--' + clave);
     const buscador = createElement('div', 'filtro filtro--buscar');
@@ -548,7 +539,7 @@
       espera = setTimeout(() => { f.q = q.value.trim(); aplicar(); }, 250);
     });
 
-    const lee = (pagina) => apiRequest(ruta + '?' + consulta(clave).concat('pagina=' + pagina).join('&'));
+    const lee = (pagina) => leer(consulta(clave).concat('pagina=' + pagina).join('&'));
     function pintar(r) {
       total = r.total;
       cuerpo.removeAttribute('aria-busy');
@@ -667,7 +658,7 @@
     const fila = createElement('tr', 'mant-tr');
     fila.dataset.instalacion = String(r.equipmentId);
     const abre = boton('abrir', createElement('button', 'mant-abre', nombre), () => abrirInstalacion(r.equipmentId));
-    const direccion = (i.site && i.site.address) || '';
+    const direccion = r.address || '';
     abre.title = [nombre, i.customerName, direccion, r.city].filter(Boolean).join(' · '); // en la fila se recorta
     const cuando = r.active === false
       ? createElement('span', 'badge badge-slate', TEXTOS.enPausa)
@@ -755,7 +746,7 @@
   function pintarVence(zona) {
     return listaConFiltros(zona, {
       clave: 'vence',
-      ruta: '/admin/maintenance/revisiones/buscar',
+      leer: (que) => apiRequest('/admin/maintenance/revisiones/buscar?' + que),
       ver: (n) => (n === 1 ? FILTROS.verUna : poner(FILTROS.verVarias, { n })),
       cifras: cuentas,
       ordenes: ORDENES,
@@ -898,7 +889,7 @@
     zona.append(hueco, lista);
     return listaConFiltros(lista, {
       clave: 'instalaciones',
-      ruta: '/admin/maintenance/instalaciones',
+      leer: (que) => apiRequest('/admin/maintenance/instalaciones?' + que),
       ver: (n) => (n === 1 ? FILTROS.verUnaInstalacion : poner(FILTROS.verInstalaciones, { n })),
       cifras(r) {
         const cuantas = createElement('div', 'mant-cuentas');

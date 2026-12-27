@@ -4,26 +4,12 @@
 // toques seguidos mandan una petición; y si el servidor dice que ya había una, se abre ésa.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
-
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const respirar = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
-const visibles = (n, out = []) => { if (n.hidden) return out; out.push(n); for (const h of n.hijos) visibles(h, out); return out; };
-const plano = (n) => visibles(n).map((x) => x.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
-const responder = (status, cuerpo) => ({
-  ok: status < 400, status, headers: { get: () => 'application/json' },
-  json: async () => structuredClone(cuerpo), blob: async () => ({}), text: async () => JSON.stringify(cuerpo),
-});
+import { montar as enElBanco, agenda, fila, plan as unPlan, instalacion, plano, respirar } from './_banco-mantenimientos.mjs';
 
 const CUANDO = new Date(2099, 0, 15, 10, 30);
 const VISITA = { jobId: 77, scheduledAt: CUANDO.toISOString(), dueOn: '2026-12-01' };
-const plan = (id, extra = {}) => ({
-  id, customerId: 5, equipmentId: 41, checklistId: 3, title: 'Revisión anual de alarma', intervalMonths: 12, maxIntervalMonths: 14,
-  active: true, lastDoneOn: null, nextDueOn: '2026-12-01', limitOn: null, pastLimit: false, openVisit: null, ...extra,
-});
-const INSTALACION = { id: 41, customerId: 5, type: 'Alarma', name: 'Nave norte', location: null, customerName: 'Los Olivos', site: null };
+const plan = (id, extra = {}) => unPlan(id, 41, '2026-12-01', extra);
+const INSTALACION = instalacion(41, 'Nave norte');
 const EQUIPO = [
   { id: null, name: 'Luisa', role: 'admin', status: 'active', isOwner: true },
   { id: 8, name: 'Israel', role: 'tecnico', status: 'active', isOwner: false },
@@ -32,39 +18,19 @@ const EQUIPO = [
 ];
 const RUTA = 'POST /admin/maintenance/planes/11/visitas';
 
-async function montar({ planes = [plan(11)], visita = () => [201, VISITA], equipo = () => [200, EQUIPO] } = {}) {
-  const mandado = [];
-  const pedidas = [];
-  const g = (l) => ({ total: l.length, revisiones: l.map((p) => ({ ...p, installation: INSTALACION })) });
-  const fetch = async (url, o = {}) => {
-    const { pathname } = new URL(String(url), 'http://banco');
-    const cual = `${String(o.method || 'GET').toUpperCase()} ${pathname}`;
-    pedidas.push(cual);
-    if (o.body) mandado.push([cual, JSON.parse(o.body)]);
-    if (cual === 'GET /admin/maintenance/revisiones') return responder(200, { hoy: '2026-12-27', porPagina: 200, vencidas: g(planes), esteMes: g([]), proximas: g([]) });
-    if (cual === 'GET /admin/maintenance/instalaciones/41') return responder(200, { ...INSTALACION, elements: [], plans: planes });
-    if (cual === 'GET /admin/team') return responder(...equipo());
-    if (/^POST .*\/visitas$/.test(cual)) return responder(...visita());
-    if (cual === 'PUT /admin/maintenance/planes/11') { const { openVisit, ...resto } = planes[0]; return responder(200, { ...resto, ...JSON.parse(o.body) }); }
-    return responder(404, { error: 'not_found' });
-  };
-  const banco = cargarDashboard(RAIZ, { red: { fetch, navigator: { userAgent: 'banco', language: 'es-ES', onLine: true, serviceWorker: { register: async () => ({}) } } } });
-  banco.ctx.appUserRole = 'admin';
-  banco.ctx.appZonaDelNegocio = 'Europe/Madrid';
-  const avisos = [];
-  const abiertas = [];
-  banco.ctx.showToast = (t) => avisos.push(t);
-  banco.ctx.renderAppView = (v, o) => abiertas.push([v, o.jobId]);
-  const v = await pintarVista(banco, 'renderMantenimientosView');
-  assert.equal(v.error, null, `🔴 la pantalla revienta: ${v.error && (v.error.stack || v.error)}`);
-  await respirar();
-  const nodos = () => todos(v.contenedor);
-  const los = (accion) => nodos().filter((n) => n.dataset && n.dataset.mant === accion);
-  const pulsar = async (n) => { assert.ok(n, '🔴 no está el botón'); n.click(); await respirar(); };
-  const form = () => nodos().filter((n) => n.tagName === 'FORM').pop();
-  return { mandado, pedidas, avisos, abiertas, nodos, los, pulsar, form, texto: () => plano(v.contenedor),
-    marcar: (id) => { nodos().find((n) => n.type === 'checkbox' && n.value === String(id)).checked = true; },
-    cuando: () => nodos().find((n) => n.name === 'cuando') };
+async function montar({ planes = [plan(11)], visita = () => [201, VISITA], equipo = () => [200, EQUIPO], ancho } = {}) {
+  const da = ([status, cuerpo]) => ({ status, cuerpo });
+  const p = await enElBanco((cual, _consulta, cuerpo) => {
+    if (cual === 'GET /revisiones/buscar') return agenda(planes.map((x) => fila(x, 'Nave norte')));
+    if (cual === 'GET /instalaciones/41') return { ...INSTALACION, elements: [], plans: planes };
+    if (cual === 'GET /admin/team') return da(equipo());
+    if (/^POST .*\/visitas$/.test(cual)) return da(visita());
+    if (cual === 'PUT /planes/11') { const { openVisit, ...resto } = planes[0]; return { ...resto, ...cuerpo }; }
+    return undefined;
+  }, { ancho });
+  return { ...p,
+    marcar: (id) => { p.nodos().find((n) => n.type === 'checkbox' && n.value === String(id)).checked = true; },
+    cuando: () => p.campo('cuando') };
 }
 
 test('SCRUM-2198l · 🔴 desde «Lo que vence»: fecha, hora y quién va; al crearla se ofrece abrir el trabajo', async () => {
@@ -78,11 +44,24 @@ test('SCRUM-2198l · 🔴 desde «Lo que vence»: fecha, hora y quién va; al cr
   p.form().disparar('submit');
   await respirar();
   assert.deepEqual(p.mandado, [[RUTA, { scheduledAt: CUANDO.toISOString(), assignedUserIds: [9] }]]);
-  assert.match(p.texto(), /Vencidas 1 .*Venció el 01\/12\/2026.*Visita puesta El 15\/01\/2099 a las 10:30/, '🔴 sigue vencida y no se ve que ya está puesta');
+  assert.match(p.texto(), /Hace 26 días 01\/12\/2026.*15\/01, 10:30 Visita Miguel Ver la visita/, '🔴 no se ve que ya está puesta, ni quién va');
+  assert.equal(p.form(), undefined, '🔴 el formulario sigue abierto');
   assert.equal(p.los('crear-visita').length, 0, '🔴 se ofrece crear otra');
   assert.deepEqual(p.avisos, ['Visita creada.']);
   await p.pulsar(p.los('ver-visita')[0]);
   assert.deepEqual(p.abiertas, [['jobs-detail', 77]]);
+});
+
+test('SCRUM-2198l · 🔴 en el móvil el alta sube en una hoja; al cancelar se va, el foco vuelve y se puede volver a abrir', async () => {
+  const p = await montar({ ancho: 390 });
+  const crear = p.los('crear-visita')[0];
+  await p.pulsar(crear);
+  const hoja = p.nodos().find((n) => n.tagName === 'DIALOG');
+  assert.ok(hoja && hoja.open, '🔴 en el móvil no se abre la hoja');
+  assert.match(plano(hoja), /Crear visita Nave norte · Los Olivos.*Fecha y hora.*Quién va/);
+  await p.pulsar(p.cual('cancelar'));
+  assert.equal(p.nodos().some((n) => n.tagName === 'DIALOG'), false, '🔴 la hoja se queda');
+  assert.deepEqual([p.foco.nodo === crear, crear.disabled, p.mandado], [true, false, []]);
 });
 
 test('SCRUM-2198l · 🔴 sin marcar a nadie va el propietario: la lista viaja vacía; y sin fecha no se manda', async () => {
@@ -157,6 +136,7 @@ test('SCRUM-2198l · 🔴 en la ficha: la que tiene visita la enseña, la pausad
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'const cancelar = () => { quitarHueco();', a: 'const cancelar = () => {', cae: 'SCRUM-2198l · 🔴 en el móvil el alta sube en una hoja; al cancelar se va, el foco vuelve y se puede volver a abrir' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: '...window.cuerpoDeAsignacion(selector.idsMarcados())', a: 'assignedUserIds: []', cae: 'SCRUM-2198l · 🔴 desde «Lo que vence»: fecha, hora y quién va; al crearla se ofrece abrir el trabajo' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'hayAQuien ? VISITA.siNadie : VISITA.soloTu', a: 'VISITA.siNadie', cae: 'SCRUM-2198l · 🔴 sin marcar a nadie va el propietario: la lista viaja vacía; y sin fecha no se manda' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: "m.status !== 'suspended'", a: 'true', cae: 'SCRUM-2198l · 🔴 desde «Lo que vence»: fecha, hora y quién va; al crearla se ofrece abrir el trabajo' },

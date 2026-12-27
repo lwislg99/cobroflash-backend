@@ -13,27 +13,27 @@
 (function () {
   'use strict';
 
+  // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-filtros-de-mantenimientos.md. Firmó el orquestador por delegación, no Luis.
   const TEXTOS = {
-    // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
-    escribeOElige: 'Escribe o elige',
-    elige: 'Elige',
-    yUnoMas: '{nombre} y 1 más',
-    yMas: '{nombre} y {n} más',
-    contiene: 'Contiene {texto}',
-    nada: 'Nada con ese nombre',
-    quitar: 'Quitar el filtro de {campo}',
-    desmarcar: 'Desmarcar todo',
-    cerrar: 'Cerrar',
-    desde: 'Desde',
-    hasta: 'Hasta',
-    quitarFechas: 'Quitar fechas',
-    delAl: 'Del {desde} al {hasta}',
-    soloDesde: 'Desde el {desde}',
-    soloHasta: 'Hasta el {hasta}',
-    alReves: '«Hasta» no puede ser antes que «Desde».',
-    finDeMes: 'Hasta fin de mes',
-    mesQueViene: 'Mes que viene',
-    tresMeses: 'Próximos 3 meses',
+    escribeOElige: 'Escribe o elige', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    elige: 'Elige', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    yUnoMas: '{nombre} y 1 más', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    yMas: '{nombre} y {n} más', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    contiene: 'Contiene {texto}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    nada: 'Nada con ese nombre', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    quitar: 'Quitar el filtro de {campo}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    desmarcar: 'Desmarcar todo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    cerrar: 'Cerrar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    desde: 'Desde', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    hasta: 'Hasta', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    quitarFechas: 'Quitar fechas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    delAl: 'Del {desde} al {hasta}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    soloDesde: 'Desde el {desde}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    soloHasta: 'Hasta el {hasta}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    alReves: '«Hasta» no puede ser antes que «Desde».', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    finDeMes: 'Hasta fin de mes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    mesQueViene: 'Mes que viene', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    tresMeses: 'Próximos 3 meses', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
   };
   const poner = (texto, valores) => texto.replace(/\{(\w+)\}/g, (_, k) => String(valores[k]));
   const llano = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

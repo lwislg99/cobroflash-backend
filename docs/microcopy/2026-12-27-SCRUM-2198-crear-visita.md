@@ -1,6 +1,6 @@
 # «Crear visita», en la pantalla «Mantenimientos»
 
-**Propuesta, pendiente de firma.** SCRUM-2198.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — SCRUM-2198 comentario 25190. No lo firmó Luis en persona.
 
 Se pinta en `public/dashboard/js/mantenimientosView.js`, en «Lo que vence» y en la ficha de una instalación. Solo la ve el
 administrador, y solo con el interruptor de mantenimientos encendido en su empresa. Hoy está apagado.
