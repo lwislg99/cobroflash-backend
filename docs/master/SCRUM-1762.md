@@ -1055,7 +1055,7 @@ A 1280, once capturas de 2600 px de alto (las dos fichas y la lista) son idénti
 se pidió idéntico. La pregunta que sale al pulsar no dice el importe: su texto necesita firma. No probado en un móvil real.
 
 Mutaciones: catálogo → tests/scrum1762at-importe-a-la-vista.test.mjs
-## 28-dic-2026 · SCRUM-1762av · La cabecera del trabajo salta de fila antes que tapar el título
+## 27-dic-2026 · SCRUM-1762av · La cabecera del trabajo salta de fila antes que tapar el título
 
 **Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:25:52Z
 **Skill UI:** cargada
@@ -1069,11 +1069,11 @@ siguiente, entero y en una línea. Medido en Chromium como en SCRUM-1762at, con 
 |---|---|---|---|
 | 721 | 95 → 289 px | 0 → 289 px | 2 y 3 líneas |
 | 800 | 0 → 504 | 0 → 504 | 3 líneas |
-| 900 | sin medir → 604 | sin medir → 604 | 2 y 3 líneas |
+| 900 | 2 → 604 | 0 → 604 | 2 y 3 líneas |
 | 1001 | 103 → 297 | 0 → 297 | 2 y 3 líneas |
 | 1024 | 126 → 320 | 0 → 320 | 2 y 3 líneas |
-| 1100 | sin medir → 395 | sin medir → 395 | 2 líneas |
-| 1200 | sin medir → 494 | sin medir → 494 | 2 líneas |
+| 1100 | 202 → 395 | 0 → 395 | 2 líneas |
+| 1200 | 302 → 494 | 0 → 494 | 2 líneas |
 | 1280 | 382 → 382 | 0 → 320 | 1 línea, en su fila |
 | 1440 | 542 → 542 | 117 y 144 → 480 | 1 línea, en su fila |
 
@@ -1082,7 +1082,7 @@ byte. A 360, 390 y 430, también.
 
 **Un efecto:** en su fila, con un botón que no cabe desde 1201, «+ Gasto» y «⋯» quedan en la de debajo, a la derecha.
 
-**Límite:** desde 1201 el botón no parte (lo fija `SCRUM-1762at ②`). Con un rótulo de 72 letras el importe se lee, pero a 1201 y 1280 el
+**Límite:** desde 1201 el botón no parte (lo fija `SCRUM-1762at ②`). Con un rótulo de 73 letras el importe se lee, pero a 1201 y 1280 el
 principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
 
 Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs

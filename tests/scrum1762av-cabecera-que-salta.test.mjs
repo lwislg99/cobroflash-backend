@@ -32,7 +32,7 @@ const cumple = (media, ancho) => media.every((m) => /\(/.test(m) && [...m.matchA
   const x = /^(min|max)-width:\s*([\d.]+)px$/.exec(c.trim());
   return !!x && (x[1] === 'min' ? ancho >= +x[2] : ancho <= +x[2]);
 }));
-const atributo = (n, a) => (a.startsWith('data-') && n.dataset && n.dataset[a.slice(5).replace(/-(\w)/g, (_, l) => l.toUpperCase())]) ?? (n.getAttribute ? n.getAttribute(a) : null);
+const atributo = (n, a) => { const d = a.startsWith('data-') && n.dataset ? n.dataset[a.slice(5).replace(/-(\w)/g, (_, l) => l.toUpperCase())] : undefined; return d ?? (n.getAttribute ? n.getAttribute(a) : null); };
 /** Un compuesto (`button.x[data-y="z"]:not(.w)`). Con un pseudo de estado (`:hover`) no casa: el botón está en reposo. */
 function casaUno(n, c) {
   const resto = c.replace(/:not\(([^()]*)\)/g, '');
