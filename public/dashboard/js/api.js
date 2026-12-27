@@ -1778,13 +1778,9 @@ function getProducts(search = "", limit = 20) {
   const ENTERAS = '[inputmode="numeric"], #libro-anio, #facturas-recibidas-anio, #pp-years';
   // El descuento de línea pide teclado de enteros, pero admite decimales.
   const DESCUENTO_DE_LINEA = '.quote-line__dto input';
-  // 🔴 FUERA A PROPÓSITO: la cantidad a facturar de un albarán (`openFacturarParcialSheet`). Es camino de
-  // factura y espera el sí de Luis (SCRUM-2201). Sin él, se queda exactamente como estaba.
-  const CANTIDAD_A_FACTURAR = '[aria-label^="Cantidad a facturar de "]';
 
   function admiteDecimales(el) {
     if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return false;
-    if (el.matches(CANTIDAD_A_FACTURAR)) return false;
     return !el.matches(ENTERAS) || el.matches(DESCUENTO_DE_LINEA);
   }
 

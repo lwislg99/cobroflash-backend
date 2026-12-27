@@ -25,7 +25,7 @@ A9: sin fallo que generalice — una casilla `type="number"` trata la coma segú
 
 El idioma se le pregunta al navegador con `Intl.NumberFormat()`. `navigator.language` no sirve: con el navegador en inglés y las páginas en español dice «es», y la casilla se come la coma igual.
 
-**Fuera, a propósito:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`) sigue como estaba, a la espera del sí de Luis. Una prueba lo fija sobre la hoja de verdad.
+**Fuera, a propósito:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`) sigue como estaba, a la espera del sí de Luis. Una prueba lo fija sobre la hoja de verdad. *(Quitado en 2201c, abajo.)*
 
 **Los enteros, igual que hoy:** años, horas y minutos, desplazamientos, números de serie y años de oficio.
 
@@ -78,3 +78,32 @@ A9: sin fallo que generalice — el mismo oyente de arriba aprende a reconocer l
 
 Pruebas: `tests/scrum2201b-miles-tecleados.test.mjs` (6 casos).
 Mutaciones: catálogo → `tests/scrum2201b-miles-tecleados.test.mjs`
+
+---
+
+# SCRUM-2201c · La cantidad a facturar de un albarán tampoco pierde la coma
+
+**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:23:03Z
+A9: sin fallo que generalice — se quita la exclusión que 2201 dejó a propósito
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
+**Permiso:** 🔴 PENDIENTE de la frase de Luis. Esta rama no se sube sin ella. El código que emite la factura no se toca; cambia el número que la pantalla le manda.
+
+**Qué cambia:** se quita de la pieza la excepción de «Facturar lo entregado» (`openFacturarParcialSheet`), y la prueba que la fijaba dice ahora lo contrario.
+
+Hoja de verdad en Chrome, pulsando «Emitir factura» con el envío cortado. Cantidad que viaja:
+
+| se teclea | en inglés, antes | en inglés, ahora | en español, antes | en español, ahora |
+|---|---|---|---|---|
+| 2,5 | 25 | 2,5 | 2,5 | 2,5 |
+| 12,50 | 1250 | 12,5 | 12,5 | 12,5 |
+| 0,125 | 125 | 0,125 | 0,125 | 0,125 |
+| 2.5 | 2,5 | 2,5 | 2,5 | 2,5 |
+| 3 | 3 | 3 | 3 | 3 |
+| 1.234,5 | 1,2345 | 1234,5 | 1,2345 | 1234,5 |
+
+**En español cambia una cosa:** las cantidades con punto de miles y decimales, tecleadas o pegadas. Lo demás viaja igual.
+
+**Límites:** no se ha emitido ninguna factura. El servidor sigue rechazando lo que pase de lo pendiente, así que antes un «2,5» leído como 25 solo se colaba si quedaban 25 o más.
+
+Pruebas: `tests/scrum2201-la-coma-no-se-pierde.test.mjs` (el último caso, al revés que antes).
+Mutaciones: catálogo → `tests/scrum2201-la-coma-no-se-pierde.test.mjs`
