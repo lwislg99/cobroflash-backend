@@ -119,6 +119,8 @@
     // mismas palabras. «las líneas» ahí sería falso: lo que no se guardó es una casilla.
     // APROBADO · SCRUM-1302 comentario 18288
     noSeGuardoElCambio: 'No se ha podido guardar el cambio — vuelve a intentarlo',
+    // SCRUM-2198w · sin red, y solo si ha quedado en este móvil y se reintenta solo.
+    sinConexionSeQuedaAqui: 'Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.', // APROBADO por el fundador el 27-dic-2026 (SCRUM-2198 comentario 25195)
     // SCRUM-1491 · Desplazamiento rechazado por la ruta con `desplazamientos_invalido`. «Vuelve a
     // intentarlo» ahí manda a repetir algo que no va a entrar nunca. Dice lo que VALE y no lo que
     // falló. Desde SCRUM-1488 el código tiene UNA causa («no es un número entero»): el número
@@ -1852,7 +1854,7 @@
     var guardarPuntosPropios = async function (lista, tecleado, seQuedoAtras, solo, quitado) {
       if (ocupado || (solo && !tecleado)) return;   // dos toques seguidos son UN gesto
       ocupado = true;
-      if (movil && tecleado) movil.poner(tecleado);
+      var enElMovil = !!(movil && tecleado) && movil.poner(tecleado);
       if (tecleado && casilla) casilla.readOnly = true; // mientras viaja: no se sabría si se corrige éste o se empieza otro
       try {
         // SCRUM-2198r · la lista va ENTERA: el que se quedó atrás se añade a la que haya ahora en YaQu, que otro puede haber tocado.
@@ -1886,7 +1888,7 @@
         }
         if (!seVe()) return;
         var estaba = solo && document.activeElement === casilla;
-        repintar(TEXTOS.noSeGuardoElCambio, tecleado);
+        repintar(e && e.sinRed === true && enElMovil ? TEXTOS.sinConexionSeQuedaAqui : TEXTOS.noSeGuardoElCambio, tecleado);
         if (estaba) contenedor.querySelector('[data-parte-punto-nuevo]').focus();
       }
     };
@@ -3466,7 +3468,7 @@
    * con uno de sus códigos (`TEXTO_POR_CODIGO_DE_LA_RUTA`): se decide por el CÓDIGO (`err.code`, lo
    * pone `apiRequest`), nunca por el mensaje. Cualquier otro fallo —500, sin red— sigue con el general.
    */
-  function avisarCampoNoGuardado(contenedor, nombre, fallo, solo) {
+  function avisarCampoNoGuardado(contenedor, nombre, fallo, solo, seGuardaraSolo) {
     if (!contenedor || !contenedor.querySelector) return;
     // SCRUM-2198r · un reintento que nadie ha pedido no repite el aviso ni mueve la página. Si YaQu ha dicho que no, sí se dice por qué.
     if (solo && !noLoQuiere(fallo) && contenedor.querySelector('[data-parte-campo-no-guardado="' + nombre + '"]')) return;
@@ -3478,7 +3480,7 @@
     var paso = linea ? linea.querySelector('.parte-plegable-cuerpo') : casilla.closest('.parte-horas');
     if (!paso) return;
     quitarAvisoDeCampoNoGuardado(contenedor, nombre);
-    var texto = solo && !noLoQuiere(fallo) ? solo : textoDeCampoNoGuardado(nombre, fallo);
+    var texto = solo && !noLoQuiere(fallo) ? solo : textoDeCampoNoGuardado(nombre, fallo, seGuardaraSolo);
     if (!texto) return;   // sin texto que decir no se cuelga una caja en blanco
     var aviso = document.createElement('div');
     aviso.className = 'alert error';
@@ -3515,8 +3517,9 @@
     kilometros_no_cabe: TEXTOS.kilometrosDemasiadoGrande,
   };
 
-  function textoDeCampoNoGuardado(nombre, fallo) {
+  function textoDeCampoNoGuardado(nombre, fallo, seGuardaraSolo) {
     if (fallo && fallo.noEsUnNumero) return TEXTO_SI_NO_ES_UN_NUMERO[nombre];
+    if (seGuardaraSolo && fallo && fallo.sinRed === true) return TEXTOS.sinConexionSeQuedaAqui;
     var codigo = fallo && fallo.code;
     return Object.prototype.hasOwnProperty.call(TEXTO_POR_CODIGO_DE_LA_RUTA, codigo)
       ? TEXTO_POR_CODIGO_DE_LA_RUTA[codigo] : TEXTOS.noSeGuardoElCambio;
@@ -3809,7 +3812,7 @@
     var elPunto = loEscritoEn(parteId);
     o.elPuntoDelParte = { // SCRUM-2198r
       leer: function () { return elPunto.punto; },
-      poner: function (texto) { elPunto.punto = texto; copiarLoEscrito(parteId, elPunto); },
+      poner: function (texto) { elPunto.punto = texto; return copiarLoEscrito(parteId, elPunto); },
       /** `true` si la ficha se ha repintado: el parte ya no se puede tocar. */
       noSubio: async function (e) {
         if (e && e.code === 'parte_locked') return repintarSiSePuedeLeer(e, true);
@@ -3960,7 +3963,7 @@
           if (que === NO_SE_VE) return;
           if (que && !esUnNo && (!escrito.campos[nombre] || porElegir(nombre))) return; // al releer se ha visto que sí llegó, o ya se está preguntando
           if (!que) { sinGuardar[nombre] = valor; subirCuandoSePueda(subirLoEscrito, sigueEnPantalla); }
-          avisarCampoNoGuardado(contenedor, nombre, e, solo && textoDelReintento());
+          avisarCampoNoGuardado(contenedor, nombre, e, solo && textoDelReintento(), enElMovil && !!escrito.campos[nombre]);
         } finally {
           viajando[nombre] -= 1;
         }
