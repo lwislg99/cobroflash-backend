@@ -881,3 +881,36 @@ pinta encima de otra pantalla. Lo demás de ese botón se consulta aparte, porqu
 duplicar y marcharse, la copia se abre igual. No probado con un lector de pantalla real ni visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762ak-ficha-del-albaran-un-envio-cada-vez.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ap · El PDF de un albarán sin firmar, siempre al día
+
+**Medido contra:** `origin/main` = `bb76ee73b9570a23f08637ac92c41d05702bf63c` · 2026-12-27T19:12:16Z
+A9: comprobación → `tests/scrum1762ap-pdf-del-albaran-al-dia.test.mjs`
+
+Con las rutas y el servicio de `dist/`, la base doblada y el texto del PDF que llega por HTTP.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Sin firmar: bajar, cambiar una línea (o la dirección o el logo de la empresa) y volver a bajar | el papel de antes | el de ahora |
+| Pedir un PDF mientras otra petición lo está escribiendo | podía llegar a medias | llega entero |
+| Al firmar falla el PDF y ya se había bajado el de sin firmar | por WhatsApp salía el de sin firmar como firmado | se rehace con la firma |
+| El sin firmar y el del operario, tras servirse | se quedaban en el disco | se borran |
+| El firmado | se guarda y se reutiliza | igual, con el mismo nombre |
+
+Sin firmar se hace en cada petición, en un fichero propio. El firmado se escribe aparte y se renombra al acabar. Hacer uno, en este PC: 32 ms
+con una línea, 62 con sesenta y 114 con sesenta y un logo de 1,7 MB. Las fotos no cuentan: este papel no las lleva.
+
+**Quién usa el fichero.** La descarga del panel y el WhatsApp del albarán firmado. Ni «enviar para firmar» (manda un enlace), ni la página del
+cliente (pinta los datos de hoy), ni el paquete de evidencias, ni `datos.zip`.
+
+**El firmado que se pierde, medido y sin cambiar.** `storage/albaranes` no está en el volumen, así que cada despliegue lo borra y se rehace al
+pedirlo. Sin cambios en la empresa ni en el cliente, el texto sale igual. Con cambios sale con lo de hoy:
+
+| Sello | Lo que pasa a decir lo de hoy |
+|---|---|
+| v:3 | logo, dirección, WhatsApp y zona horaria de la empresa (con ella, el día que imprime y el rótulo de la hora) · NIF del cliente |
+| v:1 y v:2 (sale de v:1; v:2 usa las mismas fuentes salvo la obra) | lo anterior y además nombre y NIF de la empresa, nombre del cliente, obra y referencia |
+
+**No hecho:** prueba en yaqu.app. Si el PDF falla a medio escribir, su resto se queda en el disco hasta el siguiente despliegue.
+
+Mutaciones: catálogo → tests/scrum1762ap-pdf-del-albaran-al-dia.test.mjs
