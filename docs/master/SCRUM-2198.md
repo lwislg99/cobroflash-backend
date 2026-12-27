@@ -961,6 +961,67 @@ llega y sale.
 - 🟠 Un gasto del parte que esté subiendo en ese momento no cuenta: va por su propia pantalla.
 - 🟠 Mientras espera no se ve nada en pantalla, como ya pasaba al subir las firmas.
 - 🟠 Si la sesión caduca sola no hay «Salir» ni pregunta; el móvil tampoco se vacía.
+## 2198i · La pantalla «Mantenimientos» del panel, con «Crear visita» (2198l)
+
+**Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0cadd68012b05496846f167ff27566cccbff158` · 2026-12-27T15:42:12Z
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198i-pantalla-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198i-filtros-de-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198i-me-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198l-crear-visita-pantalla.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable`
+
+`public/dashboard/js/mantenimientosView.js` y los campos de filtro, en `filtroDesplegable.js`. De `src/` solo toca `GET /admin/me`, que ahora manda
+`maintenanceEnabled`. No manda nada a nadie y no toca dinero.
+
+- **Apagado no hay nada**: ni entrada en el menú, ni petición, ni pantalla tecleando `#mantenimientos`. Si `me.maintenanceEnabled` no llega, es apagado.
+- **«Lo que vence»** es una tabla (`/revisiones/buscar`, 2198o): cuánto falta, instalación y cliente, población, revisión y visita.
+- **Siete filtros.** Donde se escribe, lo tecleado ya filtra y salen debajo las opciones que coinciden; marcar una sustituye a lo escrito. «Vence» son
+  dos fechas, con atajos. Las cifras de arriba son el filtro «Estado»: ponen el suyo y, pulsadas otra vez, lo quitan.
+- **Los filtros van en la dirección**, detrás del hash: sobreviven a recargar y a volver de una ficha.
+- **Sin resultados** se ve qué hay puesto y se quita de uno en uno.
+- **«Crear visita»** pide fecha, hora y quién va. Si alguien la creó antes (409), no crea otra: enseña la que hay.
+- **«Instalaciones»**: la lista con sus filtros, el alta y la ficha, con sus detectores y revisiones.
+- **«Listas de revisión»**: las de serie, hacer la copia de la empresa y editarla. Si otra persona guardó antes (409), se explica y lo escrito sigue ahí.
+- **El «atrás» del móvil vuelve de la ficha a la lista**, por `history.state` y no por `DETALLES`, que tiene un número fijo de fichas (SCRUM-832).
+
+### Con qué permiso
+
+- Diseño y menú: Luis, fundador, 2026-12-27T15:05:25Z, uuid 93392b52-8d36-4a76-8557-8eabb45c8620: «sí, me gusta la pantalla de Mantenimientos, apúntala
+  como una entrada más del menú y cambia esos números en las cuatro comprobaciones» (SCRUM-1656 comentario 25189). Son `scrum1701` (18→19 y 14→15),
+  `scrum819` y `guard-rastro-del-menu.mjs` (18→19) y `scrum821` (7→8). Ninguna otra comprobación cambia lo que exige.
+- Subir apagado y apuntar las piezas nuevas: Luis, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f: «sí, sube los mantenimientos
+  apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120). Son `_banco-vistas.mjs`,
+  `_barra-lateral.mjs`, `_datos-del-censo.mjs` y `_sin-consumir-declarados.json`: ocho rutas que esperaban pantalla pasan a `retiradas` y entran seis
+  avisos de «la sonda no ve qué campos lee». Y `scrum2057`: la entrada nueva se apunta en `FUERA_DEL_MENU`, para que la portada no la anuncie apagada.
+- Textos: los firma el orquestador por delegación, no Luis: SCRUM-2198 comentarios 25124 y 25190. Fichas `docs/microcopy/2026-12-27-SCRUM-2198-*.md`.
+
+### Salidas de DESIGN.md en esta pantalla
+
+Aceptadas por el orquestador el 27-dic-2026, porque Luis pidió los filtros «más cuadrados»; valen solo aquí:
+
+- Los campos de filtro, las cajas y el botón «Crear visita» de cada fila llevan radio 8, no 12, 16 ni pastilla.
+- El nombre del campo va dentro del recuadro, encima de lo puesto.
+- «Crear visita» de la fila mide 36 px a la vista en ordenador, con 46 de zona de toque; en el móvil, 44.
+- El «?» de ayuda sube junto a las pestañas (en el móvil, a la barra de arriba): abajo tapaba el botón de la última fila.
+
+### Límites
+
+- Desde aquí no se borra una instalación ni un detector (se hace en la ficha del cliente, en «Equipos»), ni se mueve un detector a otra.
+- En una lista no se crean apartados ni se cambia el orden de los puntos.
+- El día y quién va se cambian en el trabajo, no aquí.
+- Con «Plazo máximo superado» puesto, a 390 el campo «Estado» recorta el nombre con «…»; la hoja y las filas lo dicen entero.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Apagado, nada nuevo | en navegador, administrador y operario, a 390 y 1280: 11 pantallas y el menú iguales a las de `main`, 0 peticiones a mantenimientos |
+| Encendido, solo el administrador | prueba 1 de `scrum2198i-pantalla…` y `scrum2198i-me-mantenimientos` |
+| La lista es la de la base | navegador contra las rutas reales y un Postgres desechable, 412 revisiones: cifras, «get», mes que viene, visita, las tres ordenaciones y «Ver más» cuadran con lo guardado |
+| Crear visita, y que no salgan dos | lo mismo: el trabajo creado, con su hora y su técnico; y un 409 de verdad |
+| Filtros: escribir, marcar, fechas, cifras, recargar | `tests/scrum2198i-filtros-de-mantenimientos.test.mjs` |
+| 390 y 1280 sin desbordes | navegador, con las 412 revisiones |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
 
 ## 2198u · Cuatro huecos: tiempo a mano, sitios de una importación, y el DNI de quien firma y del dueño (servidor)
 
@@ -1045,64 +1106,3 @@ Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (S
 | Deshacer quita solo los sitios de ese lote que nadie usa | contra Postgres |
 | El DNI de quien firma, o ninguno | U5, y contra Postgres |
 | El del dueño: solo administrador, 404 apagado, DNI o NIE | U6, y contra Postgres |
-## 2198i · La pantalla «Mantenimientos» del panel, con «Crear visita» (2198l)
-
-**Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
-**Medido contra:** `origin/main` = `b0cadd68012b05496846f167ff27566cccbff158` · 2026-12-27T15:42:12Z
-A9: sin fallo que generalice — es una pantalla nueva.
-Mutaciones: catálogo → `tests/scrum2198i-pantalla-mantenimientos.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198i-filtros-de-mantenimientos.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198i-me-mantenimientos.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198l-crear-visita-pantalla.test.mjs`
-**Skill UI:** `yaqu-premium-ui`, con `impeccable`
-
-`public/dashboard/js/mantenimientosView.js` y los campos de filtro, en `filtroDesplegable.js`. De `src/` solo toca `GET /admin/me`, que ahora manda
-`maintenanceEnabled`. No manda nada a nadie y no toca dinero.
-
-- **Apagado no hay nada**: ni entrada en el menú, ni petición, ni pantalla tecleando `#mantenimientos`. Si `me.maintenanceEnabled` no llega, es apagado.
-- **«Lo que vence»** es una tabla (`/revisiones/buscar`, 2198o): cuánto falta, instalación y cliente, población, revisión y visita.
-- **Siete filtros.** Donde se escribe, lo tecleado ya filtra y salen debajo las opciones que coinciden; marcar una sustituye a lo escrito. «Vence» son
-  dos fechas, con atajos. Las cifras de arriba son el filtro «Estado»: ponen el suyo y, pulsadas otra vez, lo quitan.
-- **Los filtros van en la dirección**, detrás del hash: sobreviven a recargar y a volver de una ficha.
-- **Sin resultados** se ve qué hay puesto y se quita de uno en uno.
-- **«Crear visita»** pide fecha, hora y quién va. Si alguien la creó antes (409), no crea otra: enseña la que hay.
-- **«Instalaciones»**: la lista con sus filtros, el alta y la ficha, con sus detectores y revisiones.
-- **«Listas de revisión»**: las de serie, hacer la copia de la empresa y editarla. Si otra persona guardó antes (409), se explica y lo escrito sigue ahí.
-- **El «atrás» del móvil vuelve de la ficha a la lista**, por `history.state` y no por `DETALLES`, que tiene un número fijo de fichas (SCRUM-832).
-
-### Con qué permiso
-
-- Diseño y menú: Luis, fundador, 2026-12-27T15:05:25Z, uuid 93392b52-8d36-4a76-8557-8eabb45c8620: «sí, me gusta la pantalla de Mantenimientos, apúntala
-  como una entrada más del menú y cambia esos números en las cuatro comprobaciones» (SCRUM-1656 comentario 25189). Son `scrum1701` (18→19 y 14→15),
-  `scrum819` y `guard-rastro-del-menu.mjs` (18→19) y `scrum821` (7→8). Ninguna otra comprobación cambia lo que exige.
-- Subir apagado y apuntar las piezas nuevas: Luis, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f: «sí, sube los mantenimientos
-  apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120). Son `_banco-vistas.mjs`,
-  `_barra-lateral.mjs`, `_datos-del-censo.mjs` y `_sin-consumir-declarados.json`: ocho rutas que esperaban pantalla pasan a `retiradas` y entran seis
-  avisos de «la sonda no ve qué campos lee». Y `scrum2057`: la entrada nueva se apunta en `FUERA_DEL_MENU`, para que la portada no la anuncie apagada.
-- Textos: los firma el orquestador por delegación, no Luis: SCRUM-2198 comentarios 25124 y 25190. Fichas `docs/microcopy/2026-12-27-SCRUM-2198-*.md`.
-
-### Salidas de DESIGN.md en esta pantalla
-
-Aceptadas por el orquestador el 27-dic-2026, porque Luis pidió los filtros «más cuadrados»; valen solo aquí:
-
-- Los campos de filtro, las cajas y el botón «Crear visita» de cada fila llevan radio 8, no 12, 16 ni pastilla.
-- El nombre del campo va dentro del recuadro, encima de lo puesto.
-- «Crear visita» de la fila mide 36 px a la vista en ordenador, con 46 de zona de toque; en el móvil, 44.
-- El «?» de ayuda sube junto a las pestañas (en el móvil, a la barra de arriba): abajo tapaba el botón de la última fila.
-
-### Límites
-
-- Desde aquí no se borra una instalación ni un detector (se hace en la ficha del cliente, en «Equipos»), ni se mueve un detector a otra.
-- En una lista no se crean apartados ni se cambia el orden de los puntos.
-- El día y quién va se cambian en el trabajo, no aquí.
-- Con «Plazo máximo superado» puesto, a 390 el campo «Estado» recorta el nombre con «…»; la hoja y las filas lo dicen entero.
-
-| Aceptación | Dónde se ve |
-|---|---|
-| Apagado, nada nuevo | en navegador, administrador y operario, a 390 y 1280: 11 pantallas y el menú iguales a las de `main`, 0 peticiones a mantenimientos |
-| Encendido, solo el administrador | prueba 1 de `scrum2198i-pantalla…` y `scrum2198i-me-mantenimientos` |
-| La lista es la de la base | navegador contra las rutas reales y un Postgres desechable, 412 revisiones: cifras, «get», mes que viene, visita, las tres ordenaciones y «Ver más» cuadran con lo guardado |
-| Crear visita, y que no salgan dos | lo mismo: el trabajo creado, con su hora y su técnico; y un 409 de verdad |
-| Filtros: escribir, marcar, fechas, cifras, recargar | `tests/scrum2198i-filtros-de-mantenimientos.test.mjs` |
-| 390 y 1280 sin desbordes | navegador, con las 412 revisiones |
-| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
