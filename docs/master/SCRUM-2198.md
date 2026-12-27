@@ -840,3 +840,4 @@ sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 - 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
 - La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
 - La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.
+  En su sitio, scrum2198j lleva otra sobre la misma línea: que lo que entra no llegue a ninguna ficha.
