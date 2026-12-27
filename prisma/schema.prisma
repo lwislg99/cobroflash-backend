@@ -208,6 +208,10 @@ model Merchant {
   // SCRUM-656 (T7) · Las clausulas de cierre, escritas UNA vez: [{id, titulo, texto}].
   clausulasPresupuesto Json? @map("clausulas_presupuesto")
 
+  /// SCRUM-2198b · nº de autorización, inscripción o habilitación de la empresa en su oficio. Va en el
+  /// papel de la revisión. NULL = no consta. Es de la empresa, no de una persona.
+  licenseNumber String? @map("license_number")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1351,6 +1355,10 @@ model TeamMember {
   quoteAssignments   QuoteAssignee[]
   invoiceAssignments InvoiceAssignee[]
 
+  /// SCRUM-2198b · DNI o NIE del técnico: la norma de alarmas lo pide en el papel de la revisión. DATO
+  /// PERSONAL: sólo lo ve y lo escribe el admin; va en `CAMPOS_PERSONALES`. NULL = no consta.
+  identityDoc String? @map("identity_doc")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1445,12 +1453,29 @@ model Equipment {
   serialNumber   String?   @map("serial_number")
   installedOn    DateTime? @map("installed_on") @db.Date
   warrantyUntil  DateTime? @map("warranty_until") @db.Date
+  // SCRUM-2198b · LA INSTALACIÓN Y SUS ELEMENTOS. NULL = es una instalación (o un aparato suelto, como
+  // hasta hoy); con valor = es un elemento (detector, sirena, teclado) de esa instalación, un solo nivel.
+  // Sin clave ajena, como el resto de enlaces opcionales (SCRUM-192): el borrado lo hace el código.
+  parentId       Int?      @map("parent_id")
+  /// Dónde está dentro del sitio («Pasillo planta 1»).
+  location       String?   @map("location")
+  /// El nº de contrato que el profesional ya usa. Es un TEXTO para el papel: no dice qué cubre ni cuánto cuesta.
+  contractRef    String?   @map("contract_ref")
+  /// La referencia de esta instalación en el Excel de origen: lo que impide duplicarla al importar dos veces.
+  externalRef    String?   @map("external_ref")
+  /// Lote de importación (mismo papel que `Customer.importLote`): sirve para deshacerla. NULL = a mano.
+  importLote     String?   @map("import_lote")
+  /// Datos propios del tipo (grado, si va conectada a central…). Claves cerradas en código, por tipo.
+  details        Json?     @map("details")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   merchant Merchant @relation(fields: [merchantId], references: [id])
   customer Customer @relation(fields: [customerId], references: [id])
 
+  // Los NULL no chocan: todo lo que ya existe nace sin referencia.
+  @@unique([merchantId, externalRef])
+  @@index([parentId])
   @@index([merchantId])
   @@index([customerId])
   @@index([customerSiteId])
@@ -1563,10 +1588,19 @@ model Job {
   // estado (Parte L intacta): lo quita de la lista y desarchivar es volver a NULL. Quién, en AuditLog.
   archivedAt DateTime? @map("archived_at")
 
+  // SCRUM-2198b · LA REVISIÓN ES ESTE TRABAJO, no una tabla más: ya tiene fecha, técnicos y un parte por
+  // visita. `maintenancePlanId` NULL = no es una revisión. Sin clave ajena (SCRUM-192).
+  maintenancePlanId      Int?      @map("maintenance_plan_id")
+  /// El día que tocaba, copiado del plan al crearla: el plan avanza y esto no.
+  maintenanceDueOn       DateTime? @map("maintenance_due_on") @db.Date
+  /// El día de la visita que la completó. NULL = pendiente, aunque haya partes firmados (Parte L).
+  maintenanceCompletedOn DateTime? @map("maintenance_completed_on") @db.Date
+
   @@index([merchantId, status])
   @@index([merchantId, scheduledAt])
   @@index([merchantId, operarioId])
   @@index([merchantId, archivedAt])
+  @@index([merchantId, maintenancePlanId])
   @@index([equipmentId])
   @@map("jobs")
 }
@@ -1589,9 +1623,46 @@ model MaintenancePlan {
   // SCRUM-914: el equipo del cliente al que va ligado. NULL = ninguno. Sin FK (ver `Equipment`).
   equipmentId    Int?      @map("equipment_id")
 
+  // SCRUM-2198b · EL PLAN DE REVISIÓN de una instalación (`equipmentId`).
+  /// Qué lista se pasa en la visita (`MaintenanceChecklist`). NULL = plan de los de antes, sin lista.
+  checklistId       Int?      @map("checklist_id")
+  /// Tope de meses entre dos revisiones (4 para una trimestral, 14 para una anual). Editable. NULL = sin tope.
+  maxIntervalMonths Int?      @map("max_interval_months")
+  /// Última revisión hecha: la del Excel al traerla y, después, la que se complete. NULL = no consta.
+  lastDoneOn        DateTime? @map("last_done_on") @db.Date
+  /// ¿El cron propone presupuesto por WhatsApp al profesional? `true` = lo de siempre, para los planes que
+  /// ya existen. Los planes de revisión nacen SIEMPRE con `false`: ver lo que vence no manda nada a nadie.
+  proposeQuote      Boolean   @default(true) @map("propose_quote")
+
   @@index([merchantId, active, nextDueAt])
   @@index([equipmentId])
   @@map("maintenance_plans")
+}
+
+// SCRUM-2198b · LAS PLANTILLAS DE LISTA DE COMPROBACIÓN, de cada comercio y editables. Las de fábrica viven
+// en código y se copian al comercio cuando las usa. Editar una sube `version`; lo ya firmado no cambia,
+// porque cada parte lleva su propia copia. No se borran: se archivan. Sin `@relation`, como `ParteTramo`.
+model MaintenanceChecklist {
+  id                Int       @id @default(autoincrement())
+  merchantId        Int       @map("merchant_id")
+  name              String
+  /// Para qué tipo de instalación (`Equipment.type`). NULL = cualquiera.
+  equipmentType     String?   @map("equipment_type")
+  /// Plazos que propone al crear un plan; el plan guarda los suyos.
+  intervalMonths    Int       @map("interval_months")
+  maxIntervalMonths Int?      @map("max_interval_months")
+  /// En qué norma se basa y de qué fecha es el texto que se leyó. NULL = lista propia del profesional.
+  standardRef       String?   @map("standard_ref")
+  standardDate      DateTime? @map("standard_date") @db.Date
+  version           Int       @default(1)
+  /// [{id, seccion, texto, ambito: 'instalacion' | 'elemento'}] — forma cerrada en código.
+  items             Json
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([merchantId])
+  @@map("maintenance_checklists")
 }
 
 // A11.1 (EXT3, S2 F1-mínimo): auditoría — SOLO se escriben 4 acciones en F1
@@ -1928,6 +1999,13 @@ model ParteTrabajo {
   // el contenido sellado ni en el PDF: es ayuda de pantalla, como la tarea del trabajo. ALTER previo:
   // `docs/sql/scrum-1940-parte-que-hay-que-hacer-propio.sql` (regla 40).
   queHayQueHacerPropio Json @default("[]") @map("que_hay_que_hacer_propio")
+
+  // SCRUM-2198b · LA LISTA DE COMPROBACIÓN de esta visita: copia de la plantilla (con su versión y la norma)
+  // más lo contestado: bien / mal / no aplica, nota, fotos (id y sha256) y piezas por elemento.
+  // 🔴 SÍ SE FIRMA: un parte CON lista se sella con la versión 3 del contenido; uno SIN lista sigue en la 2,
+  // byte a byte. Lo ya firmado se comprueba con la versión que lleva guardada. NULL = sin lista.
+  // ⚠️ JSONB no conserva el orden de las claves: el canónico las escribe una a una, como con las líneas.
+  checklist Json? @map("checklist")
 
   // SCRUM-685b · EL NÚMERO DEL PARTE ES ÚNICO DENTRO DE SU MERCHANT, Y LO DICE LA BASE.
   //

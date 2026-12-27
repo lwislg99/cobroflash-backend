@@ -26,8 +26,8 @@ const CORREO_TAPADO = /^suprimido-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}@supr
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
-    de: "  teamMember: ['name', 'email'],",
-    a: "  teamMember: ['name'],",
+    de: "  teamMember: ['name', 'email', 'identityDoc'],",
+    a: "  teamMember: ['name', 'identityDoc'],",
     cae: 'SCRUM-2167 · cada empleado se tapa por su cuenta, y solo los de la empresa que se suprime',
   },
   {

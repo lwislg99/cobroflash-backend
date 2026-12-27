@@ -227,16 +227,20 @@ export async function seleccionarLotes(
   const merchantDeCliente = new Map<number, number>(sinCanal.map((c: any) => [c.id, c.merchantId]));
   const deTurno = soloDe ? { merchantId: { in: soloDe } } : {};
   const vencidos = { active: true, nextDueAt: { lte: now } };
+  // SCRUM-2198 · un plan de REVISIÓN (`proposeQuote: false`) no entra en ninguno de los dos lotes: ni presupuesto, ni
+  // WhatsApp, ni el aviso de «no se propone» (nadie esperaba que se propusiera). Va EN LA CONSULTA y no en el bucle
+  // por el hambre del lote: no se reprograma, y vencido se comería un hueco de los 50 cada día.
+  const queProponen = { ...vencidos, proposeQuote: true };
 
   const aProponer = await db.maintenancePlan.findMany({
-    where: idsSinCanal.length ? { ...vencidos, ...deTurno, customerId: { notIn: idsSinCanal } } : { ...vencidos, ...deTurno },
+    where: idsSinCanal.length ? { ...queProponen, ...deTurno, customerId: { notIn: idsSinCanal } } : { ...queProponen, ...deTurno },
     orderBy: { nextDueAt: 'asc' },
     take: TOPE_LOTE,
   });
 
   const sinCanalVencidos = idsSinCanal.length
     ? await db.maintenancePlan.findMany({
-      where: { ...vencidos, ...deTurno, customerId: { in: idsSinCanal } },
+      where: { ...queProponen, ...deTurno, customerId: { in: idsSinCanal } },
       orderBy: { nextDueAt: 'asc' },
       take: TOPE_LOTE,
     })

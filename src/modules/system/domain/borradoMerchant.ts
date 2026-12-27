@@ -103,7 +103,9 @@ export const ORDEN_BORRADO_MERCHANT: readonly string[] = [
   'parteTrabajo',
   // Documentos: albarán antes que factura (el albarán apunta a la factura que lo consolidó).
   // SCRUM-1732 · `invoicePayment` antes que `invoice` y `charge`: cuelga de los dos con FK RESTRICT.
-  'invoicePayment', 'albaran', 'maintenancePlan', 'invoice', 'charge', 'job', 'quote', 'quoteRequest',
+  // SCRUM-2198 · `maintenancePlan` va DESPUÉS de `job`, que desde ahora le apunta por `maintenance_plan_id` SIN FK;
+  // y `maintenanceChecklist` después de él, que le apunta por `checklist_id`, también SIN FK.
+  'invoicePayment', 'albaran', 'invoice', 'charge', 'job', 'maintenancePlan', 'maintenanceChecklist', 'quote', 'quoteRequest',
   // Catálogo y operativa: nadie cuelga de ellos a estas alturas.
   'quoteTemplate', 'expense', 'fiscalPlazoEstado', 'product', 'provider', 'authSession', 'teamMember',
   // SCRUM-914 · los EQUIPOS del cliente, y su sitio detrás. La posición sale de a quién apunta

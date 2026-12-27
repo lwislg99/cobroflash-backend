@@ -208,7 +208,7 @@
 
     function setAlert(tipo, msg) {
       alertEl.textContent = msg || '';
-      alertEl.className = 'alert' + (tipo === 'error' ? ' error' : '') + (msg ? '' : ' csv-oculto');
+      alertEl.className = 'alert' + (tipo ? ' ' + tipo : '') + (msg ? '' : ' csv-oculto');
       // SCRUM-1762z · «Importar» está al final de una lista larga y este aviso, arriba: sin traerlo, el fallo no se ve.
       if (tipo === 'error' && typeof alertEl.scrollIntoView === 'function') alertEl.scrollIntoView({ block: 'nearest' });
     }
@@ -269,7 +269,7 @@
     async function analizar(codificacion, mapeo) {
       const yo = ++est.pedida;
       est.pendiente = true;
-      if (!est.plan) setAlert(null, 'Leyendo el archivo…');
+      if (!est.plan) setAlert('info', 'Leyendo el archivo…');
       else marcarRecalculando(true);
       try {
         const cuerpo = { fichero: est.base64, codificacion: codificacion || undefined };

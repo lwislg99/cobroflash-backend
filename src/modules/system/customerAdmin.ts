@@ -841,12 +841,13 @@ type ConUpdateMany = { updateMany: Function };
 /**
  * LOS PASOS DEL BORRADO, EN ORDEN, SOBRE EL CLIENTE QUE SE LE DÉ (patrón `desvincularYBorrar`):
  * ① el equipo tiene que ser de este cliente de este comercio; ② se desliga de los cuatro
- * documentos del comercio que lo nombran; ③ se borra. Recibe `tx` para que la suite lo ejerza
+ * documentos del comercio que lo nombran; ③ se borra. SCRUM-2198: si es una INSTALACIÓN, antes caen sus
+ * detectores (`parent_id`, sin FK), cada uno con estos mismos pasos. Recibe `tx` para que la suite lo ejerza
  * entero sin Postgres; la transacción la pone `borrarEquipo`.
  */
 export async function desligarYBorrarEquipo(
   tx: {
-    equipment: { findFirst: Function; deleteMany: Function };
+    equipment: { findFirst: Function; findMany: Function; deleteMany: Function };
     job: ConUpdateMany; maintenancePlan: ConUpdateMany; albaran: ConUpdateMany; parteTrabajo: ConUpdateMany;
   },
   merchantId: number,
@@ -855,6 +856,8 @@ export async function desligarYBorrarEquipo(
 ): Promise<boolean> {
   const equipo = await tx.equipment.findFirst({ where: { id: equipoId, merchantId, customerId }, select: { id: true } });
   if (!equipo) return false;
+  const detectores: Array<{ id: number }> = await tx.equipment.findMany({ where: { merchantId, customerId, parentId: equipoId }, select: { id: true } });
+  for (const d of detectores) await desligarYBorrarEquipo(tx, merchantId, customerId, d.id);
   const desligar = { where: { merchantId, equipmentId: equipoId }, data: { equipmentId: null } };
   await tx.job.updateMany(desligar);
   await tx.maintenancePlan.updateMany(desligar);
