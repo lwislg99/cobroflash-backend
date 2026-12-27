@@ -845,7 +845,7 @@ sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 ## 2198r · Lo escrito en un parte sin cobertura no se pierde al salir
 
 **Puesto:** S4 · **Rama:** `scrum-2198r-nota-sin-red` · 27-dic-2026
-**Medido contra:** `origin/main` = `7cd5e4466cddf267972a1e75feac3abea0cf29bf` · 2026-12-27T11:20:30Z
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:41:06Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198r-escrito-sin-red.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198r-escrito-sin-red.test.mjs`
@@ -865,23 +865,33 @@ Vale para todos los partes, no solo los de mantenimiento. Sin cambios de servido
 ### Qué hace
 
 - **Se guarda en el móvil** con las reglas de la lista (2198j): por parte y por cuenta, siete días, se borra al cerrar sesión, y también si YaQu dice
-  que ese parte ya no es de esa persona. Una prueba caducada no lo borra. Solo guarda lo que no ha llegado y lo que había antes en ese campo.
+  que ese parte ya no es de esa persona. Una prueba caducada, o un 403, un 404 o un 408 que no traiga el código de YaQu, no lo borra. Solo guarda lo que no ha llegado y lo que había antes en ese campo.
 - **Se copia en cada tecla**: cerrar la app con el cursor en la casilla no se lo lleva.
 - **Sube solo** al volver la red y cada 30 segundos, con el parte abierto.
 - **No pisa a otro.** Antes de mandar algo que se quedó atrás se lee el parte. Si ese campo o esa línea ya no es lo que había al escribir, no
-  sube: salen «Guardado en YaQu» y «Solo en este móvil», y se pulsa la que vale. Sin elegir, se vuelve a preguntar. Lo que no choca sube igual. Un
+  sube: sale de qué campo es, que ha cambiado, y las dos versiones; esa casilla se cierra hasta que se pulsa la que vale. Sin elegir, se vuelve a preguntar. Lo que no choca sube igual. Un
   punto nuevo se añade a los que haya.
-- **Un parte firmado o facturado no se toca.** Arriba sale «Solo en este móvil» con lo que no llegó y «Quitar».
+- **Un parte firmado o facturado no se toca.** Arriba sale lo que no llegó, que no se ha guardado, y «Quitar».
 - **Lo que YaQu rechaza** por lo que pone se dice y no se vuelve a mandar. Una línea mal corregida no frena a las demás.
 - **Una línea que pudo llegar sin que volviera la respuesta** no se apunta dos veces. Si el móvil sabe que no salió y otro apuntó una igual, son dos.
-- **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor.
+- **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor. Un reintento que nadie ha pedido no cambia la ficha por un error.
 - **Si se sale con un guardado a medias**, acaba con lo que se escribió: ni lee las casillas de la pantalla nueva ni pinta encima.
 
 «Guardado en YaQu» sale en los campos y las líneas. En la lista de comprobación aún no: va aparte.
 
 Un parte sin nada pendiente (borrador, vacío, firmado y facturado, a 390 y 1280) da el mismo HTML que `main`.
 
-De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de cerrar sesión, y una prueba caducada ya no borra la copia del parte.
+De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de cerrar sesión.
+
+### Lo que cambió tras la revisión independiente
+
+La primera versión decidía AL PULSAR si algo iba atrasado, y mientras el reintento miraba YaQu eso ya no era verdad: se pisaba lo de otro, en un campo y
+con la «×» de una línea. Ahora lo atrasado se apunta junto a lo escrito, lo hereda lo que se escriba después, y se mira cuando a cada guardado le toca
+el turno. Con eso y con «un reintento no repinta» se van también el aviso que tapaba la pregunta, el error que tapaba la ficha y el cursor perdido.
+
+Además: una cantidad vacía (YaQu la guarda como 0) ya no se queda pendiente; elegir Técnicos no repinta con el parte de memoria, que perdía un «Parar»
+sin subir; el segundo técnico marcado llega al móvil aunque el primero esté viajando; lo guardado en el móvil se comprueba al leerlo; y las preguntas se
+anuncian. El servidor de las pruebas copia ahora las reglas de la ruta.
 
 ### Límites
 
