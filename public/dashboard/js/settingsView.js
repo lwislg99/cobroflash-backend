@@ -36,7 +36,21 @@ const TEXTOS_HOJA = {
   presupuesto: 'Presupuesto',
   factura: 'Factura',
   marca: 'Ejemplo',
+  tamano: 'Tamaño del logo',
+  volver: 'Volver al tamaño normal',
+  guardado: '✓ Guardado.',
+  error: 'No se pudo guardar. Inténtalo de nuevo.',
 };
+// SCRUM-1921 · los límites, las cajas y el aire son los de `src/core/documentos/tamanoDelLogo.ts`; el mismo test
+// los ata. `bajadaPorElLogo`: cuánto baja lo que va debajo de la cabecera cuando el logo es alto.
+const LOGO_TAMANO = { minimo: 70, normal: 100, maximo: 150, paso: 5 };
+const LOGO_CAJAS = { presupuesto: [110, 40], factura: [120, 44] };
+const LOGO_PAUSA_MS = 500; // con las flechas, cada pulsación «suelta» la barra: se guarda al parar
+function bajadaPorElLogo(tipo, tamano, ancho, alto) {
+  if (tamano === LOGO_TAMANO.normal || !(ancho > 0) || !(alto > 0)) return 0;
+  const [w, h] = LOGO_CAJAS[tipo];
+  return Math.max(0, 50 + alto * Math.min(w / ancho, h / alto) * tamano / 100 + 6 - HOJAS_DE_EJEMPLO[tipo].finDeCabecera);
+}
 // Lo que el PDF escribe DEBAJO de la cabecera, con datos inventados. Cada fila es
 // [x, línea base, cuerpo, ancla ('i' izquierda, 'd' derecha, 'c' centro), negrita, texto], en puntos de un A4
 // y desde arriba. No están puestas a ojo: tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs genera los dos
@@ -47,7 +61,7 @@ function filaDeHoja(base, negrita, celdas) {
 }
 const HOJAS_DE_EJEMPLO = {
   presupuesto: {
-    documento: TEXTOS_LOGO.documento, numero: TEXTOS_LOGO.numero, titulo: TEXTOS_LOGO.titulo, raya: 220.9,
+    documento: TEXTOS_LOGO.documento, numero: TEXTOS_LOGO.numero, titulo: TEXTOS_LOGO.titulo, raya: 220.9, finDeCabecera: 96,
     textos: [
       [50, 112.2, 12, 'i', false, 'Emisor: Tu empresa'],
       [50, 126.1, 12, 'i', false, 'NIF: B00000000'],
@@ -64,7 +78,7 @@ const HOJAS_DE_EJEMPLO = {
     ],
   },
   factura: {
-    documento: 'FACTURA', numero: 'Nº EJEMPLO', titulo: TEXTOS_HOJA.tituloFactura, raya: 221.8,
+    documento: 'FACTURA', numero: 'Nº EJEMPLO', titulo: TEXTOS_HOJA.tituloFactura, raya: 221.8, finDeCabecera: 96.9,
     textos: [
       [545.3, 92, 11, 'd', false, 'Fecha: 01/01/2026'],
       [50, 113.1, 12, 'i', false, 'Emisor: Tu empresa'],
@@ -84,7 +98,7 @@ const HOJAS_DE_EJEMPLO = {
 };
 
 /** El texto de una hoja, como SVG a escala del A4. Es un DIBUJO: no emite, no guarda y no pide nada. */
-function dibujarHojaDeEjemplo(tipo) {
+function dibujarHojaDeEjemplo(tipo, bajada) {
   const NS = 'http://www.w3.org/2000/svg';
   const hoja = HOJAS_DE_EJEMPLO[tipo];
   const nodo = (etiqueta, atributos, texto) => {
@@ -95,10 +109,10 @@ function dibujarHojaDeEjemplo(tipo) {
   };
   const svg = nodo('svg', { viewBox: '0 0 595.28 841.89', class: 'logo-doc__papel', 'aria-hidden': 'true', focusable: 'false' });
   svg.appendChild(nodo('text', { x: 297.6, y: 480, 'font-size': 110, 'text-anchor': 'middle', class: 'logo-doc__marca' }, TEXTOS_HOJA.marca));
-  svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya, y2: hoja.raya, class: 'logo-doc__raya' }));
+  svg.appendChild(nodo('line', { x1: 50, x2: 560, y1: hoja.raya + bajada, y2: hoja.raya + bajada, class: 'logo-doc__raya' }));
   hoja.textos.forEach(([x, y, cuerpo, ancla, negrita, texto]) => {
     svg.appendChild(nodo('text', {
-      x, y, 'font-size': cuerpo, 'text-anchor': { i: 'start', d: 'end', c: 'middle' }[ancla], 'font-weight': negrita ? 700 : 400,
+      x, y: y > hoja.finDeCabecera ? y + bajada : y, 'font-size': cuerpo, 'text-anchor': { i: 'start', d: 'end', c: 'middle' }[ancla], 'font-weight': negrita ? 700 : 400,
       ...(cuerpo === 9 || cuerpo === 11 ? { class: 'logo-doc__gris' } : {}), // la fecha y el pie van en gris, como en el PDF
     }, texto));
   });
@@ -694,7 +708,7 @@ function renderSettingsView(container) {
     // la izquierda en su caja de 110×40 pt, «Presupuesto» y su número a la derecha. Las medidas viven en
     // el CSS (`.logo-doc*`, 1 pt = 100cqw/595) y las ata al PDF tests/scrum1896-logo-con-vista-previa.test.mjs.
     // Se pinta con el valor del campo, así que enseña el logo elegido ANTES de pulsar «Guardar cambios».
-    // El TAMAÑO del logo en el PDF no se elige aquí: es SCRUM-1921 (columna nueva + generadores, S1).
+    // SCRUM-1921 · y el TAMAÑO se elige aquí encima: la hoja cambia mientras se arrastra, y se guarda solo.
     const logoDoc = document.createElement("div");
     logoDoc.className = "logo-doc";
     logoDoc.setAttribute("data-logo", "vista-previa");
@@ -745,14 +759,19 @@ function renderSettingsView(container) {
     logoDocOpciones.setAttribute("role", "group");
     logoDocOpciones.setAttribute("aria-label", TEXTOS_HOJA.leyenda);
     let logoDocPapel = null;
+    let logoDocTipo = "presupuesto";
+    let logoTamano = LOGO_TAMANO.normal;
+    let logoTamanoGuardado = LOGO_TAMANO.normal;
     function ponerHoja(tipo) {
       const hoja = HOJAS_DE_EJEMPLO[tipo];
+      logoDocTipo = tipo;
       logoDocTitulo.textContent = hoja.titulo;
       logoDocDocumento.textContent = hoja.documento;
       logoDocNumero.textContent = hoja.numero;
       logoDocHoja.classList.toggle("logo-doc__hoja--factura", tipo === "factura");
+      logoDocHoja.style.setProperty("--logo-escala", String(logoTamano / 100));
       if (logoDocPapel) logoDocPapel.remove();
-      logoDocPapel = dibujarHojaDeEjemplo(tipo);
+      logoDocPapel = dibujarHojaDeEjemplo(tipo, fLogoUrl.input.value ? bajadaPorElLogo(tipo, logoTamano, logoDocImg.naturalWidth, logoDocImg.naturalHeight) : 0);
       logoDocHoja.appendChild(logoDocPapel);
     }
     ["presupuesto", "factura"].forEach((tipo) => {
@@ -769,7 +788,92 @@ function renderSettingsView(container) {
       logoDocOpciones.appendChild(boton);
     });
     logoDocCual.append(logoDocLeyenda, logoDocOpciones);
-    ponerHoja("presupuesto");
+    // SCRUM-1921 · la barra del tamaño. La hoja sigue al dedo (`input`); se guarda al soltar (`change`), una vez
+    // y de una en una: si se mueve mientras se guarda, al terminar se guarda lo último. Va aparte de «Guardar cambios».
+    const logoDocTamano = document.createElement("div");
+    logoDocTamano.className = "logo-doc__cual";
+    const logoDocTamanoFila = document.createElement("div");
+    logoDocTamanoFila.className = "logo-doc__tamano";
+    const logoDocTamanoRotulo = document.createElement("label");
+    logoDocTamanoRotulo.className = "logo-doc__leyenda";
+    logoDocTamanoRotulo.htmlFor = "logo-tamano";
+    logoDocTamanoRotulo.textContent = TEXTOS_HOJA.tamano;
+    const logoDocVolver = document.createElement("button");
+    logoDocVolver.type = "button";
+    logoDocVolver.className = "btn-ghost btn-sm";
+    logoDocVolver.setAttribute("data-logo", "volver");
+    logoDocVolver.textContent = TEXTOS_HOJA.volver;
+    logoDocTamanoFila.append(logoDocTamanoRotulo, logoDocVolver);
+    const logoDocBarra = document.createElement("input");
+    logoDocBarra.type = "range";
+    logoDocBarra.id = "logo-tamano";
+    logoDocBarra.className = "logo-doc__barra";
+    logoDocBarra.min = String(LOGO_TAMANO.minimo);
+    logoDocBarra.max = String(LOGO_TAMANO.maximo);
+    logoDocBarra.step = String(LOGO_TAMANO.paso);
+    const logoDocTamanoEstado = document.createElement("p");
+    logoDocTamanoEstado.className = "logo-doc__aviso";
+    logoDocTamanoEstado.setAttribute("role", "status");
+    logoDocTamano.append(logoDocTamanoFila, logoDocBarra, logoDocTamanoEstado);
+    let logoTamanoReloj = null;
+    let logoTamanoPedido = LOGO_TAMANO.normal;
+    let logoTamanoGuardando = false;
+    function ponerTamano(t) {
+      logoTamano = t;
+      logoDocBarra.value = String(t);
+      logoDocBarra.setAttribute("aria-valuetext", t + " %");
+      logoDocVolver.hidden = t === LOGO_TAMANO.normal;
+      ponerHoja(logoDocTipo);
+    }
+    function decirTamano(texto, esError) {
+      logoDocTamanoEstado.textContent = texto;
+      logoDocTamanoEstado.classList.toggle("logo-doc__aviso--error", esError);
+    }
+    async function guardarTamano() {
+      clearTimeout(logoTamanoReloj);
+      logoTamanoReloj = null;
+      logoTamanoPedido = logoTamano;
+      if (logoTamanoGuardando || logoTamanoPedido === logoTamanoGuardado) return;
+      logoTamanoGuardando = true;
+      let t;
+      do { // si mientras tanto se ha soltado en otro sitio, manda lo último
+        t = logoTamanoPedido;
+        try {
+          await updateMerchantProfile({ logoTamano: t });
+          logoTamanoGuardado = t;
+          // Con un logo recién elegido, debajo dice que ESE falta por guardar: dos avisos contrarios, no.
+          if (logoTamano === t && fLogoUrl.input.value === logoGuardado) decirTamano(TEXTOS_HOJA.guardado, false);
+        } catch (err) {
+          if (logoTamanoPedido !== t) continue;
+          if (logoTamano === t) ponerTamano(logoTamanoGuardado);
+          decirTamano(mensajeParaPersona(err, TEXTOS_HOJA.error), true);
+          break;
+        }
+      } while (logoTamanoPedido !== t);
+      logoTamanoGuardando = false;
+    }
+    logoDocBarra.addEventListener("input", () => {
+      clearTimeout(logoTamanoReloj);
+      decirTamano("", false);
+      ponerTamano(Number(logoDocBarra.value));
+    });
+    logoDocBarra.addEventListener("change", () => {
+      clearTimeout(logoTamanoReloj);
+      logoTamanoReloj = setTimeout(guardarTamano, LOGO_PAUSA_MS);
+    });
+    logoDocBarra.addEventListener("blur", () => { if (logoTamanoReloj) guardarTamano(); });
+    logoDocVolver.addEventListener("click", () => {
+      decirTamano("", false);
+      ponerTamano(LOGO_TAMANO.normal);
+      logoDocBarra.focus(); // el botón se esconde: el foco no se pierde
+      guardarTamano();
+    });
+    function ponerTamanoGuardado(t) {
+      logoTamanoGuardado = Number.isInteger(t) && t >= LOGO_TAMANO.minimo && t <= LOGO_TAMANO.maximo ? t : LOGO_TAMANO.normal;
+      ponerTamano(logoTamanoGuardado);
+    }
+    ponerTamano(LOGO_TAMANO.normal);
+    logoDoc.appendChild(logoDocTamano);
     // Quien no puede emitir facturas ve sólo el presupuesto, sin pestañas. La señal es la del panel
     // (`appDocumentoSuelto`, SCRUM-895), en ESTRICTO: si no se sabe, no se enseña.
     if (window.appDocumentoSuelto === "factura") logoDoc.appendChild(logoDocCual);
@@ -783,13 +887,15 @@ function renderSettingsView(container) {
     function marcarTamanoLogo(ancho) {
       logoDocAviso.hidden = !(ancho > 0 && ancho < LOGO_ANCHO_MIN);
     }
-    logoDocImg.addEventListener("load", () => marcarTamanoLogo(logoDocImg.naturalWidth));
+    logoDocImg.addEventListener("load", () => { marcarTamanoLogo(logoDocImg.naturalWidth); ponerHoja(logoDocTipo); });
 
     function refreshLogoUI() {
       const v = fLogoUrl.input.value;
       logoDocPendiente.hidden = v === logoGuardado;
+      logoDocTamano.hidden = !v; // sin logo no hay tamaño que elegir
       logoDocCaja.hidden = !v;
       if (v) logoDocImg.src = v; else { logoDocImg.removeAttribute("src"); marcarTamanoLogo(0); }
+      ponerHoja(logoDocTipo);
       if (v) {
         logoPreview.src = v;
         logoPreview.style.display = "block";
@@ -1217,6 +1323,7 @@ function renderSettingsView(container) {
           ? merchant.activityKind : ACT_NO_CONSTA;
         fLogoUrl.input.value = merchant.logoUrl || "";
         logoGuardado = fLogoUrl.input.value; // SCRUM-1896: lo cargado ES lo guardado
+        ponerTamanoGuardado(merchant.logoTamano); // SCRUM-1921
         refreshLogoUI(); // preview del logo actual (URL antigua o data-URI)
         montarDatosDeEjemplo(merchant); // SCRUM-314 (D3)
         fGoogleReviewUrl.input.value = merchant.googleReviewUrl || "";
