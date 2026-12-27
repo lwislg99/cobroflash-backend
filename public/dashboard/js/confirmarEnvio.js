@@ -165,6 +165,34 @@ function tragarElRepetidoDelEnvio() {
   if (ultimoClicDeEnvio && typeof tragarClicRepetido === 'function') tragarClicRepetido(ultimoClicDeEnvio)();
 }
 
+// SCRUM-1762ao · UN ENVÍO CADA VEZ, TAMBIÉN SI LA PANTALLA SE REPINTA. Apagar el botón no basta: la lista o la ficha se vuelven a pintar con
+// la petición en marcha y el botón nacía encendido. Lo que está en marcha se recuerda aquí, por su `clave`.
+//   · `ponerEnMarcha(clave)` al enviar. Devuelve `fin(bien)`, que hay que llamar SIEMPRE al contestar y antes de repintar.
+//   · `seguirEnMarcha(clave, boton, rotulo)` al pintar. Si está en marcha, el botón nace bloqueado; al acabar mal se suelta, y al acabar bien
+//     se queda como está, porque quien envió repinta. Con `alAcabarBien`, además se le avisa (una ventana que ya no vale).
+const enviosEnMarcha = new Map(); // clave → lo que se ha pintado mientras tanto
+function ponerEnMarcha(clave) {
+  const pintados = [];
+  enviosEnMarcha.set(clave, pintados);
+  return function fin(bien) {
+    if (enviosEnMarcha.get(clave) !== pintados) return;
+    enviosEnMarcha.delete(clave);
+    pintados.forEach(function (acabar) { acabar(bien); });
+  };
+}
+function seguirEnMarcha(clave, boton, rotulo, alAcabarBien) {
+  const pintados = enviosEnMarcha.get(clave);
+  if (!pintados) return;
+  const antes = boton.textContent;
+  boton.disabled = true;
+  boton.textContent = rotulo;
+  pintados.push(function (bien) {
+    if (bien) { if (alAcabarBien) alAcabarBien(); return; }
+    boton.disabled = false;
+    boton.textContent = antes;
+  });
+}
+
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
 function preguntarJuntoA(d) {
   const antes = textoLimpio(d.antes);
