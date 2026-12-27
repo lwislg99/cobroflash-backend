@@ -241,6 +241,9 @@ const BORRADOS_DECLARADOS = [
   'src/modules/maintenance/domain/importarInstalaciones.ts::equipment.deleteMany#1',
   'src/modules/maintenance/domain/importarInstalaciones.ts::equipment.deleteMany#2',
   'src/modules/maintenance/domain/importarInstalaciones.ts::maintenancePlan.deleteMany#1',
+  // SCRUM-2198u · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es ese mismo «Deshacer» manual, con los
+  // sitios que creó esa importación y nadie ha editado ni usa. Encargo: frase del fundador del 27-dic-2026 (SCRUM-1656).
+  'src/modules/maintenance/domain/importarInstalaciones.ts::customerSite.deleteMany#1',
   // SCRUM-1868a · CONTESTADA (decisión del fundador, SCRUM-1868 descripción y c.22850): NO se disparan al
   // vencer la prueba ni por inactividad. Van dentro de `borrarClienteYSusDocumentos`: los sitios, el
   // historial y las solicitudes se van con su cliente, en la misma transacción, sólo cuando un admin lo
