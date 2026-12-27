@@ -49,11 +49,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2201 · pegado con miles, en los dos estilos y en los dos idiomas, es el mismo número',
   },
   {
-    // La cantidad a facturar entra en el arreglo sin el sí de Luis.
+    // La cantidad a facturar vuelve a quedarse fuera: «2,5» se factura como 25.
     fichero: 'public/dashboard/js/api.js',
-    de: 'if (el.matches(CANTIDAD_A_FACTURAR)) return false;',
-    a: '',
-    cae: 'SCRUM-2201 · 🔴 la cantidad a facturar de un albarán queda FUERA, en su hoja de verdad',
+    de: "if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return false;",
+    a: "if (!el || el.tagName !== 'INPUT' || el.type !== 'number' || el.matches('[aria-label^=\"Cantidad a facturar de \"]')) return false;",
+    cae: 'SCRUM-2201 · la cantidad a facturar de un albarán tampoco pierde la coma, en su hoja de verdad',
   },
   {
     // Los enteros empiezan a admitir decimales.
@@ -192,7 +192,7 @@ test('SCRUM-2201 · años, minutos y demás enteros, como estaban; el descuento 
   assert.equal(EN.teclear('2,5', { tipo: 'text' }), '25', 'una casilla de texto no es cosa de esta pieza');
 });
 
-test('SCRUM-2201 · 🔴 la cantidad a facturar de un albarán queda FUERA, en su hoja de verdad', () => {
+test('SCRUM-2201 · la cantidad a facturar de un albarán tampoco pierde la coma, en su hoja de verdad', () => {
   const banco = cargarDashboard(RAIZ, {});
   banco.ctx.__alb2201 = {
     id: 11, numero: 'AB260011', estado: 'firmado', modoValoracion: 'VALORADO', estadoFacturacion: 'parcial',
@@ -201,8 +201,10 @@ test('SCRUM-2201 · 🔴 la cantidad a facturar de un albarán queda FUERA, en s
   vm.runInContext('openFacturarParcialSheet(__alb2201, { refresh() {}, setStatus() {}, customer: null })', banco.ctx);
   const cantidades = todos(banco.ctx.document.body).filter((n) => n.tagName === 'INPUT' && n.type === 'number');
   assert.equal(cantidades.length, 1, 'SUELO: la hoja no enseña su cantidad');
-  // Con el rótulo que la hoja pone HOY: si cambia, la exclusión se perdería sin que nadie lo viera.
+  // Con el rótulo que la hoja pone HOY, que es por el que estuvo excluida hasta SCRUM-2201c.
   const attrs = { 'aria-label': cantidades[0].getAttribute('aria-label') };
-  assert.equal(EN.teclear('2,5', { attrs }), '25', '🔴 el arreglo ha entrado en el camino de factura sin el sí de Luis');
-  assert.equal(EN.pegar('2,5', { attrs }), '25');
+  for (const b of [EN, ES]) {
+    assert.equal(b.teclear('2,5', { attrs }), '2.5', '🔴 «2,5» se facturaría como 25');
+    assert.equal(b.pegar('2,5', { attrs }), '2.5');
+  }
 });
