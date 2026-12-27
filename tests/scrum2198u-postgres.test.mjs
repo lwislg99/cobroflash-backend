@@ -25,6 +25,10 @@ export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "dni ? queFallo.replaceAll(dni, '[dni]') : queFallo", a: 'queFallo', cae: 'al firmar' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: ' FOR SHARE`;', a: '`;', cae: 'el tiempo a mano' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "const ya = e?.code === 'P2002' && await", a: "const ya = e?.code === 'NUNCA' && await", cae: 'el tiempo a mano' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });\n", a: '', cae: 'el tiempo a mano' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "    const { id } = await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {\n      const cliente =", a: "    const { id } = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {\n      const cliente =", cae: 'los sitios' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'deEseNombre.length === 0 || deEseNombre.length > 1 && enEsaDireccion.length === 1 ?', a: 'deEseNombre.length === 0 ?', cae: 'los sitios' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '(deEseNombre.length > 1 ? deEseNombre : suyos)', a: 'suyos', cae: 'los sitios' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'data: sitios.map((s) => ({ ...deAqui, ...s }))', a: 'data: sitios.map((s) => ({ merchantId, ...s }))', cae: 'los sitios' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '.filter((s) => s.updatedAt.getTime() === s.createdAt.getTime());', a: ';', cae: 'los sitios' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'suyos.filter((s) => !ocupados.has(s.id))', a: 'suyos', cae: 'los sitios' },
@@ -95,6 +99,24 @@ test('CONTRA POSTGRES: el tiempo a mano que sube tarde: una sola vez, en su día
     }
     assert.equal((await apuntar(rato, otro)).json.error, 'tramo_clave_repetida', 'la misma clave en otro parte');
 
+    // Corregido, y luego llega otra vez el envío: manda lo corregido.
+    const deRato = (await apuntar(rato)).json.tiempo.tramos.find((t) => t.minutos === 45);
+    assert.equal((await pedir(jefe, 'PATCH', `/admin/partes/${parte.id}/tramos/${deRato.id}`, { minutos: 50 })).status, 200);
+    const corregido = await apuntar(rato);
+    assert.deepEqual([corregido.status, corregido.json.tiempo.tramos.find((t) => t.id === deRato.id).minutos, await cuantos()], [201, 50, 2]);
+
+    // El parte, bloqueado más de lo que se espera: 503, sin escribir, y repetido entra.
+    let atascado;
+    const tarde = { minutos: 20, claveEnvio: 'clave-atascada-1' };
+    await prisma.$transaction(async (tx) => {
+      await tx.parteTrabajo.update({ where: { id: otro.id }, data: { obra: 'Obra' } });
+      atascado = apuntar(tarde, otro);
+      await new Promise((ok) => setTimeout(ok, 6000));
+    }, { timeout: 15_000 });
+    assert.deepEqual([(await atascado).status, (await atascado).json, await cuantos()], [503, { error: 'tiempo_agotado' }, 2]);
+    assert.deepEqual([(await apuntar(tarde, otro)).status, await cuantos()], [201, 3]);
+    await prisma.parteTramo.deleteMany({ where: { merchantId: m.id, parteId: otro.id } });
+
     // Se firma justo mientras sube uno nuevo: el envío espera a la firma y se niega.
     let nuevo;
     await prisma.$transaction(async (tx) => {
@@ -141,6 +163,27 @@ test('CONTRA POSTGRES: los sitios que crea una importación: solo si se piden, u
     assert.equal((await traer({ crearSitios: true })).r.lote, null, 'el mismo fichero otra vez no crea nada');
     assert.equal((await sitios()).length, 5);
 
+    // Otro Excel de las dos «Nave»: con su calle se sabe cuál es; sin ella o con otra, no. Y la calle de otro sitio no engaña.
+    await prisma.customerSite.create({ data: { merchantId: m.id, customerId: cliente.id, name: 'Portería', address: 'Calle Falsa 2' } });
+    const segundo = Buffer.from(['Cliente;Sitio;Dirección;Alarma', ...['Calle Falsa 2', 'calle falsa 9', '', 'Calle Falsa 7'].map((c, i) => `Cliente Inventado;Nave;${c};Nueva ${i}`)].join('\n')).toString('base64');
+    for (const mas of [{}, { crearSitios: true }]) {
+      const { filas } = (await maint('POST', '/import/analizar', { fichero: segundo, ...mas })).json;
+      const cual = (calle) => creado.find((s) => s.name === 'Nave' && s.address === calle).id;
+      assert.deepEqual(filas.slice(1).map((f) => [f.crea.site?.id ?? null, f.dudas.some((d) => d.motivo === 'sitio_dudoso')]), [[cual('Calle Falsa 2'), false], [cual('Calle Falsa 9'), false], [null, true], [null, true]]);
+    }
+    await prisma.customerSite.deleteMany({ where: { merchantId: m.id, name: 'Portería' } });
+
+    // Se da de alta una instalación en un sitio mientras «Deshacer» lo borra: espera, y se dice que ya no está.
+    const fugaz = await prisma.customerSite.create({ data: { merchantId: m.id, customerId: cliente.id, name: 'Fugaz' } });
+    let alta;
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(1759::int, ${m.id}::int)`; // el cerrojo que coge «Deshacer»
+      await tx.customerSite.deleteMany({ where: { merchantId: m.id, id: fugaz.id } });
+      alta = maint('POST', '/instalaciones', { type: 'Alarma', name: 'A la vez', customerId: cliente.id, customerSiteId: fugaz.id });
+      await Promise.race([alta, new Promise((ok) => setTimeout(ok, 1500))]);
+    }, { timeout: 10_000 });
+    assert.deepEqual([(await alta).status, (await alta).json.error, await prisma.equipment.count({ where: { merchantId: m.id, name: 'A la vez' } })], [404, 'site_not_found', 0]);
+
     // Uno lo usa ya otra instalación, y a otro le han puesto un contacto: se quedan. El de antes no se toca nunca.
     const [nueve, tres] = ['Calle Falsa 9', 'Calle Falsa 3'].map((a) => creado.find((s) => s.address === a));
     await prisma.equipment.create({ data: { merchantId: m.id, customerId: cliente.id, customerSiteId: nueve.id, type: 'Alarma', name: 'A mano' } });
@@ -163,6 +206,13 @@ test('CONTRA POSTGRES: 2.499 sitios nuevos de UN cliente, todos con el mismo nom
     const r = await maint('/import/ejecutar', { fichero, huella: v.huella, mapeo: v.mapeo, crearSitios: true });
     t.diagnostic(`ejecutar: ${Math.round(performance.now() - t0)} ms`);
     assert.equal(r.creado?.sitios, 2499, JSON.stringify(r).slice(0, 200));
+    // Otro Excel de esos mismos sitios: cada fila encuentra el suyo entre los 2.499 que se llaman igual, y también cabe.
+    const otroFichero = Buffer.from(['Cliente;Sitio;Dirección;Alarma', ...Array.from({ length: 2499 }, (_, i) => `Cliente Inventado;Local;Calle Falsa ${i};Otra ${i}`)].join('\n')).toString('base64');
+    const v2 = await maint('/import/analizar', { fichero: otroFichero, crearSitios: true }), t1 = performance.now();
+    const r2 = await maint('/import/ejecutar', { fichero: otroFichero, huella: v2.huella, mapeo: v2.mapeo, crearSitios: true });
+    t.diagnostic(`ejecutar sobre los que ya están: ${Math.round(performance.now() - t1)} ms`);
+    assert.deepEqual([r2.creado?.instalaciones, r2.creado?.sitios], [2499, 0], JSON.stringify(r2).slice(0, 200));
+    assert.equal((await maint(`/import/lote/${r2.lote}/deshacer`)).seQuitan.length, 2499);
     assert.equal((await maint(`/import/lote/${r.lote}/deshacer`)).sitios.length, 2499);
     assert.equal(await prisma.customerSite.count({ where: { merchantId: m.id } }), 0);
   }));

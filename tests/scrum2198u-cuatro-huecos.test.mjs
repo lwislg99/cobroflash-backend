@@ -15,6 +15,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/parteTramos.ts', de: 'return t.inicio === null && t.dia ? t.dia.toISOString().slice(0, 10) : ', a: 'return ', cae: 'SCRUM-2198u U2' },
   { fichero: 'src/modules/jobs/domain/parteTramos.ts', de: ' ? t.createdAt : instanteEnPared(dia, 1439, zonas.pintar));', a: ' ? t.createdAt : t.createdAt);', cae: 'SCRUM-2198u U2' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'where: { merchantId, claveEnvio }, select:', a: 'where: { claveEnvio }, select:', cae: 'SCRUM-2198u U4' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "  if (fin <= inicio) return { ok: false, error: 'tramo_hora_invalida' };\n", a: '', cae: 'SCRUM-2198u U7' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'ya.updatedAt > ya.createdAt || ', a: '', cae: 'SCRUM-2198u U8' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "    && ('minutos' in leido.data) === (ya.minutos !== null)\n", a: '', cae: 'SCRUM-2198u U8' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'const esElMismo = ya.parteId === parteId && ', a: 'const esElMismo = ', cae: 'SCRUM-2198u U4' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '(diaPedido ?? suDia) === suDia && ', a: '', cae: 'SCRUM-2198u U4' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'leido.data.minutos === ya.minutos', a: 'true', cae: 'SCRUM-2198u U4' },
@@ -42,7 +45,7 @@ const respuestas = {
   'teamMember.findFirst': ({ where }) => T.teamMember.find((m) => casa(m, where)) ?? null,
   'parteTramo.findMany': ({ where }) => T.tramo.filter((t) => casa(t, where)),
   'parteTramo.findFirst': ({ where }) => T.tramo.find((t) => casa(t, where)) ?? null,
-  'parteTramo.create': ({ data }) => { creados.push(data); const t = { id: 100 + creados.length, inicio: null, fin: null, minutos: null, dia: null, claveEnvio: null, createdAt: new Date(), ...data }; T.tramo.push(t); return t; },
+  'parteTramo.create': ({ data }) => { creados.push(data); const t = { id: 100 + creados.length, inicio: null, fin: null, minutos: null, dia: null, claveEnvio: null, createdAt: new Date(), ...data }; t.updatedAt = t.createdAt; T.tramo.push(t); return t; },
   'auditLog.create': ({ data }) => { apuntes.push(data); return { id: 1 }; },
   $queryRaw: () => [{ estado: estadoAlEscribir ?? T.parte[0].estado }],
 };
@@ -123,7 +126,7 @@ test('SCRUM-2198u U4 · un envío repetido no se apunta dos veces; la clave en o
   // Sin decir el día, el del envío es el de cuando se apuntó: repetido otro día sigue siendo el mismo.
   assert.equal((await apuntar({ de: '09:00', a: '10:00', claveEnvio: 'envio-numero-2' })).status, 201);
   const enSuDia = (minutos) => D.instanteEnPared(diaEnMadrid(9), minutos, 'Europe/Madrid');
-  Object.assign(T.tramo.at(-1), { createdAt: enSuDia(720), inicio: enSuDia(540), fin: enSuDia(600) });
+  Object.assign(T.tramo.at(-1), { createdAt: enSuDia(720), updatedAt: enSuDia(720), inicio: enSuDia(540), fin: enSuDia(600) });
   assert.equal((await apuntar({ de: '09:00', a: '10:00', claveEnvio: 'envio-numero-2' })).status, 201);
 
   // Se firma entre leer el parte y escribir.
@@ -133,6 +136,35 @@ test('SCRUM-2198u U4 · un envío repetido no se apunta dos veces; la clave en o
   assert.equal((await apuntar(envio)).status, 201, 'ya estaba apuntado');
   assert.equal((await apuntar({ ...envio, claveEnvio: 'envio-numero-3' })).data.error, 'parte_locked');
   assert.equal(creados.length, 2);
+});
+
+test('SCRUM-2198u U7 · la noche del cambio a verano: un tramo que no dura nada es un 400, y el resto, como siempre', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2027-03-28T10:00:00Z') });
+  for (const dia of ['2027-03-28', undefined]) {
+    for (const [de, a] of [['02:30', '03:15'], ['02:00', '03:00'], ['02:59', '03:00']]) {
+      const r = await apuntar({ de, a, dia, claveEnvio: `envio-${dia}-${de.replace(':', '')}` });
+      assert.deepEqual([r.status, r.data], [400, { error: 'tramo_hora_invalida' }], `${dia} ${de}-${a}`);
+    }
+  }
+  assert.equal(creados.length, 0);
+  // Lo que ya se guardaba se guarda igual, también lo que empieza en la hora que falta.
+  for (const [de, a] of [['01:30', '03:30'], ['02:30', '04:00'], ['09:00', '10:00']]) assert.equal((await apuntar({ de, a })).status, 201, de);
+  assert.deepEqual(creados.map((c) => (c.fin - c.inicio) / 60_000), [60, 30, 60]);
+  assert.deepEqual((await apuntar({ de: '10:00', a: '09:00' })).data, { error: 'tramo_fin_antes_que_inicio' });
+  // La de otoño tiene una hora de más: ninguno dura menos que nada.
+  t.mock.timers.setTime(Date.parse('2027-10-31T10:00:00Z'));
+  assert.equal((await apuntar({ de: '02:30', a: '03:15' })).status, 201);
+});
+
+test('SCRUM-2198u U8 · repetido un envío que después se corrigió: 201 y manda lo corregido', async () => {
+  const dia = diaEnMadrid(1), rato = { minutos: 30, dia, claveEnvio: 'envio-corregido-1' };
+  await apuntar(rato);
+  Object.assign(T.tramo[0], { minutos: 90, updatedAt: new Date(Date.now() + 1000) });
+  const r = await apuntar(rato);
+  assert.deepEqual([r.status, r.data.tiempo?.tramos.map((x) => x.minutos), creados.length], [201, [90], 1]);
+  for (const [cuerpo, id] of [[rato, 2], [{ ...rato, dia: diaEnMadrid(2) }], [{ dia, claveEnvio: rato.claveEnvio, de: '09:00', a: '09:30' }]]) {
+    assert.equal((await apuntar(cuerpo, id)).data.error, 'tramo_clave_repetida', JSON.stringify([cuerpo, id]));
+  }
 });
 
 test('SCRUM-2198u U5 · el DNI que se copia es el de quien firma, y en la duda, ninguno', async () => {

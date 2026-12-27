@@ -104,14 +104,15 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     return cual[0];
   }
 
-  /** El sitio del cliente que casa por nombre o, si no, por dirección. Uno que no está no se crea: se dice. */
+  /** El sitio del cliente que casa por nombre (con varios, por el nombre Y la dirección) o, si no, por dirección. Uno que no está no se crea: se dice. */
   function sitioDe(d: InstalacionLeida, customerId: number, dudas: Duda[]): SitioDelCliente | null {
     if (d.sitio === '' && d.direccion === '') return null;
     const suyos = sitiosDe(String(customerId));
     const direcciones = [d.direccion, junto(d.direccion, d.cp, d.ciudad)].map(igualado).filter(Boolean);
     const elSuyo = igualado(d.sitio);
     const deEseNombre = elSuyo ? suyos.filter((s) => s.nombre === elSuyo) : [];
-    const casan = deEseNombre.length > 0 ? deEseNombre : suyos.filter((s) => direcciones.includes(s.direccion));
+    const enEsaDireccion = (deEseNombre.length > 1 ? deEseNombre : suyos).filter((s) => direcciones.includes(s.direccion));
+    const casan = deEseNombre.length === 0 || deEseNombre.length > 1 && enEsaDireccion.length === 1 ? enEsaDireccion : deEseNombre;
     if (casan.length === 1) return casan[0];
     if (casan.length === 0 && ctx.crearSitios) return { nuevo: sitioQueNace(d, customerId) };
     dudas.push({ motivo: casan.length > 1 ? 'sitio_dudoso' : 'sitio_no_encontrado', valor: junto(d.sitio, d.direccion, d.cp, d.ciudad) });

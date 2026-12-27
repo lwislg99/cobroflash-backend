@@ -368,7 +368,8 @@ router.get('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), as
 router.post('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
     const datos = leer(instalacionSchema, req.body);
-    const { id } = await prisma.$transaction(async (tx) => {
+    // Con el cerrojo: «Deshacer» una importación no puede borrar su sitio entre mirarlo y crearla (SCRUM-2198u).
+    const { id } = await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {
       const cliente = await tx.customer.findFirst({ where: { id: datos.customerId, merchantId: req.merchantId }, select: { id: true } });
       if (!cliente) throw noEncontrado('customer_not_found');
       await exigirSitio(tx, req.merchantId, datos.customerId, datos.customerSiteId);

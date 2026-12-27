@@ -68,6 +68,7 @@ import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; 
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
+import { esCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado'; // SCRUM-2198u
 import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia, instanteDelParo, zonaDelTramo, leerDiaDelTiempo, claveDeEnvioValida, type ZonasDeTramos } from '../../domain/parteTramos'; // SCRUM-1939
 import { dniDeQuienFirma } from '../../../team/domain/dniDelTecnico'; // SCRUM-2198u
 import { mantenimientosEncendidos } from '../../../maintenance/domain/mantenimientosEncendidos'; // SCRUM-2198u
@@ -1682,25 +1683,30 @@ function leerTiempoAMano(body: any, dia: string, zona: string):
   const a = leerHora(body.a);
   if (de === null || a === null) return { ok: false, error: 'tramo_hora_invalida' };
   if (a <= de) return { ok: false, error: 'tramo_fin_antes_que_inicio' };
-  return { ok: true, data: { inicio: instanteEnPared(dia, de, zona), fin: instanteEnPared(dia, a, zona) } };
+  const inicio = instanteEnPared(dia, de, zona), fin = instanteEnPared(dia, a, zona);
+  // La noche del cambio a verano, de 02:00 a 03:00 no hay hora: un tramo que cae ahí no dura nada, y la base no lo admite.
+  if (fin <= inicio) return { ok: false, error: 'tramo_hora_invalida' };
+  return { ok: true, data: { inicio, fin } };
 }
 
 /**
  * SCRUM-2198u · ¿Está ya apuntado el envío con esta clave? `null` = no. Si es el mismo tiempo, del mismo día y en el mismo
- * parte, 201 y la vista; si no, la clave se usó para otra cosa. El día que no se dijo es el de cuando se apuntó.
+ * parte, 201 y la vista; si no, la clave se usó para otra cosa. El día que no se dijo es el de cuando se apuntó. Si después se
+ * corrigió (✎), lo que se envió ya no está para compararlo: basta el parte, el día y que sean horas o un rato. Manda lo corregido.
  */
 async function envioYaApuntado(merchantId: number, parteId: number, claveEnvio: string, escrito: any, diaPedido: unknown): Promise<{ code: number; body: Record<string, unknown> } | null> {
   const ya = await prisma.parteTramo.findFirst({
-    where: { merchantId, claveEnvio }, select: { parteId: true, inicio: true, fin: true, minutos: true, dia: true, createdAt: true },
+    where: { merchantId, claveEnvio }, select: { parteId: true, inicio: true, fin: true, minutos: true, dia: true, createdAt: true, updatedAt: true },
   });
   if (!ya) return null;
   const zonas = await zonasDe(merchantId);
   const suDia = ya.dia ? ya.dia.toISOString().slice(0, 10) : diaNaturalEn(ya.createdAt, zonas.pintar);
   const leido = leerTiempoAMano(escrito, suDia, zonas.aMano);
   const esElMismo = ya.parteId === parteId && (diaPedido ?? suDia) === suDia && leido.ok
-    && ('minutos' in leido.data
+    && ('minutos' in leido.data) === (ya.minutos !== null)
+    && (ya.updatedAt > ya.createdAt || ('minutos' in leido.data
       ? leido.data.minutos === ya.minutos
-      : leido.data.inicio.getTime() === ya.inicio?.getTime() && leido.data.fin.getTime() === ya.fin?.getTime());
+      : leido.data.inicio.getTime() === ya.inicio?.getTime() && leido.data.fin.getTime() === ya.fin?.getTime()));
   return esElMismo
     ? { code: 201, body: { tiempo: await tiempoDelParte(merchantId, parteId) } }
     : { code: 409, body: { error: 'tramo_clave_repetida' } };
@@ -1767,6 +1773,8 @@ router.post('/:id/tramos', async (req: any, res) => {
     return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/tramos]', err?.message || err);
+    // SCRUM-2198u · otro ha tenido el parte bloqueado más de lo que espera la transacción: no se ha escrito nada y se puede repetir.
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });
     return res.status(500).json({ error: 'internal_error' });
   }
 });
