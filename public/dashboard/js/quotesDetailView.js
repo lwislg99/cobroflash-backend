@@ -553,8 +553,9 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   // SCRUM-2155 · el rótulo del importe dice qué es ese dinero. Solo en un aceptado del que YaQu lleva la
   // cuenta (puede facturar, o ya facturó): en modo justificante no se sabe qué falta y se queda «Total».
+  // SCRUM-1762ah · y solo para quien ve el cobro: el operario lee «Total» y su importe.
   const cobro = cobroDelPresupuesto(quote);
-  const llevaCuenta = st === 'accepted' && cobro.fiable
+  const llevaCuenta = veElCobro() && st === 'accepted' && cobro.fiable
     && ((typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) || cobro.hayFacturas);
   // Con una parte cobrada, lo que falta solo se pinta si es un importe que manda el servidor.
   const aMedias = llevaCuenta && cobro.pagadas.length > 0 && !cobro.completo && cobro.falta !== null;
@@ -678,9 +679,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         });
         actions.appendChild(btnCollect);
       };
-      if (paidInvCta && !pendingInvCta && faltaFacturar) {
-        ofrecerFactura(); // SCRUM-2155 · la que falta
-      } else if (paidInvCta && !pendingInvCta) {
+      // SCRUM-1762ah · quien no ve el cobro abre la pendiente con el mismo botón que la cobrada.
+      const verFactura = (paidInvCta) => {
         const btnReceipt = document.createElement('button');
         btnReceipt.className = 'btn-primary';
         // SCRUM-1257 · P6, firmado en el comentario 17444: el documento cobrado es una FACTURA salvo en
@@ -690,6 +690,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: paidInvCta.id });
         });
         actions.appendChild(btnReceipt);
+      };
+      if (paidInvCta && !pendingInvCta && faltaFacturar) {
+        ofrecerFactura(); // SCRUM-2155 · la que falta
+      } else if (paidInvCta && !pendingInvCta) {
+        verFactura(paidInvCta);
+      } else if (pendingInvCta && !veElCobro()) {
+        verFactura(pendingInvCta);
       } else if (pendingInvCta) {
         const btnPend = document.createElement('button');
         btnPend.className = 'btn-primary';
@@ -2045,6 +2052,13 @@ function cobroDelPresupuesto(quote) {
   return { fiable, completo, hayFacturas: vivas.length > 0, vivas, pagadas, falta };
 }
 
+/** SCRUM-1762ah · ¿quien mira ve el estado de cobro? La misma pregunta que la ficha del Trabajo; sin la pieza, solo el admin. */
+function veElCobro() {
+  return typeof window.veEstadoDeCobro === 'function'
+    ? window.veEstadoDeCobro(window.appUserRole) === true
+    : window.appUserRole === 'admin';
+}
+
 /** ¿Queda otra factura por hacer después de la primera? El mismo criterio que el botón de Facturas. */
 function quedaOtraFactura(quote) {
   if (quote.hasCustomPlan) return Boolean(quote.nextStage);
@@ -2112,8 +2126,8 @@ function buildStatusTimeline(quote) {
   if (puedeFacturar || invoices.length) {
     steps.push(
       { label: 'Facturada', icon: '🧾', state: vivas.length ? 'done' : 'pending', date: vivas.length ? fmtD(vivas[0].createdAt) : '' },
-      { label: 'Cobrada', icon: '💰', state: cobradoEntero ? 'done' : 'pending', date: cobradoEntero && ultimaPagada ? fmtD(ultimaPagada.paidAt) : '' },
     );
+    if (veElCobro()) steps.push({ label: 'Cobrada', icon: '💰', state: cobradoEntero ? 'done' : 'pending', date: cobradoEntero && ultimaPagada ? fmtD(ultimaPagada.paidAt) : '' });
   }
 
   const colorFor = (s) => s === 'done' ? 'var(--brand-bright)' : s === 'current' ? 'var(--surface)' : s === 'rejected' ? 'var(--red-500)' : 'var(--neutral-200)';
