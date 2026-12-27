@@ -8,7 +8,7 @@ import { formatNumeroEs } from '../../../core/utils/utils';
 import { listaParaVer, type ListaDelParte } from '../domain/listaComprobacion';
 import { sinContestar, type Casilla, type ResultadoPunto } from '../domain/listasDeAlarmas';
 
-/** ⚠️ Textos propuestos y SIN FIRMAR el 27-dic-2026, salvo «Bien», «Mal» y «No aplica» (SCRUM-2198 c.25086). */
+/** APROBADOS por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25126); «Bien», «Mal» y «No aplica», en el 25086. */
 export const LISTA_PDF_ROTULOS = {
   titulo: 'Lista de comprobación',
   lista: 'Lista: ',

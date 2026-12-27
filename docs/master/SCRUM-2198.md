@@ -459,7 +459,8 @@ Sin rutas nuevas, sin esquema y sin tocar el sello. Es el mismo PDF que se desca
 
 - 🟠 El papel se genera cada vez que se pide: cambiar este dibujo cambia el de los partes ya firmados con lista. Hoy no hay ninguno.
 - 🟠 El PDF no dice cuándo fue la visita anterior ni qué se contestó en ella.
-- 🟠 Los textos nuevos (`LISTA_PDF_ROTULOS`) están propuestos y sin firmar. Su ficha de `docs/microcopy/` entra con la firma.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-el-pdf.md`, firmados en SCRUM-2198 comentario 25126.
 
 | Aceptación | Dónde se ve |
 |---|---|
