@@ -110,7 +110,8 @@ function nombresDeAsignadosDoc(asignados) {
  */
 function construirAsignadosDeDocumento(doc, opts) {
   var o = opts || {};
-  var asignables = asignablesDelDocumento(o.miembros);   // el suelo, antes de pintar nada
+  // El suelo, antes de pintar nada. Solo para quien va a elegir: en lectura no hay a quién ofrecer (SCRUM-1762al).
+  var asignables = o.puedeEditar ? asignablesDelDocumento(o.miembros) : [];
   var yaAsignados = Array.isArray(o.asignados) ? o.asignados : [];
   var marcados = {};
   yaAsignados.forEach(function (a) { if (a && a.id != null) marcados[a.id] = true; });
@@ -237,9 +238,11 @@ async function cablearAsignadosDeDocumento(doc, opts) {
     // Al técnico se le pinta en SOLO LECTURA con los nombres que YA trae el detalle: pedirle
     // `/admin/team` sería un 403 garantizado (va con `requireRole('admin')`) y dejaría el bloque
     // sin pintar. Es la norma de SCRUM-89 — un gate no deja UI huérfana.
-    var miembros = o.puedeEditar
-      ? await o.pedir('/admin/team')
-      : (o.asignados || []).map(function (a) { return { id: a.id, name: a.name }; });
+    // SCRUM-1762al · para él la lista vacía es «nadie», que es lo normal; lo que no se puede leer es que no llegue.
+    if (!o.puedeEditar && !Array.isArray(o.asignados)) {
+      throw EquipoCiegoDoc('EQUIPO CIEGO · el documento ha llegado sin su lista de asignados: no se puede decir que no haya nadie.');
+    }
+    var miembros = o.puedeEditar ? await o.pedir('/admin/team') : [];
 
     // 🔴 Con el equipo vacío, `construirAsignadosDeDocumento` LANZA en vez de pintar un selector
     // sin nadie: un cero ahí es «no supe leer», no «no hay empleados». Cae en el catch de abajo.
