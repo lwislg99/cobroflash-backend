@@ -658,3 +658,101 @@ Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. 
 
 Mutaciones: catálogo → tests/scrum1762ab-sin-red-en-espanol.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
 Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs y tests/scrum1762ab-avisos-largos-a-lo-ancho.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ac · Informes, la foto elegida y el buscador de Productos
+
+**Medido contra:** `origin/main` = `75c7fb35c26326e65d0f9e2bba8e5bfcf667988c` · 2026-12-26T18:36:01Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ac-foto-elegida.test.mjs`
+
+Luis, el 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques pequeños y cambia esas pruebas» (comentarios 25002 y 25003). Aquí, tres.
+Los dos textos, en `docs/microcopy/2026-12-26-SCRUM-1762-foto-elegida-y-error-de-informes.md`.
+
+- **Informes:** si falla el embudo, «Error al cargar analytics.» → «Error al cargar los datos.», como la gráfica de la misma pantalla.
+- **Gasto, foto recién elegida:** «Foto guardada» → «Foto elegida». La que ya está en el gasto sigue diciendo «Foto guardada»; al elegir
+  otra en su lugar, «Foto elegida».
+- **Buscador de Productos:** espera 300 ms. Escribir 8 letras seguidas pedía la lista 8 veces; ahora, una. «Solo activos» no espera.
+
+Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Pruebas de `main` cambiadas, las nombradas en el permiso:
+`scrum1762s` ⑤, `scrum1762u` ③, `scrum1155-alta-rediseno`, `scrum2184-lista-por-codigo` y `scrum1762x-busqueda-de-productos`.
+
+Mutaciones: catálogo → tests/scrum1762ac-foto-elegida.test.mjs y tests/scrum1762s-informes-del-anio-elegido.test.mjs
+Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs
+## 26-dic-2026 · SCRUM-1762ad · Dos fallos al editar: la foto descartada de un gasto y la ventana del segundo producto
+
+**Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T22:05:22Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ad-dos-fallos-al-editar.test.mjs`
+
+- **Gasto con foto:** al elegir otra y cancelar después el selector, se quedaba a la vista la descartada, y se guardaba la de antes. Ahora
+  vuelve la que ya tenía, con su «Verla» y sin el botón de leer el ticket.
+- **Productos:** si se cerraba «Editar» mientras guardaba y se abría otro producto, al acabar el primero se cerraba la ventana del segundo,
+  con lo escrito. Ahora se queda abierta, y se puede guardar.
+
+Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1762ad-dos-fallos-al-editar.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ae · «Quitarla» quita la foto que se ve, y la ventana del segundo proveedor
+
+**Medido contra:** `origin/main` = `4f0d375ee30c52c20ce2b961b2be753292c75a9c` · 2026-12-26T22:24:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs`
+
+- **Gasto con foto:** al elegir otra y pulsar «Quitarla» la pantalla se quedaba sin foto, pero al guardar seguía la de antes, y pulsándola
+  no había forma de quitarla. Ahora se descarta la nueva y vuelve la guardada; pulsada otra vez, se quita y se borra al guardar.
+- **Proveedores:** guardar uno ya no cierra la ventana de otro abierto mientras tanto, como en Productos (SCRUM-1762ad).
+
+Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ningún texto ni prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1762ae-quitar-foto-y-proveedores.test.mjs
+
+## 26-dic-2026 · SCRUM-1762ac · El cuarto retoque: lo que falla en «Editar» se dice dentro de la ventana
+
+**Medido contra:** `origin/main` = `3dcb7857586023063eeecde196ed6170b6973eb6` · 2026-12-26T22:52:03Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ac-aviso-dentro-de-editar.test.mjs`
+
+Lo que falla al editar un producto (sin nombre, precio a 0, guardado rechazado, sin red) salía en la página, detrás de la ventana: a 390,
+768 y 1280 no se veía. Ahora se dice dentro, con el mismo texto. Si la cierran mientras guarda, o abren otro producto, va en la página.
+
+Pruebas de `main` cambiadas: `scrum1762x-accion-hecha-lista-caida` ⑧ (Luis, 2026-12-26 a las 18:00:27Z: «sí, haz los cuatro retoques
+pequeños y cambia esas pruebas») y `scrum1762y2` ⑥ (Luis, 2026-12-26 a las 22:44:13Z, 2b742986-cfb3-46aa-b049-2c265bae1b3f: «sí, cambia
+la prueba del aviso de editar y apunta en la lista la prueba nueva de las llaves de acceso, y sube las dos cosas»).
+
+Mutaciones: catálogo → tests/scrum1762ac-aviso-dentro-de-editar.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ag · El título de un apartado, sin «0%» en el PDF; y el fallo de un proveedor, fuera de la ventana de otro
+
+**Medido contra:** `origin/main` = `55bdae3546dfe4cf8ed491d3a8eaa9a01498c8c3` · 2026-12-26T23:08:38Z, encima de SCRUM-1762ae
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ag-titulo-sin-iva-y-aviso-de-otro.test.mjs`
+
+- **PDF del presupuesto:** el título de un apartado enseñaba «0%» en la columna del IVA y las demás celdas vacías, porque el esquema guarda
+  `tax: 0` en toda línea que no lo trae. Ahora esa celda también va vacía. Una línea al 0 %, aunque su precio sea 0, sigue diciendo «0%».
+  La fila la pinta `pintarFila`, que vive dentro de `generateQuotePdf`: la factura tiene la suya y no se toca.
+- **Proveedores:** si fallaba el guardado de uno con la ventana de otro ya abierta, el error salía en la del otro. Ahora va en la página, en
+  el aviso fijo, como en Productos (SCRUM-1762ac). Si la cerraron y no hay otra, también: antes, con la página bajada, no se veía. Con la
+  ventana de otro abierta, el aviso de la página queda detrás, difuminado, hasta que se cierra; en Productos pasa lo mismo.
+- **`docs/master/SCRUM-1978.md`:** el «servidor Debian de Javier» no existe. Corregido debajo de la frase, con fecha y fuente.
+
+El PDF, mirado como imagen antes y ahora. Proveedores, en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ningún texto
+cambia. De las pruebas de `main` solo se reancla una mutación de `scrum1762z`, que sigue exigiendo lo mismo.
+
+Mutaciones: catálogo → tests/scrum1762ag-titulo-sin-iva-y-aviso-de-otro.test.mjs
+
+## 27-dic-2026 · SCRUM-1762af · Dos pruebas que fallaban a ratos: miraban antes de que llegara la respuesta
+
+**Medido contra:** `origin/main` = `6d091ce5d5f0eff1a56361943dba646424aa2a9f` · 2026-12-26T23:05:50Z
+A9: comprobación → `tests/scrum1762y2-doble-clic-rapido.test.mjs`
+
+- **Qué pasaba:** `scrum1762y2` ④ ⑤ caía 12 de 15 en `main`, y `scrum1762ab-avisos-de-proveedores` ⑨ ⑪ a ratos. Guardar y releer son dos
+  respuestas seguidas del servidor de mentira y se comparaban con una sola espera fija. Aquí `setTimeout(5)` tarda 32 ms de mediana y
+  hasta 65, así que la prueba miraba antes de tiempo.
+- **La pantalla aguanta:** en Chrome a 390 px, con clics reales, respuestas de 60 ms, de 50 a 1500 productos y el procesador hasta 20
+  veces más lento, el segundo clic nunca hizo un segundo cambio. Control: con `PV_REPETIDO_MS = 0` sí salen dos. No se toca el producto.
+- **Qué cambia:** las dos pruebas esperan a que no quede respuesta por llegar (`tests/_esperar-respuestas.mjs`). Lo que afirman, sus
+  cifras y sus mutaciones, igual. `scrum1762y2` ⑥ no se toca.
+- **Después:** 0 caídas de 15 a solas y 0 de 6 con ocho procesos a tope. Las 33 mutaciones de los dos catálogos siguen cayendo.
+
+Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs

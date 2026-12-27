@@ -5,6 +5,7 @@ import { setCookie, clearCookie } from '../../../../core/http/authMiddleware';
 import { rateLimit, hitRateLimit, RESPUESTA_DEMASIADOS_INTENTOS } from '../../../../core/http/rateLimit'; // A11.2 (S3)
 import { prisma } from '../../../../core/db/prisma';
 import { isInvitedEmail } from '../../../../core/config/env';
+import { tokenNuevo } from '../../domain/tokenDeAcceso'; // SCRUM-2021b
 import { LOGIN_JS, RUTA_LOGIN_JS } from './loginNavegador'; // SCRUM-1647c
 import { ALTA_JS, RUTA_ALTA_JS } from './altaNavegador'; // SCRUM-1647d
 
@@ -231,9 +232,9 @@ router.post('/test-login', testLoginGate, testLoginLimiter, async (req, res, nex
 
     // Sesión real reutilizando las primitivas existentes (mismo type='session' + cookie
     // pf_session de authMiddleware). TTL corto de QA: 24 h (no los 30 días del flujo real).
-    const token = crypto.randomBytes(32).toString('hex');
+    const { token, guardado } = tokenNuevo(); // SCRUM-2021b: se guarda la huella
     await prisma.authSession.create({
-      data: { merchantId: merchant.id, teamMemberId, token, type: 'session', expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+      data: { merchantId: merchant.id, teamMemberId, token: guardado, type: 'session', expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
     });
     setCookie(res, token);
     return res.json({ ok: true }); // el token viaja SOLO en la cookie HttpOnly

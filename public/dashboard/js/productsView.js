@@ -325,6 +325,7 @@ function renderProductsView(container) {
           ov.innerHTML = `
             <div class="modal prod-modal">
               <div class="modal-body">
+                <div class="alert error" id="pf-edit-aviso" role="alert" hidden></div>
                 <div class="quote-form-row">
                   <div class="field"><label>Nombre *</label><input name="name"/></div>
                   <div class="field"><label>Precio *</label><input name="price" type="number" step="0.01" min="0"/></div>
@@ -378,8 +379,9 @@ function renderProductsView(container) {
             const supplierRef = body.querySelector('[name="supplierRef"]').value.trim();
             const unit = body.querySelector('[name="unit"]').value.trim();
 
-            if (!name) return setAlert('error', 'El nombre es obligatorio.');
-            if (!Number.isFinite(price) || price <= 0) return setAlert('error', 'El precio debe ser mayor que 0.');
+            avisarEnLaEdicion('');
+            if (!name) return avisarEnLaEdicion('El nombre es obligatorio.');
+            if (!Number.isFinite(price) || price <= 0) return avisarEnLaEdicion('El precio debe ser mayor que 0.');
 
             const payload = {
               name,
@@ -404,13 +406,14 @@ function renderProductsView(container) {
             const soltar = ocuparBoton(saveBtn);
             const acabar = tragarClicRepetido(clic);
             saveBtn.textContent = 'Guardando…';
+            const guardado = _editing;
             try {
               await updateProduct(_editing.merchantId, _editing.id, payload);
-              closeEditModal();
+              if (_editing === guardado) closeEditModal(); // SCRUM-1762ad · si ya han abierto otro producto, su ventana se queda
               avisarSinMover('success', 'Producto actualizado.');
               await refresh();
             } catch (e) {
-              setAlert('error', mensajeDeFalloCatalogo(e, 'Error actualizando.'));
+              avisarEnLaEdicion(mensajeDeFalloCatalogo(e, 'Error actualizando.'), guardado);
             } finally {
               saveBtn.textContent = 'Guardar';
               soltar();
@@ -421,6 +424,16 @@ function renderProductsView(container) {
           return ov;
         }
 
+        // SCRUM-1762ac · lo que falla en «Editar» se dice DENTRO de la ventana, que tapa el aviso de la página. Si mientras se guardaba
+        // la cerraron, o abrieron otro producto, va en la página: en la ventana de otro, parecería suyo.
+        function avisarEnLaEdicion(msg, guardado = _editing) {
+          if (msg && _editing !== guardado) return avisarSinMover('error', msg);
+          const caja = editOverlay.querySelector('#pf-edit-aviso');
+          caja.textContent = msg;
+          caja.hidden = !msg;
+          if (msg && typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
+        }
+
         function openEditModal(it) {
           if (!editOverlay) editOverlay = buildEditModal();
           // SCRUM-785 · al cerrarse se DESCUELGA del `body` (ver `closeEditModal`), así que al
@@ -428,6 +441,7 @@ function renderProductsView(container) {
           // oyentes siguen cableados desde `buildEditModal`, que sólo corre una vez.
           else if (!editOverlay.parentNode) document.body.appendChild(editOverlay);
           _editing = { merchantId: _merchantId, id: it.id };
+          avisarEnLaEdicion('');
 
           const body = editOverlay.querySelector('.modal-body');
           body.querySelector('[name="name"]').value = it.name || '';
@@ -1153,7 +1167,8 @@ function renderProductsView(container) {
 
 
 
-    searchI.addEventListener("input", refresh);
+    let esperaDeBusqueda = null;
+    searchI.addEventListener("input", () => { clearTimeout(esperaDeBusqueda); esperaDeBusqueda = setTimeout(refresh, 300); });
     onlyActiveI.addEventListener("change", refresh);
 
 

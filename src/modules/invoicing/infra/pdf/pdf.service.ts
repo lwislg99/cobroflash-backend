@@ -1258,7 +1258,8 @@ function pintarFila(l: (typeof params.lines)[number]) {
 
   const qty = String(l.qty ?? '');
   const price = Number.isFinite(l.price) ? fmtImporte(l.price) : '';
-  const vat = Number.isFinite(l.tax) ? rotuloDeTipo(tipoEnPorcentaje(l.tax)) + '%' : '';
+  // SCRUM-1762ag · el título de un apartado no cobra, pero llega con `tax: 0` (lo pone el esquema): sin importe, tampoco IVA.
+  const vat = Number.isFinite(lineTotal) && Number.isFinite(l.tax) ? rotuloDeTipo(tipoEnPorcentaje(l.tax)) + '%' : '';
   const total = Number.isFinite(lineTotal) ? fmtImporte(lineTotal) : '';
 
   const y0 = doc.y;

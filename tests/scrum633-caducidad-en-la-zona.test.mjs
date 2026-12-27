@@ -254,8 +254,9 @@ test('SCRUM-633 · las CUATRO impresiones de la landing llevan `timeZone` explí
     `🔴 hay ${usos.length} \`toLocaleDateString\` en la landing y se midieron TRES (la cuarta vive en `
     + '`validez.ts`). Si aparece otra, tiene que pasar por la zona igual — o el cliente leerá dos '
     + 'calendarios en la misma página.');
-  const conZona = [...src.matchAll(/timeZone:\s*zonaDelMerchant\(/g)];
-  assert.equal(conZona.length, 3,
+  // SCRUM-2200 · la aceptación y el rechazo van con `zonaAlPintar`; la caducidad, con `zonaDelMerchant` (ver `validez.ts`).
+  const conZona = [...src.matchAll(/timeZone:\s*(zonaDelMerchant|zonaAlPintar)\(/g)];
+  assert.deepEqual(conZona.map((m) => m[1]), ['zonaDelMerchant', 'zonaAlPintar', 'zonaAlPintar'],
     `🔴 sólo ${conZona.length} de las 3 impresiones de la landing pasan la zona del merchant. Sin `
     + '`timeZone`, `toLocaleDateString` usa la del PROCESO — y nadie la fija en el despliegue.');
 

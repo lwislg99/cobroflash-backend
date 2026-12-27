@@ -739,7 +739,7 @@ function openExpenseModal(expense, opts) {
                  actual COMO imagen (404 de sobra evitable). Sin foto de entrada, el atributo no se
                  escribe; mostrarFotoElegida/FileReader lo rellenan al elegir una nueva. -->
             <img id="exp-foto-preview" ${hayFotoDeEntrada ? `src="/admin/expenses/${expense.id}/foto"` : ''} alt="" class="galta-foto"/>
-            <p class="galta-guardada">${TEXTO_FOTO_GUARDADA}</p>
+            <p class="galta-guardada" id="exp-foto-dice">${hayFotoDeEntrada ? TEXTO_FOTO_GUARDADA : TEXTO_FOTO_ELEGIDA}</p>
             <p class="galta-mal-leida">${TEXTO_FOTO_MAL_LEIDA}</p>
             <div class="galta-foto-botones">
               <button type="button" id="exp-foto-ver" class="btn-ghost btn-sm">${TEXTO_FOTO_VERLA}</button>
@@ -992,6 +992,7 @@ function openExpenseModal(expense, opts) {
   const cajaElegir = document.getElementById('exp-foto-elegir');
   const cajaElegida = document.getElementById('exp-foto-elegida');
   const preview = document.getElementById('exp-foto-preview');
+  const fotoDice = document.getElementById('exp-foto-dice');
   const btnVerla = document.getElementById('exp-foto-ver');
   const btnQuitarla = document.getElementById('exp-foto-quitar');
   const btnLeerTicket = document.getElementById('exp-leer-ticket');
@@ -1017,13 +1018,17 @@ function openExpenseModal(expense, opts) {
   function mostrarFotoElegida(file) {
     fotoQuitada = false;
     previewEsDeUnaFotoNueva = true;
+    if (fotoDice) fotoDice.textContent = TEXTO_FOTO_ELEGIDA;
     cajaElegir.style.display = 'none';
     cajaElegida.style.display = 'block';
     btnLeerTicket.style.display = 'inline-block';
     if (!file) { btnVerla.style.display = 'none'; return; }
     btnVerla.style.display = 'inline-block';
     const reader = new FileReader();
-    reader.onload = () => { preview.src = reader.result; preview.style.display = 'block'; };
+    reader.onload = () => {
+      if (!previewEsDeUnaFotoNueva) return; // SCRUM-1762ae · la han quitado mientras se leía
+      preview.src = reader.result; preview.style.display = 'block';
+    };
     reader.readAsDataURL(file);
   }
 
@@ -1031,10 +1036,18 @@ function openExpenseModal(expense, opts) {
   // cancelar el selector con una foto ya puesta— vuelve al estado de elegir, no se queda a medias
   // mostrando el botón de leer sobre un input sin fichero.
   function volverAElegir() {
+    if (hayFotoDeEntrada && previewEsDeUnaFotoNueva) { // SCRUM-1762ad · se guardará la que ya había: se enseña esa, no la descartada
+      preview.src = `/admin/expenses/${expense.id}/foto`; preview.style.display = 'block';
+      btnVerla.style.display = 'inline-block';
+      btnLeerTicket.style.display = 'none'; // sin fichero elegido no hay qué leer
+    }
     previewEsDeUnaFotoNueva = false;
     // Si YA había una foto guardada (edición) y no se quitó a propósito, cancelar el selector de
     // fichero la deja tal cual estaba — no la borra ni oculta lo que no ha cambiado.
-    if (hayFotoDeEntrada && !fotoQuitada) return;
+    if (hayFotoDeEntrada && !fotoQuitada) {
+      if (fotoDice) fotoDice.textContent = TEXTO_FOTO_GUARDADA;
+      return;
+    }
     preview.removeAttribute('src'); preview.style.display = 'none';
     cajaElegida.style.display = 'none';
     cajaElegir.style.display = 'flex';
@@ -1076,10 +1089,7 @@ function openExpenseModal(expense, opts) {
       if (hayFotoDeEntrada && !previewEsDeUnaFotoNueva) fotoQuitada = true; // era la foto YA guardada
       if (inputCamara) inputCamara.value = '';
       if (inputArchivo) inputArchivo.value = '';
-      previewEsDeUnaFotoNueva = false;
-      preview.removeAttribute('src'); preview.style.display = 'none';
-      cajaElegida.style.display = 'none';
-      cajaElegir.style.display = 'flex';
+      volverAElegir(); // SCRUM-1762ae · si lo quitado era la nueva, vuelve la guardada; otra vez, y se quita ésa
     });
   }
 
@@ -1346,7 +1356,8 @@ const TEXTO_HAZ_LA_FOTO = 'Haz la foto del ticket';
 const TEXTO_HACER_FOTO = '📷 Hacer foto';
 const TEXTO_ELEGIR_FOTO = 'Elegir foto o archivo';
 const TEXTO_SIN_TICKET = 'Ahora no tengo el ticket';
-const TEXTO_FOTO_GUARDADA = 'Foto guardada';
+const TEXTO_FOTO_GUARDADA = 'Foto guardada'; // solo la que ya está en el gasto
+const TEXTO_FOTO_ELEGIDA = 'Foto elegida'; // recién elegida: se guarda con el gasto (SCRUM-1762 c.25002)
 const TEXTO_FOTO_MAL_LEIDA = 'Si no se lee bien, repítela.';
 const TEXTO_FOTO_VERLA = 'Verla';
 const TEXTO_FOTO_QUITARLA = 'Quitarla';

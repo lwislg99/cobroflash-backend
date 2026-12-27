@@ -27,6 +27,8 @@ const require = createRequire(import.meta.url);
 const A = require('../dist/modules/auth/domain/auth.service.js');
 const E = require('../dist/modules/team/domain/team.service.js');
 const { prisma } = require('../dist/core/db/prisma.js');
+const { config } = require('../dist/core/config/env.js');
+const correo = require('../dist/integrations/enviarCorreo.js');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
@@ -238,14 +240,23 @@ test('SCRUM-2042 · volver a invitar a un suspendido: entra con el enlace NUEVO 
   // Suspendido ANTES de este arreglo: su enlace y su sesión de entonces siguen en la base.
   const viejo = enlace(m, { vida: 7 * DIA });
   const sesionVieja = enlace(m, { type: 'session', vida: 30 * DIA });
-  await E.createTeamMember({ merchantId: M, name: m.name, email: m.email, role: 'tecnico', merchantName: 'Fontanería de prueba' });
+  // El token del enlace nuevo se lee de la carta: la fila guarda su huella (SCRUM-2021b).
+  let carta = '';
+  const { enviarCorreo } = correo;
+  const { SMTP_URL } = config;
+  config.SMTP_URL = 'smtp://prueba.invalid';
+  correo.enviarCorreo = async (c) => { carta = c.html; return { enviado: true }; };
+  try {
+    await E.createTeamMember({ merchantId: M, name: m.name, email: m.email, role: 'tecnico', merchantName: 'Fontanería de prueba' });
+  } finally { correo.enviarCorreo = enviarCorreo; config.SMTP_URL = SMTP_URL; }
+  const tokenNuevo = /token=([^"&\s<]+)/.exec(carta)?.[1];
   assert.equal(m.status, 'invited');
   assert.equal(await A.verifyMagicLink(viejo.token), null, '🔴 el enlace viejo revive al volver a invitar');
   assert.equal(filas.some((f) => f.id === sesionVieja.id), false, '🔴 la sesión vieja revive al volver a invitar');
   assert.equal(m.status, 'invited');
   const nuevos = filas.filter((f) => f.type === 'magic_link');
   assert.equal(nuevos.length, 1);
-  assert.notEqual(await A.verifyMagicLink(nuevos[0].token), null, 'el enlace nuevo no entra');
+  assert.notEqual(await A.verifyMagicLink(tokenNuevo), null, 'el enlace nuevo no entra');
   assert.equal(m.status, 'active');
 }));
 

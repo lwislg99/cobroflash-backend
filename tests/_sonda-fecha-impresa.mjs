@@ -90,9 +90,9 @@ async function pedir(montaje, ruta, url) {
 /** Un PNG de 1×1: la firma tiene que ser una imagen que PDFKit sepa abrir, o el bloque no se pinta. */
 const FIRMA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-const merchantDe = (zona) => ({
+const merchantDe = (zona, pais = 'ES') => ({
   id: 1470, name: 'Taller', legalName: 'Taller SL', email: 'taller@test.local', logoUrl: null, address: null,
-  country: 'ES', brandColor: null, brandAccentColor: null, whatsappPhone: null, flags: {},
+  country: pais, brandColor: null, brandAccentColor: null, whatsappPhone: null, flags: {},
   connectStatus: 'none', stripeAccountId: null, iban: null, clabe: null, bizumPhone: null,
   clausulasPresupuesto: null, timezone: zona || null,
 });
@@ -100,9 +100,9 @@ const merchantDe = (zona) => ({
 const uno = (texto, patron) => { const m = texto.match(patron); return m ? m[1].trim() : null; };
 let nPdf = 0;
 
-async function papeles({ zona, instante }) {
+async function papeles({ zona, instante, pais }) {
   const cuando = new Date(instante);
-  const merchant = merchantDe(zona);
+  const merchant = merchantDe(zona, pais);
   const quote = {
     id: 147000 + (nPdf += 1), quoteNumber: 7, revision: 0, status: 'accepted', currency: 'EUR',
     total: { toString: () => '121.00' }, lines: [{ concept: 'Mano de obra', qty: 1, price: 100, tax: 0.21 }],

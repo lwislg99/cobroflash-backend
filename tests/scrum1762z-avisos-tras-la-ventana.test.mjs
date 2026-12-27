@@ -16,7 +16,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/providersView.js', de: "        avisarEnLaEdicion('');\n        if (!name)", a: '        if (!name)', cae: 'SCRUM-1762z ①' },
   { fichero: 'public/dashboard/js/providersView.js', de: "caja.scrollIntoView({ block: 'nearest' });", a: 'void 0;', cae: 'SCRUM-1762z ①' },
   { fichero: 'public/dashboard/js/providersView.js', de: "id: it.id };\n      avisarEnLaEdicion('');", a: 'id: it.id };', cae: 'SCRUM-1762z ②' },
-  { fichero: 'public/dashboard/js/providersView.js', de: "      if (!editProviderOverlay.parentNode) return setAlert('error', msg);\n", a: '', cae: 'SCRUM-1762z ②' },
+  { fichero: 'public/dashboard/js/providersView.js', de: "      if (msg && _editingProvider !== guardado) return avisarSinMover('error', msg);\n", a: '', cae: 'SCRUM-1762z ②' },
   { fichero: 'public/dashboard/js/templatesView.js', de: "avisar('Error al renombrar.');", a: "setAlert('error', 'Error al renombrar.');", cae: 'SCRUM-1762z ③' },
   { fichero: 'public/dashboard/js/templatesView.js', de: "    avisar('');\n", a: '', cae: 'SCRUM-1762z ③' },
   { fichero: 'public/dashboard/js/templatesView.js', de: "    if (msg && !overlay.parentNode) return setAlert('error', msg);\n", a: '', cae: 'SCRUM-1762z ③' },
