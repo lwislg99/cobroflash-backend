@@ -1391,10 +1391,11 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       const resumen = document.createElement('p');
       resumen.style.margin = '0';
       // SCRUM-2195f · el estado, con la pieza de la ficha del trabajo. La rectificada entera sin cobrar ya no se debe (lo
-      // dice el servidor, `vale`): ni se cobra ni se dice «PENDIENTE», y sale sin estado porque no hay texto aprobado.
+      // dice el servidor, `vale`): ni se cobra ni se dice «PENDIENTE». Es solo un rótulo: su estado no cambia.
       const yaNoSeDebe = inv.status === 'pending' && inv.vale === false;
-      const estado = window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
-      const pillEstado = yaNoSeDebe ? '' : ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>`;
+      const estado = yaNoSeDebe ? { label: 'Rectificada', pillClass: 'status-pill-draft' } // APROBADO por el orquestador por delegación, 27-dic-2026 (SCRUM-2195 c.25152).
+        : window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
+      const pillEstado = ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>`;
       resumen.innerHTML =
         `<strong>${escHtml(inv.number)}</strong>${pillEstado}<br>` +
         `Total: <span class="amount-muted">${fmtQuoteMoney(inv.total, inv.currency || cur)}</span><br>` +

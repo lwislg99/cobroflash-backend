@@ -102,21 +102,23 @@ el error capturado. No cambian la transacción, el sellado, la numeración, la r
 
 ## SCRUM-2195f · la ficha del presupuesto no cobra ni da por viva una factura sin efecto
 
-**Rama:** `scrum-2195f-presupuesto-factura-sin-efecto` · 27-dic-2026 · solo pantalla (`quotesDetailView.js`, lista «Facturas»)
+**Rama:** `scrum-2195f-presupuesto-factura-sin-efecto` · 27-dic-2026 · solo pantalla (`quotesDetailView.js` y dos reglas en `styles.css`, lista «Facturas»)
 **Permiso:** el ampliado del fundador, 24-dic-2026 (00:47:20Z, uuid `202e5a87-264d-48ec-8226-1a091c8b3010`).
-**Skill UI:** cargada (`yaqu-premium-ui`; 0 CSS, 0 tokens, 0 textos nuevos).
+**Skill UI:** cargada (`yaqu-premium-ui`; 0 tokens nuevos). **Texto nuevo:** uno, «Rectificada», firmado en SCRUM-2195 c.25152.
 A9: sin fallo que generalice — dos defectos de una misma lista, vistos en yaqu.app.
-Mutaciones: catálogo → `tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs` (4, cada una tumba la suya).
+Mutaciones: catálogo → `tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs` (6, cada una tumba la suya).
 
 - **D1.** «Marcar como pagada», con su método y su fecha, ya no sale en una pendiente rectificada por el importe entero: el servidor la
   rechaza (409). Lo dice el servidor con `vale`, que es lo que llega a esta ficha; para una pendiente es el mismo criterio que
   `rectificadaPorElTotal` en las fichas de factura y de trabajo. Rectificada en parte, o sin el dato: como siempre.
 - **D2.** Cada factura dice su estado junto al número con la pieza de la ficha del trabajo (`invoiceStatusMeta` y `.status-pill`):
   PENDIENTE, PAGADA, VENCIDA o ANULADA.
-- **La rectificada entera sin cobrar sale sin estado.** «PENDIENTE» no sería verdad y no hay un texto aprobado para ella. La ficha del
+- **La rectificada entera sin cobrar dice «Rectificada»**, en la etiqueta neutra. Es un rótulo: el estado guardado no cambia. La ficha del
   trabajo y la de la factura siguen diciendo «PENDIENTE»: no se tocan aquí.
-- **La rectificativa dice «PAGADA»**, como en la ficha del trabajo; allí la acompaña el rótulo «Rectificativa», que aquí no se puede poner
-  porque el servidor no manda el tipo de la factura a esta ficha.
+- **Las filas van separadas** 16 px entre sí y la etiqueta 8 px del número (pasos «md» y «sm» de `DESIGN.md`).
+- 🟠 **Queda pendiente: la rectificativa sigue diciendo «PAGADA».** Tiene firmado el rótulo «Rectificativa» (c.25152), pero el servidor no
+  manda aquí el tipo de la factura, y el total negativo no la distingue: con un plan de 50,4 + 50,4 + 0,4 % (la suma se comprueba
+  redondeando cada tramo, así que pasa), el último tramo de 1.210 € sale en −9,68 € y es una factura normal.
 
 **Comprobado** en un navegador local con respuestas simuladas, a 390 y 1280: viva, pagada, anulada, rectificada entera sin cobrar, cobrada y
 rectificada, rectificada en parte, la rectificativa y un plan de tres tramos con el del medio anulado. **No hecho:** prueba en yaqu.app.

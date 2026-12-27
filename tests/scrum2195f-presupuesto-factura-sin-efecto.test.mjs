@@ -1,12 +1,14 @@
 // tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs — SCRUM-2195f, la lista de facturas de la ficha del presupuesto.
 //
 // D1: no ofrece «Marcar como pagada» en una rectificada entera (el servidor contesta 409). D2: cada factura dice su
-// estado con la pieza de la ficha del trabajo (`invoiceStatusMeta`), así que una anulada no parece viva.
+// estado con la pieza de la ficha del trabajo (`invoiceStatusMeta`), así que una anulada no parece viva. La rectificada
+// entera sin cobrar dice «Rectificada» (firma: SCRUM-2195 c.25152). Y las filas no van pegadas.
 //
 // La vista REAL en el banco. QUÉ NO MIDE: que el servidor mande `vale` (scrum2195-volver-a-facturar).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { leerFuente } from './_guard-texto.mjs';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -15,13 +17,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'public/dashboard/js/quotesDetailView.js',
     de: "if (inv.status === 'pending' && !yaNoSeDebe) {",
     a: "if (inv.status === 'pending') {",
-    cae: 'SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, ni dice «PENDIENTE»',
+    cae: 'SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, y dice «Rectificada»',
   },
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
-    de: "const pillEstado = yaNoSeDebe ? '' : ",
-    a: 'const pillEstado = ',
-    cae: 'SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, ni dice «PENDIENTE»',
+    de: "yaNoSeDebe ? { label: ",
+    a: "false ? { label: ",
+    cae: 'SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, y dice «Rectificada»',
   },
   { // Sin el dato del servidor se escondería el cobro de una viva.
     fichero: 'public/dashboard/js/quotesDetailView.js',
@@ -34,6 +36,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '</strong>${pillEstado}<br>',
     a: '</strong><br>',
     cae: 'SCRUM-2195f · 🔴 la anulada dice «ANULADA», y no se puede cobrar',
+  },
+  {
+    fichero: 'public/dashboard/css/styles.css',
+    de: '.invoice-item + .invoice-item { margin-top: 16px; }',
+    a: '',
+    cae: 'SCRUM-2195f · 🔴 las filas van separadas, y la etiqueta también del número',
+  },
+  {
+    fichero: 'public/dashboard/css/styles.css',
+    de: '.invoice-item strong { margin-right: 4px; }',
+    a: '',
+    cae: 'SCRUM-2195f · 🔴 las filas van separadas, y la etiqueta también del número',
   },
 ];
 
@@ -71,6 +85,7 @@ async function tarjetas(...invoices) {
 const PENDIENTE = [['PENDIENTE', 'status-pill-pending']];
 const PAGADA = [['PAGADA', 'status-pill-accepted']];
 const ANULADA = [['ANULADA', 'status-pill-rejected']];
+const RECTIFICADA = [['Rectificada', 'status-pill-draft']];
 
 test('SCRUM-2195f · CONTROL: la viva, la rectificada en parte y la que no trae el dato se marcan como siempre', async () => {
   const como = { estado: PENDIENTE, cobrar: true, pregunta: true };
@@ -79,8 +94,8 @@ test('SCRUM-2195f · CONTROL: la viva, la rectificada en parte y la que no trae 
   assert.deepEqual(await tarjetas(FACTURA({ vale: undefined })), [como], 'sin el dato');
 });
 
-test('SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, ni dice «PENDIENTE»', async () => {
-  assert.deepEqual(await tarjetas(FACTURA({ vale: false })), [{ estado: [], cobrar: false, pregunta: false }]);
+test('SCRUM-2195f · 🔴 la rectificada entera sin cobrar no ofrece marcarla como pagada, y dice «Rectificada»', async () => {
+  assert.deepEqual(await tarjetas(FACTURA({ vale: false })), [{ estado: RECTIFICADA, cobrar: false, pregunta: false }]);
 });
 
 test('SCRUM-2195f · 🔴 la anulada dice «ANULADA», y no se puede cobrar', async () => {
@@ -91,4 +106,11 @@ test('SCRUM-2195f · 🔴 la cobrada dice «PAGADA», también si luego se recti
   const como = { estado: PAGADA, cobrar: false, pregunta: false };
   assert.deepEqual(await tarjetas(FACTURA({ status: 'paid' })), [como]);
   assert.deepEqual(await tarjetas(FACTURA({ status: 'paid', vale: false })), [como]);
+});
+
+// Los pasos «md» (16 px) y «xs» (4 px, más el espacio del texto) de DESIGN.md. Lo que ocupan se midió en navegador a 390 y 1280.
+test('SCRUM-2195f · 🔴 las filas van separadas, y la etiqueta también del número', () => {
+  const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.invoice-item input' });
+  assert.match(css, /\.invoice-item \+ \.invoice-item \{ margin-top: 16px; \}/);
+  assert.match(css, /\.invoice-item strong \{ margin-right: 4px; \}/);
 });
