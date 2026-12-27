@@ -55,7 +55,7 @@ revisión es un trabajo; la visita, su parte. Por eso no hace falta tabla de rev
 ## 2198d · El esquema en el código, lo que cuelga de él, y el cron que ya no propone lo que es una revisión
 
 **Puesto:** S1, con J2 y J3 en su propio commit · **Rama:** `scrum-2198d-esquema-mantenimientos` · 27-dic-2026
-**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:52:41Z
+**Medido contra:** `origin/main` = `b9eac96dd3a85041c4629f1d460a9780fb9e5644` · 2026-12-27T00:13:00Z
 A9: sin fallo que generalice — son columnas nuevas, y los guards de la casa ya nombraban cada sitio que había que tocar.
 Mutaciones: catálogo → `tests/scrum2198d-revision-sin-presupuesto.test.mjs`, `tests/scrum2198d-dni-del-tecnico.test.mjs` y `tests/scrum2198d-borrar-tapar-exportar.test.mjs`
 
@@ -71,6 +71,11 @@ mantenimientos, tapa esos cinco datos cuando se borre una empresa y apúntalos e
 - **Cambia lo que exigen** `scrum497` (con su censo) y `scrum914`; las dos pruebas con base se declaran en `scrum419`. El tope de «sin
   decidir» se queda en 101.
 - **No cubre** el DNI que ya va dentro de un parte firmado.
+
+**Permiso para la prueba que faltaba** (tecleado por el fundador en la ventana del orquestador, 27-dic-2026 00:12:04 UTC): «sí, apunta la
+referencia de la instalación en la prueba que falta, y arregla que la factura de un trabajo no salga con un precio viejo, y súbelo todo con
+sus pruebas». Aquí cubre solo añadir `equipment.externalRef` a la lista de `scrum2158` (lo que se vacía en vez de llevar el texto fijo) y
+subir esta rama. Lo de la factura es de SCRUM-1986.
 
 ### Qué hace
 
