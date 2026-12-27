@@ -2006,8 +2006,7 @@
     aviso.textContent = TEXTOS.parteCambiadoAlEmitir;
     sitio.insertBefore(aviso, sitio.firstChild);
     aviso.focus({ preventScroll: true });
-    var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    aviso.scrollIntoView({ block: 'center', behavior: quieto ? 'auto' : 'smooth' });
+    aviso.scrollIntoView({ block: 'center' }); // sin animación: la pantalla acaba de repintarse
   }
 
   /** En el detalle, la salida va en la lateral, DETRÁS de «+ Nuevo presupuesto». */

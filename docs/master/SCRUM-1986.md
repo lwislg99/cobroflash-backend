@@ -236,7 +236,7 @@ La pieza es una, `salidaFacturaDelParte`, y vive en tres pantallas. Cada una dic
 | fila en la ficha del trabajo | en la fila de ese parte | el «No pudimos cargar el trabajo» de siempre, con el aviso arriba |
 | «Partes por valorar» | encima del parte, con los precios nuevos | el «No se ha podido abrir el parte» de siempre, con su «Reintentar» y el aviso arriba |
 
-El aviso de la firma (`avisarDeLoQueCambio`) no se reutiliza: vive dentro de la ficha y busca qué bloque cambió sin mirar los precios, así que aquí señalaría «Datos del parte». Se conserva su forma: `.alert warning`, `role="alert"` y a la vista, sin animar si se ha pedido menos movimiento.
+El aviso de la firma (`avisarDeLoQueCambio`) no se reutiliza: vive dentro de la ficha y busca qué bloque cambió sin mirar los precios, así que aquí señalaría «Datos del parte». Se conserva su forma: `.alert warning`, `role="alert"` y a la vista, aquí sin animación porque la pantalla acaba de repintarse.
 
 **Límite:** la ficha del parte y la fila no enseñan precios. Si lo que cambió es un precio, donde se ve es en «Partes por valorar».
 
