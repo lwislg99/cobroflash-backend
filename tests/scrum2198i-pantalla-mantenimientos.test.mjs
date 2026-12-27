@@ -273,18 +273,17 @@ test('SCRUM-2198i · 🔴 con cambios sin guardar en la lista, cambiar de pesta�
   assert.ok(p.campo('intervalMonths'), '🔴 se ha ido igual y se ha perdido lo escrito');
 });
 
-const F = 'public/dashboard/js/mantenimientosView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/app.js', de: "me.maintenanceEnabled === true && (me.userRole || 'admin') === 'admin'", a: "me.maintenanceEnabled !== false && (me.userRole || 'admin') === 'admin'", cae: 'SCRUM-2198i · 🔴 el menú y la ruta: solo con el interruptor encendido y solo el administrador' },
   { fichero: 'public/dashboard/js/app.js', de: "if (!mantenimientosEncendidos) return renderView('home', options);", a: '', cae: 'SCRUM-2198i · 🔴 el menú y la ruta: solo con el interruptor encendido y solo el administrador' },
-  { fichero: F, de: "const tope = avisoDelTope(r, hoy);", a: "const tope = '';", cae: 'SCRUM-2198i · 🔴 al entrar se ve lo que vence: qué, dónde y cuándo, lo vencido primero y el tope avisado' },
-  { fichero: F, de: "window.uiErrorState(zona, textoDeError, () => cargar(zona, pedir, pintar, textoDeError));", a: "zona.replaceChildren(vacio(TEXTOS.nadaQueVenza));", cae: 'SCRUM-2198i · 🔴 sin ninguna vencida se dice, y un fallo no se lee como «no hay»' },
-  { fichero: F, de: "if (!quedan()) mas.remove();", a: '', cae: 'SCRUM-2198i · 🔴 con más de una página, «Ver más» trae el resto sin repetir y se va' },
-  { fichero: F, de: "guardar({ active: !p.active })", a: "guardar({ active: false })", cae: 'SCRUM-2198i · 🔴 en la ficha se cambia la fecha, se pausa y se reanuda, y cada cosa manda solo lo suyo' },
-  { fichero: F, de: "if (!v.lastDoneOn && !v.nextDueOn) return fallo(TEXTOS.faltaFecha, 'lastDoneOn');", a: '', cae: 'SCRUM-2198i · 🔴 añadir una revisión de serie hace antes la copia de la empresa y cuelga el plan de ella' },
-  { fichero: F, de: "if (cliente && !cliente.valor())", a: 'if (false)', cae: 'SCRUM-2198i · 🔴 instalación nueva: pide cliente y nombre, y al guardarla se abre' },
-  { fichero: F, de: 'if (sitiosLeidos) cuerpo.customerSiteId', a: 'cuerpo.customerSiteId', cae: 'SCRUM-2198i · 🔴 si no se han leído los sitios, editar no borra el que tenía' },
-  { fichero: F, de: 'JSON.stringify({ version: l.version,', a: 'JSON.stringify({ version: l.version + 1,', cae: 'SCRUM-2198i · 🔴 editar la lista: manda la versión que se tenía delante y cada punto con su id' },
-  { fichero: F, de: 'if (!(err && err.status === 409)) throw err;', a: 'throw err;', cae: 'SCRUM-2198i · 🔴 si otra persona guardó antes (409), se explica, lo escrito sigue ahí y no se reintenta solo' },
-  { fichero: F, de: 'hayCambios = () => tocada;', a: 'hayCambios = () => false;', cae: 'SCRUM-2198i · 🔴 con cambios sin guardar en la lista, cambiar de pestaña pregunta antes' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "const tope = avisoDelTope(r, hoy);", a: "const tope = '';", cae: 'SCRUM-2198i · 🔴 al entrar se ve lo que vence: qué, dónde y cuándo, lo vencido primero y el tope avisado' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "window.uiErrorState(zona, textoDeError, () => cargar(zona, pedir, pintar, textoDeError));", a: "zona.replaceChildren(vacio(TEXTOS.nadaQueVenza));", cae: 'SCRUM-2198i · 🔴 sin ninguna vencida se dice, y un fallo no se lee como «no hay»' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (!quedan()) mas.remove();", a: '', cae: 'SCRUM-2198i · 🔴 con más de una página, «Ver más» trae el resto sin repetir y se va' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "guardar({ active: !p.active })", a: "guardar({ active: false })", cae: 'SCRUM-2198i · 🔴 en la ficha se cambia la fecha, se pausa y se reanuda, y cada cosa manda solo lo suyo' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (!v.lastDoneOn && !v.nextDueOn) return fallo(TEXTOS.faltaFecha, 'lastDoneOn');", a: '', cae: 'SCRUM-2198i · 🔴 añadir una revisión de serie hace antes la copia de la empresa y cuelga el plan de ella' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (cliente && !cliente.valor())", a: 'if (false)', cae: 'SCRUM-2198i · 🔴 instalación nueva: pide cliente y nombre, y al guardarla se abre' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (sitiosLeidos) cuerpo.customerSiteId', a: 'cuerpo.customerSiteId', cae: 'SCRUM-2198i · 🔴 si no se han leído los sitios, editar no borra el que tenía' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'JSON.stringify({ version: l.version,', a: 'JSON.stringify({ version: l.version + 1,', cae: 'SCRUM-2198i · 🔴 editar la lista: manda la versión que se tenía delante y cada punto con su id' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (!(err && err.status === 409)) throw err;', a: 'throw err;', cae: 'SCRUM-2198i · 🔴 si otra persona guardó antes (409), se explica, lo escrito sigue ahí y no se reintenta solo' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'hayCambios = () => tocada;', a: 'hayCambios = () => false;', cae: 'SCRUM-2198i · 🔴 con cambios sin guardar en la lista, cambiar de pestaña pregunta antes' },
 ];

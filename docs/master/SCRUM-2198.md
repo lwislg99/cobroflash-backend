@@ -365,3 +365,52 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 | Ni padre de sí mismo ni ciclos | F3, y contra Postgres con dos cambios a la vez |
 | Un plan vencido no entra en el lote de presupuestos | `tests/scrum2198f-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+---
+
+## 2198i · La pantalla «Mantenimientos» del panel
+
+**Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:42:36Z, con `scrum-2198e-listas-de-alarmas` y `scrum-2198f-instalaciones-y-planes` fusionadas
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198i-pantalla-mantenimientos.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable` · tokens de `DESIGN.md` y piezas que ya había (tarjetas, pestañas, filas y formularios de «Sitios» y «Equipos»)
+
+`public/dashboard/js/mantenimientosView.js`, con su entrada en el menú, su `case` y su sitio en `HASH_VIEWS`. No toca `src/`, no manda nada a nadie
+y no toca dinero.
+
+- **«Lo que vence»**, que es por donde se entra: vencidas, este mes y próximas. Al pulsar una se abre su instalación.
+- **«Instalaciones»**: la lista, filtrada por cliente si se quiere, el alta y la ficha. En la ficha se editan los datos y los detectores, se añaden
+  revisiones, se cambia su fecha y se pausan o reanudan.
+- **«Listas de revisión»**: las de serie, hacer la copia de la empresa y editarla. Si otra persona guardó antes (409) se explica, lo escrito sigue en
+  pantalla y no se reintenta solo.
+- **Añadir a una instalación una revisión de serie que la empresa aún no ha copiado hace antes la copia**, sin mandar a otra pestaña.
+- **El «atrás» del móvil vuelve de la ficha a la lista.** Se guarda en `history.state` y no en `DETALLES`, que tiene un número fijo de fichas (SCRUM-832).
+- **Apagado no hay nada**: ni entrada en el menú, ni petición, ni pantalla tecleando `#mantenimientos`. El panel lee `me.maintenanceEnabled`; si no
+  llega, es apagado.
+
+Las piezas nuevas se apuntan en las listas de pruebas con permiso de Luis, fundador, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f:
+«sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120).
+Son `_banco-vistas.mjs`, `_barra-lateral.mjs`, `_censo-convenio-microcopy-declarados.json` y `_sin-consumir-declarados.json`; de esta última salen las
+tres rutas de listas, que ya tienen pantalla, y entran siete avisos de «la sonda no ve qué campos lee».
+
+### Límites
+
+- 🟠 `GET /admin/me` no manda todavía `maintenanceEnabled`: aunque se encienda el interruptor, el menú no sale hasta que `src/app.ts` lo mande.
+- 🟠 Tres pruebas cuentan las entradas del menú y piden otro número: `scrum1701`, `scrum819` (con el suelo de `guard-rastro-del-menu.mjs`) y `scrum821`.
+  Cambiar un número no es añadir a una lista, así que no se han tocado y **están en rojo** hasta que se autorice.
+- No se busca una instalación por su nombre: el servidor solo filtra por cliente.
+- Desde aquí no se borra una instalación ni un detector (se hace en la ficha del cliente, en «Equipos»), ni se mueve un detector a otra.
+- En una lista no se crean apartados ni se cambia el orden de los puntos.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md`, pendientes de firma.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Apagado, ni menú ni petición; encendido, solo el administrador | prueba 1, y en navegador a 390 y 1280 |
+| Lo que vence, en su grupo y con su fecha; un fallo no se lee como «no hay» | pruebas 2, 3 y 4 |
+| Fecha, pausa, reanudar y revisión nueva | pruebas 5 y 6 |
+| Alta y edición de una instalación | pruebas 7 y 8 |
+| Editar la lista sin pisar a otra persona | pruebas 9, 10 y 11 |
+| 390 y 1280 sin desbordes y con controles de 44 px | navegador con respuestas simuladas: normal, vacío, 433 filas, error y nombres largos |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
