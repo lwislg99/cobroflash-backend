@@ -5742,6 +5742,182 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-tarea-anadir-boton { flex: 0 0 auto; min-height: 44px; }
 .parte-tarea-aviso { margin: 8px 0 0; font-size: 14px; color: var(--danger); }
 /* ══ fin S4 · SCRUM-1940 ══ */
+/* ══ S4 · SCRUM-2198 · LA LISTA DE COMPROBACIÓN DEL PARTE (`parteLista.js`) ══
+   La tarjeta de los demás pasos. Cada punto: el texto y, debajo, lo que se pulsa con el pulgar. La barra con lo que
+   falta va pegada abajo mientras la lista está en pantalla y deja libre la esquina del botón de ayuda. */
+.parte-lista {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 16px 0;
+  margin: 0 0 16px;
+}
+.parte-lista-titulo { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
+.parte-lista-instalacion { margin: 4px 0 0; font-size: 14px; color: var(--body); overflow-wrap: anywhere; }
+.parte-lista > .parte-plegable { border-top-color: var(--neutral-200); }
+.parte-lista > .parte-plegable:first-of-type { margin-top: 12px; }
+.parte-lista .parte-plegable-titulo { flex: 0 1 auto; min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.parte-lista .parte-plegable-resumen { flex: 1 0 auto; color: var(--body); font-variant-numeric: tabular-nums; }
+.parte-lista-comun { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--body); overflow-wrap: anywhere; }
+.parte-lista-puntos,
+.parte-lista-fotos,
+.parte-lista-piezas-puestas { list-style: none; margin: 0; padding: 0; }
+/* Lo que se trae a la vista no queda debajo de la barra ni de la cabecera fija. */
+.parte-lista-punto { padding: 12px 0; scroll-margin-block: 96px; }
+.parte-lista-punto + .parte-lista-punto,
+.parte-lista-puntos + .parte-lista-puntos { border-top: 1px solid var(--neutral-200); }
+.parte-lista-texto { font-size: 15px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.parte-lista-controles { display: flex; gap: 8px; margin-top: 8px; }
+.parte-lista-opciones { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.parte-lista-opcion { position: relative; display: flex; }
+.parte-lista-opcion input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.parte-lista-opcion span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--neutral-100);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.parte-lista-opcion input:hover:not(:checked) + span { background: var(--neutral-200); }
+.parte-lista-opcion input:focus-visible + span,
+.parte-lista-mas:focus-visible,
+.parte-lista-accion:focus-visible,
+.parte-lista-siguiente:focus-visible { outline: none; box-shadow: var(--ring); }
+/* Marcado: tinte, contorno y un signo. El color no es el único aviso. */
+.parte-lista-opcion input:checked + span { background: var(--neutral-200); border-color: var(--neutral-600); }
+.parte-lista-opcion[data-resultado="bien"] input:checked + span { background: var(--brand-tint); border-color: var(--brand-tint-ink); color: var(--brand-tint-ink); }
+.parte-lista-opcion[data-resultado="mal"] input:checked + span { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
+.parte-lista-opcion[data-resultado="bien"] input:checked + span::before { content: "✓" / ""; }
+.parte-lista-opcion[data-resultado="mal"] input:checked + span::before { content: "✕" / ""; }
+.parte-lista-opcion[data-resultado="no_aplica"] input:checked + span::before { content: "–" / ""; }
+.parte-lista-mas {
+  position: relative;
+  flex: 0 0 64px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.parte-lista-mas:hover { background: var(--neutral-100); }
+.parte-lista-mas[data-lista-lleva] { background: var(--neutral-100); color: var(--ink); font-weight: 700; text-decoration: none; }
+.parte-lista-detalle { margin-top: 10px; }
+.parte-lista-nota,
+.parte-lista-pieza-nueva :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;              /* 16 evita el zoom automático de iOS al enfocar */
+}
+.parte-lista-nota { display: block; min-height: 72px; resize: vertical; }
+.parte-lista-nota:focus,
+.parte-lista-pieza-nueva :is(input, select):focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
+.parte-lista-pista { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--body); }
+.parte-lista-aviso { margin: 8px 0 0; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--danger-ink); }
+.parte-lista-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.parte-lista-accion {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--neutral-100);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.parte-lista-accion:hover:not(:disabled) { background: var(--neutral-200); }
+.parte-lista-accion:disabled { opacity: 0.6; cursor: progress; }
+.parte-lista-fotos { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
+.parte-lista-piezas { border-top: 1px solid var(--neutral-200); padding: 16px 0; }
+.parte-lista-piezas:empty { display: none; }
+.parte-lista-subtitulo { margin: 0 0 8px; font-size: 1rem; font-weight: 600; color: var(--ink); }
+.parte-lista-piezas-puestas { margin-bottom: 12px; }
+.parte-lista-piezas-puestas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.parte-lista-piezas-puestas li > span { min-width: 0; overflow-wrap: anywhere; }
+.parte-lista-de { color: var(--body); font-size: 14px; }
+.parte-lista-pieza-nueva { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 10px; align-items: end; }
+.parte-lista-pieza-de,
+.parte-lista-pieza-nueva > .parte-lista-accion { grid-column: 1 / -1; }
+.parte-lista-barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 -16px;
+  padding: 10px 84px calc(10px + env(safe-area-inset-bottom)) 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--neutral-200);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.parte-lista-barra .parte-lista-aviso { flex: 1 1 100%; margin: 0; }
+.parte-lista-faltan { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.parte-lista > .parte-lista-faltan { padding: 12px 0 16px; border-top: 1px solid var(--neutral-200); }
+.parte-lista-siguiente {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--neutral-200);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.parte-lista-siguiente:hover { background: var(--neutral-300); }
+/* Firmado: lo mismo, sin nada que pulsar. */
+.parte-lista-punto-fijo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 9px 0; }
+.parte-lista-punto-fijo .parte-lista-texto { flex: 1 1 60%; min-width: 0; }
+.parte-lista-dicho { flex: none; font-size: 14px; font-weight: 700; color: var(--ink); }
+.parte-lista-dicho[data-resultado="bien"] { color: var(--brand-tint-ink); }
+.parte-lista-dicho[data-resultado="mal"] { color: var(--danger-ink); }
+.parte-lista-nota-fija { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.45; color: var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.parte-lista-punto-fijo .parte-lista-fotos { flex: 1 1 100%; }
+@media (min-width: 560px) {
+  .parte-lista { padding: 20px 20px 0; }
+  .parte-lista-barra { margin: 0 -20px; padding-left: 20px; }
+}
+@media (min-width: 768px) {
+  /* Con sitio, el punto y sus botones van en un renglón. */
+  .parte-lista-punto:not(.parte-lista-punto-fijo) { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 0 20px; align-items: center; }
+  .parte-lista-controles { margin-top: 0; }
+  .parte-lista-detalle { grid-column: 1 / -1; }
+  .parte-lista-pieza-nueva { grid-template-columns: minmax(0, 2fr) 104px minmax(0, 1.5fr) auto; }
+  .parte-lista-pieza-de,
+  .parte-lista-pieza-nueva > .parte-lista-accion { grid-column: auto; }
+}
+/* Desde aquí la esquina del botón de ayuda es de la lateral. */
+@media (min-width: 1200px) { .parte-lista-barra { padding-right: 20px; } }
+/* ══ fin S4 · SCRUM-2198 ══ */
 /* ══ S4 · SCRUM-915b · «+ NUEVO PRESUPUESTO» EN EL PARTE FIRMADO ══
    El mismo botón secundario del inventario, con el hueco y el ancho de su vecino «Volver al trabajo»
    (`pintarVolverAlTrabajo`): se leen como dos salidas de la misma familia. Va como clase y no como
@@ -8088,12 +8264,20 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .logo-doc__numero { display: block; font-size: calc(11 * var(--pt)); color: var(--muted); }
 /* SCRUM-1921 · la factura encaja el logo en `fit: [120, 44]`. El resto de la hoja es un SVG de 595,28 × 841,89 pt. */
 .logo-doc__hoja--factura .logo-doc__caja { width: calc(120 * var(--pt)); height: calc(44 * var(--pt)); }
+/* SCRUM-1921 · el tamaño elegido: la caja de cada documento, a escala (`tamanoDelLogo.ts`). */
+.logo-doc__hoja .logo-doc__caja { transform: scale(var(--logo-escala, 1)); transform-origin: left top; }
+.logo-doc__tamano { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 44px; }
+.logo-doc__tamano .logo-doc__leyenda { margin: 0; }
+.logo-doc__tamano button { min-height: 44px; }
+/* `.field input` la pintaría como una caja de texto, con relleno: el botón no llegaría a los extremos. */
+.field .logo-doc__barra { display: block; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--green-700); cursor: pointer; }
 .logo-doc__papel { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); pointer-events: none; }
 .logo-doc__raya { stroke: var(--ink); stroke-width: 1; }
 .logo-doc__gris { fill: var(--muted); }
 .logo-doc__marca { fill: var(--muted); fill-opacity: .16; font-weight: 700; transform: rotate(-35deg); transform-origin: 297.6px 445px; }
 .logo-doc__aviso, .logo-doc__pendiente { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 .logo-doc__pendiente { color: var(--body); font-weight: 600; }
+.logo-doc__aviso--error { color: var(--red-600); }
 
 /* S2 · SCRUM-1905b · LA VISTA PREVIA EDITABLE DEL IMPORTADOR (public/dashboard/js/importadorVistaPrevia.js).
    Tokens de DESIGN.md y nada más. El recuento manda (Tinta, peso 700, cifras tabulares) y se queda
