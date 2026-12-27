@@ -1135,3 +1135,35 @@ En `scrum1762ap` cambia una mutación de su catálogo, no una comprobación: la 
 - Los partes firmados tienen el mismo problema y no se tocan aquí. No probado en yaqu.app ni en el volumen de Railway.
 
 Mutaciones: catálogo → tests/scrum1762aq-albaran-firmado-fijo.test.mjs
+
+## 28-dic-2026 · SCRUM-1762aw · Con el parte firmado no entra ninguna foto ni tiempo
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:02:35Z
+A9: comprobación → `tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs`
+
+Las fotos y el tiempo van en otras tablas: mirar que el parte esté en borrador no impedía que lo firmaran antes de escribir. Ahora se escribe
+con el parte cogido, como ya hacía el tiempo con clave de envío (SCRUM-2198u): quien firma espera, y si ya se ha firmado no se escribe nada.
+
+Medido con las rutas reales contra un Postgres desechable:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Se firma mientras se sube, cambia o quita una foto, o se apunta, empieza, para, corrige o quita un tiempo | se escribía en el parte firmado | 409 `parte_locked` con su frase de siempre y nada escrito |
+| Tiempo con clave de envío, notas, horas, técnicos y lista | 409 | igual |
+| Dictado | no escribe en el parte | igual, sin tocar |
+| El cambio va delante y tarda | se firmaba sin esperarlo | la firma espera y entra después |
+| 60 partes con las dos firmas, los nueve cambios y facturar a la vez | 1 escrito tras la firma | ninguno; 60 firmas de cada, 60 facturas, 0 bloqueos mutuos, la petición más lenta 0,2 s |
+
+El parte se coge siempre lo primero y detrás va lo suyo; facturar y firmar no cogen fotos ni tiempos. No se toca ninguna ruta de emisión. Si otro
+tiene el parte cogido más de lo que espera la base, 503 `tiempo_agotado` sin escribir nada: el código que ya tenía el tiempo a mano.
+
+**En el móvil** no cambia nada: un paro sin cobertura que recibe el 409 se da por no válido, y se avisa si la ficha está abierta; con un 503 se vuelve a intentar.
+
+En cinco pruebas (`scrum1939`, `scrum2187`, `scrum2187d`, `scrum2198p`, `scrum307t4`) la base de mentira aprende a coger el parte; ninguna
+comprobación cambia. En `scrum1945` y `scrum2198u-postgres` se pone al día el texto de una mutación de su catálogo.
+
+**Límites**
+- Se puede firmar con un tiempo en marcha que la pantalla no conoce, por ejemplo empezado en otro móvil. Propuesta entregada, sin construir.
+- La prueba del repositorio es con la base de mentira; la de Postgres se hizo aparte y no está en la tanda. No probado en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs
