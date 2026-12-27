@@ -14,28 +14,22 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'window.localStorage.setItem(`yaqu_parte_escrito_${n}`', a: 'void (`yaqu_parte_escrito_${n}`', cae: '① cada campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'g.cuenta === cuenta && ', a: '', cae: '① ni en otra cuenta' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS) {\n        Object', a: 'true) {\n        Object', cae: '① ni en otra cuenta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (escrito.campos[nombre] === mio) delete escrito.campos[nombre];', a: 'if (true) delete escrito.campos[nombre];', cae: '① lo que se escribe mientras' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (noLoQuiere(e) && escrito.campos[nombre] === mio) {', a: 'if (noLoQuiere(e)) e.status = 500;\n          if (false) {', cae: '① lo que YaQu no quiere' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'enDuda.push(nombre);', a: 'suyo.antes = parte[nombre]; guardarCampo(nombre, valor, true);', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'esIgual(fresco)) return', a: 'true) return', cae: '② con el parte abierto' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'seEstaEscribiendo() || hayPadDeFirmaAbierto()) return', a: 'false) return', cae: '② no se repinta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'previo && !previo.choque ? previo.antes', a: 'previo ? previo.antes', cae: '② otro ha cambiado el mismo campo' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "          delete escrito.campos[nombre];\n          apuntarLoEscrito();\n          return casilla;", a: '          return casilla;', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "'si' : await sigueComoEstaba(function (f) { return mismasLineas(f, parte); });\n          if (como !== 'si')", a: "'si' : 'si';\n          if (como !== 'si')", cae: '③ las líneas de otro' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '&& !mismaLinea(l, c.antes.unds, c.antes.descripcion)))', a: '&& false))', cae: '③ otro ha corregido la misma' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'porEscribir = sinLasQueLlegaron(porEscribir, parte, escrito.sabidas);', a: '', cae: '③ una línea que llegó' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!porEscribir.length) porEscribir = escrito.nuevas', a: 'if (false) porEscribir = escrito.nuevas', cae: '③ una línea corregida y otra nueva' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (sePuedeEscribir && Object.keys(escrito.campos).length)', a: 'if (Object.keys(escrito.campos).length)', cae: '④ firmado entre medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);', a: '', cae: '④ firmado entre medias' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "e.code === 'parte_locked');", a: 'false);', cae: '④ se firma con la ficha abierta' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo && !noLoQuiere(fallo) && fresco', a: 'if (false && fresco', cae: '④ si YaQu dice que no' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'lista = hay.indexOf(tecleado) === -1 ? hay.concat([tecleado]) : hay;', a: 'lista = [tecleado];', cae: '⑤ el punto' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "!!contenedor.querySelector('[data-escrito-elegir]') ||", a: 'false ||', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!seVe) { //', a: 'if (false) { //', cae: '③ salir mientras viaja' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '(!parte.copiaDe || suyo.choque) &&', a: '!parte.copiaDe &&', cae: '② salir sin elegir' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '((!parte.copiaDe || c.choque) &&', a: '(!parte.copiaDe &&', cae: '② salir sin elegir' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(cortada || e.handled === true ||', a: '!!e && !(cortada ||', cae: '① con la prueba caducada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !!e && e.handled !== true && (', a: 'return !!e && (', cae: '① con la prueba caducada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ soltarCorregidas(noVale); lista = listaDePantalla(); }', a: '{ lista = listaDePantalla(); }', cae: '③ una corrección que YaQu no admite' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (quedaba) soltarCorregidas(); quitarLas', a: 'quitarLas', cae: '③ el «no» que no se puede prever' },
@@ -44,15 +38,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '        movil.poner(casilla.value.trim());\n', a: '', cae: '⑤ el punto pendiente se corrige' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var conCursor = !solo ||', a: 'var conCursor = true ||', cae: '⑤ el punto pendiente se corrige' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: " || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())", a: '', cae: '⑥ un reintento que acaba' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(cortada || ', a: '!!e && !(', cae: '① una respuesta cortada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "        casilla.addEventListener('input', function () { apuntarLoTecleado(casilla); });\n", a: '', cae: '① se copia al teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "      casilla.addEventListener('input', function () { apuntarLineas(true); });\n", a: '', cae: '① se copia al teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '&& !lineasSinGuardar && comoEnYaqu) return;', a: '&& !lineasSinGuardar) return;', cae: '③ una línea recuperada que se devuelve' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'quitarLasConfirmadas(sinElla);', a: 'quitarLasCorregidas();', cae: '③ lo que se corrige mientras viaja' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "f.guardando === 'enviando' || !f.dudosa", a: "f.guardando === 'enviando'", cae: '③ otro apunta una línea igual' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!comoEnYaqu && escrito.corregidas[guardada.id]', a: 'if (false && escrito.corregidas[guardada.id]', cae: '③ escribir encima' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "a.parentNode.hasAttribute('data-correccion-rechazada')", a: 'false', cae: '③ de una corrección rechazada' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      e = conLoDeOtraPestana(e, mio, JSON', a: '      void (e, mio, JSON', cae: '① la misma cuenta en dos pestañas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'tecnicosDelEquipo ? tecnicosDelEquipo.nombres() : casilla.value;', a: 'false ? null : casilla.value;', cae: '① Técnicos con la lista' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '            apuntarLoTecleado(casilla); // lo que quedara a medias en el móvil tampoco vale\n', a: '', cae: '① lo que se queda a medio teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (enElMovilEsta) escrito.nuevas.splice(escrito.nuevas.indexOf(enElMovilEsta), 1);', a: '', cae: '③ salir justo al apuntar' },
@@ -62,8 +53,43 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fila.ultimaCompleta && Object', a: 'return f && Object', cae: '① vaciar una casilla' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!viajando[nombre] && ', a: 'if (', cae: '① volver a lo de antes' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'else if (enElMovilEsta) enElMovilEsta.dudosa = dudosa;', a: '', cae: '③ se sabe que la línea no llegó' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!igual(c[otra], c.antes[otra])) casillaDeLinea', a: 'if (false) casillaDeLinea', cae: '③ elegir escribiendo' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,", a: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: false,", cae: '⑥ cerrar sesión' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS) return loQueEncaja', a: 'true) return loQueEncaja', cae: '① ni en otra cuenta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return e.status === 400 && typeof', a: 'return false && typeof', cae: '① lo que YaQu no quiere' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "        if (cual === 'suya') {\n          delete escrito.campos[nombre];", a: "        if (cual === 'suya') {", cae: '② otro ha cambiado el mismo campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (solo && !(fallo && fallo.code === 'parte_locked')) return false;", a: 'if (solo && !(fallo && fallo.code)) return false;', cae: '⑦ un reintento que nadie ha pedido' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '(fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok))) return false;', a: 'false)) return false;', cae: '④ si YaQu dice que no' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!e || e.handled === true ||', a: 'if (!e ||', cae: '① con la prueba caducada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "/^(TypeError|SyntaxError|AbortError)$/.test(e.name || '')", a: "/^()$/.test(e.name || '')", cae: '① una respuesta cortada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'e = conLoDeOtraPestana(e, mio, leerLoEscrito(n, cuenta));', a: 'void leerLoEscrito(n, cuenta);', cae: '① la misma cuenta en dos pestañas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "return e.status === 400 && typeof e.code === 'string' && e.code !== '';", a: "return e.status >= 400 && e.status < 500 && e.code !== 'parte_locked';", cae: '⑦ un 403, 404 o 408' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (yaNoEsSuyo(e) && e.code === 'not_found')", a: 'if (yaNoEsSuyo(e))', cae: '⑦ un 403, 404 o 408' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '(previo && (previo.tarde || previo.choque))) nuevo.tarde = true;', a: '(previo && previo.choque)) nuevo.tarde = true;', cae: '⑦ lo que se escribe mientras el reintento' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'else if (!esUnNo && escrito.campos[nombre]) escrito.campos[nombre].tarde = true;', a: 'else if (!esUnNo && escrito.campos[nombre] === mio) mio.tarde = true;', cae: '⑦ si el que falla es el primero' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var como = !deAhora().tarde ?', a: 'var como = !mio.tarde ?', cae: '⑦ si el que falla es el primero' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return escrito.lineasTarde || lineasSinGuardar ||', a: 'return lineasSinGuardar ||', cae: '⑦ la «×» pulsada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '            if (puedeSerVieja()) {', a: '            if (false) {', cae: '⑦ la «×» pulsada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (como === 'repintada') throw new Error('hay otra cosa en YaQu');", a: "if (como === 'repintada') return;", cae: '⑦ la «×» pulsada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (seQuedoAtras || puedeSerVieja()) {', a: 'if (seQuedoAtras) {', cae: '⑦ dos líneas nuevas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '\'data-parte-campo-por-elegir="\' + nombre', a: '\'data-parte-campo-no-guardado="\' + nombre', cae: '⑦ se pregunta aunque' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '(!escrito.campos[nombre] || porElegir(nombre))) return;', a: 'porElegir(nombre)) return;', cae: '⑦ si llegó aunque' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '(!escrito.campos[nombre] || porElegir(nombre))) return;', a: '!escrito.campos[nombre]) return;', cae: '⑦ se pregunta aunque' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      cerrarCampo(nombre, true);\n', a: '', cae: '⑦ con las dos versiones' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        cerrarCampo(nombre, false);\n', a: '', cae: '⑦ con las dos versiones' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      cerrar(true);\n', a: '', cae: '⑦ con las dos versiones' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        cerrar(false);\n', a: '', cae: '⑦ con las dos versiones' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'escrito.corregidas[guardada.id].choque) { casilla.value = original; return; }', a: 'escrito.corregidas[guardada.id].choque) { void 0; }', cae: '⑦ con las dos versiones' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (porElegir(casilla.getAttribute('data-parte-campo'))) { casilla.value = original; return; }", a: '', cae: '⑦ con las dos versiones' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'role="alert"><b>\' + esc(rotulo)', a: "><b>' + esc(rotulo)", cae: '⑦ cada pregunta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '          guardarCampo(nombre, suyo.valor);\n', a: '          guardarCampo(nombre, suyo.valor).then(function () { renderParteDetailView(contenedor, parteId, o, parte); });\n', cae: '⑦ elegir Técnicos' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'trim() || 0, String(b', a: 'trim(), String(b', cae: '⑦ una cantidad vacía' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "mismoDato(a, b, nombre === 'desplazamientos'", a: "mismoDato(a || 0, b || 0, nombre === 'desplazamientos'", cae: '⑦ en los campos del parte' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo || (e && e.sinRed === true)) return false;', a: 'if (e && e.sinRed === true) return false;', cae: '⑦ un reintento que nadie ha pedido' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '          if (esUnNo && solo) {', a: '          if (false) {', cae: '⑦ un «no» en un reintento' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "casilla.addEventListener('blur', poner, { once: true }); else poner();\n    };", a: 'void 0; else poner();\n    };', cae: '⑦ un «no» en un reintento' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "apuntarCampo('tecnicos', nombres); apuntarLoEscrito();", a: '', cae: '⑦ el segundo técnico' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return loQueEncaja(g);', a: 'return Object.assign(nadaEscrito(), g);', cae: '⑦ una copia con forma rara' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "|| (n === 'tipo' && TIPOS.indexOf(c.valor) === -1)) return;", a: ') return;', cae: '⑦ una copia con forma rara' },
 ];
 
 const BASE = {
@@ -86,15 +112,22 @@ function servidor(cambios = {}) {
   const s = { parte: { ...copia(BASE), ...cambios }, patches: [], sig: 100, antes: null, despues: null };
   s.firmar = () => { s.parte.estado = 'firmado'; s.parte.puedeEditarContenido = { ok: false, motivo: 'El parte está firmado.' }; };
   s.escribir = (cuerpo) => {
-    for (const k of Object.keys(cuerpo)) s.parte[k] = k === 'lineas' ? cuerpo.lineas.map((l) => ({ ...l, id: l.id || `n${s.sig++}` })) : copia(cuerpo[k]);
+    // Las reglas de la ruta (`partes.routes.ts` y `casarLineasPorIdentidad`): recorta, el hueco es null, una cantidad vacía es 0 y un id que no conoce estrena otro.
+    const de = {
+      lineas: (v) => v.map((l) => ({ ...l, id: s.parte.lineas.some((x) => x.id === l.id) ? l.id : `n${s.sig++}`, unds: Number(l.unds), descripcion: String(l.descripcion).trim() })),
+      tecnicos: (v) => v.map((x) => String(x).trim()).filter(Boolean),
+    };
+    const recorta = (v) => (typeof v === 'string' ? v.trim() || null : copia(v));
+    for (const k of Object.keys(cuerpo)) s.parte[k] = (de[k] || recorta)(cuerpo[k]);
   };
   s.pedir = (movil) => async (ruta, op = {}) => {
     if (!movil.red) throw sinRed();
     if (/\/fotos$/.test(ruta)) return [];
-    if ((op.method || 'GET') === 'GET') return copia(s.parte);
+    if ((op.method || 'GET') === 'GET') { if (s.alLeer) await s.alLeer(); return copia(s.parte); }
     const cuerpo = JSON.parse(op.body);
     if (!s.parte.puedeEditarContenido.ok) throw fallo(409, 'parte_locked');
     if (s.antes) await s.antes(cuerpo);
+    if (cuerpo.lineas && cuerpo.lineas.some((l) => !Number.isFinite(Number(l.unds)) || !String(l.descripcion ?? '').trim())) throw fallo(400, 'lineas_invalidas');
     s.patches.push(cuerpo);
     s.escribir(cuerpo);
     if (s.despues) await s.despues(cuerpo);
@@ -340,7 +373,7 @@ test('2198r ④ firmado entre medias: no se manda nada, se enseña lo que no lle
   assert.deepEqual([s.parte, s.patches.length], [antes, 0], '🔴 ha tocado un parte firmado');
   const caja = con(b.c, 'data-parte-sin-subir')[0];
   const dice = texto(caja);
-  for (const x of ['Solo en este móvil', 'Notas', 'Lo mío', '5 × Revisión', '3 × Batería']) assert.ok(dice.includes(x), `🔴 calla «${x}»: ${dice}`);
+  for (const x of ['El parte ya está firmado. Esto que escribiste no se ha guardado.', 'Notas', 'Lo mío', '5 × Revisión', '3 × Batería']) assert.ok(dice.includes(x), `🔴 calla «${x}»: ${dice}`);
   assert.deepEqual(['obra', 'tecnicos', 'notas'].map((x) => texto(con(b.c, 'data-parte-resumen', x)[0])), ['Obra de antes · R-9', 'Uno', 'Notas de antes'], '🔴 el parte firmado se enseña vacío');
   con(caja, 'data-parte-sin-subir-quitar')[0].click();
   assert.deepEqual([con(b.c, 'data-parte-sin-subir').length, b.guardado()], [0, []]);
@@ -538,16 +571,6 @@ test('2198r ③ lo que se corrige mientras viaja la «×» de otra línea no se 
   assert.deepEqual(a.guardado(), []);
 });
 
-test('2198r ③ escribir encima de una línea que está por elegir ya es elegir', async () => {
-  const s = servidor(); const a = await abrir(s);
-  a.movil.red = false; await a.linea('unds', 0, '5'); s.parte.lineas[0].unds = 9; a.movil.red = true;
-  const b = await abrir(s, a.movil); a.movil.red = false; await b.linea('unds', 0, '4');
-  assert.deepEqual(b.ofrece(), [], '🔴 sigue ofreciendo la de antes');
-  assert.equal(con((await abrir(s, a.movil)).c, 'data-linea-unds', '0')[0].value, '4');
-  a.movil.red = true; await abrir(s, a.movil); await pausa(20);
-  assert.equal(s.parte.lineas[0].unds, 4);
-});
-
 test('2198r ③ de una corrección rechazada no queda nada pendiente: el pad no dice lo contrario', async () => {
   const s = servidor(); const a = await abrir(s);
   a.movil.red = false; await a.linea('desc', 0, ''); await a.vuelve(); await a.firmar();
@@ -640,7 +663,7 @@ test('2198r ① vaciar una casilla para volver a escribir no borra nada, ni en Y
   const t = servidor(); const b = await abrir(t);
   b.movil.red = false; await b.escribir('notas', ''); await b.linea('unds', 0, ''); b.movil.red = true;
   await abrir(t, b.movil); await pausa(20);
-  assert.deepEqual([t.parte.notas || '', t.parte.lineas[0].unds], ['', null]);
+  assert.deepEqual([t.parte.notas, t.parte.lineas[0].unds], [null, 0]);
 });
 
 test('2198r ③ se sabe que la línea no llegó aunque ya se hubiera salido: la igual de otro no la sustituye', async () => {
@@ -670,20 +693,6 @@ test('2198r ① volver a lo de antes mientras viaja el cambio también se recuer
   assert.equal(s.parte.referencia, 'R-9');
 });
 
-test('2198r ③ elegir escribiendo la cantidad no tira la descripción que se había corregido', async () => {
-  for (const chocaTodo of [false, true]) {
-    const s = servidor(); const a = await abrir(s);
-    a.movil.red = false; await a.linea('desc', 0, 'Revisión y ajuste'); s.parte.lineas[0].unds = 9; if (chocaTodo) s.parte.lineas[0].descripcion = 'La del otro'; a.movil.red = true;
-    const b = await abrir(s, a.movil); assert.equal(b.ofrece().length, 2, '🔴 SUELO');
-    await b.linea('unds', 0, '4');
-    if (chocaTodo) {
-      assert.deepEqual(b.ofrece().map((x) => x[1]), ['Guardado en YaQu 4 × La del otro', 'Solo en este móvil 4 × Revisión y ajuste']);
-      await b.elegir('mia'); await pausa(20);
-    }
-    assert.deepEqual([b.ofrece(), s.parte.lineas.map((l) => [l.unds, l.descripcion]), b.guardado()], [[], [[4, 'Revisión y ajuste']], []]);
-  }
-});
-
 test('2198r ⑥ un reintento que acaba después de cerrar sesión no lo vuelve a escribir', async () => {
   const s = servidor(); const a = await abrir(s);
   a.movil.red = false; await a.escribir('notas', 'De un cliente');
@@ -698,4 +707,189 @@ test('2198r ⑥ cerrar sesión se lo lleva', async () => {
   assert.equal(a.guardado().length, 1, '🔴 SUELO: no hay nada que borrar');
   await a.b.ctx.purgarDatosLocales();
   assert.deepEqual(a.guardado(), []);
+});
+
+// ─── Lo que encontró la revisión independiente ───
+/** Deja la próxima lectura de YaQu a medias; `soltar()` la contesta. */
+const leyendo = (s) => { let soltar; s.alLeer = () => { s.alLeer = null; return new Promise((r) => { soltar = r; }); }; return () => soltar(); };
+const conCursorEn = (a, x) => { a.c.contains = () => true; a.b.ctx.document.activeElement = x; };
+const intermediario = (status) => Object.assign(new Error(`API ${status}: Forbidden`), { status, code: null });
+
+test('2198r ⑦ lo que se escribe mientras el reintento mira YaQu no pisa lo de otro', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Mía 1');
+  s.parte.notas = 'De la oficina';
+  const soltar = leyendo(s); await a.vuelve();
+  await a.escribir('notas', 'Mía 2'); await a.escribir('notas', 'Mía 3'); soltar(); await pausa(40);
+  assert.deepEqual([s.parte.notas, s.patches.length], ['De la oficina', 0], '🔴 lo ha pisado en silencio');
+  assert.deepEqual(a.ofrece().map((x) => x[1]), ['Guardado en YaQu De la oficina', 'Solo en este móvil Mía 3']);
+});
+
+test('2198r ⑦ si el que falla es el primero, los que esperan detrás tampoco pisan lo de otro', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let cortar; s.antes = () => new Promise((_, no) => { cortar = () => no(sinRed()); });
+  await a.escribir('notas', 'Uno'); await a.escribir('notas', 'Dos'); await a.escribir('notas', 'Tres');
+  s.antes = null; s.parte.notas = 'De la oficina'; cortar(); await pausa(40);
+  assert.deepEqual([s.parte.notas, s.patches.length], ['De la oficina', 0]);
+  assert.equal(a.ofrece()[1][1], 'Solo en este móvil Tres');
+});
+
+test('2198r ⑦ la «×» pulsada mientras el reintento mira YaQu no se lleva la línea de otro', async () => {
+  for (const pendiente of ['corregida', 'nueva']) {
+    const s = servidor({ lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Revisión' }, { id: 'l2', bloque: 'materiales', unds: 3, descripcion: 'Cable' }] });
+    const a = await abrir(s);
+    a.movil.red = false; if (pendiente === 'nueva') await a.anadir('materiales', '4', 'Codo'); else await a.linea('unds', 0, '9');
+    s.parte.lineas.push({ id: 'of', bloque: 'materiales', unds: 1, descripcion: 'De la oficina', precioUnitario: 12 });
+    const soltar = leyendo(s); await a.vuelve();
+    con(a.c, 'data-indice', '1')[0].click(); await pausa(); soltar(); await pausa(60);
+    assert.deepEqual(s.parte.lineas.slice(0, 3).map((l) => l.id), ['l1', 'l2', 'of'], `🔴 ${pendiente}: se ha llevado la de la oficina, o le ha cambiado el id`);
+    assert.ok(con(a.c, 'data-linea-no-guardada').length > 0, 'y se dice que la «×» no se hizo');
+    assert.equal(s.parte.lineas.some((l) => (pendiente === 'nueva' ? l.descripcion === 'Codo' : l.unds === 9)), true, 'lo mío sube');
+  }
+});
+
+test('2198r ⑦ dos líneas nuevas sin subir: la segunda tampoco se lleva la de otro', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.anadir('materiales', '1', 'Codo');
+  s.parte.lineas.push({ id: 'of', bloque: 'materiales', unds: 1, descripcion: 'De la oficina' }); a.movil.red = true;
+  await a.anadir('materiales', '2', 'Llave'); await a.vuelve(); await pausa(40);
+  assert.deepEqual(s.parte.lineas.map((l) => l.descripcion).sort(), ['Codo', 'De la oficina', 'Llave', 'Revisión']);
+});
+
+test('2198r ⑦ se pregunta aunque el guardado se quedara a medias, y nada quita la pregunta sin elegir', async () => {
+  const s = servidor(); const a = await abrir(s);
+  s.antes = async () => { s.antes = null; s.parte.notas = 'De la oficina'; throw Object.assign(new Error('no se pudo confirmar'), { incierto: true }); };
+  await a.escribir('notas', 'Mía'); await pausa(20);
+  assert.deepEqual([a.ofrece().length, a.avisos()], [2, []], '🔴 un aviso rojo donde había que elegir');
+  await a.firmar();
+  assert.equal(a.pads[0].aviso, 'Hay un cambio sin guardar. No va en lo que se firma.', '🔴 se firma sin decirlo');
+});
+
+test('2198r ⑦ si llegó aunque no volviera la respuesta, no se dice que no', async () => {
+  const s = servidor(); const a = await abrir(s);
+  s.despues = async () => { s.despues = null; throw Object.assign(new Error('no se pudo confirmar'), { incierto: true }); };
+  await a.escribir('notas', 'Mía'); await pausa(20);
+  assert.deepEqual([s.parte.notas, a.avisos(), a.guardado()], ['Mía', [], []]);
+});
+
+test('2198r ⑦ con las dos versiones a la vista no se escribe encima: primero se elige', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('entrada', '07:15'); await a.linea('unds', 0, '5');
+  s.parte.entrada = '09:00'; s.parte.lineas[0].unds = 9; a.movil.red = true;
+  const b = await abrir(s, a.movil); const unds = () => con(b.c, 'data-linea-unds', '0')[0]; const equis = () => con(b.c, 'data-indice', '0')[0];
+  const ahora = con(b.c, 'data-parte-ahora', 'entrada')[0];
+  assert.deepEqual([b.casilla('entrada').readOnly, ahora.disabled, unds().readOnly, equis().disabled, !!b.casilla('salida').readOnly], [true, true, true, true, false]);
+  await b.teclear('entrada', '10:00'); await b.escribir('entrada', '10:00'); await b.linea('unds', 0, '4');
+  assert.deepEqual([b.casilla('entrada').value, unds().value, b.ofrece().length, s.patches.length], ['09:00', '9', 4, 0]);
+  await b.elegir('suya'); await b.elegir('mia'); await pausa(20);
+  assert.deepEqual([b.casilla('entrada').readOnly, ahora.disabled, unds().readOnly, equis().disabled, b.ofrece()], [false, false, false, false, []]);
+  assert.deepEqual([s.parte.entrada, s.parte.lineas[0].unds, b.guardado()], ['09:00', 5, []]);
+});
+
+test('2198r ⑦ cada pregunta dice de qué es y se anuncia', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('entrada', '07:15'); await a.escribir('salida', '15:00'); s.parte.entrada = '09:00'; s.parte.salida = '10:00'; a.movil.red = true;
+  const b = await abrir(s, a.movil);
+  const dicen = con(b.c, 'data-parte-campo-por-elegir').map((x) => con(x, 'role', 'alert').map((p) => texto(p).replace(/\s+/g, ' ').trim()));
+  const T = 'Esto ha cambiado en YaQu mientras lo escribías. Mira lo que hay y elige.';
+  assert.deepEqual(dicen, [[`Entrada ${T}`], [`Salida ${T}`]]);
+});
+
+test('2198r ⑦ elegir Técnicos no repinta la ficha: lo que esté a medias en ella sigue', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('tecnicos', 'Uno, Mío'); s.parte.tecnicos = ['Uno', 'Oficina']; a.movil.red = true;
+  const b = await abrir(s, a.movil); const firmas = con(b.c, 'data-parte-firmas')[0];
+  await b.elegir('mia'); await pausa(20);
+  assert.equal(con(b.c, 'data-parte-firmas')[0], firmas, '🔴 repintada con el parte de memoria: un «Parar» sin subir se pierde');
+  assert.deepEqual([s.parte.tecnicos, b.casilla('tecnicos').value, b.guardado()], [['Uno', 'Mío'], 'Uno, Mío', []]);
+});
+
+test('2198r ⑦ una cantidad vacía se guarda como 0 y no queda pendiente', async () => {
+  const s = servidor(); const a = await abrir(s);
+  await a.linea('unds', 0, '');
+  assert.deepEqual([s.parte.lineas[0].unds, a.guardado(), s.patches.length], [0, [], 1]);
+  await a.linea('desc', 0, '  Revisión general '); assert.deepEqual([s.parte.lineas[0].descripcion, a.guardado()], ['Revisión general', []]);
+  const n = s.patches.length; await abrir(s, a.movil); await pausa(20); await abrir(s, a.movil); await pausa(20);
+  assert.equal(s.patches.length, n, '🔴 la vuelve a mandar cada vez que se abre');
+  s.parte.lineas[0].unds = 3; const b = await abrir(s, a.movil);
+  assert.deepEqual(b.ofrece(), []);
+});
+
+test('2198r ⑦ en los campos del parte vacío no es cero', async () => {
+  const s = servidor({ kilometros: null }); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('kilometros', '0'); a.movil.red = true;
+  await abrir(s, a.movil); assert.equal(s.parte.kilometros, 0);
+});
+
+test('2198r ⑦ un 403, 404 o 408 que no es de YaQu no borra lo pendiente', async () => {
+  for (const status of [403, 404, 408]) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false; await a.escribir('notas', 'Mía'); await a.linea('unds', 0, '5'); await a.anadir('materiales', '3', 'Codo'); a.movil.red = true;
+    s.alLeer = async () => { throw intermediario(status); };
+    await a.vuelve(); await pausa(20);
+    assert.equal(con(a.c, 'data-parte-error').length, 0, `🔴 ${status}: ha quitado la ficha`);
+    await abrir(s, a.movil);
+    s.alLeer = null; s.antes = async () => { throw intermediario(status); };
+    await abrir(s, a.movil); await pausa(20); s.antes = null;
+    const b = await abrir(s, a.movil); await b.vuelve(); await pausa(40);
+    assert.deepEqual([s.parte.notas, s.parte.lineas.map((l) => l.unds), b.guardado()], ['Mía', [5, 3], []], `🔴 ${status}`);
+  }
+  // Cuando quien lo dice es YaQu, sí: ese parte ya no es suyo.
+  const s = servidor(); const a = await abrir(s); a.movil.red = false; await a.escribir('notas', 'Mía'); a.movil.red = true;
+  s.alLeer = async () => { throw fallo(404, 'not_found'); };
+  assert.deepEqual((await abrir(s, a.movil)).guardado(), []);
+});
+
+test('2198r ⑦ un reintento que nadie ha pedido no cambia la ficha por un error', async () => {
+  for (const e of [fallo(401, 'unauthorized'), fallo(429, 'rate_limited')]) for (const donde of ['al leer', 'al guardar']) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false; await a.escribir('obra', 'Calle X'); await a.linea('unds', 0, '5'); await a.anadir('materiales', '3', 'Codo');
+    const notas = a.casilla('notas');
+    if (donde === 'al leer') s.alLeer = async () => { throw e; }; else s.antes = async () => { s.alLeer = async () => { throw e; }; throw e; };
+    await a.vuelve(); await pausa(30);
+    assert.deepEqual([con(a.c, 'data-parte-error').length, a.casilla('notas') === notas, a.guardado().length], [0, true, 1], `🔴 ${e.status} ${donde}`);
+  }
+});
+
+test('2198r ⑦ un «no» en un reintento se dice sin repintar: el cursor se queda donde está', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('kilometros', '999999999');
+  const notas = a.casilla('notas'); conCursorEn(a, notas); notas.value = 'A medias';
+  s.antes = async (c) => { if ('kilometros' in c) throw fallo(400, 'kilometros_no_cabe'); };
+  await a.vuelve();
+  assert.equal(a.casilla('notas'), notas, '🔴 se ha llevado la casilla en la que se escribía');
+  assert.deepEqual([notas.value, a.casilla('kilometros').value, a.avisos(), a.guardado()], ['A medias', '12', ['No se ha guardado. Ese número es demasiado grande para Kilómetros'], []]);
+  // Con el cursor en la misma casilla, vuelve a lo guardado al salir.
+  a.movil.red = false; const km = a.casilla('kilometros'); await a.escribir('kilometros', '888888888'); conCursorEn(a, km);
+  await a.vuelve(); assert.equal(km.value, '888888888');
+  a.b.ctx.document.activeElement = null; km.disparar('blur'); assert.equal(km.value, '12');
+});
+
+test('2198r ⑦ el segundo técnico marcado mientras viaja el primero ya está en el móvil', async () => {
+  const s = servidor(); const pedir = s.pedir;
+  s.pedir = (m) => { const p = pedir(m); return async (r, op) => (/partes\/7/.test(r) ? p(r, op) : ['Uno', 'Ana', 'Luis'].map((name, i) => ({ id: i + 1, name, role: 'tecnico', status: 'active', active: true }))); };
+  const a = await abrir(s);
+  con(a.c, 'data-parte-plegable', 'tecnicos')[0].disparar('toggle'); await pausa(20);
+  s.antes = () => new Promise(() => {});
+  for (const n of ['Ana', 'Luis']) { const x = con(a.c, 'data-parte-tecnico', n)[0]; assert.ok(x, '🔴 SUELO: la lista del equipo no se ha montado'); x.checked = true; x.disparar('change'); await pausa(); }
+  s.antes = null; await abrir(s, a.movil); await pausa(20);
+  assert.deepEqual(s.parte.tecnicos, ['Uno', 'Ana', 'Luis']);
+});
+
+test('2198r ⑦ una copia con forma rara se descarta: ni rompe el parte ni manda campos inventados', async () => {
+  const linea = { bloque: 'mano_obra', unds: '1', descripcion: 'z' };
+  const raras = [
+    { campos: { notas: null } }, { campos: { inventado: { valor: 'q', antes: null } } }, { campos: { notas: { valor: { a: 1 }, antes: 'Notas de antes' } } }, { campos: { notas: { valor: 'q' } } },
+    { campos: [] }, { campos: { tipo: { valor: 'otro', antes: 'mantenimiento' } } }, { nuevas: {} }, { nuevas: [null] }, { nuevas: [{ bloque: 'otro', unds: '1', desc: 'x' }] }, { corregidas: { l1: linea } },
+    { corregidas: { l1: { ...linea, bloque: 'otro', antes: { unds: 2, descripcion: 'Revisión' } } } }, { sabidas: 7, punto: { a: 1 } }, { corregidas: 'x', campos: 3 },
+  ];
+  for (const rara of raras) {
+    const s = servidor(); const teclas = { yaqu_parte_escrito_7: JSON.stringify({ cuenta: 1, guardadoEn: Date.now(), ...rara }) };
+    const deQuien = await abrir(servidor()); await deQuien.teclear('notas', 'x'); // de aquí sale cómo se escribe la cuenta
+    teclas.yaqu_parte_escrito_7 = JSON.stringify({ ...JSON.parse(teclas.yaqu_parte_escrito_7), cuenta: JSON.parse(deQuien.movil.teclas.yaqu_parte_escrito_7).cuenta });
+    const a = await abrir(s, { teclas }); await pausa(20);
+    assert.deepEqual([s.patches, a.ofrece()], [[], []], JSON.stringify(rara));
+    await a.escribir('obra', 'Prueba');
+    assert.deepEqual([s.patches, a.guardado()], [[{ obra: 'Prueba' }], []], JSON.stringify(rara));
+  }
 });

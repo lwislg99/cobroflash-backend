@@ -5929,7 +5929,7 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-lista-elegir:hover { background: var(--neutral-100); }
 /* SCRUM-2198r · lo escrito en el parte que chocó, y lo que no llegó antes de que se firmara. */
 .parte-escrito-choque { margin-top: 8px; }
-.parte-escrito-choque .parte-lista-elecciones { margin-top: 0; }
+.parte-escrito-choque > .parte-lista-aviso b { display: block; color: var(--ink); }
 .parte-escrito-choque .parte-lista-de { flex-basis: 100%; }
 .parte-escrito-choque .parte-lista-nota-fija { min-width: 0; overflow-wrap: anywhere; }
 .parte-sin-subir { margin: 12px 0 0; }
