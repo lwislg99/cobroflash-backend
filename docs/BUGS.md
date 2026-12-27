@@ -1373,7 +1373,8 @@
 - **Síntoma (MEDIDO el 27-dic-2026 en Chrome, guardando en una base desechable):** con el navegador en inglés, las casillas `type="number"` pierden la coma al teclear y al pegar. «12,50» se guardó como 1250 en el importe de un gasto, el precio de un producto, el de una línea de parte y la cantidad y el precio de un presupuesto; «5,5» entra como 55. En español entra bien.
 - **Causa:** el navegador filtra la coma según SU idioma, antes de que la pantalla la vea. `navigator.language` no lo delata: puede decir «es» con el navegador en inglés.
 - **Arreglo (SCRUM-2201):** un solo oyente en `public/dashboard/js/api.js` mete la coma como punto donde el navegador se la come, y al pegar mira el número entero. Ninguna casilla ni prueba cambiada. Falta verlo en yaqu.app.
-- **Queda PENDIENTE:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`), que es camino de factura y espera el sí de Luis; y `public/admin.html`, que no carga `api.js`. Sin mirar: si alguna cuenta tiene ya importes mal guardados.
+- **La cantidad a facturar de un albarán** (`openFacturarParcialSheet`) se arregló aparte, en SCRUM-2201c.
+- **Queda PENDIENTE:** `public/admin.html`, que no carga `api.js`. Sin mirar: si alguna cuenta tiene ya importes mal guardados.
 
 ### [x] SCRUM-2201e (hallazgo) · Reemplazar un valor y teclear «1.234,56» muy deprisa daba a veces 1,23456
 - **Síntoma (MEDIDO el 27-dic-2026 en Chrome, sin pausa entre teclas):** tras Ctrl+A o al llegar con Tab, fallaba entre el 13 % y el 40 % de las veces. A 30 ms por tecla, nunca.

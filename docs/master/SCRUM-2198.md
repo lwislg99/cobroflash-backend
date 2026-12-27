@@ -906,3 +906,22 @@ anuncian. El servidor de las pruebas copia ahora las reglas de la ruta.
 - 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
 - 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
 - 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.
+
+## 2198v · «Tiempo en la obra» cuadra con las horas recuperadas
+
+**Puesto:** S4 · **Rama:** `scrum-2198v-tiempo-en-la-obra` · 27-dic-2026
+**Medido contra:** `origin/main` = `a9ecbed9e2680f3e808b70d94ca2199806b0596b` · 2026-12-27T14:42:48Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198v-tiempo-de-las-horas-recuperadas.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198v-tiempo-de-las-horas-recuperadas.test.mjs`
+
+Visto en yaqu.app al probar 2198r: una hora escrita sin red volvía a su casilla al reabrir, pero el tiempo seguía siendo el de antes, también después
+de subir. Medido en Chromium a 390 y 1280, parte 07:35–13:40 y salida 09:35 sin red: al reabrir y al subir decía 6 h 5 min; ahora 2 h.
+
+De paso, del mismo dato: borrar solo la hora y salir devolvía la casilla a 07:35 y el tiempo se quedaba en blanco. Ahora vuelve con ella.
+
+**El resto de lo que calcula la ficha** ya salía de lo recuperado: los resúmenes de las líneas plegadas y los «Faltan» de la lista. Las líneas no tienen
+totales y los desplazamientos no suman nada.
+
+**El cuadro de firma** no enseña el tiempo, solo entrada y salida, y enseña lo que hay en YaQu, que es lo que se firma: sin subir, 13:40 con el aviso
+de que hay un cambio sin guardar; ya subido, 09:35 y sin aviso.
