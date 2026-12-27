@@ -235,6 +235,14 @@ export const CONTRATOS = Object.freeze([
     fuente: 'src/modules/jobs/app/routes/jobs.routes.ts (serializeJobDetail sobre serializeJob)', get: '/:id',
     // `partes` va AQUÍ y no en `TRABAJO_DE_MUESTRA`, que comparte `guard-objetivo-tactil` (SCRUM-1858).
     dato: () => ({ ...TRABAJO_DE_MUESTRA, partes: partesDelTrabajo }) },
+  // ── mantenimientos (SCRUM-2198i)
+  { ruta: /^\/admin\/maintenance\/revisiones$/, ejemplo: '/admin/maintenance/revisiones', forma: 'objeto',
+    claves: ['hoy', 'porPagina', 'vencidas', 'esteMes', 'proximas'],
+    fuente: 'src/modules/maintenance/app/routes/maintenance.routes.ts', get: '/revisiones',
+    dato: () => ({ hoy: F.slice(0, 10), porPagina: 200, vencidas: { total: 0, revisiones: [] }, esteMes: { total: 0, revisiones: [] },
+      proximas: { total: 1, revisiones: [{ id: 1, customerId: 1, equipmentId: 1, checklistId: 1, title: 'Revisión de muestra', intervalMonths: 12,
+        maxIntervalMonths: 14, active: true, lastDoneOn: null, nextDueOn: '2099-01-15', limitOn: null, pastLimit: false,
+        installation: { id: 1, name: 'Instalación de muestra', location: null, customerName: 'Cliente de muestra', site: null } }] } }) },
   // ── partes
   { ruta: /^\/admin\/partes$/, ejemplo: '/admin/partes', forma: 'objeto', claves: ['partes'], elementosDe: { partes: ['id', 'numero', 'estado', 'lineas'] },
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/', dato: () => ({ partes: [parteTecnico] }) },

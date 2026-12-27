@@ -395,8 +395,9 @@ y no toca dinero.
 
 Las piezas nuevas se apuntan en las listas de pruebas con permiso de Luis, fundador, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f:
 «sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120).
-Son `_banco-vistas.mjs`, `_barra-lateral.mjs`, `_censo-convenio-microcopy-declarados.json` y `_sin-consumir-declarados.json`; de esta última salen las
-tres rutas de listas, que ya tienen pantalla, y entran siete avisos de «la sonda no ve qué campos lee».
+Son `_banco-vistas.mjs`, `_barra-lateral.mjs`, `_censo-convenio-microcopy-declarados.json` y `_sin-consumir-declarados.json`: en esta última, las siete
+rutas que esperaban pantalla pasan a `retiradas` y entran cinco avisos de «la sonda no ve qué campos lee». Y en `_datos-del-censo.mjs`, la forma de
+`GET /admin/maintenance/revisiones`.
 
 ### Límites
 

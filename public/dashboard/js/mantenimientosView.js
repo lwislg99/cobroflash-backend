@@ -133,24 +133,17 @@
   const enDia = (ymd) => (ymd ? String(ymd).split('-').reverse().join('/') : '');
   const equipos = () => window.equiposCliente.TEXTOS;
 
-  function hacer(etiqueta, clase, texto) {
-    const n = document.createElement(etiqueta);
-    if (clase) n.className = clase;
-    if (texto !== undefined) n.textContent = texto;
-    return n;
-  }
-  function boton(accion, texto, clase, alPulsar) {
-    const b = hacer('button', clase, texto);
+  function boton(accion, b, alPulsar) {
     b.type = 'button';
     b.dataset.mant = accion;
     b.addEventListener('click', () => alPulsar(b));
     return b;
   }
   function vacio(titulo, ayuda, accion) {
-    const caja = hacer('div', 'customers-card');
-    const dentro = hacer('div', 'empty-state');
-    dentro.appendChild(hacer('div', 'empty-state-title', titulo));
-    if (ayuda) dentro.appendChild(hacer('div', 'empty-state-desc', ayuda));
+    const caja = createElement('div', 'customers-card');
+    const dentro = createElement('div', 'empty-state');
+    dentro.appendChild(createElement('div', 'empty-state-title', titulo));
+    if (ayuda) dentro.appendChild(createElement('div', 'empty-state-desc', ayuda));
     if (accion) dentro.appendChild(accion);
     caja.appendChild(dentro);
     return caja;
@@ -174,14 +167,14 @@
    * plegados en «Más datos». `guardar(valores, otroMas)` devuelve la promesa; `null` si ha dicho que no con `fallo`.
    */
   function formulario({ id, campos, guardar, cancelar, conOtro }) {
-    const form = hacer('form', 'sitios-cliente__form mant-form');
+    const form = createElement('form', 'sitios-cliente__form mant-form');
     form.noValidate = true;
     const controles = {};
     let plegado = null;
     campos.forEach((c) => {
-      const caja = hacer('div', 'field');
+      const caja = createElement('div', 'field');
       const suId = `mant-${id}-${c.clave}`;
-      const rotulo = hacer('label', '', c.rotulo);
+      const rotulo = createElement('label', '', c.rotulo);
       rotulo.htmlFor = suId;
       caja.appendChild(rotulo);
       const control = c.control || document.createElement('input');
@@ -203,16 +196,16 @@
       }
       caja.appendChild(control);
       if (c.ayuda) {
-        const ayuda = hacer('p', 'mant-ayuda', c.ayuda);
+        const ayuda = createElement('p', 'mant-ayuda', c.ayuda);
         ayuda.id = suId + '-ayuda';
         control.setAttribute('aria-describedby', ayuda.id);
         caja.appendChild(ayuda);
       }
       controles[c.clave] = control;
       if (c.extra && !plegado) {
-        plegado = hacer('details', 'mant-mas');
-        plegado.appendChild(hacer('summary', '', TEXTOS.masDatos));
-        const dentro = hacer('div', 'mant-mas__campos');
+        plegado = createElement('details', 'mant-mas');
+        plegado.appendChild(createElement('summary', '', TEXTOS.masDatos));
+        const dentro = createElement('div', 'mant-mas__campos');
         plegado.appendChild(dentro);
         plegado.campos = dentro;
       }
@@ -220,7 +213,7 @@
     });
     if (plegado) form.appendChild(plegado);
 
-    const aviso = hacer('p', 'sitios-cliente__error');
+    const aviso = createElement('p', 'sitios-cliente__error');
     aviso.setAttribute('role', 'alert');
     aviso.hidden = true;
     form.appendChild(aviso);
@@ -231,10 +224,10 @@
       return null;
     };
 
-    const pie = hacer('div', 'sitios-cliente__pie');
-    pie.appendChild(boton('cancelar', equipos().cancelar, 'btn btn-secondary', cancelar));
-    if (conOtro) pie.appendChild(boton('guardar-y-otro', TEXTOS.guardarYOtro, 'btn btn-secondary', () => enviar(true)));
-    const si = hacer('button', 'btn btn-primary', equipos().guardar);
+    const pie = createElement('div', 'sitios-cliente__pie');
+    pie.appendChild(boton('cancelar', createElement('button', 'btn btn-secondary', equipos().cancelar), cancelar));
+    if (conOtro) pie.appendChild(boton('guardar-y-otro', createElement('button', 'btn btn-secondary', TEXTOS.guardarYOtro), () => enviar(true)));
+    const si = createElement('button', 'btn btn-primary', equipos().guardar);
     si.type = 'submit';
     si.dataset.mant = 'guardar';
     pie.appendChild(si);
@@ -295,7 +288,7 @@
 
   /** «Ver más»: pide la página siguiente y la suma. Si falla, el botón sigue ahí. */
   function botonVerMas(pedirMas) {
-    const b = boton('ver-mas', TEXTOS.verMas, 'btn btn-secondary mant-ver-mas', () => {
+    const b = boton('ver-mas', createElement('button', 'btn btn-secondary mant-ver-mas', TEXTOS.verMas), () => {
       b.disabled = true;
       pedirMas().catch((err) => {
         b.disabled = false;
@@ -322,16 +315,16 @@
 
   function filaDeRevision(r, hoy) {
     const i = r.installation || {};
-    const fila = boton('abrir', '', 'customers-card mant-fila', () => abrirInstalacion(r.equipmentId));
+    const fila = boton('abrir', createElement('button', 'customers-card mant-fila', ''), () => abrirInstalacion(r.equipmentId));
     fila.dataset.instalacion = String(r.equipmentId);
-    const quien = hacer('span', 'mant-fila__datos');
-    quien.appendChild(hacer('span', 'mant-fila__nombre', i.name || r.title));
-    quien.appendChild(hacer('span', 'mant-fila__donde', dondeEs(i)));
-    quien.appendChild(hacer('span', 'mant-fila__donde', r.title));
+    const quien = createElement('span', 'mant-fila__datos');
+    quien.appendChild(createElement('span', 'mant-fila__nombre', i.name || r.title));
+    quien.appendChild(createElement('span', 'mant-fila__donde', dondeEs(i)));
+    quien.appendChild(createElement('span', 'mant-fila__donde', r.title));
     const tope = avisoDelTope(r, hoy);
-    if (tope) quien.appendChild(hacer('span', 'mant-tope', tope));
+    if (tope) quien.appendChild(createElement('span', 'mant-tope', tope));
     fila.appendChild(quien);
-    fila.appendChild(hacer('span', 'mant-fila__fecha' + (r.nextDueOn < hoy ? ' mant-fila__fecha--vencida' : ''), cuandoVence(r, hoy)));
+    fila.appendChild(createElement('span', 'mant-fila__fecha' + (r.nextDueOn < hoy ? ' mant-fila__fecha--vencida' : ''), cuandoVence(r, hoy)));
     return fila;
   }
 
@@ -339,22 +332,22 @@
     return cargar(zona, () => apiRequest('/admin/maintenance/revisiones?pagina=1'), (agenda) => {
       if (!GRUPOS.some(([g]) => agenda[g].total)) {
         zona.appendChild(vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda,
-          boton('ir-instalaciones', TEXTOS.irAInstalaciones, 'btn btn-primary', () => irAPestana('instalaciones'))));
+          boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones'))));
         return;
       }
-      if (!agenda.vencidas.total) zona.appendChild(hacer('p', 'mant-tranquilo', TEXTOS.ningunaVencida));
-      zona.appendChild(hacer('p', 'mant-ayuda', TEXTOS.ayudaVence));
+      if (!agenda.vencidas.total) zona.appendChild(createElement('p', 'mant-tranquilo', TEXTOS.ningunaVencida));
+      zona.appendChild(createElement('p', 'mant-ayuda', TEXTOS.ayudaVence));
       const huecos = {};
       const anadir = (a) => GRUPOS.forEach(([g]) => {
         if (huecos[g]) a[g].revisiones.forEach((r) => huecos[g].appendChild(filaDeRevision(r, a.hoy)));
       });
       GRUPOS.forEach(([g, color]) => {
         if (!agenda[g].total) return;
-        const grupo = hacer('section', 'mant-grupo');
-        const titulo = hacer('h2', 'mant-titulo', TEXTOS[g]);
-        titulo.appendChild(hacer('span', 'badge ' + color, String(agenda[g].total)));
+        const grupo = createElement('section', 'mant-grupo');
+        const titulo = createElement('h2', 'mant-titulo', TEXTOS[g]);
+        titulo.appendChild(createElement('span', 'badge ' + color, String(agenda[g].total)));
         grupo.appendChild(titulo);
-        huecos[g] = hacer('div', 'mant-lista');
+        huecos[g] = createElement('div', 'mant-lista');
         grupo.appendChild(huecos[g]);
         zona.appendChild(grupo);
       });
@@ -389,17 +382,17 @@
   }
 
   function pintarInstalaciones(zona) {
-    const barra = hacer('div', 'mant-barra');
-    const filtro = hacer('div', 'field mant-filtro');
-    const rotulo = hacer('label', '', TEXTOS.deQueCliente);
+    const barra = createElement('div', 'mant-barra');
+    const filtro = createElement('div', 'field mant-filtro');
+    const rotulo = createElement('label', '', TEXTOS.deQueCliente);
     rotulo.htmlFor = 'mant-filtro-cliente';
     const select = document.createElement('select');
     select.id = 'mant-filtro-cliente';
     opciones(select, TEXTOS.todosLosClientes, []);
     filtro.append(rotulo, select);
-    const hueco = hacer('div', '');
-    const lista = hacer('div', 'mant-lista');
-    const nueva = boton('nueva-instalacion', TEXTOS.nuevaInstalacion, 'btn btn-primary', () => {
+    const hueco = createElement('div', '');
+    const lista = createElement('div', 'mant-lista');
+    const nueva = boton('nueva-instalacion', createElement('button', 'btn btn-primary', TEXTOS.nuevaInstalacion), () => {
       barra.hidden = true; // el filtro también dice «Cliente»: con el alta abierta serían dos
       hueco.replaceChildren(formularioDeInstalacion(null, (ficha) => abrirInstalacion(ficha.id), () => {
         hueco.replaceChildren();
@@ -440,13 +433,13 @@
   }
 
   function filaDeInstalacion(i) {
-    const fila = boton('abrir', '', 'customers-card mant-fila', () => abrirInstalacion(i.id));
+    const fila = boton('abrir', createElement('button', 'customers-card mant-fila', ''), () => abrirInstalacion(i.id));
     fila.dataset.instalacion = String(i.id);
-    const datos = hacer('span', 'mant-fila__datos');
-    datos.appendChild(hacer('span', 'mant-fila__nombre', i.name));
-    datos.appendChild(hacer('span', 'mant-fila__donde', dondeEs(i)));
+    const datos = createElement('span', 'mant-fila__datos');
+    datos.appendChild(createElement('span', 'mant-fila__nombre', i.name));
+    datos.appendChild(createElement('span', 'mant-fila__donde', dondeEs(i)));
     fila.appendChild(datos);
-    fila.appendChild(hacer('span', 'mant-fila__cuantos', i.elementCount === 1 ? TEXTOS.unAparato : poner(TEXTOS.variosAparatos, { n: i.elementCount })));
+    fila.appendChild(createElement('span', 'mant-fila__cuantos', i.elementCount === 1 ? TEXTOS.unAparato : poner(TEXTOS.variosAparatos, { n: i.elementCount })));
     return fila;
   }
 
@@ -516,8 +509,8 @@
   /** El desplegable de siempre con su buscador encima y «+ Nuevo cliente»: las piezas de «Trabajo nuevo», con sus textos. */
   function selectorDeCliente(alElegir) {
     const ALTA = '__alta__';
-    const nodo = hacer('div', 'field mant-cliente');
-    const rotulo = hacer('label', '', TEXTOS.deQueCliente);
+    const nodo = createElement('div', 'field mant-cliente');
+    const rotulo = createElement('label', '', TEXTOS.deQueCliente);
     rotulo.htmlFor = 'mant-cliente';
     const buscar = document.createElement('input');
     buscar.type = 'search';
@@ -527,7 +520,7 @@
     buscar.setAttribute('aria-label', TEXTOS.buscarCliente);
     const select = document.createElement('select');
     select.id = 'mant-cliente';
-    const nota = hacer('p', 'sitios-cliente__error');
+    const nota = createElement('p', 'sitios-cliente__error');
     nota.setAttribute('role', 'alert');
     nota.hidden = true;
     nodo.append(rotulo, buscar, select, nota);
@@ -588,8 +581,8 @@
 
   function pintarFicha(id) {
     raiz.replaceChildren();
-    raiz.appendChild(boton('volver', TEXTOS.volver, 'btn btn-ghost mant-volver', () => volverALaLista(id)));
-    const zona = hacer('div', '');
+    raiz.appendChild(boton('volver', createElement('button', 'btn btn-ghost mant-volver', TEXTOS.volver), () => volverALaLista(id)));
+    const zona = createElement('div', '');
     raiz.appendChild(zona);
     if (window.scrollTo) window.scrollTo(0, 0);
     return cargar(zona, () => apiRequest(`/admin/maintenance/instalaciones/${id}`), (ficha) => {
@@ -601,27 +594,27 @@
   }
 
   function pintarCabecera(zona, ficha) {
-    const caja = hacer('section', 'customers-card mant-bloque');
+    const caja = createElement('section', 'customers-card mant-bloque');
     const pintar = (f) => {
       caja.replaceChildren();
       const E = equipos();
-      caja.appendChild(hacer('h2', 'mant-ficha-titulo', f.name));
-      caja.appendChild(hacer('p', 'mant-fila__donde', dondeEs(f)));
+      caja.appendChild(createElement('h2', 'mant-ficha-titulo', f.name));
+      caja.appendChild(createElement('p', 'mant-fila__donde', dondeEs(f)));
       const direccion = f.site && [f.site.address, f.site.city].filter(Boolean).join(', ');
-      if (direccion) caja.appendChild(hacer('p', 'mant-fila__donde', direccion));
+      if (direccion) caja.appendChild(createElement('p', 'mant-fila__donde', direccion));
       const datos = [
         [TEXTOS.tipo, f.type], [TEXTOS.contrato, f.contractRef], [TEXTOS.referencia, f.externalRef],
         [E.CAMPOS.brand, f.brand], [E.CAMPOS.modelName, f.modelName], [E.CAMPOS.serialNumber, f.serialNumber],
         [E.CAMPOS.installedOn, enDia(f.installedOn)], [E.CAMPOS.warrantyUntil, enDia(f.warrantyUntil)],
       ].filter(([, v]) => v);
-      const dl = hacer('dl', 'mant-datos');
+      const dl = createElement('dl', 'mant-datos');
       datos.forEach(([k, v]) => {
-        const par = hacer('div', '');
-        par.append(hacer('dt', '', k), hacer('dd', '', v));
+        const par = createElement('div', '');
+        par.append(createElement('dt', '', k), createElement('dd', '', v));
         dl.appendChild(par);
       });
       caja.appendChild(dl);
-      const editar = boton('editar-instalacion', TEXTOS.editarInstalacion, 'btn btn-secondary', () => {
+      const editar = boton('editar-instalacion', createElement('button', 'btn btn-secondary', TEXTOS.editarInstalacion), () => {
         caja.replaceChildren(formularioDeInstalacion(f, (nueva) => {
           pintar(nueva);
           window.showToast(TEXTOS.guardado);
@@ -639,21 +632,21 @@
   const plazos = (p) => cadaCuanto(p.intervalMonths) + (p.maxIntervalMonths ? ', ' + maximo(p.maxIntervalMonths) : '');
 
   function pintarPlanes(zona, ficha) {
-    const caja = hacer('section', 'customers-card mant-bloque');
+    const caja = createElement('section', 'customers-card mant-bloque');
     zona.appendChild(caja);
     const pintar = () => {
       caja.replaceChildren();
-      caja.appendChild(hacer('h3', 'mant-titulo', TEXTOS.revisiones));
-      if (!ficha.plans.length) caja.appendChild(hacer('p', 'mant-ayuda', TEXTOS.sinRevisiones));
-      const lista = hacer('ul', 'sitios-cliente__lista');
+      caja.appendChild(createElement('h3', 'mant-titulo', TEXTOS.revisiones));
+      if (!ficha.plans.length) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.sinRevisiones));
+      const lista = createElement('ul', 'sitios-cliente__lista');
       ficha.plans.forEach((p) => lista.appendChild(filaDePlan(p, (nuevo, accion) => {
         ficha.plans = ficha.plans.map((x) => (x.id === nuevo.id ? nuevo : x));
         pintar();
         enfocar(caja.querySelector(`[data-plan="${nuevo.id}"] [data-mant="${accion}"]`));
       })));
       if (ficha.plans.length) caja.appendChild(lista);
-      const hueco = hacer('div', '');
-      const anadir = boton('anadir-revision', TEXTOS.anadirRevision, ficha.plans.length ? 'btn btn-secondary' : 'btn btn-primary', () => {
+      const hueco = createElement('div', '');
+      const anadir = boton('anadir-revision', createElement('button', ficha.plans.length ? 'btn btn-secondary' : 'btn btn-primary', TEXTOS.anadirRevision), () => {
         anadir.hidden = true;
         cargarListasQueFaltan(hueco, ficha, (nuevo) => {
           ficha.plans = ficha.plans.filter((x) => x.id !== nuevo.id).concat(nuevo);
@@ -668,22 +661,22 @@
   }
 
   function filaDePlan(p, alCambiar) {
-    const li = hacer('li', 'sitios-cliente__fila');
+    const li = createElement('li', 'sitios-cliente__fila');
     li.dataset.plan = String(p.id);
-    const titulo = hacer('div', 'sitios-cliente__nombre mant-plan-titulo', p.title);
-    if (!p.active) titulo.appendChild(hacer('span', 'badge badge-slate', TEXTOS.enPausa));
+    const titulo = createElement('div', 'sitios-cliente__nombre mant-plan-titulo', p.title);
+    if (!p.active) titulo.appendChild(createElement('span', 'badge badge-slate', TEXTOS.enPausa));
     li.appendChild(titulo);
     const hoy = hoyEnLaEmpresa();
-    li.appendChild(hacer('div', 'mant-plan-fecha' + (p.active && p.nextDueOn < hoy ? ' mant-fila__fecha--vencida' : ''), p.active ? cuandoVence(p, hoy) : TEXTOS.enPausaAyuda));
-    li.appendChild(hacer('div', 'sitios-cliente__contacto', plazos(p) + '.'));
-    if (p.lastDoneOn) li.appendChild(hacer('div', 'sitios-cliente__contacto', poner(TEXTOS.ultimaHecha, { fecha: enDia(p.lastDoneOn) })));
+    li.appendChild(createElement('div', 'mant-plan-fecha' + (p.active && p.nextDueOn < hoy ? ' mant-fila__fecha--vencida' : ''), p.active ? cuandoVence(p, hoy) : TEXTOS.enPausaAyuda));
+    li.appendChild(createElement('div', 'sitios-cliente__contacto', plazos(p) + '.'));
+    if (p.lastDoneOn) li.appendChild(createElement('div', 'sitios-cliente__contacto', poner(TEXTOS.ultimaHecha, { fecha: enDia(p.lastDoneOn) })));
     const tope = p.active ? avisoDelTope(p, hoy) : '';
-    if (tope) li.appendChild(hacer('div', 'mant-tope', tope));
+    if (tope) li.appendChild(createElement('div', 'mant-tope', tope));
 
     const guardar = (cuerpo) => apiRequest(`/admin/maintenance/planes/${p.id}`, { method: 'PUT', body: JSON.stringify(cuerpo) });
-    const acciones = hacer('div', 'sitios-cliente__acciones');
-    const hueco = hacer('div', '');
-    const cambiar = boton('cambiar-fecha', TEXTOS.cambiarFecha, 'btn btn-secondary', () => {
+    const acciones = createElement('div', 'sitios-cliente__acciones');
+    const hueco = createElement('div', '');
+    const cambiar = boton('cambiar-fecha', createElement('button', 'btn btn-secondary', TEXTOS.cambiarFecha), () => {
       acciones.hidden = true;
       const { form, controles } = formulario({
         id: 'plan-' + p.id,
@@ -697,7 +690,7 @@
       controles.nextDueOn.focus();
     });
     const pausa = p.active ? 'pausar' : 'reanudar';
-    const alternar = boton(pausa, TEXTOS[pausa], 'btn btn-ghost', () => {
+    const alternar = boton(pausa, createElement('button', 'btn btn-ghost', TEXTOS[pausa]), () => {
       window.congelarMientrasGuarda(acciones, () => guardar({ active: !p.active }))
         .then((nuevo) => alCambiar(nuevo, p.active ? 'reanudar' : 'pausar'))
         .catch((err) => { if (!(err && err.handled)) window.showToast(fraseDelFallo(err), 'error'); });
@@ -718,7 +711,7 @@
       const libres = listas.filter((l) => !usadas.has(l.id)).map((l) => ({ valor: 'mia:' + l.id, lista: l }))
         .concat(sinCopiar.map((s) => ({ valor: 'serie:' + s.clave, lista: s })));
       if (!libres.length) {
-        hueco.appendChild(hacer('p', 'mant-ayuda', TEXTOS.todasPuestas));
+        hueco.appendChild(createElement('p', 'mant-ayuda', TEXTOS.todasPuestas));
         return;
       }
       const cual = document.createElement('select');
@@ -757,17 +750,17 @@
   }
 
   function pintarAparatos(zona, ficha) {
-    const caja = hacer('section', 'customers-card mant-bloque');
+    const caja = createElement('section', 'customers-card mant-bloque');
     zona.appendChild(caja);
     /** `seguirCon`: el tipo del que se acaba de guardar con «Guardar y añadir otro»; abre el alta otra vez. */
     const pintar = (seguirCon) => {
       caja.replaceChildren();
-      const titulo = hacer('h3', 'mant-titulo', TEXTOS.aparatos);
-      if (ficha.elements.length) titulo.appendChild(hacer('span', 'badge badge-slate', String(ficha.elements.length)));
+      const titulo = createElement('h3', 'mant-titulo', TEXTOS.aparatos);
+      if (ficha.elements.length) titulo.appendChild(createElement('span', 'badge badge-slate', String(ficha.elements.length)));
       caja.appendChild(titulo);
-      if (!ficha.elements.length) caja.appendChild(hacer('p', 'mant-ayuda', TEXTOS.sinAparatos));
-      const hueco = hacer('div', '');
-      const anadir = boton('anadir-aparato', TEXTOS.anadirAparato, 'btn btn-secondary', () => abrirAlta(''));
+      if (!ficha.elements.length) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.sinAparatos));
+      const hueco = createElement('div', '');
+      const anadir = boton('anadir-aparato', createElement('button', 'btn btn-secondary', TEXTOS.anadirAparato), () => abrirAlta(''));
       // El alta va arriba, donde está el botón: con cincuenta detectores, abajo no se vería.
       function abrirAlta(tipo) {
         anadir.hidden = true;
@@ -784,18 +777,18 @@
       }
       caja.append(anadir, hueco);
 
-      const lista = hacer('ul', 'sitios-cliente__lista');
+      const lista = createElement('ul', 'sitios-cliente__lista');
       ficha.elements.forEach((e) => {
-        const li = hacer('li', 'sitios-cliente__fila');
+        const li = createElement('li', 'sitios-cliente__fila');
         li.dataset.aparato = String(e.id);
         const ver = () => {
           li.replaceChildren();
-          li.appendChild(hacer('div', 'sitios-cliente__nombre', e.name));
-          li.appendChild(hacer('div', 'sitios-cliente__direccion', [e.type, e.location].filter(Boolean).join(' · ')));
+          li.appendChild(createElement('div', 'sitios-cliente__nombre', e.name));
+          li.appendChild(createElement('div', 'sitios-cliente__direccion', [e.type, e.location].filter(Boolean).join(' · ')));
           const mas = [[e.brand, e.modelName].filter(Boolean).join(' '), e.serialNumber && `${equipos().CAMPOS.serialNumber}: ${e.serialNumber}`].filter(Boolean).join(' · ');
-          if (mas) li.appendChild(hacer('div', 'sitios-cliente__contacto', mas));
-          const acciones = hacer('div', 'sitios-cliente__acciones');
-          const editar = boton('editar-aparato', equipos().editar, 'btn btn-ghost', () => {
+          if (mas) li.appendChild(createElement('div', 'sitios-cliente__contacto', mas));
+          const acciones = createElement('div', 'sitios-cliente__acciones');
+          const editar = boton('editar-aparato', createElement('button', 'btn btn-ghost', equipos().editar), () => {
             const { form, controles } = formularioDeAparato(e, (v) => apiRequest(`/admin/maintenance/instalaciones/${e.id}`, {
               method: 'PUT', body: JSON.stringify(v),
             }).then((guardado) => {
@@ -843,14 +836,14 @@
     return [...mapa];
   }
   function puntosPlegados(items) {
-    const d = hacer('details', 'mant-puntos');
-    d.appendChild(hacer('summary', '', items.length === 1 ? TEXTOS.verUnPunto : poner(TEXTOS.verPuntos, { n: items.length })));
+    const d = createElement('details', 'mant-puntos');
+    d.appendChild(createElement('summary', '', items.length === 1 ? TEXTOS.verUnPunto : poner(TEXTOS.verPuntos, { n: items.length })));
     porApartados(items).forEach(([seccion, puntos]) => {
-      d.appendChild(hacer('h4', 'mant-apartado', seccion));
-      const ul = hacer('ul', 'mant-puntos__lista');
+      d.appendChild(createElement('h4', 'mant-apartado', seccion));
+      const ul = createElement('ul', 'mant-puntos__lista');
       puntos.forEach((p) => {
-        const li = hacer('li', '', p.texto);
-        if (p.ambito === 'elemento') li.appendChild(hacer('span', 'badge badge-slate', TEXTOS.enCadaAparato));
+        const li = createElement('li', '', p.texto);
+        if (p.ambito === 'elemento') li.appendChild(createElement('span', 'badge badge-slate', TEXTOS.enCadaAparato));
         ul.appendChild(li);
       });
       d.appendChild(ul);
@@ -858,34 +851,34 @@
     return d;
   }
   function tarjetaDeLista(l) {
-    const caja = hacer('section', 'customers-card mant-bloque');
-    caja.appendChild(hacer('h3', 'mant-titulo', l.name));
-    caja.appendChild(hacer('p', 'mant-fila__donde', plazos(l) + '.'));
-    if (l.standardRef) caja.appendChild(hacer('p', 'mant-fila__donde', poner(TEXTOS.normaDeReferencia, { norma: l.standardRef })));
+    const caja = createElement('section', 'customers-card mant-bloque');
+    caja.appendChild(createElement('h3', 'mant-titulo', l.name));
+    caja.appendChild(createElement('p', 'mant-fila__donde', plazos(l) + '.'));
+    if (l.standardRef) caja.appendChild(createElement('p', 'mant-fila__donde', poner(TEXTOS.normaDeReferencia, { norma: l.standardRef })));
     caja.appendChild(puntosPlegados(l.items));
     return caja;
   }
 
   function pintarListas(zona, enfocarId) {
     return cargar(zona, () => apiRequest('/admin/maintenance/listas'), ({ deSerie, listas }) => {
-      zona.appendChild(hacer('h2', 'mant-titulo', TEXTOS.tusListas));
-      if (!listas.length) zona.appendChild(hacer('p', 'mant-ayuda', TEXTOS.sinListas));
+      zona.appendChild(createElement('h2', 'mant-titulo', TEXTOS.tusListas));
+      if (!listas.length) zona.appendChild(createElement('p', 'mant-ayuda', TEXTOS.sinListas));
       listas.forEach((l) => {
         const caja = tarjetaDeLista(l);
         caja.dataset.lista = String(l.id);
-        caja.appendChild(boton('editar-lista', equipos().editar, 'btn btn-secondary', () => {
+        caja.appendChild(boton('editar-lista', createElement('button', 'btn btn-secondary', equipos().editar), () => {
           caja.replaceChildren(editorDeLista(l, () => pintarListas(zona, l.id)));
           enfocar(caja.querySelector('input'));
         }));
         zona.appendChild(caja);
       });
-      zona.appendChild(hacer('h2', 'mant-titulo mant-titulo--otro', TEXTOS.deSerie));
-      zona.appendChild(hacer('p', 'mant-ayuda', TEXTOS.deSerieAyuda));
+      zona.appendChild(createElement('h2', 'mant-titulo mant-titulo--otro', TEXTOS.deSerie));
+      zona.appendChild(createElement('p', 'mant-ayuda', TEXTOS.deSerieAyuda));
       deSerie.forEach((s) => {
         const caja = tarjetaDeLista(s);
-        if (listas.some((l) => l.standardRef === s.standardRef)) caja.appendChild(hacer('p', 'mant-ayuda', TEXTOS.yaTienesCopia));
+        if (listas.some((l) => l.standardRef === s.standardRef)) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.yaTienesCopia));
         else {
-          caja.appendChild(boton('copiar-lista', TEXTOS.hacerCopia, 'btn btn-secondary', (b) => {
+          caja.appendChild(boton('copiar-lista', createElement('button', 'btn btn-secondary', TEXTOS.hacerCopia), (b) => {
             b.disabled = true;
             apiRequest('/admin/maintenance/listas', { method: 'POST', body: JSON.stringify({ clave: s.clave }) })
               .then((copia) => pintarListas(zona, copia.id))
@@ -913,7 +906,7 @@
     const usados = new Set(l.items.map((p) => p.id));
     let tocada = false;
     hayCambios = () => tocada;
-    const puntos = hacer('div', 'mant-editor');
+    const puntos = createElement('div', 'mant-editor');
     const renumerar = () => puntos.querySelectorAll('[data-punto]').forEach((fila, i) => {
       fila.querySelector('label').textContent = poner(TEXTOS.punto, { n: i + 1 });
       fila.querySelector('button').setAttribute('aria-label', poner(TEXTOS.quitarPunto, { n: i + 1 }));
@@ -921,10 +914,10 @@
     const cuantos = () => puntos.querySelectorAll('[data-punto]').length;
 
     function filaDePunto(p) {
-      const fila = hacer('div', 'mant-punto');
+      const fila = createElement('div', 'mant-punto');
       fila.dataset.punto = p.id;
-      const caja = hacer('div', 'field');
-      const rotulo = hacer('label', '', '');
+      const caja = createElement('div', 'field');
+      const rotulo = createElement('label', '', '');
       rotulo.htmlFor = `mant-punto-${l.id}-${p.id}`;
       const texto = document.createElement('textarea');
       texto.id = rotulo.htmlFor;
@@ -932,13 +925,13 @@
       texto.maxLength = 160;
       texto.value = p.texto;
       caja.append(rotulo, texto);
-      const abajo = hacer('div', 'mant-punto__pie');
-      const casilla = hacer('label', 'mant-casilla');
+      const abajo = createElement('div', 'mant-punto__pie');
+      const casilla = createElement('label', 'mant-casilla');
       const cada = document.createElement('input');
       cada.type = 'checkbox';
       cada.checked = p.ambito === 'elemento';
-      casilla.append(cada, hacer('span', '', TEXTOS.cadaAparatoCasilla));
-      const quitar = boton('quitar-punto', TEXTOS.quitar, 'btn btn-ghost', () => {
+      casilla.append(cada, createElement('span', '', TEXTOS.cadaAparatoCasilla));
+      const quitar = boton('quitar-punto', createElement('button', 'btn btn-ghost', TEXTOS.quitar), () => {
         const vecino = fila.nextElementSibling || fila.previousElementSibling;
         const apartado = fila.parentNode;
         fila.remove();
@@ -951,12 +944,12 @@
       return fila;
     }
     porApartados(l.items).forEach(([seccion, suyos]) => {
-      const bloque = hacer('section', 'mant-editor__apartado');
+      const bloque = createElement('section', 'mant-editor__apartado');
       bloque.dataset.apartado = seccion;
-      bloque.appendChild(hacer('h4', 'mant-apartado', seccion));
-      const filas = hacer('div', '');
+      bloque.appendChild(createElement('h4', 'mant-apartado', seccion));
+      const filas = createElement('div', '');
       suyos.forEach((p) => filas.appendChild(filaDePunto(p)));
-      const anadir = boton('anadir-punto', TEXTOS.anadirPunto, 'btn btn-ghost', () => {
+      const anadir = boton('anadir-punto', createElement('button', 'btn btn-ghost', TEXTOS.anadirPunto), () => {
         if (cuantos() >= PUNTOS_MAX) { window.showToast(TEXTOS.demasiadosPuntos, 'warn'); return; }
         const fila = filaDePunto({ id: idLibre(usados), texto: '', ambito: 'instalacion' });
         filas.appendChild(fila);
@@ -970,7 +963,7 @@
     });
     renumerar();
 
-    const conflicto = hacer('div', 'alert warning mant-conflicto');
+    const conflicto = createElement('div', 'alert warning mant-conflicto');
     conflicto.setAttribute('role', 'alert');
     conflicto.hidden = true;
     const salir = () => { hayCambios = () => false; alSalir(); };
@@ -1015,8 +1008,8 @@
         });
       },
     });
-    conflicto.append(hacer('p', '', TEXTOS.cambiadaPorOtro), boton('cargar-la-de-ahora', TEXTOS.cargarLaDeAhora, 'btn btn-secondary', salir));
-    form.insertBefore(hacer('p', 'mant-ayuda mant-ancho', TEXTOS.listaAyuda), form.firstChild);
+    conflicto.append(createElement('p', '', TEXTOS.cambiadaPorOtro), boton('cargar-la-de-ahora', createElement('button', 'btn btn-secondary', TEXTOS.cargarLaDeAhora), salir));
+    form.insertBefore(createElement('p', 'mant-ayuda mant-ancho', TEXTOS.listaAyuda), form.firstChild);
     form.insertBefore(puntos, aviso);
     form.insertBefore(conflicto, pie);
     form.addEventListener('input', () => { tocada = true; });
@@ -1033,15 +1026,15 @@
   }
   function pintarPestanas() {
     raiz.replaceChildren();
-    const tira = hacer('div', 'data-card-tabs pov-pestanas mant-pestanas');
+    const tira = createElement('div', 'data-card-tabs pov-pestanas mant-pestanas');
     tira.setAttribute('role', 'tablist');
     tira.setAttribute('aria-label', TEXTOS.pestanas);
-    const zona = hacer('div', '');
+    const zona = createElement('div', '');
     zona.id = 'mant-panel';
     zona.setAttribute('role', 'tabpanel');
     Object.keys(PESTANAS).forEach((clave) => {
       const suya = clave === pestana;
-      const b = boton('pestana-' + clave, TEXTOS[clave], 'data-card-tab' + (suya ? ' active' : ''), () => { if (clave !== pestana) irAPestana(clave); });
+      const b = boton('pestana-' + clave, createElement('button', 'data-card-tab' + (suya ? ' active' : ''), TEXTOS[clave]), () => { if (clave !== pestana) irAPestana(clave); });
       b.id = 'mant-pestana-' + clave;
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(suya));
@@ -1057,7 +1050,7 @@
   function renderMantenimientosView(container) {
     hayCambios = () => false;
     pestana = 'vence';
-    raiz = hacer('div', 'mant-pantalla');
+    raiz = createElement('div', 'mant-pantalla');
     container.replaceChildren(raiz);
     const id = instalacionDelHistorial();
     return id ? pintarFicha(id) : pintarPestanas();

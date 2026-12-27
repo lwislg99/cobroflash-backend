@@ -62,13 +62,14 @@ async function montar(rutas = {}) {
   };
   const tabla = { ...base, ...rutas };
   const fetch = async (url, o = {}) => {
-    const u = String(url).replace(/^https?:\/\/[^/]+/, '');
+    const { pathname, search } = new URL(String(url), 'http://banco');
+    const u = pathname + search;
     const metodo = String(o.method || 'GET').toUpperCase();
     pedidas.push(`${metodo} ${u}`);
     if (o.body) mandado.push([`${metodo} ${u}`, JSON.parse(o.body)]);
     if (/^\/admin\/customers(\?|$)/.test(u)) return responder(200, [{ id: 5, name: 'Los Olivos' }, { id: 6, name: 'Bar Pepe' }]);
     if (/\/sites$/.test(u)) return responder(200, { sitios: [] });
-    const r = tabla[`${metodo} ${u.replace('/admin/maintenance', '').replace(/\?.*/, '')}`];
+    const r = tabla[`${metodo} ${pathname.replace('/admin/maintenance', '')}`];
     if (r === undefined) return responder(404, { error: 'not_found' });
     const v = typeof r === 'function' ? r(o.body ? JSON.parse(o.body) : u) : r;
     return v && v.status ? responder(v.status, v.cuerpo) : responder(200, v);

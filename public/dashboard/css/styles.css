@@ -9022,7 +9022,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 /* SCRUM-2198 · «Mantenimientos» (`mantenimientosView.js`). Tarjetas, pestañas, filas y formularios son los de la casa
    (`.customers-card`, `.data-card-tabs`, `.sitios-cliente__*`, `.field`): aquí, sólo cómo se colocan y los 44 px. */
 .mant-pantalla { max-width: 960px; padding-bottom: 72px; } /* el botón de ayuda flota sobre la última fila */
-.mant-pantalla .btn, .mant-pantalla .state-error-retry { min-height: 44px; }
+.mant-pantalla button { min-height: 44px; }
 .mant-pestanas { overflow-x: auto; scrollbar-width: none; }
 .mant-pestanas .data-card-tab { flex-shrink: 0; white-space: nowrap; }
 .mant-titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
