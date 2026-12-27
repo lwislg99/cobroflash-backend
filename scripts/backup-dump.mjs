@@ -148,6 +148,8 @@ const TABLES = [
   // SCRUM-2151: la conexión de IA de cada empresa va VACÍA (`TABLAS_SIN_FILAS`: su clave no sale de la base).
   // Los usos sí: sin ellos, tras un restore el tope del mes volvería a cero.
   'conexiones_ia', 'usos_ia',
+  // SCRUM-2198: las listas de comprobación de cada empresa. Las edita ella: no se reconstruyen de las de fábrica.
+  'maintenance_checklists',
 ];
 
 async function logicalDump(prisma) {

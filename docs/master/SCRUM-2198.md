@@ -96,3 +96,61 @@ Textos: `docs/microcopy/2026-12-26-SCRUM-2198-partes-sin-facturar.md`, firmados 
 **Permiso del fundador para el recuento de scrum601** (26-dic-2026 23:33:22 UTC, uuid c27b0e30-dcbc-4843-9410-cefa7fb4f724, escrito en la ventana del
 orquestador): «sí, sube la lista «Sin facturar» y la hoja del logo y cambia ese número de la prueba, y arregla que la factura de un parte no salga con un
 precio viejo, y súbelo con sus pruebas». La tarjeta decía de 172 a 175; queda en 174, porque una de las tres filas era un `id` y se renombró.
+
+---
+
+## 2198d · El esquema en el código, lo que cuelga de él, y el cron que ya no propone lo que es una revisión
+
+**Puesto:** S1, con J2 y J3 en su propio commit · **Rama:** `scrum-2198d-esquema-mantenimientos` · 27-dic-2026
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:21:29Z
+A9: sin fallo que generalice — son columnas nuevas, y los guards de la casa ya nombraban cada sitio que había que tocar.
+Mutaciones: catálogo → `tests/scrum2198d-revision-sin-presupuesto.test.mjs`, `tests/scrum2198d-dni-del-tecnico.test.mjs` y `tests/scrum2198d-borrar-tapar-exportar.test.mjs`
+
+**Permiso del fundador para la base** (26-dic-2026 22:36:31 UTC, uuid 3654134b-f7ce-41f0-bd63-8552d78778a8): «sí, aplica el cambio de la
+base de datos de los mantenimientos, con el DNI del técnico, y enciéndelo solo en la cuenta de pruebas». El SQL va antes y en su propio
+PR (`docs/sql/despliegue/0006`). `MAINTENANCE_ENABLED` sigue en OFF: aquí no se enciende nada.
+
+**Permiso del fundador para tapar y para las pruebas** (27-dic-2026, hora de Madrid, en la ventana del orquestador): «sí, sube los datos de
+mantenimientos, tapa esos cinco datos cuando se borre una empresa y apúntalos en las pruebas». Alcance:
+- **Se tapan al suprimir una empresa:** el DNI del técnico, el nº de contrato, el sitio del detector, la referencia de la instalación
+  (se vacía, porque es única por empresa) y el nº de autorización de la empresa.
+- **Se declaran no personales:** el nombre de la lista, su tipo de instalación, su norma y el lote de importación.
+- **Cambia lo que exigen** `scrum497` (con su censo) y `scrum914`; las dos pruebas con base se declaran en `scrum419`. El tope de «sin
+  decidir» se queda en 101.
+- **No cubre** el DNI que ya va dentro de un parte firmado.
+
+**Permiso para la prueba que faltaba** (tecleado por el fundador en la ventana del orquestador, 27-dic-2026 00:12:04 UTC): «sí, apunta la
+referencia de la instalación en la prueba que falta, y arregla que la factura de un trabajo no salga con un precio viejo, y súbelo todo con
+sus pruebas». Aquí cubre solo añadir `equipment.externalRef` a la lista de `scrum2158` (lo que se vacía en vez de llevar el texto fijo) y
+subir esta rama. Lo de la factura es de SCRUM-1986.
+
+### Qué hace
+
+| Pieza | Cómo queda |
+|---|---|
+| Esquema | 16 columnas, la tabla `maintenance_checklists` y 4 índices, tal cual el SQL. `docs/sql/deriva-prod.sql`, regenerado |
+| Aviso diario | `seleccionarLotes` pide `proposeQuote: true` en los dos lotes. Una revisión vencida no crea presupuesto, ni WhatsApp, ni aviso en la ficha. Un plan de los de antes nace con `true` y se propone igual |
+| DNI del técnico | Lo omite por defecto el cliente de Prisma (`src/core/db/prisma.ts`). Las rutas de equipo devolvían la fila entera al invitar y al editar. Quien lo necesite lo pide por su nombre |
+| Borrar una instalación | Se lleva sus detectores, en la misma transacción y soltando los documentos de cada uno |
+| Borrar la empresa | Se lleva sus listas. El trabajo cae ahora antes que el plan, porque le apunta |
+| Tapar sus datos | Los cinco de arriba |
+| Descarga completa | Pide todas las columnas por su nombre: lleva las listas y el DNI. Es solo de administrador |
+| Copia de seguridad | Lleva `maintenance_checklists` |
+
+### Sin decidir
+
+- 🔴 **El DNI que ya vaya dentro de un parte firmado.** Taparlo rompe la huella del parte. Es del fundador; aquí solo se tapa el de la ficha.
+
+### Límites
+
+- 🟠 Si se borra una instalación, su plan de revisión se queda activo y sin instalación, como ya pasaba con un equipo.
+- 🟠 El tipo de TypeScript dice que `identityDoc` viene en la fila entera, y en ejecución no viene. Hay que pedirlo con `select`.
+- No hay rutas ni pantallas para nada de esto todavía.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Borrar una instalación no deja detectores sueltos | `tests/scrum2198d-borrar-tapar-exportar.test.mjs` |
+| El DNI y los otros cuatro se tapan | `tests/scrum2198d-borrar-tapar-exportar.test.mjs` y, contra Postgres, `tests/scrum2198d-postgres.test.mjs` |
+| Un técnico no ve el DNI de otro | `tests/scrum2198d-dni-del-tecnico.test.mjs` |
+| Una revisión vencida no crea presupuesto ni WhatsApp; un plan antiguo, igual que hoy | `tests/scrum2198d-revision-sin-presupuesto.test.mjs` |
+| Comprobado en yaqu.app | NO HECHO → no hay ruta ni pantalla que mirar |

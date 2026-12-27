@@ -79,7 +79,8 @@ test('SCRUM-2158 · lo que no es único se sigue redactando con el texto de siem
     const data = redaccionesPara(modelo);
     assert.deepEqual(Object.keys(data), [...campos], `🔴 ${modelo}: un campo personal se ha quedado sin redactar.`);
     for (const c of campos) {
-      if (['merchant.email', 'merchant.slug', 'teamMember.email'].includes(`${modelo}.${c}`)) continue;
+      // SCRUM-2198 · `equipment.externalRef` es única por empresa (`@@unique` con `merchantId`): también se vacía.
+      if (['merchant.email', 'merchant.slug', 'teamMember.email', 'equipment.externalRef'].includes(`${modelo}.${c}`)) continue;
       assert.equal(data[c], REDACTADO, `🔴 ${modelo}.${c} ya no se redacta con el texto reconocible.`);
     }
   }

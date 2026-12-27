@@ -73,6 +73,8 @@ const FUERA_DE_ANONIMIZADO = Object.freeze({
   'whatsAppMessage.templateName': 'el nombre de la PLANTILLA de Meta con que se mandó el mensaje, no el de una persona',
   // SCRUM-914 · lo hace visible el mismo censo por núcleo. Clasificado FUERA por J3 en
   // docs/master/SCRUM-914.md §② («`type`, `brand`, `modelName` (catálogo)»).
+  // SCRUM-2198 · lo hace visible el mismo censo por núcleo (permiso del fundador, 27-dic-2026).
+  'maintenanceChecklist.name': 'el nombre de una LISTA de comprobación («Revisión anual»), no el de una persona',
   'equipment.modelName': 'el MODELO de catálogo del aparato («ecoTEC plus»), no el de una persona',
 });
 
@@ -641,13 +643,14 @@ test('SCRUM-497 · CONTROL: la supresión sigue cubriendo merchant y customer, n
   // SCRUM-1569d suma `bizumPhone`, `iban` y `clabe` a `merchant` y `mobile` a `customer` (c.20142).
   // SCRUM-1876d suma `callbackNote` a `customer` (SCRUM-1876 c.22997).
   // SCRUM-2167 suma `slug` a `merchant` y los dos del empleado.
+  // SCRUM-2198 suma `licenseNumber` a `merchant` e `identityDoc` (el DNI) al empleado (permiso del fundador, 27-dic-2026).
   assert.deepEqual([...CAMPOS_PERSONALES.merchant],
-    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug'],
+    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug', 'licenseNumber'],
     '🔴 han cambiado los campos personales de `merchant`.');
   assert.deepEqual([...CAMPOS_PERSONALES.customer],
     ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
     '🔴 han cambiado los campos personales de `customer`.');
-  assert.deepEqual([...CAMPOS_PERSONALES.teamMember], ['name', 'email'],
+  assert.deepEqual([...CAMPOS_PERSONALES.teamMember], ['name', 'email', 'identityDoc'],
     '🔴 han cambiado los campos personales de `teamMember`.');
   assert.deepEqual([...CAMPOS_PERSONALES.emailMessage], ['toEmail'],
     '🔴 han cambiado los campos personales de `emailMessage`.');
