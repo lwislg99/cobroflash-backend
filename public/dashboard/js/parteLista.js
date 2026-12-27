@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  // Propuestos en SCRUM-2198 (tarea 10), sin firmar todavía. Lo que ya existía se LEE de donde está firmado
+  // Firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`. Lo que ya existía se LEE de donde está firmado
   // («Quitar», «Añadir», «No se ha podido guardar…» y «📷 Hacer o elegir foto»).
   var TEXTOS_LISTA = {
     bien: 'Bien',

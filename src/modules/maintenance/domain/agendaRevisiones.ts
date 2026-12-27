@@ -9,7 +9,7 @@
 // Solo se lee: ver lo que vence no crea presupuestos ni manda nada a nadie.
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
-import { diaNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
+import { diaExiste, diaNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
 import { zonaAlPintar } from '../../../core/zonaAlPintar';
 
 /** Un plan de REVISIÓN: de una instalación y sin propuesta de presupuesto. Los de antes (MANT-1) no entran. */
@@ -26,9 +26,10 @@ const deFecha = (fecha: Date | null) => fecha?.toISOString().slice(0, 10) ?? nul
 /** El instante que se guarda en `nextDueAt` para que la revisión venza ese día. */
 export const venceElDia = (dia: string, zona: string) => new Date(inicioDelDiaEn(dia, zona).getTime() + MEDIO_DIA_MS);
 
-/** Meses de calendario. Si el mes de llegada no tiene ese día, el último que tenga: 31-ene + 1 = 28-feb, no 3-mar. */
+/** Meses de calendario. Si el mes de llegada no tiene ese día, el último que tenga: 31-ene + 1 = 28-feb, no 3-mar. Un día que no existe falla: no se adivina. */
 export function sumarMeses(dia: string, meses: number): string {
   const [y, m, d] = dia.split('-').map(Number);
+  if (!diaExiste(dia)) throw new RangeError(`sumarMeses: día inválido ${JSON.stringify(dia)}`);
   const total = y * 12 + (m - 1) + meses;
   const anio = Math.floor(total / 12), mes = (total % 12) + 1;
   return `${anio}-${dos(mes)}-${dos(Math.min(d, new Date(Date.UTC(anio, mes, 0)).getUTCDate()))}`;
@@ -50,6 +51,18 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
   const ultima = deFecha(lastDoneOn);
   const limitOn = ultima && plan.maxIntervalMonths ? sumarMeses(ultima, plan.maxIntervalMonths) : null;
   return { ...plan, lastDoneOn: ultima, nextDueOn, limitOn, pastLimit: limitOn !== null && nextDueOn > limitOn };
+}
+
+/**
+ * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
+ * firmar un parte no completa la revisión (Parte L). Archivarla es decir que no se hizo, y deja crear otra.
+ */
+export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId: number, planes: number[]) {
+  const trabajos = await db.job.findMany({
+    where: { merchantId, maintenancePlanId: { in: planes }, maintenanceCompletedOn: null, archivedAt: null },
+    orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
+  });
+  return new Map(trabajos.map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
 }
 
 /**
@@ -80,9 +93,10 @@ export async function agendaDeRevisiones(merchantId: number, ahora: Date, pagina
   // El plan guarda solo el número de la instalación (sin clave ajena): sus nombres se buscan aparte.
   const ids = [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.equipmentId as number));
   const instalaciones = new Map((await instalacionesConNombres({ merchantId, id: { in: ids } })).map((i) => [i.id, i]));
+  const visitas = await visitasAbiertas(prisma, merchantId, [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.id)));
   const paraFuera = ({ total, planes }: typeof vencidas) => ({
     total,
-    revisiones: planes.map((p) => ({ ...planParaFuera(p, zona), installation: instalaciones.get(p.equipmentId as number) ?? null })),
+    revisiones: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, installation: instalaciones.get(p.equipmentId as number) ?? null })),
   });
   return { hoy, porPagina: POR_PAGINA, vencidas: paraFuera(vencidas), esteMes: paraFuera(esteMes), proximas: paraFuera(proximas) };
 }

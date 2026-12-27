@@ -69,7 +69,7 @@
   var TEXTOS_FOTOS_FIRMADAS = {
     parteFirmado: 'Parte firmado: sus fotos ya no se pueden quitar.', // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23293)
   };
-  // SCRUM-2198 (tarea 10) · propuesto, sin firmar todavía: la foto la usa un punto de la lista de comprobación.
+  // SCRUM-2198 · la foto la usa un punto de la lista de comprobación. Ficha: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`.
   var TEXTOS_FOTO_EN_LA_LISTA = {
     quitarAntes: 'Esta foto está en la lista de comprobación. Quítala antes del punto que la lleva.',
   };
