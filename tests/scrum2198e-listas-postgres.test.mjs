@@ -23,7 +23,7 @@ export const MUTACIONES_CON_BASE = [
 const cargar = () => import('../dist/core/db/prisma.js');
 after(async () => { if (URL_BANCO) await (await cargar()).prisma.$disconnect(); });
 
-test('CONTRA POSTGRES: una copia aunque se toque seis veces a la vez, una edición gana, otra empresa no entra y el parte hecho no cambia',
+test('CONTRA POSTGRES: una copia aunque se toque dos veces a la vez, una edición gana, otra empresa no entra y el parte hecho no cambia',
   { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
     const { prisma } = await cargar();
     const express = requiere('express');
@@ -47,9 +47,18 @@ test('CONTRA POSTGRES: una copia aunque se toque seis veces a la vez, una edici�
     });
     try {
       await withMerchant(prisma, alta('a'), (a) => withMerchant(prisma, alta('b'), async (b) => {
-        const copias = await Promise.all(Array.from({ length: 6 }, () => pedir(a.id, 'POST', '', { clave: 'alarma_anual' })));
-        assert.deepEqual(copias.map((r) => r.status).sort(), [200, 200, 200, 200, 200, 201]);
-        const lista = copias[0].cuerpo;
+        const lista = (await pedir(a.id, 'POST', '', { clave: 'alarma_anual' })).cuerpo;
+        // Dos toques a la vez, sin depender de la suerte: el primero tiene el cerrojo de la ruta (1758) y su copia escrita
+        // SIN confirmar. El segundo tiene que esperarle y encontrarla; sin cerrojo no la ve, y crea otra.
+        let segundo;
+        await prisma.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(1758::int, ${b.id}::int)`;
+          await tx.maintenanceChecklist.create({ data: { merchantId: b.id, name: 'La primera', intervalMonths: 12, standardRef: lista.standardRef, items: lista.items } });
+          segundo = pedir(b.id, 'POST', '', { clave: 'alarma_anual' });
+          await new Promise((ok) => setTimeout(ok, 700));
+        });
+        assert.deepEqual([(await segundo).status, (await segundo).cuerpo.name], [200, 'La primera'], '🔴 el segundo toque ha creado otra copia');
+        assert.equal(await prisma.maintenanceChecklist.count({ where: { merchantId: b.id } }), 1);
         assert.equal(await prisma.maintenanceChecklist.count({ where: { merchantId: a.id } }), 1, '🔴 hay copias repetidas');
         assert.equal(lista.standardDate, '2020-09-09');
 
@@ -63,7 +72,7 @@ test('CONTRA POSTGRES: una copia aunque se toque seis veces a la vez, una edici�
         const antes = await hecho();
 
         const ajena = await pedir(b.id, 'PUT', `/${lista.id}`, { version: 1, name: 'De otro' });
-        assert.deepEqual([ajena.status, (await pedir(b.id, 'GET', '')).cuerpo.listas], [404, []], '🔴 la lista de otra empresa');
+        assert.deepEqual([ajena.status, (await pedir(b.id, 'GET', '')).cuerpo.listas.map((l) => l.name)], [404, ['La primera']], '🔴 la lista de otra empresa');
 
         const ediciones = await Promise.all(['Uno', 'Dos', 'Tres'].map((name) =>
           pedir(a.id, 'PUT', `/${lista.id}`, { version: 1, name, intervalMonths: 6, items: lista.items.slice(0, 2) })));

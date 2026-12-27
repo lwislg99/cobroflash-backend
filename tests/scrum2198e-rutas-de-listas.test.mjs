@@ -140,7 +140,7 @@ test('SCRUM-2198e R6 · lo que no vale se rechaza y no escribe', async () => {
   const MAL = [400, 'validation_error', undefined];
   assert.deepEqual(await con({}), MAL, 'nada que cambiar');
   assert.deepEqual(await con({ name: ' ' }), MAL);
-  assert.deepEqual(await con({ standardRef: 'La que yo diga' }), MAL, 'la norma en la que se basa no se edita');
+  assert.deepEqual(await con({ name: 'x', standardRef: 'La que yo diga' }), MAL, 'la norma en la que se basa no se edita');
   assert.deepEqual(await con({ intervalMonths: 0 }), MAL);
   assert.deepEqual(await con({ version: '1', name: 'x' }), MAL);
   assert.deepEqual(await con({ items: [] }), [400, 'validation_error', 'items_no_validos']);
