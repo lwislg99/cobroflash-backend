@@ -52,9 +52,9 @@ function barraPara(rol, modo) {
   return { visibles, secciones };
 }
 
-test('1701 · control positivo: la barra de index.html tiene 18 entradas y las cuatro de D3 están', () => {
+test('1701 · control positivo: la barra de index.html tiene 19 entradas y las cuatro de D3 están', () => {
   const { visibles } = barraPara('admin', 'fiscal');
-  assert.equal(visibles.length, 18, `🔴 CIEGO: esperaba 18 entradas, leo ${visibles.length}: ${visibles.join(', ')}`);
+  assert.equal(visibles.length, 19, `🔴 CIEGO: esperaba 19 entradas, leo ${visibles.length}: ${visibles.join(', ')}`);
   for (const v of CERRADAS_POR_D3) assert.ok(visibles.includes(v), `🔴 CIEGO: «${v}» no está en la barra`);
 });
 
@@ -63,21 +63,21 @@ test('1701 · con OFF (receipt) salen EXACTAMENTE las cuatro de D3, y nada más'
   const { visibles, secciones } = barraPara('admin', 'receipt');
   const quitadas = antes.filter((v) => !visibles.includes(v));
   assert.deepEqual([...quitadas].sort(), [...CERRADAS_POR_D3].sort(), `🔴 se quitaron: ${quitadas.join(', ')}`);
-  assert.equal(visibles.length, 14);
+  assert.equal(visibles.length, 15);
   for (const s of secciones) assert.equal(s.oculto, s.aLaVista === 0, `🔴 rótulo «${s.rotulo}»: oculto=${s.oculto} con ${s.aLaVista} a la vista`);
 });
 
 test('1701 · modo fiscal: la barra no pierde nada', () => {
-  assert.equal(barraPara('admin', 'fiscal').visibles.length, 18);
+  assert.equal(barraPara('admin', 'fiscal').visibles.length, 19);
 });
 test('1701 · modo demo: la barra no pierde nada', () => {
-  assert.equal(barraPara('admin', 'demo').visibles.length, 18);
+  assert.equal(barraPara('admin', 'demo').visibles.length, 19);
 });
 test('1701 · modo null (no se sabe): la barra no pierde nada', () => {
-  assert.equal(barraPara('admin', null).visibles.length, 18);
+  assert.equal(barraPara('admin', null).visibles.length, 19);
 });
 test('1701 · modo undefined: la barra no pierde nada', () => {
-  assert.equal(barraPara('admin', undefined).visibles.length, 18);
+  assert.equal(barraPara('admin', undefined).visibles.length, 19);
 });
 
 test('1701 · operario + receipt: los dos filtros juntos no dejan un rótulo encima de nada', () => {

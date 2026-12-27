@@ -247,6 +247,11 @@ const TEXTO_POR_QUE_EMITIR = 'Al emitirlo se fijan los datos del cliente y queda
 // (SCRUM-905 comentario 15696): reutiliza «Convirtiendo…», que ya está en producción en la IA de líneas.
 const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 
+// SCRUM-1762ak · lo que salió bien, en el aviso flotante: la caja de la ficha se la lleva el repintado. Con la ficha igual que antes, sin
+// esto no se sabía si había salido. APROBADOS por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1762 comentario 25201).
+const TEXTO_ALBARAN_ENVIADO = 'Albarán enviado por WhatsApp.'; // APROBADO · SCRUM-1762 comentario 25201
+const TEXTO_FOTO_ANADIDA = 'Foto añadida.'; // APROBADO · SCRUM-1762 comentario 25201
+
 // SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
 // profesional necesita saber que su trabajo está ahí, no empezar por una carencia. Y el «nunca»
 // hace el trabajo pesado — convierte una ausencia en una REGLA; sin él, se lee como que esta vez
@@ -475,7 +480,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // SCRUM-1983 · `--albaran`: la hoja deja de ser una tarjeta y sus bloques lo son, sobre el lienzo,
   // como la ficha del Trabajo (`--trabajo`, SCRUM-1768) y el parte. La forma, en `styles.css`.
   page.className = 'detail-page detail-page--albaran';
+  page.dataset.albaran = String(albaranId);
   container.appendChild(page);
+  // SCRUM-1762ak · la ficha de ESTE albarán que esté en pantalla, o `null` si quien la miraba se ha ido a otro sitio.
+  const enPantallaEste = () => [...container.querySelectorAll('.detail-page--albaran')]
+    .find((p) => p.dataset.albaran === String(albaranId)) || null;
 
   // SCRUM-379 · escribe en la ficha QUE ESTÁ EN PANTALLA, no en la del cierre léxico.
   //
@@ -483,8 +492,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // ANTERIOR huérfano — fuera del documento. El `setStatus` de aquel cierre seguía funcionando sin
   // error y pintaba en un nodo desconectado: el aviso existía y **nadie lo veía**. Justo el modo de
   // fallo que este ticket cierra, escondido en el mecanismo con el que se avisa de él.
-  const setStatus = (tipo, texto) => {
-    const enPantalla = container.querySelector('.detail-page') || page;
+  //
+  // SCRUM-1762ak · y SE LLEVA A LA VISTA: la caja va encima de todo y los botones, más abajo. Con la ficha bajada, medido a
+  // 390 y a 1280, ni un fallo se veía. `quieta` es para el «Procesando…» de antes de una pregunta, que sale junto al botón.
+  const setStatus = (tipo, texto, { quieta = false } = {}) => {
+    const enPantalla = enPantallaEste() || page;
     let box = enPantalla.querySelector('.alb-status');
     if (!box) {
       box = document.createElement('div');
@@ -494,6 +506,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     box.className = 'alb-status alert ' + (tipo === 'error' ? 'error' : 'info');
     box.textContent = texto || '';
     box.style.display = texto ? 'block' : 'none';
+    box.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+    box.setAttribute('aria-atomic', 'false');
+    if (texto && !quieta && typeof box.scrollIntoView === 'function') box.scrollIntoView({ block: 'nearest' });
   };
 
   let alb;
@@ -539,8 +554,10 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
 
   // SCRUM-1460 · `extra` viaja UNA vez, de quien refresca a la ficha que sale de ese refresco. La
   // recarga siguiente no lo lleva: lo que dependía de él deja de pintarse.
-  const recargar = (extra) => renderAlbaranDetailView(container, albaranId,
-    { ...extra, avisoSiNoCarga: COPY_ALBARAN_SIN_REFRESCO });
+  // SCRUM-1762ak · y sólo si esta ficha sigue en pantalla. Medido: con la red lenta, quien subía una foto y se iba a la lista se
+  // encontraba el albarán pintado encima al llegar la respuesta.
+  const recargar = async (extra) => (enPantallaEste() ? renderAlbaranDetailView(container, albaranId,
+    { ...extra, avisoSiNoCarga: COPY_ALBARAN_SIN_REFRESCO }) : undefined);
 
   /**
    * SCRUM-379 · REFRESCAR DESPUÉS DE UNA ESCRITURA QUE YA SALIÓ BIEN.
@@ -700,7 +717,33 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   const acts = document.createElement('div');
   acts.className = 'job-doc-toolbar';
 
-  const post = async (ruta, body) => {
+  // SCRUM-1762ak · UN ENVÍO CADA VEZ, con las piezas de Productos (SCRUM-1762y, `productsView.js`). Medido: el segundo clic de un
+  // doble clic en «Enviar», ya sin la pregunta, caía en el botón que queda debajo —a 1280, «Facturar con el presupuesto», y
+  // FACTURABA—; y con la red lenta se podía repetir la acción entera: dos WhatsApp, dos fotos, dos copias.
+  let ultimoClic = null;
+  page.addEventListener('click', (e) => { ultimoClic = e; }, true); // el de la caja de la pregunta también, que no nos llega
+  const tragarElRepetido = (clic) => (clic && typeof tragarClicRepetido === 'function' ? tragarClicRepetido(clic) : () => {});
+  const unEnvioCadaVez = async (boton, clic, envio) => {
+    const soltar = typeof ocuparBoton === 'function' ? ocuparBoton(boton) : () => {};
+    const acabar = tragarElRepetido(clic);
+    try { await envio(); } finally {
+      soltar();
+      acabar();
+      // El foco se quedaba en ninguna parte: la pregunta se va, o la ficha se repinta. Vuelve al mismo botón; si ya no está, al
+      // «⋯» de donde salió o al primero de la barra. Si alguien se ha ido a otro sitio, no se le quita.
+      const ficha = enPantallaEste();
+      const barra = ficha && ficha.querySelector('.job-doc-toolbar');
+      const ahora = document.activeElement;
+      if (barra && (!ahora || ahora === document.body)) {
+        const destino = barra.querySelector(`[data-accion="${boton.dataset.accion}"]`)
+          || (boton.classList.contains('overflow-item') && barra.querySelector('.overflow-trigger')) || barra.querySelector('button');
+        if (destino) destino.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  // Solo la usa «Emitir»: su botón es el que se bloquea.
+  const post = (ruta, body) => unEnvioCadaVez(acts.querySelector('[data-accion="btnEmitir"]'), ultimoClic, async () => {
     setStatus('info', TEXTO_PROCESANDO);
     try {
       await apiRequest(`/admin/albaranes/${alb.id}${ruta}`, {
@@ -715,7 +758,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       return;
     }
     await refrescar();
-  };
+  });
 
   /**
    * SCRUM-128 · LA COMPROBACIÓN VA JUNTO A LA LLAMADA, no en un helper.
@@ -752,13 +795,15 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     const box = (container.querySelector('.detail-page') || page).querySelector('.alb-status');
     if (!box || box.style.display === 'none') return;
     box.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
-    box.appendChild(waFallbackBar({
+    const barra = waFallbackBar({
       link: location.origin + '/albaran/' + token,
       onRetry: () => {
         const b = (container.querySelector('.detail-page') || page).querySelector('[data-accion="btnEnviarFirmar"]');
         if (b) b.click();
       },
-    }));
+    });
+    barra.querySelectorAll('button').forEach((b) => b.classList.add('job-toolbar-btn-44')); // SCRUM-1762ak · medían 30
+    box.appendChild(barra);
   };
 
   // SCRUM-2169 · los dos WhatsApp de esta ficha preguntan antes, debajo de la barra (el «⋯» se cierra al pulsar).
@@ -767,14 +812,16 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // llega, la pregunta sale igual, solo con el nombre.
   const confirmarA = async (que, junto) => {
     const cli = alb.customer || {};
+    const acabar = tragarElRepetido(ultimoClic); // SCRUM-1762ak · el botón se esconde y el de al lado ocupa su sitio
     let ficha = null;
     if (cli.id) {
       junto.disabled = true;
-      setStatus('info', TEXTO_PROCESANDO);
+      setStatus('info', TEXTO_PROCESANDO, { quieta: true });
       try { ficha = await apiRequest(`/admin/customers/${cli.id}`); } catch { ficha = null; }
       setStatus('info', '');
       junto.disabled = false;
     }
+    acabar();
     return typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
       que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(ficha), junto, donde: acts,
     });
@@ -786,25 +833,29 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // SCRUM-1748 (c.22021) · emitir fija los datos del cliente: se pregunta antes, debajo de la barra. Sin la
     // pieza cargada no se emite.
     btnEmitir: () => mk('btnEmitir', async (ev) => {
+      tragarElRepetido(ev)(); // SCRUM-1762ak · el segundo clic abría «Firmar aquí mismo» encima de la pregunta
       const confirmado = typeof window.confirmarEmision === 'function'
         && await window.confirmarEmision({ junto: ev.currentTarget, donde: acts });
       if (!confirmado) return;
       await post('/emitir');
     }),
     btnEnviarFirmar: () => mk('btnEnviarFirmar', async (ev) => {
+      const boton = ev.currentTarget;
       if (!await confirmarA('albaranAFirmar', ev.currentTarget)) return;
-      setStatus('info', TEXTO_PROCESANDO);
-      try {
-        const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
-        if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
-      } catch (e) {
-        setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
-        await ofrecerCopiarEnlaceDeFirma();
-        return;
-      }
-      // SCRUM-379 · el WhatsApp YA SALIÓ. Repetir esto manda un segundo aviso al cliente y quema
-      // una de sus tres plazas diarias de J6, así que el silencio de antes no era gratis.
-      await refrescar();
+      await unEnvioCadaVez(boton, ultimoClic, async () => {
+        setStatus('info', TEXTO_PROCESANDO);
+        try {
+          const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
+          if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
+        } catch (e) {
+          setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
+          await ofrecerCopiarEnlaceDeFirma();
+          return;
+        }
+        // SCRUM-379 · el WhatsApp YA SALIÓ. Repetir esto manda un segundo aviso al cliente y quema
+        // una de sus tres plazas diarias de J6, así que el silencio de antes no era gratis.
+        await refrescar();
+      });
     }),
     // ⚠️ LOS DOS PUENTES QUE QUEDAN, y son un CONTRATO con la fila del Trabajo.
     //
@@ -1011,22 +1062,28 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     }),
     btnPdf: () => mk('btnPdf', () => window.open(`/admin/albaranes/${alb.id}/pdf`, '_blank')),
     btnWhatsApp: () => mk('btnWhatsApp', async (ev) => {
+      const boton = ev.currentTarget;
       if (!await confirmarA('albaran', ev.currentTarget)) return;
-      setStatus('info', TEXTO_PROCESANDO);
-      try {
-        const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
-        if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
-      } catch (e) {
-        setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
-        return;
-      }
-      await refrescar();
+      await unEnvioCadaVez(boton, ultimoClic, async () => {
+        setStatus('info', TEXTO_PROCESANDO);
+        let d;
+        try {
+          d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
+          if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
+        } catch (e) {
+          setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
+          return;
+        }
+        await refrescar();
+        if (d && d.sent === true) showToast(TEXTO_ALBARAN_ENVIADO); // solo si el servidor dice que salió
+      });
     }),
     btnEditarLineas: () => mk('btnEditarLineas', () => {
       if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: alb.job?.id });
     }),
     // La foto también se sube aquí, por el endpoint de siempre.
-    btnFoto: () => mk('btnFoto', () => {
+    btnFoto: () => mk('btnFoto', (ev) => {
+      const boton = ev.currentTarget;
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/jpeg,image/png,image/webp';
@@ -1036,10 +1093,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // 1600 px en JPEG a 0,8, la pequeña tal cual). Ya NO se mira el peso del fichero ELEGIDO: la foto de un
       // móvil de 16 MP pesa 6,9 MB y se rechazaba aunque reducida cabe de sobra. Lo que se manda no pasa de
       // 1,5 MB (`FOTO_TECHO_DATAURI`), y el tope de 5 MB lo sigue poniendo el servidor (413).
-      input.addEventListener('change', async () => {
+      input.addEventListener('change', () => unEnvioCadaVez(boton, null, async () => { // SCRUM-1762ak
         const file = input.files && input.files[0];
         if (!file) return;
         let data;
+        setStatus('info', TEXTO_PROCESANDO);
         try {
           data = await fotoParaGuardar(file, 'obra');
         } catch {
@@ -1048,8 +1106,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           return;
         }
         const mime = (/^data:([^;,]+)[;,]/.exec(String(data)) || [])[1] || file.type;
+        let subida;
         try {
-          await apiRequest(`/admin/albaranes/${alb.id}/fotos`, {
+          subida = await apiRequest(`/admin/albaranes/${alb.id}/fotos`, {
             method: 'POST', body: JSON.stringify({ data, mime }),
           });
         } catch (e) {
@@ -1063,19 +1122,23 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // justo las miniaturas que la recarga fallida no llega a pintar. (SCRUM-382 decide qué
         // hacer con las duplicadas que ya existan; aquí se corta que se sigan creando así.)
         await refrescar();
-      });
+        if (subida && !subida.already) showToast(TEXTO_FOTO_ANADIDA); // `already`: esa foto ya estaba, no se ha añadido ninguna
+      }));
       input.click();
     }),
     // SCRUM-302 · duplicar: el POST crea el parte nuevo y se navega a EL, no al original —
     // quedarse en el de ayer haria pensar que no ha pasado nada.
-    btnDuplicar: () => mk('btnDuplicar', async () => {
-      try {
-        const copia = await apiRequest(`/admin/albaranes/${alb.id}/duplicar`, { method: 'POST' });
-        // El aviso tiene que sobrevivir a la navegación: un `setStatus` aquí se pierde al
-        // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
-        if (window.appState) window.appState.avisoDuplicado = true;
-        if (window.renderAppView) window.renderAppView('albaran-detail', { albaranId: copia.id });
-      } catch (e) { setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); } // SCRUM-1233l
+    btnDuplicar: () => mk('btnDuplicar', async (ev) => {
+      await unEnvioCadaVez(ev.currentTarget, ev, async () => { // SCRUM-1762ak
+        setStatus('info', TEXTO_PROCESANDO);
+        try {
+          const copia = await apiRequest(`/admin/albaranes/${alb.id}/duplicar`, { method: 'POST' });
+          // El aviso tiene que sobrevivir a la navegación: un `setStatus` aquí se pierde al
+          // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
+          if (window.appState) window.appState.avisoDuplicado = true;
+          if (window.renderAppView) window.renderAppView('albaran-detail', { albaranId: copia.id });
+        } catch (e) { setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); } // SCRUM-1233l
+      });
     }),
     btnVerTrabajo: () => mk('btnVerTrabajo', () => {
       if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: alb.job?.id });
@@ -1155,7 +1218,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // SCRUM-786d · re-medido el 19-oct (ESTADO-DEL-PRODUCTO.md, tras el cambio a rejilla de 1206e):
     // «Descargar PDF» y «Editar líneas» siguen a 30 px. Mismo opt-in de SCRUM-962/1172
     // (`job-toolbar-btn-44`), sin tocar `.btn-sm` global ni `styles.css` (es de S2).
-    if (accion.id === 'btnPdf' || accion.id === 'btnEditarLineas') b.classList.add('job-toolbar-btn-44');
+    // SCRUM-1762ak · «Enviar por WhatsApp», que medía 30, igual.
+    if (accion.id === 'btnPdf' || accion.id === 'btnEditarLineas' || accion.id === 'btnWhatsApp') b.classList.add('job-toolbar-btn-44');
     // SCRUM-1983 · «Firmar aquí mismo» entra en la barra del borrador (1991) y es el botón que se pulsa
     // con el cliente delante: mismo opt-in de 44 px que sus vecinas (medido a 30,5 sin él, banco 1983).
     if (accion.id === 'btnFirmarAqui') b.classList.add('job-toolbar-btn-44');
