@@ -320,7 +320,7 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 ## 2198f · Instalaciones, detectores, planes de revisión y lo que vence
 
 **Puesto:** S1 · **Rama:** `scrum-2198f-instalaciones-y-planes` · 27-dic-2026
-**Medido contra:** `origin/main` = `85aa8566fcd008ba2b8c870ccfec8e00fcdc11b5` · 2026-12-27T01:42:29Z
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:10:48Z
 A9: sin fallo que generalice — son rutas nuevas.
 Mutaciones: catálogo → `tests/scrum2198f-instalaciones-y-planes.test.mjs`
 Mutaciones: con base → `tests/scrum2198f-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
@@ -354,6 +354,10 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 - 🟠 El borrado de una instalación (`customerAdmin.ts`) no toma el cerrojo: un detector dado de alta en ese mismo instante quedaría suelto.
 - 🟠 Si se borra la instalación, su plan deja de salir en las listas, porque ya no dice de cuál era.
 - 🟠 La lista de equipos de la ficha del cliente enseña también los detectores, uno a uno, sin decir de quién cuelgan.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 (4 rutas sin pantalla todavía y 2 altas cuyo cuerpo la sonda no sabe leer) y
+  scrum419 (la prueba nueva que necesita Postgres). Permiso de Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las
+  02:00:24.823 UTC (uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f, registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos
+  apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas». Solo se añade: no cambia lo que mira ninguna prueba.
 - Los datos propios del tipo (`details`: grado, conexión a central) no se piden todavía: sus claves están sin fijar. La referencia del Excel
   se enseña y no se edita: la escribe la importación.
 
