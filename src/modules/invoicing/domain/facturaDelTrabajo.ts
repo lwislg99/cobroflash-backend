@@ -47,12 +47,21 @@
 //   · Los gastos que el presupuesto valora van en sus líneas: se marcan con la factura (como los elegidos)
 //     y no se pueden elegir además por `gastoIds` (sería cobrarlos dos veces en la misma factura).
 //
-// ⛔ NINGÚN TEXTO DE USUARIO (regla 39): los errores salen por CÓDIGO, sin `message`.
+// SCRUM-1986i · LA FACTURA SALE CON LO QUE LOS PARTES DICEN AHORA, O NO SALE (la cura de 1986g). Permiso del
+// fundador en `docs/master/SCRUM-1986.md`, tramo 1986i. Se mira en dos momentos y los dos dan 409 `trabajo_cambiado`:
+//   · mientras se emite: tras enlazar los partes se releen, y si algo de lo que va en la factura no es lo que se
+//     leyó, la tx deshace la factura y su número;
+//   · con el editor abierto: sus líneas nacen de una lectura de hace rato. El cuerpo puede traer `partesVistos`,
+//     los partes tal como los dio `GET …/facturable`, y si ya no son ésos no se empieza. NO se comparan las líneas
+//     de la factura, que en el editor se cambian a mano (D1-A).
+//
+// ⛔ NINGÚN TEXTO DE USUARIO (regla 39): los errores salen por CÓDIGO, sin `message`. La excepción es el 503 de la
+//    espera del número, que lleva el suyo, ya firmado (`cerrojoSaturado.ts`, SCRUM-728).
 import { prisma } from '../../../core/db/prisma';
 import { cabeEnColumnaInt } from '../../../core/validation/enteroDeColumna';
 import { exigirTiposDeIvaEmitibles, esErrorTipoIvaNoEmitible, ERROR_TIPO_IVA_NO_EMITIBLE } from '../../../core/validation/tiposIvaEmitibles';
 import { actorDeRequest, type ActorAudit } from '../../system/audit.service';
-import { facturableDelTrabajo } from '../../jobs/domain/facturableDelTrabajo';
+import { facturableDelTrabajo, lineasDelParteEnOrden } from '../../jobs/domain/facturableDelTrabajo';
 import { emitInvoice } from './invoicing.service';
 import { congelarCliente } from './clienteCongelado';
 import { congelarEmisorDesdeFicha } from './emisorCongelado';
@@ -61,6 +70,7 @@ import { getEmissionMode } from './emission.service';
 import { calcVatBreakdown } from './vat.service';
 import { sellarTrasEmision, SELLADO_HECHO } from './selladoEstado';
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS } from './lineasFacturables';
+import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from './cerrojoSaturado';
 import { esErrorGastoYaFacturado } from '../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 // SCRUM-2014 · el modo editado se valida y se congela COMO LA FACTURA SUELTA: sus mismas funciones.
 import { validarFacturaSuelta, vencimientoDeLaSuelta, type LineaEntrada, type FormaDePago } from './facturaSuelta';
@@ -76,7 +86,7 @@ const ERRORES_FACTURA_DEL_TRABAJO = [
   'nada_que_facturar', 'trabajo_sin_cliente', 'facturacion_no_disponible',
   'parte_no_seleccionable', 'gasto_no_seleccionable', 'gasto_sin_precio',
   'presupuesto_no_seleccionable', // SCRUM-2014f
-  'trabajo_algo_ya_facturado',
+  'trabajo_algo_ya_facturado', 'trabajo_cambiado',
   ERROR_SIN_LINEAS, ERROR_TIPO_IVA_NO_EMITIBLE,
   // SCRUM-2014 · los del modo editado: los de la suelta, y el cliente que no es el del trabajo.
   'cliente_distinto_del_trabajo', 'lineas_invalidas', 'vencimiento_invalido', 'formas_de_pago_invalidas',
@@ -90,6 +100,8 @@ type ResultadoFacturarTrabajo =
 
 /** Lo pedido no se pudo reclamar entero dentro de la tx: otro lo facturó (o lo sacó a un albarán) antes. */
 const ALGO_YA_FACTURADO_EN_LA_TX = 'trabajo_algo_ya_facturado_en_la_tx';
+/** Un parte o un gasto ya no dice lo que se leyó para hacer la factura (SCRUM-1986i). */
+const TRABAJO_CAMBIADO_EN_LA_TX = 'trabajo_cambiado_en_la_tx';
 
 /** Motivos del parte que significan «ya va por otro camino de cobro»: para el profesional, una carrera. */
 const MOTIVOS_DE_CARRERA = new Set(['facturado', 'en_albaran']);
@@ -102,7 +114,7 @@ interface GastoPedido { id: number; precio: number; tipoIva: number }
 /** El modo de siempre: el servidor rehace las líneas de los partes y pone el precio de cada gasto. */
 interface PedidoDeSiempre { modo: 'siempre'; parteIds: number[]; gastos: GastoPedido[] }
 /** SCRUM-2014 · el modo editado: las líneas las trae el editor; aquí solo se eligen partes y gastos. */
-interface PedidoEditado { modo: 'editado'; parteIds: number[]; gastoIds: number[]; customerId?: number; presupuestoId?: number; cuerpo: Record<string, unknown> }
+interface PedidoEditado { modo: 'editado'; parteIds: number[]; gastoIds: number[]; customerId?: number; presupuestoId?: number; vistos?: Map<number, string>; cuerpo: Record<string, unknown> }
 
 /** Ids de una lista: enteros de la columna y sin repetir. `null` = mal formada. */
 function idsDeLista(crudo: unknown): number[] | null {
@@ -112,6 +124,18 @@ function idsDeLista(crudo: unknown): number[] | null {
   return ids;
 }
 
+/** SCRUM-1986i · lo que de las líneas de un parte llega a la factura, para comparar dos lecturas. */
+const huellaDeLineas = (lineas: unknown): string =>
+  JSON.stringify(Array.isArray(lineas) ? lineas.map((l) => [l?.concept, l?.qty, l?.price, l?.tax]) : null);
+
+/** SCRUM-1986i · `[{ id, lineas }]`, uno por parte elegido y ninguno más. `null` = mal formado. */
+function leerVistos(crudo: unknown, parteIds: number[]): Map<number, string> | null {
+  if (!Array.isArray(crudo) || crudo.length !== parteIds.length) return null;
+  const vistos = new Map<number, string>();
+  for (const v of crudo) if (Array.isArray(v?.lineas)) vistos.set(Number(v.id), huellaDeLineas(v.lineas));
+  return parteIds.every((id) => vistos.has(id)) ? vistos : null;
+}
+
 /**
  * El cuerpo, en uno de sus DOS modos (el que decide es `lines`):
  *   · de siempre: `{ parteIds: number[], gastos: [{ id, precio, tipoIva }] }`. `tipoIva` en PORCENTAJE (21),
@@ -119,7 +143,7 @@ function idsDeLista(crudo: unknown): number[] | null {
  *     va en fracción, como las líneas del parte.
  *   · SCRUM-2014, editado: `{ parteIds, gastoIds, lines, payMethods?, dueDate?, customerId? }`. Lo que manda
  *     el editor de la factura suelta (`cuerpoDelDocumentoSuelto`) más lo elegido. Las líneas se validan
- *     después, con la regla de la suelta.
+ *     después, con la regla de la suelta. SCRUM-1986i: y `partesVistos?: [{ id, lineas }]`, lo que se vio de cada uno.
  * Repetidos, mal formados o los dos modos mezclados → `invalid_body`.
  */
 function leerCuerpo(body: any): PedidoDeSiempre | PedidoEditado | 'invalid_body' | 'gasto_sin_precio' {
@@ -141,7 +165,13 @@ function leerCuerpo(body: any): PedidoDeSiempre | PedidoEditado | 'invalid_body'
       presupuestoId = Number(body.presupuestoId);
       if (!cabeEnColumnaInt(presupuestoId)) return 'invalid_body';
     }
-    return { modo: 'editado', parteIds, gastoIds, customerId, presupuestoId, cuerpo: body };
+    let vistos: Map<number, string> | undefined;
+    if (body?.partesVistos !== undefined) {
+      const leidos = leerVistos(body.partesVistos, parteIds);
+      if (!leidos) return 'invalid_body';
+      vistos = leidos;
+    }
+    return { modo: 'editado', parteIds, gastoIds, customerId, presupuestoId, vistos, cuerpo: body };
   }
   // `gastoIds` sin líneas: el gasto iría sin precio. Solo existe en el modo editado.
   if (body?.gastoIds !== undefined) return 'invalid_body';
@@ -252,6 +282,12 @@ async function facturarTrabajoDeMerchant(args: {
       return { ok: false, status: 409, error: 'parte_no_seleccionable', parteId: id, motivo: fila.motivo };
     }
   }
+  // SCRUM-1986i · lo que dice cada parte elegido en ESTA lectura, y si es lo que tenía delante el editor.
+  const leidas = new Map(facturable.partes.filter((p) => pedidosP.has(p.id)).map((p) => [p.id, huellaDeLineas(p.lineas)]));
+  const vistos = pedido.modo === 'editado' ? pedido.vistos : undefined;
+  for (const id of pedido.parteIds) {
+    if (vistos && vistos.get(id) !== leidas.get(id)) return { ok: false, status: 409, error: 'trabajo_cambiado' };
+  }
   for (const id of gastoIdsPedidos) {
     const fila = facturable.gastos.find((x) => x.id === id);
     if (!fila) return { ok: false, status: 409, error: 'gasto_no_seleccionable', gastoId: id };
@@ -349,6 +385,12 @@ async function facturarTrabajoDeMerchant(args: {
           data: { invoiceId: inv.id },
         });
         if (enlazados.count !== parteIds.length) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);
+        // SCRUM-1986i · y lo que dicen AHORA, DETRÁS del enlace (como 1986g): desde ahí las filas son nuestras.
+        const releidos = await tx.parteTrabajo.findMany({ where: { id: { in: parteIds }, merchantId }, select: { id: true, customerId: true, lineas: true } });
+        for (const id of parteIds) {
+          const ahora = releidos.find((p) => p.id === id);
+          if (!ahora || ahora.customerId !== customerId || huellaDeLineas(lineasDelParteEnOrden(ahora.lineas)) !== leidas.get(id)) throw new Error(TRABAJO_CAMBIADO_EN_LA_TX);
+        }
         // SCRUM-1986 · un parte que salió hacia un albarán cobra por ese albarán: ninguno puede tener uno.
         const enAlbaran = await tx.albaran.count({ where: { merchantId, parteId: { in: parteIds } } });
         if (enAlbaran !== 0) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);
@@ -359,11 +401,18 @@ async function facturarTrabajoDeMerchant(args: {
           data: { invoiceId: inv.id },
         });
         if (marcados.count !== gastoIds.length) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);
+        // SCRUM-1986i · del gasto, el modo de siempre pone el CONCEPTO (el precio y el IVA los trae el cuerpo). En el
+        // editado las líneas son las del editor.
+        if (pedido.modo === 'siempre') {
+          const gastosAhora = await tx.expense.findMany({ where: { id: { in: gastoIds }, merchantId }, select: { id: true, concept: true } });
+          if (gastosAhora.some((g) => String(g.concept ?? '') !== facturable.gastos.find((x) => x.id === g.id)?.concept)) throw new Error(TRABAJO_CAMBIADO_EN_LA_TX);
+        }
       }
       return inv;
     });
   } catch (e: any) {
     if (e?.message === ALGO_YA_FACTURADO_EN_LA_TX) return { ok: false, status: 409, error: 'trabajo_algo_ya_facturado' };
+    if (e?.message === TRABAJO_CAMBIADO_EN_LA_TX) return { ok: false, status: 409, error: 'trabajo_cambiado' };
     // SCRUM-2018 · la barrera de `crearFacturaEmitida`: un gasto de las líneas se facturó DESPUÉS de la comprobación
     // de arriba (que ya lo rechaza en frío). Es la misma carrera, y la pantalla ya la dice (R21): mismo código.
     if (esErrorGastoYaFacturado(e)) return { ok: false, status: 409, error: 'trabajo_algo_ya_facturado' };
@@ -392,6 +441,7 @@ export async function facturarTrabajo(req: any, res: any) {
     }
     return res.status(201).json({ ok: true, factura: r.factura, veriFactu: r.veriFactu });
   } catch (err: any) {
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/jobs/:id/facturar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
