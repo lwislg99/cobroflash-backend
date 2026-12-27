@@ -566,7 +566,7 @@ comunes de los importadores (`leerFichero`, `importadorCatalogo/motor.ts` y `pet
 
 **Puesto:** S1 · **Rama:** `scrum-2198m-importar-instalaciones` · 27-dic-2026
 **Medido contra:** `origin/main` = `f1765c3c47113c2b4316594e4cadffcd010fa1fc` · 2026-12-27T06:11:02Z, sobre `ca13c6aec`
-A9: el fallo que generaliza (subir el tiempo de una transacción) ya lo caza `tests/scrum728-seccion-critica-de-la-serie.test.mjs`, que es quien lo vio.
+A9: comprobación → `tests/scrum728-seccion-critica-de-la-serie.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198m-importar-instalaciones.test.mjs`
 Mutaciones: con base → `tests/scrum2198m-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
 

@@ -143,11 +143,11 @@ test('CONTRA POSTGRES: todo de UN cliente que ya tiene miles, con su sitio cada 
   await prisma.customerSite.createMany({ data: Array.from({ length: 2499 }, (_, i) => ({ merchantId: m.id, customerId: cliente.id, name: `Tienda ${i}`, address: `Calle Falsa ${i}` })) });
   // El mismo nombre en todas: lo que las distingue es el contrato. Es lo que más obliga a comparar.
   const tanda = (letra) => vista(b64('Cliente;Sitio;Alarma;Nº contrato', ...Array.from({ length: 2499 }, (_, i) => `Cliente Inventado;Tienda ${i};Alarma;${letra}-${i}`)));
-  for (const [letra, van] of [['A', 2499], ['B', 4998]]) {
+  for (const [antes, letra] of ['A', 'B'].entries()) {
     const visto = await tanda(letra), t0 = performance.now();
     const r = await ejecutar(visto);
     t.diagnostic(`tanda ${letra}: ${Math.round(performance.now() - t0)} ms`);
-    assert.deepEqual([r.status, r.cuerpo.recuento?.creadas, (await cuantos())[0]], [200, 2499, van]);
+    assert.deepEqual([r.status, r.cuerpo.recuento?.creadas, (await cuantos())[0]], [200, 2499, 2499 * (antes + 1)]);
   }
 }));
 
