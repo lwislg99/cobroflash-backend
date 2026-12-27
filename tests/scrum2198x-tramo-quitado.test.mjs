@@ -32,7 +32,7 @@ inyectarBase({
   'parteTramo.deleteMany': ({ where }) => { const antes = T.tramo.length; T.tramo = T.tramo.filter((t) => !casa(t, where)); return { count: antes - T.tramo.length }; },
   'auditLog.create': ({ data }) => { T.rastro.push(data); return { id: T.rastro.length }; },
   'auditLog.findFirst': ({ where }) => T.rastro.find((f) => casa(f, where)) ?? null,
-  $queryRaw: () => [{ estado: T.parte[0].estado }],
+  'parteTrabajo.updateMany': ({ where }) => ({ count: T.parte.filter((p) => casa(p, where)).length }),
 }, [PARTES]);
 const { default: partes } = moduloDeDist(PARTES);
 
