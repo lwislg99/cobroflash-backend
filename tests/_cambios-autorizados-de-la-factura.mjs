@@ -368,8 +368,8 @@ export const CAMBIOS_AUTORIZADOS = [
     // logo que no tapaba nada sale idéntico byte a byte, y lo emitido antes de `LOGO_CON_TOPE_DESDE` no cambia (regla 29).
     // Huellas de `evidencias/SCRUM-1446d/huellas.mjs` sobre origin/main a9ecbed9e2680f3e808b70d94ca2199806b0596b (el `de` es el `a` de 1921b).
     // El c.25146 es donde se PIDIÓ, con el alcance entero; el sí lo escribió en la ventana del orquestador el
-    // 2026-12-27T15:05:05Z (uuid 0f99bd29-eec9-45cc-971d-1691b323db19) y está anotado en SCRUM-1656.
-    firma: 'SCRUM-1921 c.25146',
+    // 2026-12-27T15:05:05Z (uuid 0f99bd29-eec9-45cc-971d-1691b323db19) y está copiado en el c.25194.
+    firma: 'SCRUM-1921 c.25194',
     registro: 'docs/master/SCRUM-1921.md',
     cita: 'sí, arregla los logos anchos en los documentos, también en la factura, cambia esas cuatro comprobaciones del logo y súbelo',
     cuerpo: {

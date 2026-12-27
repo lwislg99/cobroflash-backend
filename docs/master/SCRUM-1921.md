@@ -130,8 +130,8 @@ A9: comprobación → `tests/scrum1921b-tamano-del-logo.test.mjs`
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin textos ni tokens nuevos.
 
 **Permiso:** se le pidió al fundador en SCRUM-1921 c.25146, porque toca `generateInvoicePdf` y cuatro comprobaciones que ya
-estaban. Contestó en la ventana del orquestador, 2026-12-27T15:05:05Z, uuid `0f99bd29-eec9-45cc-971d-1691b323db19`, anotado en
-SCRUM-1656:
+estaban. Contestó en la ventana del orquestador, 2026-12-27T15:05:05Z, uuid `0f99bd29-eec9-45cc-971d-1691b323db19`, copiado en el
+c.25194:
 
 «sí, arregla los logos anchos en los documentos, también en la factura, cambia esas cuatro comprobaciones del logo y súbelo»
 
