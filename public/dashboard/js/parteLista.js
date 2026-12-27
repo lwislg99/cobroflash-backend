@@ -13,7 +13,8 @@
 (function () {
   'use strict';
 
-  // Firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`. Lo que ya existía se LEE de donde está firmado
+  // Firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`, y `puntoCambiado` en
+  // `2026-12-27-SCRUM-2198-dos-moviles.md`. Lo que ya existía se LEE de donde está firmado
   // («Quitar», «Añadir», «No se ha podido guardar…» y «📷 Hacer o elegir foto»).
   var TEXTOS_LISTA = {
     bien: 'Bien',
@@ -44,7 +45,7 @@
     fotoQuitada: 'Una foto de la lista ya no está en el parte y la hemos quitado del punto.',
     demasiadasPiezas: 'No caben más de 100 piezas.',
     listaCambiada: 'La lista no se ha podido guardar. Sal del parte y vuelve a abrirlo: lo que has marcado sigue en este móvil.',
-    puntoCambiado: 'Este punto ha cambiado mientras lo contestabas. Mira lo que hay y elige.', // APROBADO por el orquestador por delegación del fundador, SCRUM-2198 comentario 25139
+    puntoCambiado: 'Este punto ha cambiado mientras lo contestabas. Mira lo que hay y elige.',
     paraFirmar: '{bien} bien · {mal} mal · {noAplica} no aplica · {sin} sin contestar',
   };
   var RESULTADOS = [

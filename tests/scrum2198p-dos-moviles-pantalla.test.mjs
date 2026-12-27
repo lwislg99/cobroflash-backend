@@ -27,7 +27,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteLista.js', de: 'eran.indexOf(id) === -1 && hay.fotos.indexOf(id) === -1', a: 'false', cae: '③ elegir no quita' },
   { fichero: 'public/dashboard/js/parteLista.js', de: "en.hasAttribute('data-lista-nota')) { alSalir = k; return; }", a: 'false) { return; }', cae: '③ escribiendo la nota' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'm.vista.sigueEnPantalla() && await', a: 'await', cae: '⑨ si ya se ha ido' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'cuerpo.huella = huellaDeLoQueSeEnsena;', a: 'cuerpo.huella = parte.huella;', cae: '⑨ con el pad abierto' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (cuerpo.huella) cuerpo.huella = huellaDeLoQueSeEnsena;', a: '', cae: '⑨ con el pad abierto' },
 ];
 
 const lc = moduloDeDist('../dist/modules/jobs/domain/listaComprobacion.js');
