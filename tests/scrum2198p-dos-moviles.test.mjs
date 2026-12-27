@@ -20,7 +20,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'a > de ? Math.max(hay, a) : Math.min(hay, a)', a: 'hay + a - de', cae: 'las piezas' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'bruto.piezas === undefined ? l.piezas : bruto.piezas', a: 'bruto.piezas === undefined ? [] : bruto.piezas', cae: 'las piezas' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: '.filter((r) => r.resultado !== null || r.nota !== null || r.fotos.length > 0)', a: '', cae: 'vaciar' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'where: { ...a.where, ...laMismaLista }', a: 'where: a.where', cae: 'a la vez' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'estado: parte.estado, checklist: laMismaLista }', a: 'estado: parte.estado }', cae: 'a la vez' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'estado: parte.estado, checklist: laMismaLista }', a: 'checklist: laMismaLista }', cae: 'se firma mientras' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conLista ? FOTOS_MAX_CON_LISTA : FOTOS_MAX_POR_PARTE', a: 'FOTOS_MAX_CON_LISTA', cae: 'treinta fotos' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conLista ? FOTOS_MAX_CON_LISTA : FOTOS_MAX_POR_PARTE', a: 'FOTOS_MAX_POR_PARTE', cae: 'treinta fotos' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'OR: [{ sizeBytes: buffer.length }, { sizeBytes: null }]', a: 'sizeBytes: -1', cae: 'treinta fotos' },
@@ -51,6 +52,7 @@ inyectarBase({
   'parteTrabajo.findFirst': async () => { const foto = copia(banco.fila); const f = banco.trasLeer; banco.trasLeer = null; f?.(); return foto; },
   'parteTrabajo.findMany': async () => [],
   'parteTrabajo.update': async ({ where, data }) => {
+    if (['estado', 'invoiceId'].some((c) => c in where && where[c] !== banco.fila[c])) throw p2025();
     if (where.checklist && !isDeepStrictEqual(copia(where.checklist.equals), copia(banco.fila.checklist))) throw p2025();
     Object.assign(banco.fila, copia(data));
     return copia(banco.fila);
@@ -95,6 +97,13 @@ test('los dos a la vez: el que llega segundo vuelve a leer y no pierde lo del pr
   banco.trasLeer = () => { banco.fila.checklist.respuestas = [punto('red', { resultado: 'bien' })]; };
   await bien(guardar([{ ...punto('sirena', { resultado: 'bien' }), antes: null }]));
   assert.deepEqual(guardado().map((r) => r.puntoId), ['red', 'sirena'], '🔴 se ha escrito sobre una lista vieja');
+});
+
+test('se firma mientras se guarda la lista: no entra', async () => {
+  preparar();
+  banco.trasLeer = () => { banco.fila.estado = 'firmado'; };
+  const r = await guardar([{ ...punto('red', { resultado: 'bien' }), antes: null }]);
+  assert.deepEqual([r.status, r.data.error, guardado()], [409, 'parte_locked', []], '🔴 ha cambiado la lista de un parte firmado');
 });
 
 test('el mismo punto, cosas distintas: resultado de uno, foto y nota del otro, y cada cual quita solo lo suyo', async () => {

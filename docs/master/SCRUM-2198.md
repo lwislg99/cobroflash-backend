@@ -466,6 +466,49 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 | Ni presupuesto ni avisos | H3, y contra Postgres |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
 
+## 2198k · La lista, la instalación y las piezas en el PDF del parte (tarea 11)
+
+**Puesto:** S1 · **Rama:** `scrum-2198k-lista-en-el-pdf` · 27-dic-2026
+**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:14:12Z, sobre `scrum-2198g-lista-en-el-parte` (`43b2c99af`)
+**Skill UI:** cargada (`yaqu-premium-ui`; 0 colores ni letras nuevas: los del PDF del parte)
+A9: sin fallo que generalice — es una pieza nueva, no un defecto.
+Mutaciones: catálogo → `tests/scrum2198k-lista-en-el-pdf.test.mjs`
+
+Sin rutas nuevas, sin esquema y sin tocar el sello. Es el mismo PDF que se descarga y el que se manda por WhatsApp.
+
+### Qué sale, solo si el parte lleva lista
+
+| Parte del papel | Qué dice |
+|---|---|
+| Arriba | La lista con su versión, su norma de referencia, la instalación y cuántos bien, mal, no aplica y sin contestar |
+| Los puntos de esta visita | Por apartado, y detector a detector. Cada uno con su resultado, su nota y el número de sus fotos |
+| Sin contestar | Lo dice en su fila. Un «mal» sin nota sale como «Mal» y avisa de que cuenta como sin contestar, igual que en la revisión |
+| Segunda visita | Solo sus puntos, y lo dice |
+| Piezas cambiadas | Cantidad, pieza y aparato. Si no hay, también se dice |
+| Cada hoja | Repite la cabecera, el apartado y de qué parte es; lleva su número. Ninguna fila se parte |
+| Las firmas | Juntas, como antes. Si caen en otra hoja, llevan encima el resumen de la lista |
+
+- **Un parte sin lista da el mismo PDF, byte a byte:** comparado con el generador anterior y la fecha fija en seis casos. La prueba fija tres de
+  esos papeles por su contenido sin comprimir, para no depender de la versión de Node.
+- **Las fotos** salían en miniatura al final, con su texto y su fecha, y siguen ahí. Con lista van numeradas y cada punto nombra las suyas. La
+  que no se puede imprimir (WebP) deja su hueco dicho; sin lista se sigue saltando.
+- **El DNI del técnico no se pinta.** Falta decidir dónde se guarda el que se firmó.
+
+### Límites
+
+- 🟠 El papel se genera cada vez que se pide: cambiar este dibujo cambia el de los partes ya firmados con lista. Hoy no hay ninguno.
+- 🟠 El PDF no dice cuándo fue la visita anterior ni qué se contestó en ella.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-el-pdf.md`, firmados en SCRUM-2198 comentario 25126.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| El PDF de un parte antiguo no cambia | `tests/scrum2198k-lista-en-el-pdf.test.mjs` |
+| El nuevo trae todos los puntos | La misma, con 40 puntos y hasta 45 detectores |
+| Nombre y firma del técnico | Ya salían: `tests/scrum1952-firma-y-pdf-del-parte.test.mjs` |
+| DNI del técnico | NO HECHO → tarea 12 |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
 ## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión (servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198p-lista-sin-pisarse` · 27-dic-2026
@@ -514,46 +557,3 @@ Texto nuevo, **propuesto y sin firmar**: «Máximo 30 fotos por parte.» (409 `m
 - 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
 - 🟠 La prueba con Postgres (tres guardados a la vez) está hecha y pasa, pero no va en esta rama: pide una línea en scrum419.
 ---
-
-## 2198k · La lista, la instalación y las piezas en el PDF del parte (tarea 11)
-
-**Puesto:** S1 · **Rama:** `scrum-2198k-lista-en-el-pdf` · 27-dic-2026
-**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:14:12Z, sobre `scrum-2198g-lista-en-el-parte` (`43b2c99af`)
-**Skill UI:** cargada (`yaqu-premium-ui`; 0 colores ni letras nuevas: los del PDF del parte)
-A9: sin fallo que generalice — es una pieza nueva, no un defecto.
-Mutaciones: catálogo → `tests/scrum2198k-lista-en-el-pdf.test.mjs`
-
-Sin rutas nuevas, sin esquema y sin tocar el sello. Es el mismo PDF que se descarga y el que se manda por WhatsApp.
-
-### Qué sale, solo si el parte lleva lista
-
-| Parte del papel | Qué dice |
-|---|---|
-| Arriba | La lista con su versión, su norma de referencia, la instalación y cuántos bien, mal, no aplica y sin contestar |
-| Los puntos de esta visita | Por apartado, y detector a detector. Cada uno con su resultado, su nota y el número de sus fotos |
-| Sin contestar | Lo dice en su fila. Un «mal» sin nota sale como «Mal» y avisa de que cuenta como sin contestar, igual que en la revisión |
-| Segunda visita | Solo sus puntos, y lo dice |
-| Piezas cambiadas | Cantidad, pieza y aparato. Si no hay, también se dice |
-| Cada hoja | Repite la cabecera, el apartado y de qué parte es; lleva su número. Ninguna fila se parte |
-| Las firmas | Juntas, como antes. Si caen en otra hoja, llevan encima el resumen de la lista |
-
-- **Un parte sin lista da el mismo PDF, byte a byte:** comparado con el generador anterior y la fecha fija en seis casos. La prueba fija tres de
-  esos papeles por su contenido sin comprimir, para no depender de la versión de Node.
-- **Las fotos** salían en miniatura al final, con su texto y su fecha, y siguen ahí. Con lista van numeradas y cada punto nombra las suyas. La
-  que no se puede imprimir (WebP) deja su hueco dicho; sin lista se sigue saltando.
-- **El DNI del técnico no se pinta.** Falta decidir dónde se guarda el que se firmó.
-
-### Límites
-
-- 🟠 El papel se genera cada vez que se pide: cambiar este dibujo cambia el de los partes ya firmados con lista. Hoy no hay ninguno.
-- 🟠 El PDF no dice cuándo fue la visita anterior ni qué se contestó en ella.
-
-Textos: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-el-pdf.md`, firmados en SCRUM-2198 comentario 25126.
-
-| Aceptación | Dónde se ve |
-|---|---|
-| El PDF de un parte antiguo no cambia | `tests/scrum2198k-lista-en-el-pdf.test.mjs` |
-| El nuevo trae todos los puntos | La misma, con 40 puntos y hasta 45 detectores |
-| Nombre y firma del técnico | Ya salían: `tests/scrum1952-firma-y-pdf-del-parte.test.mjs` |
-| DNI del técnico | NO HECHO → tarea 12 |
-| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
