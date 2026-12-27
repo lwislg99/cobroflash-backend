@@ -51,6 +51,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'if (deCual) b.setAttribute(\'aria-describedby\', deCual);', a: '', cae: 'SCRUM-2198q · 🔴 «Importaciones anteriores»: solo si hay, cinco y «Ver más», y se deshace con la misma previa' },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '|| !lotes.length) return;', a: ') return;', cae: 'SCRUM-2198q · 🔴 «Importaciones anteriores»: solo si hay, cinco y «Ver más», y se deshace con la misma previa' },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'alAcabar: () => queda.remove()', a: '', cae: 'SCRUM-2198q · 🔴 «Importaciones anteriores»: solo si hay, cinco y «Ver más», y se deshace con la misma previa' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '{ ...cuerpoDelPlan(), crearSitios }', a: '{ ...cuerpoDelPlan(), crearSitios: true }', cae: 'SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'casilla.checked = crearSitios;\n      const dice', a: 'const dice', cae: 'SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '...lineaDeSitios(r.crear.sitios, SITIOS.seCreaUno, SITIOS.seCreanVarios),', a: '', cae: 'SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'if (nuevo) dice.push(', a: 'if (false) dice.push(', cae: 'SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '...lineaDeSitios(sitios.length, SITIOS.seQuitaUno, SITIOS.seQuitanVarios), ', a: '', cae: 'SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '...lineaDeSitios(r.sitios.length, SITIOS.quitadoUno, SITIOS.quitadosVarios), ', a: '', cae: 'SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '          crearSitios = antes;', a: '', cae: 'SCRUM-2198y · 🔴 si no se puede volver a comprobar, la casilla se queda como estaba; y otro archivo empieza sin marcar' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'casilla.checked = antes;', a: '', cae: 'SCRUM-2198y · 🔴 si no se puede volver a comprobar, la casilla se queda como estaba; y otro archivo empieza sin marcar' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '        crearSitios = false;', a: '', cae: 'SCRUM-2198y · 🔴 si no se puede volver a comprobar, la casilla se queda como estaba; y otro archivo empieza sin marcar' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "if (opciones && typeof opciones.alCerrar === 'function') opciones.alCerrar();", a: '', cae: 'SCRUM-2198q · 🔴 los clientes que no están se nombran, y al volver de traerlos se comprueba otra vez' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (traerDelHistorial()) { pintarTraer(traerDelHistorial()); return; }', a: '', cae: 'SCRUM-2198q · 🔴 «atrás» vuelve al paso anterior sin perder lo hecho, y al resultado para poder deshacer' },
 ];
@@ -294,7 +303,7 @@ test('SCRUM-2198q · 🔴 los clientes que no están se nombran, y al volver de 
   await p.calma();
   assert.equal(p.rutas().filter((r) => r === 'POST /import/analizar').length, 3, '🔴 al volver no comprueba otra vez');
   assert.match(p.texto(), /Se van a crear 3 instalaciones/);
-  assert.doesNotMatch(p.texto(), /no está en YaQu/);
+  assert.doesNotMatch(p.texto(), /cliente no está en YaQu/);
 });
 
 test('SCRUM-2198q · 🔴 se crea lo que se vio, una sola vez, y lo que no entró se dice', async () => {
@@ -446,6 +455,74 @@ test('SCRUM-2198q · 🔴 deshacer enseña antes qué se quita y qué se queda, 
   assert.match(p.texto(), /Se ha quitado 1 instalación\. 1 se queda, .*Barra tiene partes/);
   assert.deepEqual(T.equipment.filter((e) => e.parentId === null).map((e) => e.name), ['Barra']);
   assert.equal(p.rutas().filter((r) => /deshacer$/.test(r)).length, 1);
+});
+
+const marcar = async (p, si) => { const c = p.cual('crear-sitios'); assert.ok(c, '🔴 no está la casilla'); c.checked = si; c.disparar('change'); await p.calma(); };
+
+test('SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la casilla, y se crea lo que se ve', async () => {
+  T.customerSite.push({ id: 50, merchantId: A, customerId: 1, name: 'Local', address: 'Calle Mayor 1', postalCode: null, city: null, importLote: null });
+  const p = await montar();
+  await p.elegir(...DOS, 'Hotel Luna;Plaza Nueva 3;Garaje;C-5;10/11/2026;3;PIR', 'Hotel Luna;Calle Alta 8;Almacén;C-6;10/11/2026;3;PIR');
+  await p.pulsar('seguir');
+  assert.equal(p.cual('crear-sitios').checked, false, '🔴 viene marcada');
+  assert.match(p.texto(), /3 filas traen un sitio que no está en YaQu Guardamos la dirección/);
+  assert.match(p.texto(), /Ese sitio no está en la ficha del cliente: guardamos la dirección: Calle Alta 8/);
+  assert.equal(p.pedidas.at(-1)[1].crearSitios, false);
+
+  await marcar(p, true);
+  assert.equal(p.cual('crear-sitios').checked, true);
+  assert.match(p.texto(), /Se van a crear 4 instalaciones Con \d+ detectores y 4 revisiones\. Se crean también 2 sitios\./, '🔴 dos filas del mismo sitio son uno');
+  assert.match(p.texto(), /Sitio nuevo en la ficha del cliente: Calle Alta 8/);
+  assert.doesNotMatch(p.texto(), /guardamos la dirección: Calle Alta 8/);
+  await marcar(p, false);
+  assert.match(p.texto(), /guardamos la dirección: Calle Alta 8/);
+  assert.doesNotMatch(p.texto(), /Se crean también 2 sitios/);
+  await marcar(p, true);
+  assert.equal(T.customerSite.length, 1, '🔴 comprobar ha creado un sitio');
+
+  await p.pulsar('crear');
+  assert.equal(p.pedidas.find(([r]) => r === 'POST /import/ejecutar')[1].crearSitios, true);
+  assert.match(p.texto(), /Se han creado 4 instalaciones .*Se han creado también 2 sitios\./);
+  assert.equal(T.customerSite.length, 3);
+
+  // En uno de los dos sitios queda una alarma usada: ése no se quita.
+  T.parteTrabajo.push({ id: 1, merchantId: A, equipmentId: T.equipment.find((e) => e.name === 'Garaje').id });
+  await p.pulsar('deshacer');
+  assert.match(p.texto(), /Se quitan 3 instalaciones, .*También se quita 1 sitio que creó esta importación\./);
+  await p.pulsar('quitar-de-verdad');
+  assert.match(p.texto(), /Se han quitado 3 instalaciones\. También se ha quitado 1 sitio\./);
+  assert.deepEqual(T.customerSite.map((s) => s.name), ['Local', 'Plaza Nueva 3']);
+});
+
+test('SCRUM-2198y · 🔴 si se corta la respuesta, los sitios creados también se dicen', async () => {
+  const p = await montar((ruta) => (ruta === 'POST /import/ejecutar' ? 'cortar tras guardar' : null));
+  await p.elegir(...DOS);
+  await p.pulsar('seguir');
+  await marcar(p, true);
+  await p.pulsar('crear');
+  assert.match(p.texto(), /Se han creado 2 instalaciones .*Se han creado también 2 sitios\./);
+});
+
+test('SCRUM-2198y · 🔴 si no se puede volver a comprobar, la casilla se queda como estaba; y otro archivo empieza sin marcar', async () => {
+  let roto = false;
+  const p = await montar((ruta) => (roto && ruta === 'POST /import/analizar' ? new Error('sin red') : null));
+  await p.elegir(...DOS);
+  await p.pulsar('seguir');
+  roto = true;
+  await marcar(p, true);
+  assert.match(p.texto(), /No se han podido comprobar las filas\. Vuelve a intentarlo\./);
+  assert.deepEqual([p.cual('crear-sitios').checked, p.cual('crear-sitios').disabled], [false, false], '🔴 marcada sin haberlo comprobado');
+  roto = false;
+  await p.ir(-1);
+  await p.ir(1);
+  assert.equal(p.cual('crear-sitios').checked, false, '🔴 al volver sale marcada, y lo que se ve no los crea');
+  await marcar(p, true);
+  assert.equal(p.cual('crear-sitios').checked, true);
+
+  await p.ir(-2);
+  await p.elegir(...DOS);
+  await p.pulsar('seguir');
+  assert.equal(p.cual('crear-sitios').checked, false, '🔴 la respuesta del archivo anterior vale para éste');
 });
 
 test('SCRUM-2198q · 🔴 con 1.200 filas se pintan 50, lo que no entra primero, y las cifras y el buscador filtran', async () => {

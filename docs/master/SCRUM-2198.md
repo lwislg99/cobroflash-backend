@@ -1214,3 +1214,32 @@ Cierra el límite que dejó 2198u. La acción de auditoría `tramo_quitado` est�
 | Qué se guarda, y que lo que no está no deja rastro | Q1, y contra Postgres |
 | Repetido, no vuelve; en otro parte, 409; solo mira su empresa | Q2, y contra Postgres |
 | Quitado mientras se vuelve a apuntar | contra Postgres |
+## 2198y · Crear los sitios que faltan al traer instalaciones (mitad pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198y-crear-sitios-al-importar` · 27-dic-2026
+**Medido contra:** `origin/main` = `0b95e9eecef2ed692cebfa4171ac77ed696520c1` · 2026-12-27T17:59:23Z, encima de 2198q y con `scrum-2198u-cuatro-huecos` (`e2daa3a05`) fusionada
+A9: sin fallo que generalice — es una opción nueva.
+Mutaciones: catálogo → `tests/scrum2198q-pantalla-importar-instalaciones.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable`
+
+En «Revisar», si alguna fila trae un sitio que no está en la ficha del cliente, sale una casilla para crearlos (`crearSitios`, 2198u). Sin marcar de entrada.
+
+- **Marcarla o desmarcarla vuelve a comprobar el archivo**: la fila dice qué sitio nace, arriba se cuenta cuántos, y «Crear» manda lo mismo que se ha visto.
+- Si no se puede volver a comprobar, la casilla se queda como estaba. Otro archivo empieza sin marcar.
+- **«Deshacer» dice cuántos sitios se quitan**, antes y después.
+- La visita toma la dirección solo del sitio de la instalación; sin sitio sale vacía (`maintenance.routes.ts`, `POST /planes/:id/visitas`). Es lo que dice el texto 205.
+
+### Límites
+
+- 🟠 Al deshacer no se dice qué sitios se quedan ni por qué: el servidor solo da los que se quitan.
+- 🟠 Si el Excel trae el nombre del sitio sin dirección, el sitio se crea sin ella y la visita tampoco la lleva.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (comentario 25203).
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Solo se crean si se marca, y se crea lo que se ve; deshacer los quita | la primera prueba «SCRUM-2198y» |
+| Respuesta cortada: también se dicen | la segunda |
+| Sin red al marcar, y otro archivo | la tercera |
+| 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |

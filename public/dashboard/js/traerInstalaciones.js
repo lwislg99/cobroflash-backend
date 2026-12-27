@@ -177,6 +177,23 @@
     noSeCreo: 'Se ha cortado la conexión y no se ha creado ninguna. Vuelve a intentarlo.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25147)
   };
 
+  // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md.
+  const SITIOS = {
+    unaSinSitio: '1 fila trae un sitio que no está en YaQu', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    variasSinSitio: '{n} filas traen un sitio que no está en YaQu', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    ayuda: 'Guardamos la dirección en la instalación, pero la visita saldrá sin ella. Si creas el sitio, la llevará.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    casilla: 'Crear los sitios que faltan en la ficha de cada cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    seCreaUno: 'Se crea también 1 sitio.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    seCreanVarios: 'Se crean también {n} sitios.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    enLaFila: 'Sitio nuevo en la ficha del cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    creadoUno: 'Se ha creado también 1 sitio.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    creadosVarios: 'Se han creado también {n} sitios.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    seQuitaUno: 'También se quita 1 sitio que creó esta importación.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    seQuitanVarios: 'También se quitan {n} sitios que creó esta importación.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    quitadoUno: 'También se ha quitado 1 sitio.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    quitadosVarios: 'También se han quitado {n} sitios.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+  };
+
   // Los papeles del servidor (`ROLES` en leerInstalaciones.ts), en el orden en que se buscan. La prueba compara los dos.
   const ROLES = {
     ignorar: 'Dejar fuera', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
@@ -271,6 +288,7 @@
   const cuantos = (n, uno, varios) => (n === 1 ? uno : poner(varios, { n: miles(n) }));
   const detectores = (n) => cuantos(n, TEXTOS.unDetector, TEXTOS.variosDetectores);
   const revisiones = (n) => cuantos(n, TEXTOS.unaRevision, TEXTOS.variasRevisiones);
+  const lineaDeSitios = (n, uno, varios) => (n ? [createElement('p', 'traer-dice', cuantos(n, uno, varios))] : []);
   const cada = (n) => (n === 1 ? TEXTOS.cadaMes : poner(TEXTOS.cadaMeses, { n }));
   const comun = () => window.abrirImportadorVistaPrevia.comun;
   const catalogo = () => window.abrirImportadorCatalogo.textos;
@@ -336,6 +354,7 @@
     let filaCabecera = null;
     let columnas = []; // { cabecera, muestras, pregunta, origen, rol, contestada }
     let meses = null; // null sin contestar · un número · SIN_REVISION
+    let crearSitios = false; // la casilla de «Revisar»
     let previa = null; // lo que contestó `analizar` con estas columnas
     let comprobado = null; // y lo que se le mandó: es lo que se crea, aunque después se haya tocado un campo
     let final = guardado && guardado.paso === 4 ? guardado : null;
@@ -495,6 +514,7 @@
       lector.onload = () => {
         fichero = comun().base64DeBytes(new Uint8Array(lector.result));
         codificacion = null;
+        crearSitios = false;
         columnas = []; // las del archivo anterior no valen para este, aunque este no se deje leer
         previa = null;
         proponer().then(() => { if (mio === pedida) ir(2); }).catch(fallo);
@@ -712,7 +732,7 @@
 
     // ── 3 · REVISAR ─────────────────────────────────────────────────────────────────────────────────────────────────────
     const comprobar = () => {
-      const con = { cuerpo: cuerpoDelPlan(), meses };
+      const con = { cuerpo: { ...cuerpoDelPlan(), crearSitios }, meses };
       return analizar(con.cuerpo).then((r) => { previa = r; comprobado = con; });
     };
 
@@ -724,6 +744,7 @@
       dice.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.seCrearanUna, TEXTOS.seCrearanVarias) : TEXTOS.noSeCreaNinguna));
       if (n) {
         dice.append(createElement('p', 'traer-dice', poner(TEXTOS.conLoSuyo, { detectores: detectores(r.crear.detectores), revisiones: revisiones(r.crear.planes) })),
+          ...lineaDeSitios(r.crear.sitios, SITIOS.seCreaUno, SITIOS.seCreanVarios),
           createElement('p', 'traer-nota', TEXTOS.sinAvisos));
       }
       const pie = createElement('div', 'traer-pie');
@@ -744,6 +765,8 @@
       zona.appendChild(resumen);
       if (faltanListas) zona.appendChild(bloqueDeListas(r.faltanListas));
       if (r.clientesNoEncontrados.length) zona.appendChild(bloqueDeClientes(r.clientesNoEncontrados));
+      const deSitioNuevo = r.filas.filter((f) => f.estado === 'importar' && (f.crea.newSite || f.dudas.some((d) => d.motivo === 'sitio_no_encontrado'))).length;
+      if (deSitioNuevo) zona.appendChild(bloqueDeSitios(deSitioNuevo));
       const sinDecir = r.filas.filter((f) => f.estado === 'importar' && f.dudas.some((d) => d.motivo === 'sin_periodicidad')).length;
       if (sinDecir && comprobado.meses === null) zona.appendChild(bloqueDePeriodicidad(sinDecir));
       zona.appendChild(listaDeFilas(r));
@@ -817,6 +840,43 @@
       caja.appendChild(pie);
       return caja;
     }
+    /** Marcarla o desmarcarla vuelve a comprobar: se crea lo que se ve. Si no se ha podido, se queda como estaba. */
+    function bloqueDeSitios(n) {
+      const caja = bloque(cuantos(n, SITIOS.unaSinSitio, SITIOS.variasSinSitio), SITIOS.ayuda);
+      const etiqueta = createElement('label', 'traer-respuesta');
+      const casilla = document.createElement('input');
+      casilla.type = 'checkbox';
+      casilla.dataset.traer = 'crear-sitios';
+      casilla.checked = crearSitios;
+      const dice = createElement('span', '', SITIOS.casilla);
+      casilla.addEventListener('change', () => {
+        if (ocupado) { casilla.checked = crearSitios; return; }
+        quitarError();
+        const antes = crearSitios;
+        crearSitios = casilla.checked;
+        casilla.disabled = true;
+        const soltar = esperar(dice, TEXTOS.comprobando);
+        const mio = ++pedida;
+        comprobar().then(() => {
+          if (mio !== pedida) return;
+          ocupado = false;
+          pintar(3);
+          enfocar(zona.querySelector('[data-traer="crear-sitios"]') || zona.querySelector('h3'));
+        }).catch((err) => {
+          crearSitios = antes;
+          if (mio !== pedida) return;
+          soltar();
+          casilla.disabled = false;
+          casilla.checked = antes;
+          if (!(err && err.handled)) decirError(fraseDelError(err, TEXTOS.errorComprobar), pie);
+        });
+      });
+      etiqueta.append(casilla, dice);
+      const pie = createElement('div', 'traer-bloque__pie');
+      pie.appendChild(etiqueta);
+      caja.appendChild(pie);
+      return caja;
+    }
     function bloqueDePeriodicidad(n) {
       const caja = bloque(cuantos(n, TEXTOS.unaSinPeriodicidad, TEXTOS.variasSinPeriodicidad), TEXTOS.sinPeriodicidadAyuda);
       const pie = createElement('div', 'traer-bloque__pie traer-bloque__pie--campo');
@@ -842,8 +902,10 @@
             clave: 'd-' + d.motivo, texto: AVISOS[d.motivo] || NOTAS[d.motivo], valor: valorDe(d), fuerte: Boolean(AVISOS[d.motivo]) && monton === 'aviso',
           }))].filter((x) => x.texto);
         const c = f.crea;
+        const nuevo = c && c.newSite;
+        if (nuevo) dice.push({ clave: 's-nuevo', texto: SITIOS.enLaFila, valor: [...new Set([nuevo.name, nuevo.address, nuevo.postalCode, nuevo.city])].filter(Boolean).join(', ') });
         const quien = c ? c.name : deQuien.get(f.fila) || '';
-        const donde = c ? [c.customerName !== c.name && c.customerName, (c.site && c.site.name) || c.location].filter(Boolean).join(' · ') : '';
+        const donde = c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : '';
         return { f, monton, dice, quien, donde, busca: llano([f.fila, quien, donde, c && c.contractRef, c && c.externalRef].filter(Boolean).join(' ')) };
       }).sort((a, b) => MONTONES.indexOf(a.monton) - MONTONES.indexOf(b.monton) || a.f.fila - b.f.fila);
 
@@ -987,7 +1049,7 @@
         soltar();
         if (err && err.handled) return;
         if (creado && creado.lote) {
-          final = { lote: creado.lote, creado: { instalaciones: creado.instalaciones, detectores: creado.detectores, planes: creado.planes }, fuera: fueraDe(previa.filas) };
+          final = { lote: creado.lote, creado: { instalaciones: creado.instalaciones, detectores: creado.detectores, planes: creado.planes, sitios: previa.crear.sitios }, fuera: fueraDe(previa.filas) };
           ir(4);
           return;
         }
@@ -1040,7 +1102,7 @@
       const n = creado.instalaciones;
       const caja = createElement('section', 'data-card traer-caja');
       caja.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.creadaUna, TEXTOS.creadasVarias) : TEXTOS.creadaNinguna));
-      if (n) caja.appendChild(createElement('p', 'traer-dice', poner(TEXTOS.conLoSuyo, { detectores: detectores(creado.detectores), revisiones: revisiones(creado.planes) }) + (creado.planes ? ' ' + TEXTOS.yaSalen : '')));
+      if (n) caja.append(createElement('p', 'traer-dice', poner(TEXTOS.conLoSuyo, { detectores: detectores(creado.detectores), revisiones: revisiones(creado.planes) }) + (creado.planes ? ' ' + TEXTOS.yaSalen : '')), ...lineaDeSitios(creado.sitios, SITIOS.creadoUno, SITIOS.creadosVarios));
       const motivos = Object.keys(fuera);
       if (motivos.length) {
         caja.appendChild(createElement('p', 'traer-pregunta__texto', cuantos(motivos.reduce((t, m) => t + fuera[m], 0), TEXTOS.unaFuera, TEXTOS.variasFuera)));
@@ -1103,14 +1165,14 @@
         });
         return [createElement('p', 'traer-pregunta__texto', cuantos(quedan.length, TEXTOS.seQuedaUna, TEXTOS.seQuedanVarias)), lista];
       }
-      function preguntar({ seQuitan, seQuedan }) {
+      function preguntar({ seQuitan, seQuedan, sitios }) {
         const n = seQuitan.length;
         const con = { n: miles(n), detectores: detectores(suma(seQuitan, 'detectores')), revisiones: revisiones(suma(seQuitan, 'planes')) };
         const dice = createElement('p', 'traer-bloque__titulo', n ? poner(n === 1 ? TEXTOS.seQuitaUna : TEXTOS.seQuitanVarias, con) : TEXTOS.nadaQueQuitar);
         const pie = createElement('div', 'traer-bloque__pie');
         pie.appendChild(boton('dejarlo', createElement('button', 'btn btn-secondary', TEXTOS.dejarlo), () => ofrecer(true)));
         if (n) pie.appendChild(boton('quitar-de-verdad', createElement('button', 'btn btn-danger', cuantos(n, TEXTOS.quitarUna, TEXTOS.quitarVarias)), quitar));
-        caja.replaceChildren(dice, ...(n ? [createElement('p', 'traer-dice', TEXTOS.noVuelve)] : []), ...losQueSeQuedan(seQuedan), pie);
+        caja.replaceChildren(dice, ...(n ? [...lineaDeSitios(sitios.length, SITIOS.seQuitaUno, SITIOS.seQuitanVarios), createElement('p', 'traer-dice', TEXTOS.noVuelve)] : []), ...losQueSeQuedan(seQuedan), pie);
         enfocar(dice);
       }
       function quitar(b) {
@@ -1120,7 +1182,7 @@
         apiRequest(`/admin/maintenance/import/lote/${encodeURIComponent(lote)}/deshacer`, { method: 'POST' }).then((r) => {
           if (mio !== pedida) return;
           soltar();
-          acabar(aviso('success', cuantos(r.seQuitan.length, TEXTOS.quitadaUna, TEXTOS.quitadasVarias)), ...losQueSeQuedan(r.seQuedan));
+          acabar(aviso('success', cuantos(r.seQuitan.length, TEXTOS.quitadaUna, TEXTOS.quitadasVarias)), ...lineaDeSitios(r.sitios.length, SITIOS.quitadoUno, SITIOS.quitadosVarios), ...losQueSeQuedan(r.seQuedan));
         }).catch((err) => {
           if (mio !== pedida) return;
           soltar();
@@ -1135,6 +1197,6 @@
   }
 
   // Para la prueba: los códigos que esta pantalla sabe decir, leídos de aquí.
-  traerInstalaciones.textos = { TEXTOS, NUEVOS, ROLES, MOTIVOS, AVISOS, NOTAS, SE_QUEDA, motivoDe };
+  traerInstalaciones.textos = { TEXTOS, NUEVOS, SITIOS, ROLES, MOTIVOS, AVISOS, NOTAS, SE_QUEDA, motivoDe };
   window.traerInstalaciones = traerInstalaciones;
 })();
