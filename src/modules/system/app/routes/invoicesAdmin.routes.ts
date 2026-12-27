@@ -7,7 +7,8 @@ import { formatMoneyEs, formatImporteEs } from '../../../../core/utils/utils'; /
 import { whereFacturasVisibles, puedeVerLaFactura, type QuienPide } from '../../../../core/documentos/accesoALaFactura';
 // SCRUM-597 (DOC-07 · P-DOC-3): el coste congelado en la línea es economía del negocio.
 // Quién lo ve se PREGUNTA a la política, no se decide aquí.
-import { veEconomiaDelNegocio, sinCosteEnDocumento, sinCosteEnDocumentos } from '../../../../core/visibilidadEconomica';
+import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica';
+import { facturaDeListaSinDinero, facturaDeFichaSinDinero } from '../../../../core/documentos/facturaParaElRol'; // SCRUM-1762am
 import {
   normalizarAsignados, escribirAsignadosDeDocumento, leerAsignadosDeDocumento,
   type ClienteDeAsignacionDeDocumento,
@@ -115,9 +116,8 @@ router.get('/', async (req, res) => {
     // SCRUM-1397 · un Técnico lista SUS facturas (autor, Trabajo o asignada); el admin, todas.
     const recorte = await whereFacturasVisibles(quienPide(req));
     const invoices = await listInvoicesAdmin(req.merchantId, status, search, dateFrom, dateTo, recorte);
-    // El listado devuelve la fila ENTERA de `invoices`, y `lines` es una columna: el coste
-    // congelado viajaba también por aquí, no sólo por el detalle.
-    res.json(veEconomiaDelNegocio(req.userRole) ? invoices : sinCosteEnDocumentos(invoices as unknown as Array<Record<string, unknown>>));
+    // El listado devuelve la fila ENTERA de `invoices`: al operario, sólo lo de la lista cerrada (SCRUM-1762am).
+    res.json(veEconomiaDelNegocio(req.userRole) ? invoices : invoices.map(facturaDeListaSinDinero));
   } catch (err) {
     console.error('[GET /admin/invoices]', err);
     res.status(500).json({ error: 'internal_error' });
@@ -331,9 +331,9 @@ router.get('/:id', async (req, res) => {
     // SCRUM-2190j · rectificada por el importe entero y sin cobrar: ya no se debe. El mismo campo que la ficha del trabajo.
     const rectificadaPorElTotal = invoice.status !== 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length > 0;
     const cuerpo = { ...invoice, demo: isDemoMerchant({ id: req.merchantId }), waDelivery, payToken, asignados, envioDocumento, correoEnviado, estadoDelCobro, metodosConAvisoIvaAlDiez, rectificadaPorElTotal };
-    // `sinCosteEnDocumento` tapa TAMBIÉN `quote.lines`: este detalle arrastra el presupuesto de
-    // origen entero (`include: { quote: true }`), y por ahí salía el mismo coste.
-    res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento(cuerpo as unknown as Record<string, unknown>));
+    // SCRUM-1762am · al operario, la lista cerrada. Este detalle arrastra el presupuesto de origen entero
+    // (`include: { quote: true }`), el QR con el importe y el enlace de cobro: nada de eso está en ella.
+    res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : facturaDeFichaSinDinero(cuerpo as unknown as Record<string, unknown>));
   } catch (err) {
     console.error('[GET /admin/invoices/:id]', err);
     res.status(500).json({ error: 'internal_error' });
@@ -1459,7 +1459,7 @@ router.post('/:id/rectify', requireRole('admin'), async (req, res) => {
  * fichero no existe (el filesystem de Railway es efímero y se pierde al redeploy).
  * Así "Abrir PDF" siempre sirve un PDF real, sin enlazar nunca a 'PENDING_PDF'.
  */
-router.get('/:id/pdf', async (req, res) => {
+router.get('/:id/pdf', requireRole('admin'), async (req, res) => { // SCRUM-1762am: el PDF lleva los precios
   // SCRUM-1404g · fuera del `try`: el `catch` necesita el número y el comercio de la factura para
   // saber si un pendiente de sellado es de los que entran en la cadena (`esErrorSinSellar`).
   let factura: { number: string; merchant: MerchantPorton | null } | null = null;

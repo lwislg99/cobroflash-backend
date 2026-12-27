@@ -84,6 +84,12 @@ async function fetchInvoiceDetail(id) {
 
     setStatus('', '');
     const st = String(invoice.status || '').toLowerCase();
+    // SCRUM-1762am · al operario el servidor no le manda ni un importe (`facturaParaElRol.ts`). Sin el total no hay
+    // dinero que enseñar: la ficha es número, fecha, cliente, conceptos y cantidades. Ausente no es cero.
+    const sinDinero = invoice.total === undefined;
+    // Lo que sí le llega: qué documento es y si está anulada (sí o no; nunca si está cobrada).
+    const esRectificativa = invoice.type === 'R1' || invoice.documento === 'rectificativa';
+    const anulada = st === 'annulled' || invoice.anulada === true;
 
     // SCRUM-885b · el documento del cobro no le ha llegado al cliente (ni email ni WhatsApp). FIJO, y
     // no sólo el toast de «Confirmar Bizum»: 3 s no dan para leerlo. Misma regla y mismo componente
@@ -143,7 +149,7 @@ async function fetchInvoiceDetail(id) {
       badge.textContent = '✓ VeriFactu';
       numLine.appendChild(badge);
     }
-    if (invoice.type === 'R1') {
+    if (esRectificativa) {
       const badge = document.createElement('span');
       badge.style.cssText = 'font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--red-50);color:var(--red-600);border:1px solid var(--red-600)';
       badge.textContent = 'RECTIFICATIVA';
@@ -159,11 +165,11 @@ async function fetchInvoiceDetail(id) {
 
     // SCRUM-153: mapeo canónico (api.js), el mismo que el listado. Antes eran dos ternarios
     // separados que había que acordarse de tocar a la vez, y los dos caían a PENDIENTE.
-    const metaFactura = invoiceStatusMeta(st);
+    const metaFactura = invoiceStatusMeta(anulada ? 'annulled' : st);
     const spanStatus = document.createElement('span');
     spanStatus.className = `status-pill ${metaFactura.pillClass}`;
     spanStatus.textContent = metaFactura.label;
-    stateBlock.appendChild(spanStatus);
+    if (!sinDinero || anulada) stateBlock.appendChild(spanStatus);
 
     // WA-0b: chip de entrega del WhatsApp de la factura (J4)
     const waChipHtml = window.waDeliveryChip && window.waDeliveryChip(invoice.waDelivery);
@@ -200,7 +206,7 @@ async function fetchInvoiceDetail(id) {
     totalBlock.innerHTML =
       `<div class="detail-total-label">${rotuloImporte}</div>` +
       `<div class="detail-total-amount">${fmtInvMoney(invoice.total, invoice.currency)}</div>`;
-    summaryRow.appendChild(totalBlock);
+    if (!sinDinero) summaryRow.appendChild(totalBlock);
 
     // SCRUM-285 (§B4, punto 3) · BLOQUE «Cobro»: contexto, NO botón.
     //
@@ -309,9 +315,12 @@ async function fetchInvoiceDetail(id) {
         { label: 'Emitida', estado: 'hecho', fecha: fmtPaso(invoice.createdAt) },
         { label: 'Enviada', estado: enviada ? 'hecho' : sinEnviar, fecha: '' },
       ];
-      if (st === 'annulled') pasos.push({ label: 'ANULADA', estado: 'final', fecha: '' });
-      else if (invoice.type === 'R1') pasos.push({ label: 'RECTIFICATIVA', estado: 'final', fecha: '' });
+      if (anulada) pasos.push({ label: 'ANULADA', estado: 'final', fecha: '' });
+      else if (esRectificativa) pasos.push({ label: 'RECTIFICATIVA', estado: 'final', fecha: '' });
       else pasos.push({ label: 'Cobrada', estado: cobrada ? 'hecho' : 'pendiente', fecha: cobrada ? fmtPaso(invoice.paidAt) : '' });
+
+      // SCRUM-1762am · la fecha, y si acabó anulada o es una rectificativa; por dónde va el cobro, no.
+      if (sinDinero) pasos.splice(1, pasos[2].estado === 'final' ? 1 : 2);
 
       const prog = document.createElement('ol');
       prog.className = 'j1-prog';
@@ -405,7 +414,7 @@ async function fetchInvoiceDetail(id) {
     // los parámetros del PDF son lista blanca — las dos cosas MEDIDAS en
     // `tests/scrum595-etiquetas-del-documento.test.mjs`, no supuestas. Va DESPUÉS de «Datos» y
     // ANTES de «Acciones» a propósito: es un dato de la ficha, no una acción sobre el documento.
-    if (window.montarEtiquetasDelDocumento) {
+    if (window.montarEtiquetasDelDocumento && window.appUserRole === 'admin') { // SCRUM-1762am · guardarlas es solo suyo
       window.montarEtiquetasDelDocumento(page, invoice, `/admin/invoices/${invoice.id}/tags`);
     }
 
@@ -454,8 +463,8 @@ async function fetchInvoiceDetail(id) {
       // concepto a todo el ancho y Cant./Precio/IVA/Total debajo, cada uno con su rótulo. Medido a 390 px
       // antes del arreglo: 2 de 5 columnas a la vista y 197 px escondidos tras el scroll de la tabla.
       tablaConc.className = 'table j1-fac-conceptos';
-      tablaConc.innerHTML = '<thead><tr><th>Concepto</th><th>Cant.</th><th>Precio</th><th>IVA</th>'
-        + '<th class="j1-fac-col-total">Total</th></tr></thead>';
+      tablaConc.innerHTML = '<thead><tr><th>Concepto</th><th>Cant.</th>' + (sinDinero ? '' : '<th>Precio</th><th>IVA</th>'
+        + '<th class="j1-fac-col-total">Total</th>') + '</tr></thead>';
       // El rótulo de cada celda apilada se LEE de la cabecera: ni un texto nuevo, ni dos copias del mismo.
       const rotulosConc = [...tablaConc.querySelectorAll('thead th')].map((th) => th.textContent);
       const tbodyConc = document.createElement('tbody');
@@ -468,7 +477,7 @@ async function fetchInvoiceDetail(id) {
           const trA = document.createElement('tr');
           trA.className = 'quote-apartado';
           const td = document.createElement('td');
-          td.colSpan = 5;
+          td.colSpan = rotulosConc.length;
           td.appendChild(celdaConcepto(document, `${num.numero}. ${l.concept || ''}`));
           trA.appendChild(td);
           tbodyConc.appendChild(trA);
@@ -482,9 +491,9 @@ async function fetchInvoiceDetail(id) {
         tr.innerHTML =
           '<td class="quote-line-cel"></td>'
           + `<td>${qty}</td>`
-          + `<td>${fmtInvMoney(price, invoice.currency)}</td>`
+          + (sinDinero ? '' : `<td>${fmtInvMoney(price, invoice.currency)}</td>`
           + `<td>${fmtTipoIvaEs(tax)} %</td>`
-          + `<td class="amount j1-fac-col-total">${fmtInvMoney(importe.total, invoice.currency)}</td>`;
+          + `<td class="amount j1-fac-col-total">${fmtInvMoney(importe.total, invoice.currency)}</td>`);
         [...tr.children].forEach((td, k) => { if (k > 0) td.dataset.label = rotulosConc[k]; });
         const celda = tr.querySelector('.quote-line-cel');
         if (num.numero) {
@@ -542,6 +551,9 @@ async function fetchInvoiceDetail(id) {
       && String(s.className).split(' ')[0] === 'detail-section' && !/factura-(conceptos|observaciones)/.test(s.className));
     page.insertBefore(lateral, dataSec);
     seccionesDelContexto.forEach((s) => lateral.appendChild(s));
+
+    // SCRUM-1762am · todo lo de abajo —el PDF, los envíos, el cobro, rectificar, anular— es del administrador.
+    if (sinDinero) return;
 
     const actionsSec = document.createElement('div');
     actionsSec.className = 'detail-next';

@@ -15,6 +15,7 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   { method: 'POST', path: '/admin/invoices/:invoiceId/send-email' },
   { method: 'POST', path: '/admin/invoices/:invoiceId/send-reminder' },
   { method: 'GET', path: '/admin/invoices/:invoiceId/dispute-package' },
+  { method: 'GET', path: '/admin/invoices/:invoiceId/pdf' }, // SCRUM-1762am: el operario ve sus facturas sin precio, y el PDF los lleva
   { method: 'POST', path: '/admin/invoices/:invoiceId/payment-anomaly', body: { amount: 1 } },
   // SCRUM-296 (A6): el libro de registro es la facturación ENTERA del negocio — lectura de
   // admin, no trabajo de campo. Con una ruta basta: el montaje entero comparte la instancia.

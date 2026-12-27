@@ -1323,19 +1323,20 @@ async function renderCustomer360View(container, customerId) {
       sub: debt > 0 ? `${stats.pendingCount ?? invoices.filter(i=>String(i.status).toLowerCase()==='pending').length} sin cobrar` : (stats.garantiaRetenida ? '' : 'al día ✓'),
       tono: debt > 0 ? 'c360-rojo' : 'c360-verde' },
     { label: `${L.quotePlural || 'Presupuestos'}`, value: stats.totalQuotes, sub: `${stats.acceptedQuotes} aceptados` },
-    { label: 'Facturas',  value: invoices.length, sub: `${invoices.filter(i=>i.status==='paid').length} pagadas` },
+    // SCRUM-1762am · al operario no le llega si están pagadas (ni `totalPaid`): la tarjeta se queda en cuántas son.
+    { label: 'Facturas',  value: invoices.length, sub: `${invoices.filter(i=>i.status==='paid').length} pagadas`, subSi: 'totalPaid' },
     { cifra: 'totalBilled', label: 'Facturado', value: fmt(stats.totalBilled), sub: '' },
     { cifra: 'totalPaid', label: 'Cobrado',   value: fmt(stats.totalPaid), sub: '', tono: 'c360-verde' },
     { cifra: 'profit', label: 'Beneficio', value: fmt(stats.profit), sub: 'con IVA', tono: stats.profit >= 0 ? 'c360-verde' : 'c360-rojo' },
   ].filter((k) => !k.cifra || stats[k.cifra] !== undefined);
 
-  kpis.forEach(({ label, value, sub, tono }) => {
+  kpis.forEach(({ label, value, sub, subSi, tono }) => {
     const k = document.createElement('div');
     k.className = 'kpi-card';
     k.innerHTML = `
       <div class="kpi-label">${label}</div>
       <div class="kpi-value c360-kpi-valor${tono ? ' ' + tono : ''}">${value}</div>
-      ${sub ? `<div class="kpi-sub">${sub}</div>` : ''}
+      ${sub && (!subSi || stats[subSi] !== undefined) ? `<div class="kpi-sub">${sub}</div>` : ''}
     `;
     kpiGrid.appendChild(k);
   });
@@ -1540,10 +1541,12 @@ async function renderCustomer360View(container, customerId) {
     } else if (key === 'whatsapp') {
       pintarWhatsapp(card, table);
     } else {
-      table.innerHTML = `<thead><tr><th>Nº</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>`;
+      const sinDinero = stats.totalPaid === undefined; // SCRUM-1762am · el operario: ni importe, ni estado de cobro, ni PDF
+      table.innerHTML = `<thead><tr><th>Nº</th><th>Fecha</th>${sinDinero ? '' : '<th>Total</th><th>Estado</th>'}<th></th></tr></thead>`;
       const tbody = document.createElement('tbody');
       if (invoices.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="c360-tabla-vacia">Sin facturas</td></tr>`;
+        if (sinDinero) tbody.querySelector('td').colSpan = 3;
       }
       invoices.forEach(inv => {
         const estado = window.invoiceStatusMeta(inv.status);
@@ -1552,10 +1555,10 @@ async function renderCustomer360View(container, customerId) {
           ? `<a href="${inv.pdfUrl}" target="_blank" class="btn-ghost btn-sm c360-sin-subrayado">PDF</a>`
           : '';
         tr.innerHTML = `
-          <td class="cell-id c360-celda-numero">${escC(inv.number)}</td>
+          <td class="cell-id c360-celda-numero">${escC(inv.number)}${window.distintivosDeFactura(inv).map((d) => ` <span class="status-pill ${d.pillClass}">${escC(d.label)}</span>`).join('')}</td>
           <td class="cell-date c360-celda-fecha">${new Date(inv.createdAt).toLocaleDateString('es-ES')}</td>
-          <td class="cell-amount amount">${fmt(Number(inv.total), inv.currency)}</td>
-          <td class="cell-status"><span class="status-pill ${estado.pillClass}">${escC(estado.label)}</span></td>
+          ${sinDinero ? '' : `<td class="cell-amount amount">${fmt(Number(inv.total), inv.currency)}</td>
+          <td class="cell-status"><span class="status-pill ${estado.pillClass}">${escC(estado.label)}</span></td>`}
           <td class="cell-actions">
             <div class="c360-celda-acciones">
               ${pdfCell}
