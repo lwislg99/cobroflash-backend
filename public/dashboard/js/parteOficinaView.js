@@ -138,9 +138,37 @@ function parteOficinaMarcarFila(lista, id) {
   });
 }
 
-/** Pinta la lista en `lista` y devuelve cuántos hay (`null` = no se ha podido leer). `alAbrir` recibe el id. */
-async function pintarPartesSinFacturar(lista, alAbrir, reintentar) {
-  uiSkeletonCards(lista, 3);
+/** SCRUM-1535c · el parte abierto debajo (`null` si no hay ninguno): su fila es la que va marcada, también al repintar la lista. */
+function parteOficinaAbierto(detalle) {
+  const tarjeta = detalle.firstElementChild;
+  return tarjeta ? tarjeta.getAttribute('data-po-abierto') : null;
+}
+
+/** SCRUM-1535c · repinta `lista` con `pintar` y deja como estaban la fila marcada y, si el foco estaba en una fila, el foco. */
+function parteOficinaRepintar(lista, detalle, pintar) {
+  const activo = document.activeElement;
+  const enfocada = activo && activo.parentNode === lista ? activo.getAttribute('data-po-parte') : null;
+  pintar();
+  parteOficinaMarcarFila(lista, parteOficinaAbierto(detalle));
+  Array.prototype.forEach.call(lista.children, function (fila) {
+    if (enfocada !== null && fila.getAttribute('data-po-parte') === enfocada) fila.focus({ preventScroll: true });
+  });
+}
+
+/** SCRUM-1535c · un aviso del parte abierto que contesta a lo que se acaba de pulsar: a la vista y con el foco, que se quedó sin botón. */
+function parteOficinaEnfocar(aviso) {
+  aviso.setAttribute('role', 'alert');
+  aviso.setAttribute('tabindex', '-1');
+  aviso.focus({ preventScroll: true });
+  if (typeof aviso.scrollIntoView === 'function') aviso.scrollIntoView({ block: 'center' });
+}
+
+/**
+ * Pinta la lista en `lista` y devuelve cuántos hay (`null` = no se ha podido leer). `alAbrir` recibe el id.
+ * `alDia`: se relee con la lista a la vista, sin taparla mientras. Si coinciden dos lecturas manda la última: lo hace `apiRequest`.
+ */
+async function pintarPartesSinFacturar(lista, detalle, alAbrir, reintentar, alDia) {
+  if (!alDia) uiSkeletonCards(lista, 3);
   let datos = null;
   try {
     datos = await apiRequest('/admin/partes/oficina/pendientes?vista=sin-facturar');
@@ -149,6 +177,12 @@ async function pintarPartesSinFacturar(lista, alAbrir, reintentar) {
     uiErrorState(lista, 'No se han podido cargar los partes', reintentar);
     return null;
   }
+  const partes = datos.partes;
+  parteOficinaRepintar(lista, detalle, function () { pintarFilasSinFacturar(lista, datos, alAbrir); });
+  return partes.length;
+}
+
+function pintarFilasSinFacturar(lista, datos, alAbrir) {
   const partes = datos.partes;
   lista.innerHTML = '';
   if (!partes.length) {
@@ -185,10 +219,9 @@ async function pintarPartesSinFacturar(lista, alAbrir, reintentar) {
     nota.textContent = parteOficinaConPresupuesto(datos.conPresupuesto);
     lista.appendChild(nota);
   }
-  return partes.length;
 }
 
-/** Las dos pestañas. `lugares`: los nodos de la pantalla. Abre siempre en «Por valorar». */
+/** Las dos pestañas. `lugares`: los nodos de la pantalla. Abre siempre en «Por valorar». Devuelve cómo poner al día la segunda. */
 function montarPestanasDeOficina(tira, lugares, container, opts) {
   function abrir(id) {
     parteOficinaMarcarFila(lugares.sinFacturar, id);
@@ -200,8 +233,8 @@ function montarPestanasDeOficina(tira, lugares, container, opts) {
   const contador = document.createElement('span');
   contador.className = 'badge badge-amber';
   contador.hidden = true;
-  function cargar() {
-    return pintarPartesSinFacturar(lugares.sinFacturar, abrir, cargar).then(function (n) {
+  function cargar(alDia) {
+    return pintarPartesSinFacturar(lugares.sinFacturar, lugares.detalle, abrir, function () { cargar(); }, alDia).then(function (n) {
       contador.hidden = !n;
       contador.textContent = n ? String(n) : '';
     });
@@ -239,6 +272,7 @@ function montarPestanasDeOficina(tira, lugares, container, opts) {
   tira.setAttribute('aria-label', 'Partes');
   tira.hidden = false;
   cargar();
+  return function () { cargar(true); };
 }
 
 /** La pantalla: la lista de lo que falta por valorar, y el parte elegido al lado. */
@@ -260,9 +294,29 @@ async function renderPartesOficinaView(container, opts) {
   const lista = document.getElementById('po-lista');
   const detalle = document.getElementById('po-detalle');
   uiSkeletonCards(lista, 3);
+  // SCRUM-1535c · al cambiar el parte abierto (precios guardados, o facturado desde otro sitio) se releen las dos listas y el número del
+  // menú. Si una lectura falla se dice en su lista: el parte abierto, con lo que sí se guardó, no se toca.
+  let alDiaSinFacturar = null;
+  async function alDiaPorValorar() {
+    let datos = null;
+    try {
+      datos = await apiRequest('/admin/partes/oficina/pendientes');
+    } catch (_e) { /* se dice abajo */ }
+    if (typeof contarPartesPorValorar === 'function') {
+      contarPartesPorValorar(document, async function () { return datos; }, window.appUserRole);
+    }
+    if (!datos) { uiErrorState(lista, 'No se han podido cargar los partes', alDiaPorValorar); return; }
+    parteOficinaRepintar(lista, detalle, function () { pintarPartesPorValorar(lista, datos, detalle, container, opts); });
+  }
+  opts = Object.assign({}, opts, {
+    alCambiarElParte: function () {
+      alDiaPorValorar();
+      if (alDiaSinFacturar) alDiaSinFacturar();
+    },
+  });
   if (parteOficinaOfreceFacturar()) {
     const cabecera = document.getElementById('po-cabecera').children;
-    montarPestanasDeOficina(document.getElementById('po-pestanas'), {
+    alDiaSinFacturar = montarPestanasDeOficina(document.getElementById('po-pestanas'), {
       titulo: cabecera[0],
       subtitulo: cabecera[1],
       lista: lista,
@@ -280,9 +334,6 @@ async function renderPartesOficinaView(container, opts) {
     return;
   }
 
-  const pendientes = (datos && datos.pendientes) || [];
-  const leidos = datos && typeof datos.firmadosLeidos === 'number' ? datos.firmadosLeidos : null;
-
   // SCRUM-1899 P1 · se llega con un parte YA elegido: «Poner precios» del detalle del parte o de su fila
   // (`parteDetailView.js`, `salidaValorarDelParte`). Se abre ese, sin pulsar nada, y se marca su fila.
   // Sólo un entero positivo: cualquier otra cosa es «no viene ninguno», y la pantalla espera como siempre.
@@ -292,6 +343,14 @@ async function renderPartesOficinaView(container, opts) {
     parteOficinaMarcarFila(lista, id);
     pintarParte(id, detalle, container, opts);
   }
+  pintarPartesPorValorar(lista, datos, detalle, container, opts);
+  // Se abre también si la lista está vacía: si otro lo valoró mientras, aquí se ve con sus precios (y su factura).
+  if (abrirAlEntrar) abrirFila(abrirAlEntrar);
+}
+
+function pintarPartesPorValorar(lista, datos, detalle, container, opts) {
+  const pendientes = (datos && datos.pendientes) || [];
+  const leidos = datos && typeof datos.firmadosLeidos === 'number' ? datos.firmadosLeidos : null;
 
   if (!pendientes.length) {
     // 🔴 CERO NO ES UNA SOLA COSA, y aquí se distinguen las dos: «no queda ninguno» es una buena
@@ -303,8 +362,6 @@ async function renderPartesOficinaView(container, opts) {
     lista.innerHTML = '<div class="customers-card"><div class="empty-state">'
       + '<div class="empty-state-icon">' + (leidos === null ? '⚠️' : '✅') + '</div>'
       + '<div class="empty-state-title">' + escHtml(texto) + '</div></div></div>';
-    // El parte pedido se abre igual: si otro lo valoró mientras, aquí se ve con sus precios (y su factura).
-    if (abrirAlEntrar !== null) abrirFila(abrirAlEntrar);
     return;
   }
 
@@ -336,7 +393,6 @@ async function renderPartesOficinaView(container, opts) {
     });
     lista.appendChild(fila);
   });
-  if (abrirAlEntrar) abrirFila(abrirAlEntrar);
 }
 
 /**
@@ -366,6 +422,7 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
   detalle.innerHTML = '';
   const card = document.createElement('div');
   card.className = 'customers-card';
+  card.setAttribute('data-po-abierto', String(id));
   detalle.appendChild(card);
 
   const cab = document.createElement('div');
@@ -391,9 +448,8 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
     aviso.setAttribute('data-precios-cerrados', '1');
     aviso.textContent = (sinGuardar ? PARTE_OFICINA_SIN_GUARDAR + '. ' : '')
       + 'Este parte ya está facturado: sus precios no se tocan.';
-    if (sinGuardar) aviso.setAttribute('role', 'alert');
     card.appendChild(aviso);
-    if (sinGuardar && typeof aviso.scrollIntoView === 'function') aviso.scrollIntoView({ block: 'center' });
+    if (sinGuardar) parteOficinaEnfocar(aviso);
   }
 
   const entradas = [];
@@ -480,10 +536,15 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
 
   if (!editable) return;
 
+  function haCambiado() {
+    if (opts && typeof opts.alCambiarElParte === 'function') opts.alCambiarElParte();
+  }
+
   const guardar = document.createElement('button');
   guardar.className = 'btn-primary';
   guardar.style.cssText = 'width:100%;margin-top:14px';
   guardar.textContent = 'Guardar precios';
+  guardar.setAttribute('data-po-guardar', '1');
   card.appendChild(guardar);
 
   // SCRUM-1695 · N5, «tras valorar»: con los precios puestos, el parte puede dar su albarán. Es la MISMA
@@ -508,14 +569,12 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
       releerElParte: async function () {
         if (detalle.firstElementChild !== card) return null; // mientras, se abrió otro parte
         await pintarParte(parte.id, detalle, container, opts);
+        haCambiado();
         // SCRUM-1535c · si lo que cambió es que ya está facturado, lo dice su aviso y basta: «Míralo de nuevo antes de
         // continuar» encima sobraría, porque no hay nada que continuar. Ése recibe el foco, como lo recibiría el otro.
         const cerrado = detalle.querySelector('[data-precios-cerrados]');
         if (!cerrado) return detalle;
-        cerrado.setAttribute('role', 'alert');
-        cerrado.setAttribute('tabindex', '-1');
-        cerrado.focus({ preventScroll: true });
-        cerrado.scrollIntoView({ block: 'center' });
+        parteOficinaEnfocar(cerrado);
         return null;
       },
     })
@@ -544,9 +603,14 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
       // única forma de que el jefe vea LO QUE SE GUARDÓ y no lo que él tecleó. Si el servidor
       // hubiera redondeado o rechazado algo, aquí se ve.
       pintarParte(actualizado.id, detalle, container, opts, actualizado);
+      // SCRUM-1535c · el botón pulsado ya no está: el foco pasa al nuevo, salvo que ya se esté en otro sitio de la pantalla.
+      const activo = document.activeElement;
+      const nuevo = detalle.querySelector('[data-po-guardar]');
+      if (nuevo && (!activo || activo === document.body)) nuevo.focus({ preventScroll: true });
+      haCambiado();
     }).catch(async function (e) {
       const facturado = await parteOficinaYaFacturado(e, parte.id, detalle);
-      if (facturado) { pintarParte(parte.id, detalle, container, opts, facturado, true); return; }
+      if (facturado) { pintarParte(parte.id, detalle, container, opts, facturado, true); haCambiado(); return; }
       uiErrorState(detalle, PARTE_OFICINA_SIN_GUARDAR,
         function () { pintarParte(parte.id, detalle, container, opts); });
     });

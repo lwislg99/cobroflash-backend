@@ -162,3 +162,23 @@ A9: comprobación → `tests/scrum1535c-aviso-de-ya-facturado.test.mjs`
 Medido en navegador a 390, antes y ahora, con respuestas simuladas.
 
 Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs
+
+## 27-dic-2026 · SCRUM-1535c · Al guardar precios se ponen al día las listas, y el logo cabe en su caja
+
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:14:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-listas-al-dia.test.mjs`
+
+- **Listas y contadores.** Al guardar un precio, la fila y la suma de «Sin facturar» seguían con el de antes; y con el último precio puesto,
+  el parte seguía en «Por valorar» y el número de la pestaña no subía. Ahora, tras guardar, se releen las dos listas, el número de la
+  pestaña y el del menú. El parte sigue abierto con sus botones, su fila sigue marcada si está en la lista, y el foco pasa al nuevo
+  «Guardar precios» o se queda en la fila donde estaba.
+- **Facturado mientras tanto.** El parte deja de estar en las listas, tanto si se estaba guardando como si se estaba emitiendo.
+- **Si una lista no se puede releer**, lo dice ella, con su «Reintentar». El parte abierto, con lo guardado, no se toca.
+- **La hoja de ejemplo del logo** (Ajustes › Marca). `.view-container img { height: auto }` ganaba a `.logo-doc__img` y un logo cuadrado o
+  alto se salía de su caja. Lo arregla una regla en `styles.css`; la general no se toca. Medido por píxeles con cuatro formas (cuadrado,
+  apaisado, alto y muy ancho), presupuesto y factura, a 390 y 1280: ocupa lo mismo que en el PDF, con un margen de dos píxeles.
+
+Medido en navegador, antes y ahora, con respuestas simuladas. Sin textos nuevos. Ninguna prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1535c-listas-al-dia.test.mjs y tests/scrum1535c-logo-en-su-caja.test.mjs
