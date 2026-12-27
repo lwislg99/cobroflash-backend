@@ -1105,3 +1105,33 @@ quien pregunta desde «Cobrar el resto» o «Emitir», y `confirmarEnvio` se que
 la pantalla y se vuelve. No probado en un móvil real ni visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762ao-facturar-y-cobrar-una-vez.test.mjs
+
+## 27-dic-2026 · SCRUM-1762aq · El albarán firmado se conserva como se firmó
+
+**Medido contra:** `origin/main` = `a86fe1b20a41c92a700facfdd3ff2a7d789ea5bb` · 2026-12-27T19:56:24Z
+A9: comprobación → `tests/scrum1762aq-albaran-firmado-fijo.test.mjs`
+
+El PDF firmado vivía en el disco del servidor, que se vacía en cada despliegue, y se rehacía con los datos de la empresa de ese día. Ahora se
+guarda en el volumen, en su carpeta `albaranes`, y se sirve siempre ese. Decisión de producto del orquestador; no se congelan más datos en la base.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Despliegue y empresa cambiada (nombre, NIF, dirección, logo, zona) | otro papel | el mismo, byte a byte, en la descarga y en el WhatsApp |
+| Perdido antes de este cambio | se rehace en cada despliegue | se rehace una vez y queda fijo; el log lo apunta si pasó más de una hora desde la firma |
+| Volumen lleno o carpeta en la que no se puede escribir | — | se firma, se descarga y se manda igual; el papel no se guarda y el log lo dice |
+| Había un papel de otro albarán con el mismo número (la demo los repite) | se servía el de otro | se reconoce por la hora: el guardado solo vale si es posterior a la firma y a la creación del albarán |
+| Sin firmar y el del operario | de un solo uso | igual; no pasan por el volumen |
+
+Se hace en el disco del servidor, se copia al volumen con otro nombre y se renombra. En el log, solo ids. Sin volumen, la carpeta es la de siempre.
+Tamaño medido: 11 KB sin logo, unos 160 KB con uno de 150 KB y 1,4 MB con logo y firma cerca de su máximo. El espacio es el mismo de las facturas.
+
+En `scrum1762ap` cambia una mutación de su catálogo, no una comprobación: la de antes ya no se notaba, y su caso está ahora en `scrum1762aq`.
+
+**Límites**
+- La baja de una empresa no borra estos PDF: «Lo firmado y lo facturado se queda como está» (decisión del fundador, tarjeta borrar-datos-2172).
+- **Sin decidir** (SCRUM-2172): cuánto tiempo se conservan y la supresión de un cliente final, cuyo NIF sigue en el papel aunque se tape su ficha.
+- La copia de seguridad diaria es de la base (`scripts/respaldo-programado.mjs`): **no incluye el volumen**. Si se pierde, el papel se rehace.
+- Los firmados anteriores se rehacen con los datos del día en que se pidan por primera vez. La fecha de creación que lleva el PDF los distingue.
+- Los partes firmados tienen el mismo problema y no se tocan aquí. No probado en yaqu.app ni en el volumen de Railway.
+
+Mutaciones: catálogo → tests/scrum1762aq-albaran-firmado-fijo.test.mjs

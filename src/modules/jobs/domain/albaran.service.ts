@@ -6,10 +6,10 @@
 import { logoConTope, tamanoDelLogoEnDocumento } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { ZONA_POR_DEFECTO, mesNaturalEn } from '../../../core/zonaDelMerchant'; // SCRUM-643
 import path from 'path';
-import fs from 'fs';
 import crypto from 'crypto';
 import { prisma } from '../../../core/db/prisma';
-import { albaranesDir } from '../../../core/storage/dirs';
+import { albaranesDir, albaranesFirmadosDir } from '../../../core/storage/dirs';
+import { guardadoDeEste, guardarAlbaranFirmado } from '../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
 import { generateAlbaranPdf } from '../infra/albaranPdf.service';
 import { papelConIva, type IvaDeUnTipo } from './albaranIva'; // SCRUM-1668b
 import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444l
@@ -805,6 +805,7 @@ export function serializeAlbaran(a: any) {
  * SCRUM-1762ap · SÓLO SE GUARDA EL FIRMADO. Sin firmar, lo que imprime puede cambiar en cualquier momento: se
  * hace en cada petición, en un fichero propio, y quien lo sirve lo borra (`deUnSoloUso`). Así el sin firmar
  * nunca ocupa el sitio del firmado, y el firmado aparece con su nombre cuando ya está entero.
+ * SCRUM-1762aq · el firmado vive en el volumen y ya no se rehace. Si no se puede guardar, se entrega uno de un solo uso.
  */
 export async function ensureAlbaranPdf(
   albaranId: number,
@@ -820,10 +821,10 @@ export async function ensureAlbaranPdf(
   const deUnSoloUso = sinPrecios || albaran.estado !== 'firmado';
   const nuevo = `${albaran.merchantId}-${albaran.numero}-${crypto.randomUUID()}.pdf`;
   const nuevoPath = path.join(albaranesDir, nuevo);
-  const diskPath = deUnSoloUso ? nuevoPath : path.join(albaranesDir, `${albaran.merchantId}-${albaran.numero}.pdf`);
+  const diskPath = deUnSoloUso ? nuevoPath : path.join(albaranesFirmadosDir, `${albaran.merchantId}-${albaran.numero}.pdf`);
   const pdfUrl = `/admin/albaranes/${albaran.id}/pdf`;
 
-  if (!deUnSoloUso && !force && albaran.pdfUrl === pdfUrl && fs.existsSync(diskPath)) {
+  if (!deUnSoloUso && !force && albaran.pdfUrl === pdfUrl && guardadoDeEste(diskPath, albaran)) {
     return { diskPath, pdfUrl, numero: albaran.numero, deUnSoloUso };
   }
 
@@ -954,10 +955,13 @@ export async function ensureAlbaranPdf(
     // SCRUM-68: certificado de evidencias (solo hash/firmante/canal — NUNCA ip/ua).
     evidencia: (albaran.evidenciaFirma as unknown as FirmaEvidencia | null) ?? null,
   });
-  if (!deUnSoloUso) await fs.promises.rename(nuevoPath, diskPath);
+  const guardado = !deUnSoloUso && await guardarAlbaranFirmado({
+    temporal: nuevoPath, definitivo: diskPath, albaranId: albaran.id, merchantId: albaran.merchantId, createdAt: albaran.createdAt, firmadoAt: albaran.firmadoAt,
+    pisar: force || albaran.pdfUrl !== pdfUrl, // sin `pdfUrl`, lo que haya con ese nombre es de otro (la demo repite números)
+  });
 
   if (!sinPrecios && albaran.pdfUrl !== pdfUrl) {
     await prisma.albaran.update({ where: { id: albaranId }, data: { pdfUrl } });
   }
-  return { diskPath, pdfUrl, numero: albaran.numero, deUnSoloUso };
+  return { diskPath: guardado ? diskPath : nuevoPath, pdfUrl, numero: albaran.numero, deUnSoloUso: !guardado };
 }

@@ -15,6 +15,7 @@ import { sendWhatsAppTemplate, sendWhatsAppWindowFirst, uploadWhatsAppMedia } fr
 import { BASE_URL } from '../../../core/config/env'; // SCRUM-62
 import { buildAlbaranFirmado, buildAlbaranParaFirmar } from '../../../integrations/whatsappTemplates';
 import { ensureAlbaranPdf } from './albaran.service';
+import { soltarPdfDeUnSoloUso } from '../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
 import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1650c
 import { SEND_FAILURE_MESSAGES, type SendFailureReason } from '../../../lib/sendOutcome';
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp, type MotivoDeCorte } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
@@ -81,8 +82,10 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
   if (corte) return await envioCortado({ albaranId: albaran.id, merchantId: albaran.merchantId, customerId: customer?.id ?? null, to, motivo: corte, type: 'template' });
 
   // PDF firmado → bytes → media_id. Con la 48 el PDF es auth-only, por eso media_id y no link.
-  const { diskPath, numero } = await ensureAlbaranPdf(albaran.id);
-  const buffer = await fs.promises.readFile(diskPath);
+  const pdf = await ensureAlbaranPdf(albaran.id);
+  const { numero } = pdf;
+  const buffer = await fs.promises.readFile(pdf.diskPath);
+  await soltarPdfDeUnSoloUso(pdf); // SCRUM-1762aq: si no se pudo guardar, no se deja suelto
   const mediaId = await uploadWhatsAppMedia({ buffer, filename: `${numero}.pdf`, mime: 'application/pdf' });
   if (!mediaId) {
     // SCRUM-126: 200, no 502 — no se pudo preparar el adjunto, pero es "el envío no
