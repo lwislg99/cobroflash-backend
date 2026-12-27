@@ -508,6 +508,10 @@ app.get('/admin/me', async (req, res) => {
     voiceAlbaranEnabled: isFlagEnabled('VOICE_ALBARAN_ENABLED', {
       merchant: { id: session.merchantId, country: merchantFull?.country },
     }),
+    // SCRUM-2198: sin él el panel no enseña «Mantenimientos». Con `flags`: se enciende por negocio.
+    maintenanceEnabled: isFlagEnabled('MAINTENANCE_ENABLED', {
+      merchant: { id: session.merchantId, country: merchantFull?.country, flags: merchantFull?.flags },
+    }),
     // SCRUM-402: si Bizum manual está APAGADO, el botón «Confirmar Bizum recibido» no puede
     // pintarse — hoy se pinta como acción PRIMARIA de las facturas `pending` con cobro en vuelo,
     // y al segundo toque —después de enseñar importe y nombre del cliente— recibe un 409

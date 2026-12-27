@@ -21,9 +21,9 @@ export const MUTACIONES_CON_BASE = [
   { fichero: 'src/core/db/prisma.ts', de: '  parteTrabajo: { firmadoTecnicoDni: true },\n', a: '', cae: 'los DNI' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'if (lista && await mantenimientosEncendidos(req.merchantId)) {', a: 'if (await mantenimientosEncendidos(req.merchantId)) {', cae: 'al firmar' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'if (lista && await mantenimientosEncendidos(req.merchantId)) {', a: 'if (lista) {', cae: 'al firmar' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '        ...(dni !== null && { firmadoTecnicoDni: dni }),\n', a: '', cae: 'al firmar' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '        firmadoTecnicoDni: dni ?? undefined, // sin DNI, la columna no se escribe\n', a: '', cae: 'al firmar' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "dni ? queFallo.replaceAll(dni, '[dni]') : queFallo", a: 'queFallo', cae: 'al firmar' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: ' FOR SHARE`;', a: '`;', cae: 'el tiempo a mano' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'const sigue = await tx.parteTrabajo.updateMany({ where: { id: parte.id, merchantId: req.merchantId, estado: parte.estado }, data: { updatedAt: parte.updatedAt } });', a: 'const sigue = { count: await tx.parteTrabajo.count({ where: { id: parte.id, merchantId: req.merchantId, estado: parte.estado } }) };', cae: 'el tiempo a mano' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "const ya = e?.code === 'P2002' && await", a: "const ya = e?.code === 'NUNCA' && await", cae: 'el tiempo a mano' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });\n", a: '', cae: 'el tiempo a mano' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "    const { id } = await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {\n      const cliente =", a: "    const { id } = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {\n      const cliente =", cae: 'los sitios' },
@@ -82,9 +82,11 @@ test('CONTRA POSTGRES: el tiempo a mano que sube tarde: una sola vez, en su día
     const apuntar = (cuerpo, p = parte) => pedir(jefe, 'POST', `/admin/partes/${p.id}/tramos`, cuerpo);
     const cuantos = () => prisma.parteTramo.count({ where: { merchantId: m.id } });
     const anteayer = diaEnMadrid(2), rato = { minutos: 45, dia: anteayer, claveEnvio: 'clave-de-rato-1' };
+    const comoEsta = () => prisma.parteTrabajo.findUniqueOrThrow({ where: { id: parte.id } }), antes = await comoEsta();
     // Cinco a la vez: uno lo apunta y los demás lo encuentran.
     const cinco = await Promise.all(Array.from({ length: 5 }, () => apuntar(rato)));
     assert.deepEqual([cinco.map((r) => r.status), await cuantos()], [Array(5).fill(201), 1]);
+    assert.deepEqual(await comoEsta(), antes, '🔴 apuntar tiempo ha cambiado el parte');
     const fila = await prisma.parteTramo.findFirstOrThrow({ where: { merchantId: m.id } });
     assert.equal(fila.dia.toISOString(), `${anteayer}T00:00:00.000Z`);
     assert.ok(Date.now() - fila.createdAt.getTime() < 60_000, '🔴 `createdAt` no es cuándo se apuntó');
