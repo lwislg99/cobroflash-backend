@@ -239,7 +239,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     statusBox.style.display = type || msg ? 'block' : 'none';
   }
 
-  // SCRUM-1762aj · casi todo se pulsa por debajo de la caja de avisos: un fallo de esta ficha va por aquí. Sin esto se pinta
+  // SCRUM-1762aj · casi todo se pulsa por debajo de la caja de avisos: lo que dice esta ficha va por aquí. Sin esto se pinta
   // fuera de la pantalla y parece que el botón no hace nada.
   function irAlAviso() {
     if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
@@ -328,7 +328,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       const r = await apiRequest(`/admin/quotes/${quote.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
       quote.archivedAt = archivar ? ((r && r.archivedAt) || new Date().toISOString()) : null;
       pintarArchivo();
-      setStatus('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
+      avisarALaVista('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): decir «no se pudo» podría ser falso. La
       // ficha se vuelve a leer del servidor, que es quien sabe si quedó archivado.
@@ -619,7 +619,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       ${chosen ? `<div class="pfic-tramo-elegido">Cliente eligió: ${chosen}</div>` : ''}
     `;
     summarySec.appendChild(tierBadge);
-    const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => setStatus('success', texto));
+    const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => avisarALaVista('success', texto));
     if (btnPlantilla) summarySec.appendChild(btnPlantilla); // SCRUM-1545d
   }
 
