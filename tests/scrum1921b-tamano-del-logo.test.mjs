@@ -21,11 +21,15 @@ process.on('exit', () => { try { fs.rmSync(DISCO, { recursive: true, force: true
 process.env.RAILWAY_VOLUME_MOUNT_PATH = DISCO;
 const require = createRequire(import.meta.url);
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { CAJA_DEL_LOGO, LOGO_TAMANO, tamanoDelLogoEnDocumento } = require('../dist/core/documentos/tamanoDelLogo.js');
+const { CAJA_DEL_LOGO, LOGO_TAMANO, MAXIMO_DE_ELECCIONES, anotarTamanoDelLogo, leerHistorialDelLogo, tamanoDelLogoEnDocumento } = require('../dist/core/documentos/tamanoDelLogo.js');
 const { generateQuotePdf, generateInvoicePdf } = require('../dist/modules/invoicing/infra/pdf/pdf.service.js');
 const { generateAlbaranPdf } = require('../dist/modules/jobs/infra/albaranPdf.service.js');
 const { generatePartePdf } = require('../dist/modules/jobs/infra/partePdf.service.js');
 const { ensureInvoicePdf } = require('../dist/lib/invoicing.js');
+const { paramsDePresupuestoParaPdf } = require('../dist/modules/quotes/domain/presupuestoParaPdf.js');
+const { ensureAlbaranPdf } = require('../dist/modules/jobs/domain/albaran.service.js');
+const partesRouter = require('../dist/modules/jobs/app/routes/partes.routes.js').default;
+const express = require('express');
 const { merchantProfileUpdateSchema } = require('../dist/core/validation/schemas.js');
 const { prisma } = require('../dist/core/db/prisma.js');
 const { updateMerchantProfile } = require('../dist/modules/system/merchantAdmin.js');
@@ -33,11 +37,19 @@ const { updateMerchantProfile } = require('../dist/modules/system/merchantAdmin.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'Math.max(HUECO_DEL_LOGO, img.height * k + AIRE)', a: 'HUECO_DEL_LOGO', cae: 'SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + img.width * k + SEPARACION', a: 'xTexto: x', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: "desde && desde.getTime() <= cerradoEl.getTime() ? elegido : LOGO_TAMANO.normal", a: 'elegido', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la que ya tiene PDF no cambia nunca' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '.filter((e) => Date.parse(e.desde) <= cuando)', a: '', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '  if (!Array.isArray(v)) return [];\n', a: '', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '!Number.isNaN(Date.parse(e.desde))', a: 'true', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'usada ? [...historial] : historial.slice(0, -1)', a: 'historial.slice(0, -1)', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'h.slice(-MAXIMO_DE_ELECCIONES)', a: 'h', cae: 'SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa sitio la que usa algún documento' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'logoTamanoHistorial: true, ', a: '', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
+  { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'logoTamanoHistorial: true, ', a: '', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
+  { fichero: 'src/modules/quotes/domain/presupuestoParaPdf.ts', de: 'tamanoDelLogoEnDocumento(merchant, quote.acceptedAt ?? new Date(0))', a: 'tamanoDelLogoEnDocumento(merchant, null)', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
+  ...['invoice', 'quote', 'albaran', 'parteTrabajo'].map((t) => ({ fichero: 'src/modules/system/merchantAdmin.ts', de: `await tx.${t}.findFirst(`, a: `await (async (_: unknown) => null)(`, cae: 'SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa sitio la que usa algún documento' })),
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '    exigirImagenLegible(logo); // SCRUM-2196\n', a: '', cae: 'SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí' },
   { fichero: 'src/modules/jobs/infra/albaranPdf.service.ts', de: '  doc.x = deLogo.xTexto; //', a: '  //', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
-  { fichero: 'src/lib/invoicing.ts', de: ', logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt)', a: '', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la que ya tiene PDF no cambia nunca' },
-  { fichero: 'src/modules/system/merchantAdmin.ts', de: 'if (leerTamanoDelLogo(actual?.logoTamano) === data.logoTamano) delete data.logoTamano;', a: 'if (!actual) delete data.logoTamano;', cae: 'SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño cambia' },
+  { fichero: 'src/lib/invoicing.ts', de: ', logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt)', a: '', cae: 'SCRUM-1921b · 🔴 la factura emitida sale con el tamaño de su día, y la que ya tiene PDF no cambia nunca' },
+  { fichero: 'src/modules/system/merchantAdmin.ts', de: '    if ((ultima?.tamano ?? LOGO_TAMANO.normal) === tamano) return;\n', a: '', cae: 'SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa sitio la que usa algún documento' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'v <= LOGO_TAMANO.maximo ? v', a: 'v ? v', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
   { fichero: 'src/core/validation/schemas.ts', de: '.max(LOGO_TAMANO.maximo)', a: '', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
   { fichero: 'src/modules/invoicing/infra/pdf/pdf.service.ts', de: 'CAJA_DEL_LOGO.factura, M', a: 'CAJA_DEL_LOGO.documento, M', cae: 'SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño' },
@@ -161,11 +173,20 @@ test('SCRUM-1921b · sin logo, el tamaño no cambia el papel', async () => {
 });
 
 test('SCRUM-1921b · con qué tamaño se pinta cada documento', () => {
-  const elegido = { logoTamano: 150, logoTamanoDesde: new Date('2026-12-10T10:00:00Z') };
-  assert.equal(tamanoDelLogoEnDocumento(elegido, null), 150, 'abierto: lo elegido hoy');
-  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('2026-12-09T10:00:00Z')), 100, 'cerrado antes de elegir');
-  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('2026-12-11T10:00:00Z')), 150, 'cerrado después');
-  assert.equal(tamanoDelLogoEnDocumento({ logoTamano: 150, logoTamanoDesde: null }, AT), 100, 'sin fecha no se sabe: 100');
+  const h = [{ desde: '2026-12-10T10:00:00.000Z', tamano: 150 }, { desde: '2026-12-12T10:00:00.000Z', tamano: 70 }];
+  const elegido = { logoTamano: 70, logoTamanoHistorial: h };
+  const el = (dia) => new Date(`2026-12-${dia}T10:00:00Z`);
+  assert.equal(tamanoDelLogoEnDocumento(elegido, null), 70, 'abierto: lo elegido hoy');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, el('09')), 100, 'cerrado antes de la primera elección');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, el('10')), 150, 'en el mismo instante');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, el('11')), 150, 'entre las dos: la que regía');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, el('13')), 70, 'después de la última');
+  assert.equal(tamanoDelLogoEnDocumento({ logoTamanoHistorial: [...h].reverse() }, el('11')), 150, 'desordenado, también');
+  for (const roto of [undefined, null, 'x', 7, {}, { length: 2 }, [], [null], [7], [{}], [{ desde: 'ayer', tamano: 150 }], [{ desde: h[0].desde, tamano: 999 }], [{ desde: h[0].desde, tamano: '150' }], [{ desde: 5, tamano: 150 }]]) {
+    assert.equal(tamanoDelLogoEnDocumento({ logoTamano: 150, logoTamanoHistorial: roto }, AT), 100, `🔴 historial ilegible: ${JSON.stringify(roto)}`);
+  }
+  assert.deepEqual(leerHistorialDelLogo([{ desde: 'ayer', tamano: 150 }, ...h]), h, '🔴 una entrada rota se lleva por delante a las buenas');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('nunca')), 100);
   for (const v of [undefined, null, '', 'grande', '150', 0, 69, 151, 1000, 120.5, NaN]) assert.equal(tamanoDelLogoEnDocumento({ logoTamano: v }, null), 100);
   assert.equal(tamanoDelLogoEnDocumento(null, null), 100);
   const entra = (v) => merchantProfileUpdateSchema.safeParse({ logoTamano: v });
@@ -189,8 +210,8 @@ function baseConFactura(negocio, createdAt) {
   };
 }
 
-test('SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la que ya tiene PDF no cambia nunca', async () => {
-  const negocio = { ...NEGOCIO, id: 7, country: 'PT', timezone: 'Europe/Lisbon', logoUrl: pngLiso(900, 300), logoTamano: 150, logoTamanoDesde: new Date('2026-12-10T10:00:00Z') };
+test('SCRUM-1921b · 🔴 la factura emitida sale con el tamaño de su día, y la que ya tiene PDF no cambia nunca', async () => {
+  const negocio = { ...NEGOCIO, id: 7, country: 'PT', timezone: 'Europe/Lisbon', logoUrl: pngLiso(900, 300), logoTamano: 150, logoTamanoHistorial: [{ desde: '2026-12-10T10:00:00.000Z', tamano: 150 }] };
   const emitir = async (base) => {
     let salida;
     const r = await posicionesAlPintar(async () => { salida = await ensureInvoicePdf(base.fila.id, base); });
@@ -201,31 +222,111 @@ test('SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la q
   const base = baseConFactura(negocio, new Date('2026-12-11T10:00:00Z'));
   const despues = await emitir(base);
   assert.equal(despues.logo.alto.toFixed(1), '60.0', '🔴 emitida después de elegir: tenía que salir al 150 (180 × 60 pt)');
-  Object.assign(negocio, { logoTamano: 70, logoTamanoDesde: new Date('2026-12-12T10:00:00Z') });
+  Object.assign(negocio, { logoTamano: 70, logoTamanoHistorial: [...negocio.logoTamanoHistorial, { desde: '2026-12-12T10:00:00.000Z', tamano: 70 }] });
+  // Una del mismo día cuyo PDF aún no se había guardado: sale con el de su día, no con el de hoy.
+  assert.equal((await emitir(baseConFactura(negocio, new Date('2026-12-11T10:00:00Z')))).logo.alto.toFixed(1), '60.0', '🔴 no conserva el tamaño del día en que se emitió');
   const otraVez = await emitir(base);
   assert.equal(otraVez.logo, undefined, '🔴 se ha vuelto a pintar una factura que ya tenía su PDF');
   assert.ok(otraVez.bytes.equals(despues.bytes), '🔴 el PDF de una factura emitida ha cambiado');
 });
 
-test('SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño cambia', async () => {
-  const antes = { findUnique: prisma.merchant.findUnique, update: prisma.merchant.update };
-  const fila = { id: 9921, logoTamano: null, logoTamanoDesde: null };
-  Object.defineProperty(prisma.merchant, 'findUnique', { value: async () => ({ ...fila }), configurable: true, writable: true });
-  Object.defineProperty(prisma.merchant, 'update', { value: async (a) => ({ ...Object.assign(fila, a.data) }), configurable: true, writable: true });
-  try {
-    await updateMerchantProfile(9921, { logoTamano: 100 });
-    assert.deepEqual([fila.logoTamano, fila.logoTamanoDesde], [null, null], '🔴 guardar sin tocar el tamaño escribe algo');
-    await updateMerchantProfile(9921, { logoTamano: 150 });
-    assert.equal(fila.logoTamano, 150);
-    assert.ok(fila.logoTamanoDesde instanceof Date, '🔴 no se guarda cuándo se eligió');
-    const primera = fila.logoTamanoDesde;
-    await espera();
-    await updateMerchantProfile(9921, { logoTamano: 150 });
-    assert.equal(fila.logoTamanoDesde, primera, '🔴 guardar otra vez lo mismo mueve la fecha');
-  } finally {
-    Object.defineProperty(prisma.merchant, 'findUnique', { value: antes.findUnique, configurable: true, writable: true });
-    Object.defineProperty(prisma.merchant, 'update', { value: antes.update, configurable: true, writable: true });
+/** Una base de mentira con el negocio y lo que se va cerrando. `cerrados[tabla]` son fechas. */
+async function conNegocio(fila, extra, hacer) {
+  const cerrados = { invoice: [], quote: [], albaran: [], parteTrabajo: [] };
+  const campo = { invoice: 'createdAt', quote: 'acceptedAt', albaran: 'firmadoAt', parteTrabajo: 'firmadoAt' };
+  const dobles = { merchant: { findUnique: async ({ select } = {}) => (select ? Object.fromEntries(Object.keys(select).map((k) => [k, fila[k] ?? null])) : { ...fila }), update: async (a) => ({ ...Object.assign(fila, a.data) }) } };
+  for (const t of Object.keys(cerrados)) {
+    dobles[t] = { findFirst: async ({ where }) => {
+      assert.equal(where.merchantId, fila.id, '🔴 mira los documentos de otro negocio');
+      return cerrados[t].some((d) => d >= where[campo[t]].gte) ? { id: 1 } : null;
+    } };
   }
+  for (const [t, d] of Object.entries(extra)) dobles[t] = { ...dobles[t], ...d };
+  const antes = [];
+  const poner = (o, k, value) => { antes.push([o, k, o[k]]); Object.defineProperty(o, k, { value, configurable: true, writable: true }); };
+  for (const [t, d] of Object.entries(dobles)) for (const [k, f] of Object.entries(d)) poner(prisma[t], k, f);
+  poner(prisma, '$transaction', async (f) => f(prisma));
+  try { await hacer(cerrados); } finally { for (const [o, k, v] of antes.reverse()) Object.defineProperty(o, k, { value: v, configurable: true, writable: true }); }
+}
+const elegir = async (id, t) => { await espera(); await updateMerchantProfile(id, { logoTamano: t }); await espera(); };
+
+test('SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa sitio la que usa algún documento', async () => {
+  const fila = { id: 9921, logoTamano: null, logoTamanoHistorial: null };
+  const tamanos = () => (fila.logoTamanoHistorial ?? []).map((e) => e.tamano);
+  await conNegocio(fila, {}, async (cerrados) => {
+    await elegir(9921, 100);
+    assert.equal(fila.logoTamanoHistorial, null, '🔴 elegir el de siempre apunta algo');
+    await elegir(9921, 150);
+    assert.deepEqual([fila.logoTamano, tamanos()], [150, [150]]);
+    const primera = fila.logoTamanoHistorial[0].desde;
+    await elegir(9921, 150);
+    assert.deepEqual(fila.logoTamanoHistorial, [{ desde: primera, tamano: 150 }], '🔴 guardar otra vez lo mismo mueve la fecha');
+    // Nadie ha usado el 150: cada elección ocupa el sitio de la anterior, y volver al de siempre no deja nada.
+    for (const t of [140, 130, 120]) await elegir(9921, t);
+    assert.deepEqual(tamanos(), [120], '🔴 se amontonan elecciones que no usa ningún documento');
+    await elegir(9921, 100);
+    assert.deepEqual([fila.logoTamano, tamanos()], [100, []]);
+    // Con un documento en medio, sea cual sea, la elección se queda.
+    let van = [];
+    for (const [tabla, t] of [['invoice', 150], ['quote', 140], ['albaran', 130], ['parteTrabajo', 120]]) {
+      await elegir(9921, t); cerrados[tabla].push(new Date()); van.push(t);
+      await elegir(9921, 70); await elegir(9921, 80);
+      assert.deepEqual(tamanos(), [...van, 80], `🔴 con un documento de ${tabla} en medio, se pierde el tamaño que llevaba`);
+    }
+  });
+  let h = [];
+  for (let i = 0; i < MAXIMO_DE_ELECCIONES + 20; i++) h = anotarTamanoDelLogo(h, i % 2 ? 70 : 150, new Date(1.8e12 + i * 1000), true);
+  assert.equal(h.length, MAXIMO_DE_ELECCIONES, '🔴 el historial crece sin fin');
+  assert.equal(Date.parse(h.at(-1).desde), 1.8e12 + (MAXIMO_DE_ELECCIONES + 19) * 1000, '🔴 el tope se lleva la última y no la más antigua');
+});
+
+test('SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte', async () => {
+  const fila = { ...NEGOCIO, id: 9922, country: 'ES', timezone: 'Europe/Madrid', logoUrl: pngLiso(900, 300), logoTamano: null, logoTamanoHistorial: null };
+  const cliente = { id: 1, merchantId: 9922, name: 'Cliente de ejemplo', taxId: null };
+  const docs = {
+    quote: { id: 31, merchantId: 9922, customerId: 1, quoteNumber: 1, total: '121', currency: 'EUR', lines: LINEAS, status: 'sent', acceptedAt: null, createdAt: AT },
+    albaran: { id: ++n, merchantId: 9922, jobId: 1, numero: 'ALB-1', fecha: AT, createdAt: AT, version: 1, modoValoracion: 'SIN_VALORAR', lineas: [{ concepto: 'Revisión', cantidad: 1, unidad: 'ud' }], signatureUrl: null, evidenciaFirma: null, estado: 'emitido', firmadoAt: null, pdfUrl: null },
+    parteTrabajo: { id: 33, merchantId: 9922, numero: 'PT-1', titulo: null, fecha: AT, estado: 'pendiente_firma', lineas: [], tecnicosIds: [], fotos: [], firmadoAt: null, createdAt: AT },
+  };
+  const una = (t) => ({ findFirst: async (a) => (a.where.id != null ? { ...docs[t] } : cerradas[t](a)), findUnique: async () => ({ ...docs[t] }), update: async (a) => ({ ...Object.assign(docs[t], a.data) }) });
+  const cerradas = {
+    quote: (a) => (docs.quote.acceptedAt >= a.where.acceptedAt.gte && docs.quote.acceptedAt ? { id: 1 } : null),
+    albaran: (a) => (docs.albaran.firmadoAt && docs.albaran.firmadoAt >= a.where.firmadoAt.gte ? { id: 1 } : null),
+    parteTrabajo: (a) => (docs.parteTrabajo.firmadoAt && docs.parteTrabajo.firmadoAt >= a.where.firmadoAt.gte ? { id: 1 } : null),
+  };
+  const nada = { findFirst: async () => null, findUnique: async () => null, findMany: async () => [] };
+  const extra = { quote: una('quote'), albaran: una('albaran'), parteTrabajo: una('parteTrabajo'), job: { ...nada, findFirst: async () => ({ id: 1, customerId: 1, direccion: null, titulo: null, quoteId: null }) }, customer: { findFirst: async () => cliente, findUnique: async () => cliente }, teamMember: nada, attachment: nada, parteTramo: nada };
+  const app = express();
+  app.use((q, _r, sigue) => { q.merchantId = 9922; q.userRole = 'admin'; sigue(); });
+  app.use('/partes', partesRouter);
+  const srv = app.listen(0, '127.0.0.1');
+  await new Promise((ok) => srv.once('listening', ok));
+  const altos = async () => {
+    const alto = async (f) => (await posicionesAlPintar(f)).imagenes[0]?.alto.toFixed(1);
+    return {
+      presupuesto: await alto(() => generateQuotePdf(paramsDePresupuestoParaPdf({ quote: docs.quote, merchant: fila, customer: cliente, fotos: [] }))),
+      albaran: await alto(() => ensureAlbaranPdf(docs.albaran.id, true)),
+      parte: await alto(async () => { const r = await fetch(`http://127.0.0.1:${srv.address().port}/partes/33/pdf`); const b = Buffer.from(await r.arrayBuffer()); assert.equal(r.status, 200, `🔴 CIEGO: el parte no sale: ${b.toString().slice(0, 200)}`); }),
+    };
+  };
+  const todos3 = (v) => ({ presupuesto: v, albaran: v, parte: v });
+  try {
+    await conNegocio(fila, extra, async () => {
+      await elegir(9922, 150);
+      Object.assign(docs.quote, { status: 'accepted', acceptedAt: new Date() });
+      Object.assign(docs.albaran, { estado: 'firmado', firmadoAt: new Date() });
+      Object.assign(docs.parteTrabajo, { estado: 'firmado', firmadoAt: new Date() });
+      assert.deepEqual(await altos(), todos3('55.0'), 'recién firmados, al 150');
+      await elegir(9922, 70);
+      assert.deepEqual(await altos(), todos3('55.0'), '🔴 al elegir 70, lo firmado al 150 cambia');
+      await elegir(9922, 120);
+      assert.deepEqual(await altos(), todos3('55.0'), '🔴 al elegir 120, lo firmado al 150 cambia');
+      assert.deepEqual(fila.logoTamanoHistorial.map((e) => e.tamano), [150, 120], 'el 70 no lo usó nadie');
+      Object.assign(docs.quote, { status: 'sent', acceptedAt: null });
+      docs.albaran.firmadoAt = null; docs.parteTrabajo.firmadoAt = null;
+      assert.deepEqual(await altos(), todos3('44.0'), 'sin firmar: el de hoy');
+    });
+  } finally { srv.close(); }
 });
 
 /** `guardar(cuerpo)` hace de servidor cuando se guarda: lo que devuelva o lance es lo que ve la pantalla. */

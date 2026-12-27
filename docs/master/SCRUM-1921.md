@@ -46,7 +46,7 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 # Tramo 2 · Una barra para el tamaño del logo (preparado: la base de datos NO está cambiada)
 
-**Medido contra:** `origin/main` = `85aa8566fcd008ba2b8c870ccfec8e00fcdc11b5` · 2026-12-27T01:44:32Z
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T01:58:39Z
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin tokens nuevos. La barra es el primer `type="range"` del
 panel: control nativo, con `accent-color: var(--green-700)` (con `--brand`, Chrome pinta casi negro el tramo sin rellenar).
@@ -72,8 +72,19 @@ cuatro documentos: al 150 la factura llega justo a 180 pt de ancho. Los otros tr
 ## La factura no necesita columna
 
 Al emitir se guarda su PDF y no se vuelve a generar (SCRUM-665e y SCRUM-2117). Las dos casillas van en el negocio:
-`logo_tamano` (entero; vacío = 100) y `logo_tamano_desde`. Lo emitido o firmado antes de esa fecha sale al 100, también
-una factura antigua cuyo PDF aún no se hubiera guardado (regla 29).
+`logo_tamano` (entero; vacío = 100) y `logo_tamano_historial` (JSON: cada elección con su fecha; vacío = ninguna).
+
+## Lo firmado conserva su tamaño (SCRUM-1921 comentario 25118)
+
+- Un documento emitido o firmado se pinta con el tamaño que regía ese día; uno abierto, con el de hoy. Sin historial, con
+  uno ilegible o antes de la primera elección, al 100. Pintar nunca falla por esto (regla 29).
+- **El historial no crece por jugar con la barra.** Si desde la última elección no se ha emitido ni firmado nada, esa
+  elección no la usa nadie y la nueva ocupa su sitio. Se quedan las 100 últimas; si una cuenta pasara de ahí, lo firmado
+  con las más antiguas volvería al 100.
+- **Dos guardados a la vez** van uno detrás de otro: la primera escritura bloquea la fila y el segundo lee lo que dejó
+  el primero.
+- **Datos:** son ajustes, no datos personales. La supresión no los toca y el borrado de la cuenta se los lleva con la fila
+  del negocio. La descarga completa no incluye la ficha del negocio (`modelosDelMerchant`), tampoco el logo ni su color.
 
 No se toca numeración, huella, registros de VeriFactu ni datos fiscales. Sí se toca `generateInvoicePdf` (dónde va el
 logo y cuánto baja lo de debajo), y por eso caen a propósito las pruebas que vigilan esa función.
@@ -85,15 +96,16 @@ logo y cuánto baja lo de debajo), y por eso caen a propósito las pruebas que v
   deforma, ni falta texto, y crece en cada paso.
 - En un Postgres local desechable, con el esquema de main y el cambio encima: los datos de antes no cambian, y factura,
   presupuesto, albarán y parte cerrados antes salen al 100 y los de después al 150. Al cambiar luego a 70, la
-  factura emitida conserva PDF, huella y fila.
+  factura emitida conserva PDF, huella y fila. Firmados al 150, siguen al 150 tras elegir 70 y luego 120.
+- En esa misma base, ocho guardados a la vez, veinte veces: no se pierde ninguna elección ya usada.
 - En navegador, a 390 con el dedo y a 1280 con el ratón: un arrastre guarda una vez, cuatro flechas guardan una vez.
 - En ese mismo panel, dentro de `.view-container`, la hoja contra el PDF con logos cuadrado, alto, altísimo y ancho, al 70, 100
   y 150, en presupuesto y factura: 48 de 48 coinciden y ninguno tapa texto. Sin el arreglo de SCRUM-1535c caían 36.
 
 ## Límites
 
-- Un presupuesto o un parte firmado NO recuerda su tamaño: si se firmó al 150 y luego se elige 70, pasa a verse al
-  100. Con el logo ya pasa hoy: si se cambia la imagen, cambia también en los firmados.
+- Se recuerda el tamaño, no la imagen: si se cambia el logo, cambia también en los firmados, como hoy.
+- Una firma que entra en el mismo instante en que se guarda otro tamaño puede quedarse con el nuevo.
 - El PDF de un albarán que ya está en disco no se rehace sólo por cambiar el tamaño.
 
 Mutaciones: catálogo → `tests/scrum1921b-tamano-del-logo.test.mjs`

@@ -125,7 +125,7 @@ export function paramsDePresupuestoParaPdf(f: FuentesDelPresupuesto): ParamsComp
       address: merchant.address ?? null,
       whatsappPhone: merchant.whatsappPhone ?? null,
       logoUrl: merchant.logoUrl ?? null,
-      // SCRUM-1921 · uno firmado antes de elegir el tamaño se queda como estaba.
+      // SCRUM-1921 · uno firmado se queda con el tamaño que había al firmarlo.
       logoTamano: estaFirmado(quote) ? tamanoDelLogoEnDocumento(merchant, quote.acceptedAt ?? new Date(0)) : tamanoDelLogoEnDocumento(merchant, null),
     },
     // A20.4: cliente empresa — la razón social manda sobre el nombre dentro del documento.

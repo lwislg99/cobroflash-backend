@@ -824,7 +824,7 @@ export async function ensureAlbaranPdf(
       where: { id: albaran.merchantId },
       // SCRUM-1445: `timezone`, para que el papel imprima sus fechas en el día del negocio.
       // SCRUM-2187: `country`, para que uno de España sin zona guardada las vea en la de Madrid.
-      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, logoTamano: true, logoTamanoDesde: true, whatsappPhone: true, timezone: true, country: true },
+      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, whatsappPhone: true, timezone: true, country: true },
     }),
     prisma.job.findUnique({ where: { id: albaran.jobId } }),
   ]);

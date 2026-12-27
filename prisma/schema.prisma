@@ -47,9 +47,10 @@ model Merchant {
   quoteSeriesYear            Int?      @map("quote_series_year")
   logoUrl                    String?   @map("logo_url")
   // SCRUM-1921 · el tamaño del logo en los documentos, en % del de siempre (70 a 150). NULL = 100, como siempre.
-  // `logoTamanoDesde` es cuándo se eligió: lo emitido o firmado antes se pinta al 100 (regla 29).
+  // `logoTamanoHistorial`: [{desde, tamano}], para que lo emitido o firmado se pinte siempre con el de su fecha (regla 29).
+  // Son ajustes, no datos personales: la supresión no los toca.
   logoTamano                 Int?      @map("logo_tamano")
-  logoTamanoDesde            DateTime? @map("logo_tamano_desde")
+  logoTamanoHistorial        Json?     @map("logo_tamano_historial")
   whatsappPhone              String?   @map("whatsapp_phone")
   // SCRUM-441 (E2) · el programa del asesor. SON DOS Y NO UNA: con solo la respuesta, `null`
   // significaria a la vez "no se le pregunto" y "se le pregunto y paso" — el mismo valor con dos

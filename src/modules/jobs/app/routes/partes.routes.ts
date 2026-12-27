@@ -784,7 +784,7 @@ router.get('/:id', async (req: any, res) => {
 async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
   const merchant = await prisma.merchant.findUnique({
     where: { id: merchantId },
-    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, logoTamano: true, logoTamanoDesde: true, timezone: true, country: true },
+    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, timezone: true, country: true },
   });
   const zona = zonaAlPintar(merchant);
   const cliente = parte.customerId === null || parte.customerId === undefined
