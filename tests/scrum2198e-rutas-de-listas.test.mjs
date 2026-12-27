@@ -24,7 +24,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { ...laSuya, version },', a: 'where: laSuya,', cae: 'SCRUM-2198e R5' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: ', version: { increment: 1 } },', a: ' },', cae: 'SCRUM-2198e R5' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "if (puntos && !puntos.ok) return res.status(400).json({ error: 'validation_error', details: { motivo: puntos.error, donde: puntos.donde } });", a: "if (puntos && !puntos.ok) return res.status(400).json({ error: 'validation_error' });", cae: 'SCRUM-2198e R6' },
-  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'maxIntervalMonths !== null && maxIntervalMonths < intervalMonths', a: 'false', cae: 'SCRUM-2198e R6' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'if (maxIntervalMonths !== null && maxIntervalMonths < intervalMonths) {\n      return res', a: 'if (false) {\n      return res', cae: 'SCRUM-2198e R6' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'const editarListaSchema = z.strictObject({', a: 'const editarListaSchema = z.object({', cae: 'SCRUM-2198e R6' },
 ];
 

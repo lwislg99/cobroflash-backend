@@ -97,7 +97,7 @@ test('CONTRA POSTGRES: un plan aunque se toque dos veces a la vez, ningún ciclo
         const ficha = (await pedir(a.id, 'GET', `/instalaciones/${dos.id}`)).cuerpo;
         assert.deepEqual([ficha.elements.map((e) => e.name), ficha.plans.map((p) => p.id)], [['Tres', 'Pasillo'], [plan.id]]);
         const listado = (await pedir(a.id, 'GET', '/instalaciones')).cuerpo.instalaciones;
-        assert.deepEqual(listado.map((i) => [i.name, i.elementCount]), [['Una', 0], ['Dos', 2]]);
+        assert.deepEqual(listado.map((i) => `${i.name}: ${i.elementCount}`), ['Una: 0', 'Dos: 2']);
         assert.equal(await borrarEquipo(a.id, cli.id, dos.id), true);
         assert.deepEqual((await prisma.equipment.findMany({ where: { merchantId: a.id } })).map((e) => e.name), ['Una'], 'el borrado se lleva los detectores y termina');
       }));

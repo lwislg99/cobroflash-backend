@@ -352,7 +352,7 @@ router.post('/instalaciones/:id/elementos', soloConMantenimientos, requireRole('
   try {
     const parentId = idDeLaRuta(req.params.id);
     const datos = leer(elementoSchema, req.body);
-    const { id } = await conCerrojo(req.merchantId, async (tx) => {
+    const { id } = await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {
       const padre = await tx.equipment.findFirst({ where: { id: parentId, merchantId: req.merchantId }, select: { customerId: true, parentId: true } });
       if (!padre) throw noEncontrado();
       if (padre.parentId !== null) throw noVale('padre_es_un_elemento', 'parentId');
@@ -369,7 +369,7 @@ router.put('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), as
   try {
     const id = idDeLaRuta(req.params.id);
     const datos = leer(editarInstalacionSchema, req.body);
-    await conCerrojo(req.merchantId, async (tx) => {
+    await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {
       const laSuya = { id, merchantId: req.merchantId };
       const actual = await tx.equipment.findFirst({ where: laSuya, select: { customerId: true, parentId: true } });
       if (!actual) throw noEncontrado();
@@ -417,7 +417,7 @@ router.post('/planes', soloConMantenimientos, requireRole('admin'), async (req, 
     const merchantId = req.merchantId;
     const zona = await zonaDeLaEmpresa(merchantId);
     if (lastDoneOn && lastDoneOn > diaNaturalEn(new Date(), zona)) throw noVale('ultima_en_el_futuro', 'lastDoneOn');
-    const { plan, nuevo } = await conCerrojo(merchantId, async (tx) => {
+    const { plan, nuevo } = await conCerrojo(merchantId, async (tx: Prisma.TransactionClient) => {
       const instalacion = await tx.equipment.findFirst({ where: { id: equipmentId, merchantId }, select: { customerId: true, parentId: true } });
       if (!instalacion) throw noEncontrado('installation_not_found');
       if (instalacion.parentId !== null) throw noVale('no_es_instalacion', 'equipmentId'); // la revisión es de la instalación entera
@@ -454,7 +454,7 @@ router.put('/planes/:id', soloConMantenimientos, requireRole('admin'), async (re
     const id = idDeLaRuta(req.params.id);
     const { nextDueOn, ...cambios } = leer(editarPlanSchema, req.body);
     const zona = await zonaDeLaEmpresa(req.merchantId);
-    const plan = await conCerrojo(req.merchantId, async (tx) => {
+    const plan = await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {
       // Solo planes de revisión: mover la fecha de uno de los de antes haría saltar su propuesta de presupuesto.
       const elSuyo = { id, merchantId: req.merchantId, ...SOLO_REVISIONES };
       const actual = await tx.maintenancePlan.findFirst({ where: elSuyo, select: COLUMNAS_DE_PLAN });
