@@ -890,7 +890,7 @@ De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de c
 - 🟠 Una línea nueva sin cantidad o sin descripción no se guarda en el móvil. Tampoco un punto nuevo sin pulsar «Añadir».
 - 🟠 Si la conexión se corta justo después de mandar una línea nueva, el navegador dice «sin red» aunque haya llegado: puede salir repetida, a la vista.
 - 🟠 Una línea nueva o un punto cuya respuesta se perdió, y que se corrige antes del siguiente intento, puede quedar dos veces: como llegó y corregida.
-- 🟠 El mismo parte en dos pestañas del mismo móvil, las dos con lo mismo pendiente: gana la última.
+- 🟠 El mismo parte en dos pestañas del mismo móvil, las dos con lo mismo pendiente: gana la última, y una línea nueva puede entrar dos veces.
 - 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
 - 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
 - 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.

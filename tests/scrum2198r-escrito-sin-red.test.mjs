@@ -48,7 +48,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: " || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())", a: '', cae: '⑥ un reintento que acaba' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(cortada || ', a: '!!e && !(', cae: '① una respuesta cortada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "        casilla.addEventListener('input', function () { apuntarLoTecleado(casilla); });\n", a: '', cae: '① se copia al teclear' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      casilla.addEventListener('input', apuntarLineas);\n", a: '', cae: '① se copia al teclear' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      casilla.addEventListener('input', function () { apuntarLineas(true); });\n", a: '', cae: '① se copia al teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '&& !lineasSinGuardar && comoEnYaqu) return;', a: '&& !lineasSinGuardar) return;', cae: '③ una línea recuperada que se devuelve' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'quitarLasConfirmadas(sinElla);', a: 'quitarLasCorregidas();', cae: '③ lo que se corrige mientras viaja' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "f.guardando === 'enviando' || !f.dudosa", a: "f.guardando === 'enviando'", cae: '③ otro apunta una línea igual' },
@@ -58,10 +58,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      e = conLoDeOtraPestana(e, mio, JSON', a: '      void (e, mio, JSON', cae: '① la misma cuenta en dos pestañas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'tecnicosDelEquipo ? tecnicosDelEquipo.nombres() : casilla.value;', a: 'false ? null : casilla.value;', cae: '① Técnicos con la lista' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '            apuntarLoTecleado(casilla); // lo que quedara a medias en el móvil tampoco vale\n', a: '', cae: '① lo que se queda a medio teclear' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ escrito.nuevas.splice(k, 1); break; }', a: '{ break; }', cae: '③ salir justo al apuntar' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (enElMovilEsta) escrito.nuevas.splice(escrito.nuevas.indexOf(enElMovilEsta), 1);', a: '', cae: '③ salir justo al apuntar' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '            fila.remove();\n            apuntarLineas();\n            render', a: '            fila.remove();\n            render', cae: '③ la ficha se repinta con la línea viajando' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "unds.value === '' ? (previa ? previa.unds : l.unds) : unds.value;", a: 'unds.value;', cae: '① lo que se queda a medio teclear' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'aMedias(unds) ? (previa ? previa.unds : l.unds) : unds.value;', a: 'unds.value;', cae: '① lo que se queda a medio teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (foco && foco.hasAttribute && (foco.hasAttribute('data-linea-unds')", a: "if (false && (foco.hasAttribute('data-linea-unds')", cae: '③ con el cursor en una línea' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (String(valor).trim() === '' &&", a: 'if (false &&', cae: '① vaciar una casilla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fila.ultimaCompleta && Object', a: 'return f && Object', cae: '① vaciar una casilla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!viajando[nombre] && ', a: 'if (', cae: '① volver a lo de antes' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'else if (enElMovilEsta) enElMovilEsta.dudosa = dudosa;', a: '', cae: '③ se sabe que la línea no llegó' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!igual(c[otra], c.antes[otra])) casillaDeLinea', a: 'if (false) casillaDeLinea', cae: '③ elegir escribiendo' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,", a: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: false,", cae: '⑥ cerrar sesión' },
 ];
 
@@ -623,6 +628,62 @@ test('2198r ① Técnicos con la lista del equipo: teclear en la casilla no quit
   assert.deepEqual(a.guardado(), []);
   await a.teclear('tecnicos', 'Pedro'); await abrir(s, a.movil); await pausa(20);
   assert.deepEqual([...s.parte.tecnicos].sort(), ['Ana', 'Luis', 'Pedro']);
+});
+
+test('2198r ① vaciar una casilla para volver a escribir no borra nada, ni en YaQu ni en el móvil', async () => {
+  const s = servidor(); const a = await abrir(s);
+  await a.teclear('kilometros', ''); await a.teclear('notas', '');
+  assert.deepEqual(a.guardado(), []);
+  a.movil.red = false; await a.linea('unds', 0, '5'); await a.linea('desc', 0, 'Revisión entera'); await a.anadir('materiales', '3', 'Cable');
+  for (const x of [con(a.c, 'data-linea-desc', '0')[0], con(a.c, 'data-nueva-unds')[0]]) { x.value = ''; x.disparar('input'); }
+  a.movil.red = true; await abrir(s, a.movil); await pausa(30);
+  assert.deepEqual([s.parte.kilometros, s.parte.notas, s.parte.lineas.map((l) => [l.unds, l.descripcion])], [12, 'Notas de antes', [[5, 'Revisión entera'], [3, 'Cable']]]);
+  // Salir de la casilla con ella vacía sí es vaciarla.
+  const t = servidor(); const b = await abrir(t);
+  b.movil.red = false; await b.escribir('notas', ''); await b.linea('unds', 0, ''); b.movil.red = true;
+  await abrir(t, b.movil); await pausa(20);
+  assert.deepEqual([t.parte.notas || '', t.parte.lineas[0].unds], ['', null]);
+});
+
+test('2198r ③ se sabe que la línea no llegó aunque ya se hubiera salido: la igual de otro no la sustituye', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let cortar; s.antes = () => new Promise((_, no) => { cortar = () => no(sinRed()); });
+  await a.anadir('materiales', '1', 'Enchufe'); a.salir(); s.antes = null; cortar(); await pausa();
+  s.parte.lineas.push({ id: 'l9', bloque: 'materiales', unds: 1, descripcion: 'Enchufe' });
+  await abrir(s, a.movil); await pausa(20);
+  assert.equal(s.parte.lineas.filter((l) => l.descripcion === 'Enchufe').length, 2);
+});
+
+test('2198r ③ salir y volver a entrar con la línea aún viajando: una sola', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let soltar; s.antes = () => new Promise((r) => { soltar = r; });
+  await a.anadir('materiales', '2', 'Enchufe'); a.salir(); await a.otroParte(s.parte);
+  s.antes = null; soltar(); await pausa(40); await a.vuelve(); await pausa(30);
+  assert.equal(s.parte.lineas.filter((l) => l.descripcion === 'Enchufe').length, 1);
+  assert.deepEqual(a.guardado(), []);
+});
+
+test('2198r ① volver a lo de antes mientras viaja el cambio también se recuerda', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let soltar; s.antes = () => new Promise((r) => { soltar = r; });
+  await a.escribir('referencia', 'B'); await a.teclear('referencia', 'R-9'); s.antes = null; soltar(); await pausa();
+  assert.equal(s.parte.referencia, 'B', '🔴 SUELO');
+  await abrir(s, a.movil);
+  assert.equal(s.parte.referencia, 'R-9');
+});
+
+test('2198r ③ elegir escribiendo la cantidad no tira la descripción que se había corregido', async () => {
+  for (const chocaTodo of [false, true]) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false; await a.linea('desc', 0, 'Revisión y ajuste'); s.parte.lineas[0].unds = 9; if (chocaTodo) s.parte.lineas[0].descripcion = 'La del otro'; a.movil.red = true;
+    const b = await abrir(s, a.movil); assert.equal(b.ofrece().length, 2, '🔴 SUELO');
+    await b.linea('unds', 0, '4');
+    if (chocaTodo) {
+      assert.deepEqual(b.ofrece().map((x) => x[1]), ['Guardado en YaQu 4 × La del otro', 'Solo en este móvil 4 × Revisión y ajuste']);
+      await b.elegir('mia'); await pausa(20);
+    }
+    assert.deepEqual([b.ofrece(), s.parte.lineas.map((l) => [l.unds, l.descripcion]), b.guardado()], [[], [[4, 'Revisión y ajuste']], []]);
+  }
 });
 
 test('2198r ⑥ un reintento que acaba después de cerrar sesión no lo vuelve a escribir', async () => {
