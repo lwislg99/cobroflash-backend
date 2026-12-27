@@ -115,3 +115,70 @@ un 500. Condicionar por el `invoiceId` que se leyó cierra el mismo hueco sin es
 
 **Construido el 26-dic-2026** condicionando por el `invoiceId` que se leyó. El registro, con lo medido y lo que sigue abierto, está al
 final de `docs/master/SCRUM-1986.md`.
+
+## 27-dic-2026 · SCRUM-1535c · «Ya está facturado» se ve, y si se factura mientras se ponen los precios la pantalla lo dice
+
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:53:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-aviso-de-ya-facturado.test.mjs`
+
+- **El aviso no se veía.** En «Partes por valorar», «Este parte ya está facturado: sus precios no se tocan.» llevaba la clase `alert` sin
+  tono, y `styles.css` la oculta: `display: none` a 390 y 1280. Ahora se ve, con los colores de Aviso. Detrás iba el motivo del servidor,
+  que repetía lo mismo: se quita.
+- **Facturado mientras se ponían los precios.** El servidor contesta 409 `parte_locked` y la pantalla ofrecía «Reintentar», que no guardaba.
+  Ahora vuelve a leer el parte y lo pinta bloqueado, con lo guardado y no lo escrito, y arriba: «No se han podido guardar los precios.
+  Este parte ya está facturado: sus precios no se tocan.». Son dos textos que ya existían, juntos.
+- El mismo 409 sale si el parte está en un albarán. Ése, y los demás errores, como antes.
+
+El aviso conserva la clase `alert` a secas porque `scrum2141` ④ lo busca así; se enseña por el atributo `data-precios-cerrados`.
+Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs
+
+## 27-dic-2026 · SCRUM-1535c · «Leyendo el archivo…» se ve al importar
+
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:53:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-leyendo-el-archivo.test.mjs`
+
+- Al importar clientes, productos o proveedores, «Leyendo el archivo…» llevaba la clase `alert` sin tono y no se veía: `display: none` a
+  390 y 1280. Ahora sale con el tono informativo que ya existe (`alert info`). El texto no cambia, y si la lectura falla sale el error de
+  siempre.
+
+Medido en navegador, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1535c-leyendo-el-archivo.test.mjs
+
+## 27-dic-2026 · SCRUM-1535c · Con el aviso de SCRUM-1986h, uno solo por parte
+
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:14:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-aviso-de-ya-facturado.test.mjs`
+
+- En «Partes por valorar», si al emitir el servidor dice `parte_cambiado` y al releer el parte ya está facturado, salían dos avisos: «El
+  parte acaba de cambiar. Míralo de nuevo antes de continuar.» y «Este parte ya está facturado: sus precios no se tocan.». Ahora queda sólo
+  el segundo, que es el que explica lo que hay, con el foco y a la vista. Si lo que cambió es otra cosa, sale el primero, como en 1986h.
+
+Medido en navegador a 390, antes y ahora, con respuestas simuladas.
+
+Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs
+
+## 27-dic-2026 · SCRUM-1535c · Al guardar precios se ponen al día las listas, y el logo cabe en su caja
+
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:14:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-listas-al-dia.test.mjs`
+
+- **Listas y contadores.** Al guardar un precio, la fila y la suma de «Sin facturar» seguían con el de antes; y con el último precio puesto,
+  el parte seguía en «Por valorar» y el número de la pestaña no subía. Ahora, tras guardar, se releen las dos listas, el número de la
+  pestaña y el del menú. El parte sigue abierto con sus botones, su fila sigue marcada si está en la lista, y el foco pasa al nuevo
+  «Guardar precios» o se queda en la fila donde estaba.
+- **Facturado mientras tanto.** El parte deja de estar en las listas, tanto si se estaba guardando como si se estaba emitiendo.
+- **Si una lista no se puede releer**, lo dice ella, con su «Reintentar». El parte abierto, con lo guardado, no se toca.
+- **La hoja de ejemplo del logo** (Ajustes › Marca). `.view-container img { height: auto }` ganaba a `.logo-doc__img` y un logo cuadrado o
+  alto se salía de su caja. Lo arregla una regla en `styles.css`; la general no se toca. Medido por píxeles con cuatro formas (cuadrado,
+  apaisado, alto y muy ancho), presupuesto y factura, a 390 y 1280: ocupa lo mismo que en el PDF, con un margen de dos píxeles.
+
+Medido en navegador, antes y ahora, con respuestas simuladas. Sin textos nuevos. Ninguna prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1535c-listas-al-dia.test.mjs y tests/scrum1535c-logo-en-su-caja.test.mjs
