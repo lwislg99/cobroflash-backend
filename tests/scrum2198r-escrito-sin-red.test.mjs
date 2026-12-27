@@ -1,0 +1,334 @@
+// tests/scrum2198r-escrito-sin-red.test.mjs — SCRUM-2198r
+//
+// LO ESCRITO EN UN PARTE SIN COBERTURA. Salir del parte se lo llevaba: los nueve campos, las líneas y el punto de
+// «Qué hay que hacer». Aquí se monta la ficha REAL en el banco de vistas y se dobla el servidor. «Cerrar la app» es
+// otra carga del panel con el mismo `localStorage`.
+// Lo que NO mide: cajas, teclado y la copia del parte en IndexedDB. Está medido en navegador (`docs/master/SCRUM-2198.md`).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { cargarDashboard, todos } from './_banco-vistas.mjs';
+
+const RAIZ = path.resolve(import.meta.dirname, '..');
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'window.localStorage.setItem(`yaqu_parte_escrito_${n}`', a: 'void (`yaqu_parte_escrito_${n}`', cae: '① cada campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'g.cuenta === cuenta && ', a: '', cae: '① ni en otra cuenta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS) {\n        Object', a: 'true) {\n        Object', cae: '① ni en otra cuenta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (escrito.campos[nombre] === mio) delete escrito.campos[nombre];', a: 'if (true) delete escrito.campos[nombre];', cae: '① lo que se escribe mientras' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (noLoQuiere(e) && escrito.campos[nombre] === mio) {', a: 'if (noLoQuiere(e)) delete escrito.campos[nombre];\n          if (false) {', cae: '① lo que YaQu no quiere' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'enDuda.push(nombre);', a: 'suyo.antes = parte[nombre]; guardarCampo(nombre, valor, true);', cae: '② otro ha cambiado el mismo campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'esIgual(fresco)) return', a: 'true) return', cae: '② con el parte abierto' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'seEstaEscribiendo() || hayPadDeFirmaAbierto()) return', a: 'false) return', cae: '② no se repinta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'previo && !previo.choque ? previo.antes', a: 'previo ? previo.antes', cae: '② otro ha cambiado el mismo campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "          delete escrito.campos[nombre];\n          apuntarLoEscrito();\n          return casilla;", a: '          return casilla;', cae: '② otro ha cambiado el mismo campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "'si' : await sigueComoEstaba(function (f) { return mismasLineas(f, parte); });\n          if (como !== 'si')", a: "'si' : 'si';\n          if (como !== 'si')", cae: '③ las líneas de otro' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '|| !mismoDato(l.unds, c.antes.unds) ||', a: '||', cae: '③ otro ha corregido la misma' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'porEscribir = sinLasQueLlegaron(porEscribir, parte, escrito.sabidas);', a: '', cae: '③ una línea que llegó' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!porEscribir.length) porEscribir = escrito.nuevas', a: 'if (false) porEscribir = escrito.nuevas', cae: '③ una línea nueva' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);', a: '', cae: '④ firmado entre medias' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "e.code === 'parte_locked');", a: 'false);', cae: '④ se firma con la ficha abierta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo && !noLoQuiere(fallo) && fresco', a: 'if (false && fresco', cae: '④ si YaQu dice que no' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'lista = hay.indexOf(tecleado) === -1 ? hay.concat([tecleado]) : hay;', a: 'lista = [tecleado];', cae: '⑤ el punto' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'lineasSinGuardar || hayAlgoEscrito(escrito) ||', a: 'lineasSinGuardar ||', cae: '② otro ha cambiado el mismo campo' },
+  { fichero: 'public/dashboard/js/almacenLocal.js', de: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,", a: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: false,", cae: '⑥ cerrar sesión' },
+];
+
+const BASE = {
+  id: 7, numero: 'PT-2026-007', clienteNombre: 'Cliente Banco', jobId: 70, fecha: '2026-12-02T08:00:00.000Z', obra: 'Obra de antes',
+  referencia: 'R-9', entrada: '08:00', salida: '11:30', desplazamientos: 1, kilometros: 12, tecnicos: ['Uno'], tipo: 'mantenimiento',
+  lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Revisión' }], notas: 'Notas de antes', queHayQueHacerPropio: ['Mirar la caldera'],
+  estado: 'borrador', firmoElCliente: false, firmoElTecnico: false, fotos: [],
+  puedeEditarContenido: { ok: true, motivo: null }, puedeEditarPrecios: { ok: true, motivo: null },
+};
+const copia = (x) => JSON.parse(JSON.stringify(x));
+const attr = (n, a) => (n && n.getAttribute ? n.getAttribute(a) : null);
+const con = (c, a, v) => todos(c).filter((x) => attr(x, a) !== null && (v === undefined || attr(x, a) === v));
+const texto = (n) => todos(n).map((x) => x._texto || '').filter(Boolean).join(' ');
+const pausa = (ms = 12) => new Promise((r) => setTimeout(r, ms));
+const sinRed = () => Object.assign(new Error('Failed to fetch'), { sinRed: true });
+const fallo = (status, code) => Object.assign(new Error(code), { status, code });
+
+/** Lo que hay en YaQu. Cada móvil tiene su red. `antes`/`despues` rompen un guardado antes o después de escribirlo. */
+function servidor(cambios = {}) {
+  const s = { parte: { ...copia(BASE), ...cambios }, patches: [], sig: 100, antes: null, despues: null };
+  s.firmar = () => { s.parte.estado = 'firmado'; s.parte.puedeEditarContenido = { ok: false, motivo: 'El parte está firmado.' }; };
+  s.escribir = (cuerpo) => {
+    for (const k of Object.keys(cuerpo)) s.parte[k] = k === 'lineas' ? cuerpo.lineas.map((l) => ({ ...l, id: l.id || `n${s.sig++}` })) : copia(cuerpo[k]);
+  };
+  s.pedir = (movil) => async (ruta, op = {}) => {
+    if (!movil.red) throw sinRed();
+    if (/\/fotos$/.test(ruta)) return [];
+    if ((op.method || 'GET') === 'GET') return copia(s.parte);
+    const cuerpo = JSON.parse(op.body);
+    if (!s.parte.puedeEditarContenido.ok) throw fallo(409, 'parte_locked');
+    if (s.antes) await s.antes(cuerpo);
+    s.patches.push(cuerpo);
+    s.escribir(cuerpo);
+    if (s.despues) await s.despues(cuerpo);
+    return copia(s.parte);
+  };
+  return s;
+}
+
+/** Un móvil con el parte abierto. `movil` se conserva de una carga a otra: es el teléfono. */
+async function abrir(s, movil = {}, { cuenta = 1 } = {}) {
+  movil.red ??= true;
+  movil.teclas ??= {};
+  const b = cargarDashboard(RAIZ);
+  const deEste = movil.teclas;
+  b.ctx.localStorage = {
+    get length() { return Object.keys(deEste).length; },
+    key: (i) => Object.keys(deEste)[i] ?? null,
+    getItem: (k) => (k in deEste ? deEste[k] : null),
+    setItem: (k, v) => { deEste[k] = String(v); },
+    removeItem: (k) => { delete deEste[k]; },
+  };
+  b.ctx.appMerchantId = cuenta;
+  b.ctx.appUserRole = 'admin';
+  b.ctx.leerFirmasPendientes = async () => ({ estado: b.ctx.GUARDADO, firmas: [] });
+  const relojes = [];
+  b.ctx.setInterval = (fn, ms) => { relojes.push({ fn, ms, vivo: true }); return relojes.length; };
+  b.ctx.clearInterval = (n) => { if (relojes[n - 1]) relojes[n - 1].vivo = false; };
+  const c = b.mk('div');
+  b.ctx.document.body.appendChild(c);
+  const pads = [];
+  const op = { apiRequest: s.pedir(movil), abrirPad: (p) => { pads.push(p.albaran); }, firmar: async () => ({}) };
+  // Sin IndexedDB en el banco: sin red, la copia del parte es la última que se leyó.
+  b.ctx.leerCopiaDeParte = async () => ({ copia: movil.copia ? { parte: copia(movil.copia), guardadaEn: Date.now() } : null });
+  b.ctx.guardarCopiaDeParte = async (p) => { movil.copia = copia(p); };
+  b.ctx.apuntarEnLaCopia = async () => {};
+  await b.ctx.renderParteDetailView(c, 7, op);
+  await pausa();
+  const f = {
+    b, c, pads, movil,
+    casilla: (n) => con(c, 'data-parte-campo', n)[0],
+    escribir: async (n, v) => { const x = f.casilla(n); x.value = v; assert.ok(x.disparar('change') > 0); await pausa(); },
+    linea: async (que, i, v) => { const x = con(c, `data-linea-${que}`, String(i))[0]; x.value = v; assert.ok(x.disparar('change') > 0); await pausa(); },
+    anadir: async (bloque, unds, desc) => {
+      con(c, 'data-bloque', bloque).filter((x) => x.tagName === 'BUTTON' || attr(x, 'type') === 'button')[0].click();
+      const fila = con(c, 'data-parte-linea-nueva', bloque).pop();
+      con(fila, 'data-nueva-unds')[0].value = unds; const d = con(fila, 'data-nueva-desc')[0]; d.value = desc; d.disparar('change'); await pausa();
+    },
+    ofrece: () => con(c, 'data-escrito-elegir').map((x) => [attr(x, 'data-escrito-elegir'), texto(x).replace(/\s+/g, ' ').trim()]),
+    elegir: async (cual) => { con(c, 'data-escrito-elegir', cual)[0].click(); await pausa(); },
+    vuelve: async () => { movil.red = true; for (const r of relojes.filter((x) => x.vivo && x.ms === 30000)) r.fn(); await pausa(25); },
+    avisos: () => con(c, 'data-parte-campo-no-guardado').map((x) => x.textContent),
+    guardado: () => Object.keys(movil.teclas).filter((k) => k.startsWith('yaqu_parte_escrito_')),
+    firmar: async () => { con(c, 'data-parte-firmar')[0].click(); await pausa(); },
+    T: b.ctx.PARTE_LISTA_TEXTOS,
+  };
+  return f;
+}
+const CAMPOS = { notas: 'Cuadro cambiado', obra: 'Calle Nueva 1', referencia: 'R-77', entrada: '07:15', salida: '15:45', desplazamientos: '3', kilometros: '44', tecnicos: 'Uno, Dos' };
+
+test('2198r ① cada campo escrito sin red sigue ahí al reabrir, sin red y con ella, y sube solo', async () => {
+  for (const [n, v] of Object.entries(CAMPOS)) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false;
+    await a.escribir(n, v);
+    const sigue = await abrir(s, a.movil);
+    assert.equal(sigue.casilla(n).value, v, `🔴 ${n}: al reabrir sin red no está`);
+    assert.deepEqual(sigue.avisos(), [sigue.T.sinSubir]);
+    a.movil.red = true;
+    const otra = await abrir(s, a.movil);
+    assert.equal([].concat(s.parte[n]).join(', '), v, `🔴 ${n}: no ha subido`);
+    assert.deepEqual([otra.casilla(n).value, otra.avisos(), otra.guardado()], [v, [], []]);
+    assert.equal(s.patches.length, 1);
+  }
+});
+
+test('2198r ① el tipo, y con el parte abierto sube en cuanto vuelve la red', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false;
+  const radio = todos(a.c).filter((x) => attr(x, 'name') === 'parte-tipo').find((x) => attr(x, 'value') === 'instalacion');
+  radio.checked = true; radio.disparar('change'); await pausa();
+  await a.vuelve();
+  assert.equal(s.parte.tipo, 'instalacion');
+  assert.deepEqual([a.avisos(), a.guardado()], [[], []]);
+});
+
+test('2198r ① ni en otra cuenta ni pasados siete días', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Mía'); a.movil.red = true;
+  const guardado = { ...a.movil.teclas };
+  const deOtra = await abrir(s, { red: true, teclas: { ...guardado } }, { cuenta: 2 });
+  assert.deepEqual([deOtra.casilla('notas').value, deOtra.guardado(), s.patches.length], ['Notas de antes', [], 0]);
+  const viejo = JSON.parse(guardado.yaqu_parte_escrito_7);
+  viejo.guardadoEn -= 8 * 24 * 3600 * 1000;
+  const tarde = await abrir(s, { red: true, teclas: { yaqu_parte_escrito_7: JSON.stringify(viejo) } });
+  assert.deepEqual([tarde.casilla('notas').value, tarde.guardado(), s.patches.length], ['Notas de antes', [], 0]);
+});
+
+test('2198r ① lo que se escribe mientras otro guardado viaja no se olvida', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let soltar; s.antes = () => new Promise((r) => { soltar = r; });
+  await a.escribir('notas', 'Primera');
+  await a.escribir('notas', 'Segunda');
+  s.antes = null; a.movil.red = false; soltar(); await pausa();
+  assert.equal(s.parte.notas, 'Primera');
+  a.movil.red = true;
+  await abrir(s, a.movil);
+  assert.equal(s.parte.notas, 'Segunda', '🔴 y sin preguntar: la primera también era suya');
+});
+
+test('2198r ① lo que YaQu no quiere no se vuelve a mandar', async () => {
+  const s = servidor(); const a = await abrir(s);
+  s.antes = async (c) => { if ('desplazamientos' in c) throw fallo(400, 'desplazamientos_negativo'); };
+  await a.escribir('desplazamientos', '-3');
+  assert.deepEqual([a.casilla('desplazamientos').value, a.avisos(), a.guardado()], ['1', ['No se ha guardado. Desplazamientos es 0 o más'], []]);
+  // Escrito sin red, el «no» llega al volver.
+  a.movil.red = false; await a.escribir('desplazamientos', '-4'); a.movil.red = true;
+  const b = await abrir(s, a.movil);
+  assert.deepEqual([b.avisos(), b.guardado(), s.parte.desplazamientos], [['No se ha guardado. Desplazamientos es 0 o más'], [], 1]);
+});
+
+test('2198r ② otro ha cambiado el mismo campo: no sube solo, se ven los dos y vale el que se elige', async () => {
+  for (const [cual, queda] of [['suya', 'Lo del compañero'], ['mia', 'Lo mío']]) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false; await a.escribir('notas', 'Lo mío');
+    s.parte.notas = 'Lo del compañero';
+    a.movil.red = true;
+    const b = await abrir(s, a.movil);
+    assert.equal(s.parte.notas, 'Lo del compañero', '🔴 lo ha pisado');
+    assert.deepEqual(b.ofrece(), [['suya', 'Guardado en YaQu Lo del compañero'], ['mia', 'Solo en este móvil Lo mío']]);
+    await b.vuelve();
+    assert.equal(s.patches.length, 0, 'sin elegir no se manda');
+    assert.equal((await abrir(s, a.movil)).ofrece().length, 2, 'y sigue ahí al volver a abrir');
+    await b.firmar();
+    assert.equal(b.pads[0].aviso, 'Hay un cambio sin guardar. No va en lo que se firma.');
+    await b.elegir(cual);
+    assert.equal(s.parte.notas, queda);
+    assert.deepEqual([b.casilla('notas').value, b.ofrece(), b.guardado(), b.avisos()], [queda, [], [], []]);
+  }
+});
+
+test('2198r ② con el parte abierto pasa lo mismo al volver la red; lo que no choca sube', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Lo mío'); await a.escribir('obra', 'Calle Nueva 1');
+  s.parte.notas = 'Lo del compañero'; s.parte.referencia = 'R-10';
+  await a.vuelve(); await pausa();
+  assert.deepEqual([s.parte.notas, s.parte.obra, s.parte.referencia], ['Lo del compañero', 'Calle Nueva 1', 'R-10']);
+  assert.equal(a.ofrece().length, 2);
+  assert.equal(a.casilla('referencia').value, 'R-10', 'y se ve lo nuevo');
+});
+
+test('2198r ② si los dos escribieron lo mismo no hay nada que elegir', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Igual'); s.parte.notas = 'Igual'; a.movil.red = true;
+  const b = await abrir(s, a.movil);
+  assert.deepEqual([b.ofrece(), b.guardado(), s.patches.length], [[], [], 0]);
+});
+
+test('2198r ② no se repinta la ficha mientras se escribe en ella', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Lo mío');
+  s.parte.notas = 'Lo del compañero';
+  const obra = a.casilla('obra'); a.c.contains = () => true; a.b.ctx.document.activeElement = obra; obra.value = 'A medias';
+  await a.vuelve();
+  assert.equal(a.casilla('obra'), obra, '🔴 se ha llevado la casilla en la que se escribía');
+  assert.equal(s.parte.notas, 'Lo del compañero');
+  a.b.ctx.document.activeElement = null;
+  await a.vuelve();
+  assert.equal(a.ofrece().length, 2);
+});
+
+test('2198r ③ una línea corregida y otra nueva, sin red: siguen al reabrir y suben', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false;
+  await a.linea('unds', 0, '5'); await a.linea('desc', 0, 'Revisión y ajuste'); await a.anadir('materiales', '3', 'Batería');
+  const b = await abrir(s, a.movil);
+  assert.deepEqual([con(b.c, 'data-linea-unds', '0')[0].value, con(b.c, 'data-linea-desc', '0')[0].value, con(b.c, 'data-nueva-desc')[0].value], ['5', 'Revisión y ajuste', 'Batería']);
+  assert.ok(con(b.c, 'data-linea-no-guardada').length > 0, 'y se dice');
+  await b.vuelve(); await b.vuelve(); await pausa(30);
+  assert.deepEqual(s.parte.lineas.map((l) => [l.bloque, l.unds, l.descripcion]), [['mano_obra', 5, 'Revisión y ajuste'], ['materiales', 3, 'Batería']]);
+  assert.equal(s.parte.lineas[0].id, 'l1');
+  assert.deepEqual(b.guardado(), []);
+});
+
+test('2198r ③ las líneas de otro no se pierden al subir las mías', async () => {
+  for (const cerrar of [true, false]) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false;
+    await a.linea('unds', 0, '5'); await a.anadir('materiales', '3', 'Batería');
+    s.parte.lineas.push({ id: 'l9', bloque: 'materiales', unds: 1, descripcion: 'Sirena del compañero' });
+    if (cerrar) { a.movil.red = true; await abrir(s, a.movil); await pausa(30); } else { await a.vuelve(); await a.vuelve(); await pausa(30); }
+    assert.deepEqual(s.parte.lineas.map((l) => `${l.unds} ${l.descripcion}`).sort(), ['1 Sirena del compañero', '3 Batería', '5 Revisión'], cerrar ? 'al reabrir' : 'con el parte abierto');
+  }
+});
+
+test('2198r ③ una línea que llegó y cuya respuesta se perdió no se apunta dos veces', async () => {
+  const s = servidor(); const a = await abrir(s);
+  s.despues = async () => { throw sinRed(); };
+  await a.anadir('materiales', '3', 'Batería');
+  s.despues = null;
+  const b = await abrir(s, a.movil); await pausa(20);
+  assert.equal(s.parte.lineas.filter((l) => l.descripcion === 'Batería').length, 1);
+  assert.deepEqual([con(b.c, 'data-nueva-desc').length, b.guardado()], [0, []]);
+});
+
+test('2198r ③ otro ha corregido la misma línea, o la ha quitado: se pregunta', async () => {
+  for (const quitada of [false, true]) for (const cual of ['suya', 'mia']) {
+    const s = servidor(); const a = await abrir(s);
+    a.movil.red = false; await a.linea('unds', 0, '5');
+    if (quitada) s.parte.lineas = []; else s.parte.lineas[0].unds = 9;
+    const antes = copia(s.parte.lineas);
+    a.movil.red = true;
+    const b = await abrir(s, a.movil);
+    assert.deepEqual(s.parte.lineas, antes, '🔴 lo ha pisado');
+    assert.deepEqual(b.ofrece().map((x) => x[1]), [`Guardado en YaQu ${quitada ? '—' : '9 × Revisión'}`, 'Solo en este móvil 5 × Revisión']);
+    await b.elegir(cual); await pausa(20);
+    assert.deepEqual(s.parte.lineas.map((l) => [l.unds, l.descripcion]), cual === 'mia' ? [[5, 'Revisión']] : antes.map((l) => [l.unds, l.descripcion]));
+    assert.deepEqual([b.ofrece(), b.guardado()], [[], []]);
+  }
+});
+
+test('2198r ④ firmado entre medias: no se manda nada, se enseña lo que no llegó y se puede quitar', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Lo mío'); await a.linea('unds', 0, '5'); await a.anadir('materiales', '3', 'Batería');
+  s.firmar(); const antes = copia(s.parte); a.movil.red = true;
+  const b = await abrir(s, a.movil); await b.vuelve();
+  assert.deepEqual([s.parte, s.patches.length], [antes, 0], '🔴 ha tocado un parte firmado');
+  const caja = con(b.c, 'data-parte-sin-subir')[0];
+  const dice = texto(caja);
+  for (const x of ['Solo en este móvil', 'Notas', 'Lo mío', '5 × Revisión', '3 × Batería']) assert.ok(dice.includes(x), `🔴 calla «${x}»: ${dice}`);
+  con(caja, 'data-parte-sin-subir-quitar')[0].click();
+  assert.deepEqual([con(b.c, 'data-parte-sin-subir').length, b.guardado()], [0, []]);
+});
+
+test('2198r ④ se firma con la ficha abierta: el guardado que llega tarde se enseña, no se calla', async () => {
+  const s = servidor(); const a = await abrir(s);
+  s.firmar();
+  await a.escribir('notas', 'Llegó tarde');
+  assert.ok(texto(con(a.c, 'data-parte-sin-subir')[0]).includes('Llegó tarde'));
+  assert.equal(s.parte.notas, 'Notas de antes');
+});
+
+test('2198r ④ si YaQu dice que no al guardar y que sí al leer, no se repinta sin parar', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let veces = 0; s.antes = async () => { veces += 1; if (veces < 20) throw fallo(409, 'parte_locked'); };
+  await a.escribir('notas', 'Lo mío'); await pausa(60);
+  assert.ok(veces <= 3, `🔴 ${veces} intentos seguidos`);
+  assert.deepEqual([a.casilla('notas').value, a.guardado().length], ['Lo mío', 1]);
+});
+
+test('2198r ⑤ el punto de «Qué hay que hacer» se añade a lo que haya, sin quitar el de otro', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false;
+  const casilla = con(a.c, 'data-parte-punto-nuevo')[0]; casilla.value = 'Cambiar sirena'; con(a.c, 'data-parte-punto-anadir')[0].click(); await pausa();
+  const b = await abrir(s, a.movil);
+  assert.equal(con(b.c, 'data-parte-punto-nuevo')[0].value, 'Cambiar sirena');
+  s.parte.queHayQueHacerPropio = ['Mirar la caldera', 'Del compañero'];
+  await b.vuelve(); a.movil.red = true;
+  const c = await abrir(s, a.movil);
+  assert.deepEqual(s.parte.queHayQueHacerPropio, ['Mirar la caldera', 'Del compañero', 'Cambiar sirena']);
+  assert.deepEqual([con(c.c, 'data-parte-punto-nuevo')[0].value, c.guardado()], ['', []]);
+});
+
+test('2198r ⑥ cerrar sesión se lo lleva', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'De un cliente');
+  assert.equal(a.guardado().length, 1, '🔴 SUELO: no hay nada que borrar');
+  await a.b.ctx.purgarDatosLocales();
+  assert.deepEqual(a.guardado(), []);
+});

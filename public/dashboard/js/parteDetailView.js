@@ -3642,7 +3642,7 @@
       poner: function (texto) { elPunto.punto = texto; copiarLoEscrito(parteId, elPunto); },
       /** `true` si la ficha se ha repintado: el parte ya no se puede tocar. */
       noSubio: async function (e) {
-        if (e && e.code === 'parte_locked') return repintarSiSePuedeLeer(e);
+        if (e && e.code === 'parte_locked') return repintarSiSePuedeLeer(e, true);
         subirCuandoSePueda(subirLoEscrito);
         return false;
       },
@@ -3745,7 +3745,7 @@
           quitarAvisoDeCampoNoGuardado(contenedor, nombre);
         } catch (e) {
           if (noLoQuiere(e) && escrito.campos[nombre] === mio) { delete escrito.campos[nombre]; apuntarLoEscrito(); }
-          if (!(await repintarSiSePuedeLeer(e))) { sinGuardar[nombre] = valor; subirCuandoSePueda(subirLoEscrito); }
+          if (!(await repintarSiSePuedeLeer(e, solo))) { sinGuardar[nombre] = valor; subirCuandoSePueda(subirLoEscrito); }
           avisarCampoNoGuardado(contenedor, nombre, e, solo && textoDelReintento());
         }
       });
@@ -3755,7 +3755,7 @@
      * COBERTURA —al guardar, o al releer— la ficha no se toca y devuelve `false`. Con un 5xx, lo mismo: el
      * fallo es de YaQu, no de lo escrito, y repintar se lo llevaba. Un 4xx sí habla de lo escrito: se relee.
      */
-    var repintarSiSePuedeLeer = async function (fallo) {
+    var repintarSiSePuedeLeer = async function (fallo, solo) {
       if (fallo && (fallo.sinRed === true || fallo.status >= 500)) return false;
       var fresco;
       try {
@@ -3765,6 +3765,8 @@
         pintarQueNoSePudoCargar(contenedor);
         return true;
       }
+      // SCRUM-2198r · un reintento que falla sin culpa de lo escrito no repinta: la ficha nueva reintentaría, y así sin parar.
+      if (solo && !noLoQuiere(fallo) && fresco && fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) return false;
       await renderParteDetailView(contenedor, parteId, o, fresco);
       return true;
     };
@@ -4342,7 +4344,7 @@
           lineas = r && Array.isArray(r.lineas) ? r.lineas : null;
         } catch (e) {
           // No se guardó: se dice abajo, detrás de su fila. Si es que ya no se puede tocar, lo dice la ficha entera.
-          if (e && e.code === 'parte_locked' && await repintarSiSePuedeLeer(e)) return;
+          if (e && e.code === 'parte_locked' && await repintarSiSePuedeLeer(e, true)) return;
         }
         // Un `PATCH` que no trae las líneas obliga a releer: sin eso, la pantalla enseñaría lo que
         // creemos que mandamos (SCRUM-889). El de verdad las trae y no hace falta.
@@ -4585,7 +4587,7 @@
     /** Vuelve a mandar las corregidas. Si no se puede, siguen en su casilla y se dice detrás de `junto`. */
     var subirLasCorregidas = async function (junto) {
       if (await guardarLineasEnOrden(null) || falloDeLasLineas === LAS_LLEVA_LA_FICHA_NUEVA) return;
-      if (falloDeLasLineas.code === 'parte_locked') { await repintarSiSePuedeLeer(falloDeLasLineas); return; }
+      if (falloDeLasLineas.code === 'parte_locked' && await repintarSiSePuedeLeer(falloDeLasLineas, true)) return;
       lineasSinGuardar = true;
       if (junto && !contenedor.querySelector('[data-correccion-no-guardada]')) avisarDeLaCorreccion(junto);
       subirCuandoSePueda(subirLoEscrito);
@@ -4605,6 +4607,7 @@
         porEscribir = sinLasQueLlegaron(porEscribir, parte, escrito.sabidas);
         escrito.sabidas = idsDeLasLineas(parte);
       }
+      ponerLasCorregidas(); // antes que las filas: al guardarse una se apunta lo que haya en las casillas
       porEscribir.forEach(function (escrito) {
         var fila = ponerFilaNueva(escrito.bloque, escrito);
         if (!fila) return;
@@ -4633,7 +4636,6 @@
         var conCursor = escrito.cursor ? camposDeNueva(fila)[escrito.cursor] : null;
         if (conCursor && conCursor.focus) conCursor.focus();
       });
-      ponerLasCorregidas();
       apuntarLineas();
     }
 
