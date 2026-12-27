@@ -46,7 +46,7 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 # Tramo 2 · Una barra para el tamaño del logo (preparado: la base de datos NO está cambiada)
 
-**Medido contra:** `origin/main` = `@@SHA@@` · @@FECHA@@
+**Medido contra:** `origin/main` = `40b2dfcd3457d98648f0791205628fc210cdf459` · 2026-12-27T01:13:19Z
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin tokens nuevos. La barra es el primer `type="range"` del
 panel: control nativo, con `accent-color: var(--green-700)` (con `--brand`, Chrome pinta casi negro el tramo sin rellenar).

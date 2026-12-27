@@ -825,9 +825,9 @@ function renderSettingsView(container) {
       logoDocVolver.hidden = t === LOGO_TAMANO.normal;
       ponerHoja(logoDocTipo);
     }
-    function decirTamano(texto, falla) {
+    function decirTamano(texto, esError) {
       logoDocTamanoEstado.textContent = texto;
-      logoDocTamanoEstado.classList.toggle("logo-doc__aviso--error", falla);
+      logoDocTamanoEstado.classList.toggle("logo-doc__aviso--error", esError);
     }
     async function guardarTamano() {
       clearTimeout(logoTamanoReloj);
