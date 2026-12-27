@@ -51,6 +51,7 @@ function casa(n, selector) {
     if (!nodo || !casaUno(nodo, p[i])) return false;
     if (i === 0) return true;
     if (p[i - 1] === '>') return desde(nodo._padre, i - 2);
+    if (p[i - 1] === '~') { const h = nodo._padre ? nodo._padre.hijos : []; return h.slice(0, h.indexOf(nodo)).some((x) => desde(x, i - 2)); }
     for (let x = nodo._padre; x; x = x._padre) if (desde(x, i - 1)) return true;
     return false;
   };
