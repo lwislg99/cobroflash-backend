@@ -477,7 +477,7 @@
         if (String(clave).indexOf(prefijo) !== 0) continue;
         try {
           var g = JSON.parse(window.localStorage.getItem(clave) || 'null');
-          if (g && Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS && hayAlgo(g)) return true;
+          if (g && hayAlgo(g) && Date.now() - Number(g.guardadoEn) < VIDA_DEL_BORRADOR_MS) return true;
         } catch (_e) { /* no se entiende: esa copia tampoco se podría recuperar */ }
       }
     } catch (_e) { /* sin almacén no hay nada guardado */ }
@@ -486,7 +486,7 @@
   function quedaAlgoSinSubir() {
     var cuenta = cuentaDeAhora();
     return Object.keys(LO_ESCRITO).some(function (k) { return k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k]); }) ||
-      guardadoEnEsteMovil('yaqu_parte_escrito_', function (g) { return g.cuenta === cuenta && hayAlgoEscrito(loQueEncaja(g)); }) ||
+      guardadoEnEsteMovil('yaqu_parte_escrito_', function (g) { return cuenta === g.cuenta && hayAlgoEscrito(loQueEncaja(g)); }) ||
       guardadoEnEsteMovil('yaqu_parte_dictado_', function (b) { return !!String(b.texto || '').trim() || !!b.respuesta; }) ||
       !!(window.parteLista && window.parteLista.quedaSinSubir && window.parteLista.quedaSinSubir());
   }

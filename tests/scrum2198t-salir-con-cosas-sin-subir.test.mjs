@@ -11,36 +11,32 @@ import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
 import { todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const VISTA = 'public/dashboard/js/parteDetailView.js';
-const LISTA = 'public/dashboard/js/parteLista.js';
-const FOTOS = 'public/dashboard/js/parteFotos.js';
-const APP = 'public/dashboard/js/app.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: APP, de: 'if (delParte) preguntas.push(TEXTO_PARTE_SIN_SUBIR_AL_CERRAR);', a: '', cae: '① lo escrito sin red' },
-  { fichero: APP, de: 'preguntasAlCerrarSesion(n, rechazadas, paros, delParte)', a: 'preguntasAlCerrarSesion(n, rechazadas, paros)', cae: '① lo escrito sin red' },
-  { fichero: APP, de: '  if (preguntandoSiSeCierra) return;', a: '', cae: '③ dos toques' },
-  { fichero: APP, de: 'finally { preguntandoSiSeCierra = false; }', a: 'finally { }', cae: '① lo escrito sin red' },
-  { fichero: VISTA, de: "k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k])", a: 'false', cae: '② si el móvil no deja guardar' },
-  { fichero: VISTA, de: 'return g.cuenta === cuenta && hayAlgoEscrito(loQueEncaja(g));', a: 'return false;', cae: '② lo que quedó de otro día' },
-  { fichero: VISTA, de: 'return g.cuenta === cuenta && hayAlgoEscrito(loQueEncaja(g));', a: 'return hayAlgoEscrito(loQueEncaja(g));', cae: '④ ni lo de otra cuenta' },
-  { fichero: VISTA, de: "return !!String(b.texto || '').trim() || !!b.respuesta;", a: 'return false;', cae: '② lo que quedó de otro día' },
-  { fichero: VISTA, de: 'if (g && Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS && hayAlgo(g)) return true;', a: 'if (g && hayAlgo(g)) return true;', cae: '④ ni lo de otra cuenta' },
-  { fichero: VISTA, de: 'catch (_e) { /* no se entiende: esa copia tampoco se podría recuperar */ }', a: 'finally { }', cae: '② una copia que no se entiende' },
-  { fichero: VISTA, de: 'while (SUBIENDO > 0 && navigator.onLine', a: 'while (false && navigator.onLine', cae: '③ con red se espera' },
-  { fichero: VISTA, de: '    apuntarLoQueSube(este);', a: '', cae: '③ con red se espera' },
-  { fichero: VISTA, de: 'navigator.onLine !== false && Date.now() < hasta', a: 'Date.now() < hasta', cae: '③ sin red no se espera' },
-  { fichero: VISTA, de: 'return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera ||', a: 'return SE_QUEDARON_FUERA > fuera ||', cae: '③ lo que sigue subiendo' },
-  { fichero: VISTA, de: 'return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera ||', a: 'return SUBIENDO > 0 ||', cae: '③ una foto que no llega' },
-  { fichero: VISTA, de: 'var fuera = SE_QUEDARON_FUERA;', a: 'var fuera = 0;', cae: '④ una foto que falló antes' },
-  { fichero: VISTA, de: "if (que[1] === '/tramos/parar') return false;", a: '', cae: '③ un «Parar» que no llega' },
-  { fichero: VISTA, de: 'return !!que[1] || (!!e && e.status === 400);', a: 'return !!que[1];', cae: '③ lo que YaQu rechaza' },
-  { fichero: VISTA, de: 'return !!que[1] || (!!e && e.status === 400);', a: 'return true;', cae: '③ lo que vuelve a salir y entra' },
-  { fichero: VISTA, de: "if (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil()) return;", a: '', cae: '⑤ «Ordenar»' },
-  { fichero: LISTA, de: 'return haySinGuardar(MEMORIA[id]) || !!MEMORIA[id].piezaNueva;', a: 'return false;', cae: '② si el móvil no deja guardar' },
-  { fichero: LISTA, de: 'return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;', a: 'return false;', cae: '② lo que quedó de otro día' },
-  { fichero: FOTOS, de: 'await queSalirEspere(subirFoto(pedir, base, file));', a: 'await subirFoto(pedir, base, file);', cae: '③ la foto que se está reduciendo' },
-  { fichero: FOTOS, de: 'return queSalirEspere((async function () {', a: 'return ((async function () {', cae: '③ la foto de un punto' },
+  { fichero: 'public/dashboard/js/app.js', de: 'if (delParte) preguntas.push(TEXTO_PARTE_SIN_SUBIR_AL_CERRAR);', a: '', cae: '① lo escrito sin red' },
+  { fichero: 'public/dashboard/js/app.js', de: 'preguntasAlCerrarSesion(n, rechazadas, paros, delParte)', a: 'preguntasAlCerrarSesion(n, rechazadas, paros)', cae: '① lo escrito sin red' },
+  { fichero: 'public/dashboard/js/app.js', de: '  if (preguntandoSiSeCierra) return;', a: '', cae: '③ dos toques' },
+  { fichero: 'public/dashboard/js/app.js', de: 'finally { preguntandoSiSeCierra = false; }', a: 'finally { }', cae: '① lo escrito sin red' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k])", a: 'false', cae: '② si el móvil no deja guardar' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return cuenta === g.cuenta && hayAlgoEscrito(loQueEncaja(g));', a: 'return false;', cae: '② lo que quedó de otro día' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return cuenta === g.cuenta && hayAlgoEscrito(loQueEncaja(g));', a: 'return hayAlgoEscrito(loQueEncaja(g));', cae: '④ ni lo de otra cuenta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "return !!String(b.texto || '').trim() || !!b.respuesta;", a: 'return false;', cae: '② lo que quedó de otro día' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (g && hayAlgo(g) && Date.now() - Number(g.guardadoEn) < VIDA_DEL_BORRADOR_MS) return true;', a: 'if (g && hayAlgo(g)) return true;', cae: '④ ni lo de otra cuenta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'catch (_e) { /* no se entiende: esa copia tampoco se podría recuperar */ }', a: 'finally { }', cae: '② una copia que no se entiende' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'while (SUBIENDO > 0 && navigator.onLine', a: 'while (false && navigator.onLine', cae: '③ con red se espera' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    apuntarLoQueSube(este);', a: '', cae: '③ con red se espera' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'navigator.onLine !== false && Date.now() < hasta', a: 'Date.now() < hasta', cae: '③ sin red no se espera' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera ||', a: 'return SE_QUEDARON_FUERA > fuera ||', cae: '③ lo que sigue subiendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera ||', a: 'return SUBIENDO > 0 ||', cae: '③ una foto que no llega' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var fuera = SE_QUEDARON_FUERA;', a: 'var fuera = 0;', cae: '④ una foto que falló antes' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (que[1] === '/tramos/parar') return false;", a: '', cae: '③ un «Parar» que no llega' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !!que[1] || (!!e && e.status === 400);', a: 'return !!que[1];', cae: '③ lo que YaQu rechaza' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !!que[1] || (!!e && e.status === 400);', a: 'return true;', cae: '③ lo que vuelve a salir y entra' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil()) return;", a: '', cae: '⑤ «Ordenar»' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'return haySinGuardar(MEMORIA[id]) || !!MEMORIA[id].piezaNueva;', a: 'return false;', cae: '② si el móvil no deja guardar' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;', a: 'return false;', cae: '② lo que quedó de otro día' },
+  { fichero: 'public/dashboard/js/parteFotos.js', de: 'await queSalirEspere(subirFoto(pedir, base, file));', a: 'await subirFoto(pedir, base, file);', cae: '③ la foto que se está reduciendo' },
+  { fichero: 'public/dashboard/js/parteFotos.js', de: 'return queSalirEspere((async function () {', a: 'return ((async function () {', cae: '③ la foto de un punto' },
 ];
 
 const AVISO = 'Hay cosas de un parte sin subir. Si cierras sesión, se pierden.';
