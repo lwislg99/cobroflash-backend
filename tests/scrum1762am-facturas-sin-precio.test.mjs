@@ -373,9 +373,11 @@ test('SCRUM-1762am · 🔴 abrir la factura de un presupuesto asignado no da el 
   const ana = await e.miembro('Ana', 'tecnico');
   const como = await e.sesion(ana.id);
   const suya = await e.presupuesto({ teamMemberId: ana.id });
-  await e.factura('ZZ-AUTORA', { quoteId: suya.id });
   const enlace = () => como(`/admin/customers/${e.cliente.id}/portal-url`);
-  assert.equal((await enlace()).status, 200, '🔴 el que ya se llevaba (es la autora) deja de llevárselo');
+  assert.equal((await enlace()).status, 200, '🔴 el que ya se llevaba (es la autora, y sin facturas) deja de llevárselo');
+  // SCRUM-1762as · con una factura, aunque sea suya, el portal la enseña con su importe y su cobro.
+  await e.factura('ZZ-AUTORA', { quoteId: suya.id });
+  assert.equal((await enlace()).status, 404, '🔴 el portal se le da a la autora con una factura dentro');
   // El mismo cliente gana una factura de un presupuesto que solo tiene asignado: la abre, y el enlace se le cierra.
   const q = await e.presupuesto({ asignados: { create: [{ teamMemberId: ana.id }] } });
   const f = await e.factura('ZZ-ASIGNADO', { quoteId: q.id });
