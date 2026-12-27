@@ -50,12 +50,59 @@ revisión es un trabajo; la visita, su parte. Por eso no hace falta tabla de rev
 | El cambio de la base se enseña antes de aplicarlo | NO HECHO → lo enseña el orquestador; sin su sí no se aplica |
 | Comprobado en yaqu.app | NO HECHO → no hay nada desplegado que mirar |
 
+## SCRUM-2198 — Partes sin facturar
+# SCRUM-2198 — Partes sin facturar
+
+## 2198a · Los partes firmados, con importe y sin factura, en su lista
+
+**Puesto:** S1 · **Rama:** `scrum-2198a-partes-sin-facturar` · 26-dic-2026
+**Medido contra:** `origin/main` = `4f0d375ee30c52c20ce2b961b2be753292c75a9c` · 2026-12-26T22:22:15Z
+**Skill UI:** cargada (`yaqu-premium-ui`; 0 tokens nuevos, componentes que ya existían: pestañas, tarjeta-fila, distintivo, vacío y error)
+A9: sin fallo que generalice — era una lista que faltaba, no una regla mal escrita.
+Mutaciones: catálogo → `tests/scrum2198-partes-sin-facturar.test.mjs` y `tests/scrum2198-pantalla-sin-facturar.test.mjs`
+
+**El hueco.** Con el último precio puesto, un parte firmado salía de «Partes por valorar» y no entraba en ninguna otra lista.
+
+### Qué hace
+
+Segunda pestaña, «Sin facturar», en la pantalla «Partes por valorar» de la oficina, con cuántos hay. La fila **abre** el parte ahí
+mismo; la factura se hace con el «+ Nueva factura» que el parte ya llevaba. La lista no escribe nada ni tiene botón que emita.
+
+| Parte | ¿Sale? |
+|---|---|
+| Firmado, todos los precios puestos, importe mayor que 0, `invoiceId` nulo | Sí |
+| Su factura se anuló o se rectificó entera | Sí: `soltarLoFacturado` (SCRUM-2195) ya suelta la marca |
+| Borrador, facturado, a 0 €, o con algún precio o IVA por poner (sigue en «Por valorar») | No |
+| Ya en un albarán | No: se cobra por él (SCRUM-1695) |
+| De un trabajo con presupuesto aceptado, o con una factura del presupuesto que sigue valiendo | No, pero se **cuenta** y se dice al pie |
+
+Las reglas se importan (`lineasDelParteParaFactura`, `partesEnAlbaran`, `facturasQueValen`); el camino de emisión no se toca. El
+importe es **sin IVA**: el `totalBase` de la ficha del parte, de la misma función, para que la fila y el parte abierto coincidan al céntimo.
+
+La lista sale de `GET /admin/partes/oficina/pendientes?vista=sin-facturar`. Sin el parámetro, la ruta responde lo de siempre y no hace
+ninguna consulta de más (la usa el recuento del menú). Filtra por negocio en cada consulta; operario 403; facturas apagadas 409, y la
+pantalla ni enseña la pestaña ni la pide.
+
+### Límites
+
+- 🟠 La emisión sí permite facturar un parte de un trabajo con presupuesto (SCRUM-1780 c.22244 ③). La lista es más prudente: no invita.
+- 🟠 Los albaranes anteriores a SCRUM-1914 no guardan de qué parte vienen: su parte saldría aquí.
+- 🟠 Las facturas anuladas antes de SCRUM-2195 no soltaron su marca: esos partes no vuelven.
+- El menú sigue contando solo los de «Por valorar».
+- Sin tope de filas. Sin cambios de esquema.
+
+Textos: `docs/microcopy/2026-12-26-SCRUM-2198-partes-sin-facturar.md`, firmados en SCRUM-2198 comentario 25076.
+
+**Permiso del fundador para el recuento de scrum601** (26-dic-2026 23:33:22 UTC, uuid c27b0e30-dcbc-4843-9410-cefa7fb4f724, escrito en la ventana del
+orquestador): «sí, sube la lista «Sin facturar» y la hoja del logo y cambia ese número de la prueba, y arregla que la factura de un parte no salga con un
+precio viejo, y súbelo con sus pruebas». La tarjeta decía de 172 a 175; queda en 174, porque una de las tres filas era un `id` y se renombró.
+
 ---
 
 ## 2198d · El esquema en el código, lo que cuelga de él, y el cron que ya no propone lo que es una revisión
 
 **Puesto:** S1, con J2 y J3 en su propio commit · **Rama:** `scrum-2198d-esquema-mantenimientos` · 27-dic-2026
-**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:52:41Z
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:21:29Z
 A9: sin fallo que generalice — son columnas nuevas, y los guards de la casa ya nombraban cada sitio que había que tocar.
 Mutaciones: catálogo → `tests/scrum2198d-revision-sin-presupuesto.test.mjs`, `tests/scrum2198d-dni-del-tecnico.test.mjs` y `tests/scrum2198d-borrar-tapar-exportar.test.mjs`
 
@@ -71,6 +118,11 @@ mantenimientos, tapa esos cinco datos cuando se borre una empresa y apúntalos e
 - **Cambia lo que exigen** `scrum497` (con su censo) y `scrum914`; las dos pruebas con base se declaran en `scrum419`. El tope de «sin
   decidir» se queda en 101.
 - **No cubre** el DNI que ya va dentro de un parte firmado.
+
+**Permiso para la prueba que faltaba** (tecleado por el fundador en la ventana del orquestador, 27-dic-2026 00:12:04 UTC): «sí, apunta la
+referencia de la instalación en la prueba que falta, y arregla que la factura de un trabajo no salga con un precio viejo, y súbelo todo con
+sus pruebas». Aquí cubre solo añadir `equipment.externalRef` a la lista de `scrum2158` (lo que se vacía en vez de llevar el texto fijo) y
+subir esta rama. Lo de la factura es de SCRUM-1986.
 
 ### Qué hace
 

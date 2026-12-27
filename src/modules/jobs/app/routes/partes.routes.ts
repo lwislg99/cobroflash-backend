@@ -82,6 +82,8 @@ import {
 } from '../../domain/fotosDelParte'; // SCRUM-1938
 import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
+import { partesSinFacturar } from '../../domain/partesSinFacturar'; // SCRUM-2198
+import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-2198: solo se lee
 import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
 import { envioDelParteParaVer, sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
 import { sendFailureBody, sendSuccessBody, type SendFailureReason } from '../../../../lib/sendOutcome'; // SCRUM-1688
@@ -456,8 +458,39 @@ router.get('/', async (req: any, res) => {
 //
 // Es la respuesta a «¿cuáles me faltan?». Sin esta lista la pantalla no sirve: el jefe tendría
 // que abrir los partes uno a uno para descubrir cuál está firmado y sin precios.
+//
+// SCRUM-2198 · con `?vista=sin-facturar`, lo OTRO que la oficina tiene pendiente: los partes firmados, con importe
+// y sin factura. Mismo rol, y solo se lee si se pide, para no cargar el recuento del menú. Qué entra lo decide
+// `partesSinFacturar`; la factura se hace con el botón que ya lleva el parte. Con las facturas del negocio
+// apagadas no hay lista: el mismo portón y el mismo código que `POST /:id/facturar`.
 router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) => {
   try {
+    if (req.query?.vista === 'sin-facturar') {
+      const merchant = await prisma.merchant.findUnique({
+        where: { id: req.merchantId },
+        select: { id: true, email: true, country: true, flags: true, llevaLibrosPorSii: true, timezone: true },
+      });
+      if (!merchant || getEmissionMode(merchant) === 'receipt') {
+        return res.status(409).json({ error: 'facturacion_no_disponible' });
+      }
+      // El total es el de la ficha del parte, calculado por la misma función que ella.
+      const { partes, conPresupuesto } = await partesSinFacturar(
+        prisma, req.merchantId, (p) => serializeParteParaLaOficina(p).totalBase,
+      );
+      const nombres = await nombresDeClientes(req.merchantId, partes.map((p) => p.customerId));
+      const zona = zonaAlPintar(merchant);
+      return res.json({
+        partes: partes.map((p) => ({
+          id: p.id,
+          numero: p.numero,
+          clienteNombre: p.customerId === null ? null : nombres.get(p.customerId) ?? null,
+          obra: p.obra,
+          firmadoDia: p.firmadoAt ? diaNaturalEn(p.firmadoAt, zona) : null, // el día del negocio, `YYYY-MM-DD`
+          total: p.total,
+        })),
+        conPresupuesto,
+      });
+    }
     const partes = await prisma.parteTrabajo.findMany({
       where: { merchantId: req.merchantId, estado: 'firmado' },
       orderBy: [{ firmadoAt: 'desc' }, { id: 'desc' }],
