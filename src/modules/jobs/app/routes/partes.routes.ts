@@ -1074,7 +1074,7 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     const laMismaLista = data.checklist === undefined ? {} : { checklist: { equals: parte.checklist as Prisma.InputJsonValue } };
     let updated;
     try {
-      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado, invoiceId: parte.invoiceId, ...laMismaLista }, data });
+      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, ...laMismaLista, estado: parte.estado, invoiceId: parte.invoiceId }, data });
     } catch (e: any) {
       if (e?.code !== 'P2025' || intento >= REINTENTOS_DEL_GUARDADO) throw e;
       return editarParte(req, res, _next, intento + 1);

@@ -20,7 +20,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'a > de ? Math.max(hay, a) : Math.min(hay, a)', a: 'hay + a - de', cae: 'las piezas' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'bruto.piezas === undefined ? l.piezas : bruto.piezas', a: 'bruto.piezas === undefined ? [] : bruto.piezas', cae: 'las piezas' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: '.filter((r) => r.resultado !== null || r.nota !== null || r.fotos.length > 0)', a: '', cae: 'vaciar' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'invoiceId: parte.invoiceId, ...laMismaLista }', a: 'invoiceId: parte.invoiceId }', cae: 'a la vez' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '...laMismaLista, estado', a: 'estado', cae: 'a la vez' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conLista ? FOTOS_MAX_CON_LISTA : FOTOS_MAX_POR_PARTE', a: 'FOTOS_MAX_CON_LISTA', cae: 'treinta fotos' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conLista ? FOTOS_MAX_CON_LISTA : FOTOS_MAX_POR_PARTE', a: 'FOTOS_MAX_POR_PARTE', cae: 'treinta fotos' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'OR: [{ sizeBytes: buffer.length }, { sizeBytes: null }]', a: 'sizeBytes: -1', cae: 'treinta fotos' },

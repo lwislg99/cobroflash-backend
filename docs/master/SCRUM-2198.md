@@ -469,8 +469,8 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 ## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión (servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198p-lista-sin-pisarse` · 27-dic-2026
-**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T05:01:11Z
-A9: el fallo es «la lista entera pisa la lista entera»; las líneas del parte también se guardan enteras y no se tocan aquí (ver Límites).
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:01:11Z
+A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
 
 ### Dos móviles
