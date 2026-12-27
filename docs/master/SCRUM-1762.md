@@ -756,3 +756,22 @@ A9: comprobación → `tests/scrum1762y2-doble-clic-rapido.test.mjs`
 - **Después:** 0 caídas de 15 a solas y 0 de 6 con ocho procesos a tope. Las 33 mutaciones de los dos catálogos siguen cayendo.
 
 Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ah · El operario ve el importe del presupuesto, no su estado de cobro
+
+**Medido contra:** `origin/main` = `1556d647f500be27b95d90bfee05cecf8df869f2` · 2026-12-27T08:48:10Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ah-presupuesto-sin-estado-de-cobro.test.mjs`
+
+Decisión de producto del orquestador, por la delegación de firma y en línea con SCRUM-1707 (c.21547 y c.21556). En la ficha del
+presupuesto, el operario leía «Te falta por cobrar» o «Cobrado», «Cobrado X de Y», el paso «Cobrada» con su fecha y «Ver cobro pendiente».
+Ahora lee «Total» y su importe, cuatro pasos y «Ver factura» («Ver justificante» en un J- antiguo). La pregunta es la de la ficha del
+trabajo, `veEstadoDeCobro`: un rol que no se conoce tampoco lo ve. El administrador, igual que en `main`. Ningún texto nuevo.
+
+- **El dato sigue viajando:** el servidor manda al operario el estado y la fecha de cobro de cada factura. Aquí solo no se pintan.
+- **Queda a la vista, y no es de este tramo:** «Marcar como pagada», con su fecha, sale solo en las facturas sin cobrar; y «Generar 2ª
+  factura» como siguiente paso sale solo si la primera está cobrada. Los dos dicen por descarte si se ha cobrado.
+
+Mirado en navegador con respuestas simuladas, a 390 y 1280, con los dos roles, antes y ahora, en cinco situaciones de cobro.
+
+Mutaciones: catálogo → tests/scrum1762ah-presupuesto-sin-estado-de-cobro.test.mjs
