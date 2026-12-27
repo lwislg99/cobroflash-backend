@@ -125,7 +125,7 @@ A9: comprobación → `tests/scrum1921b-tamano-del-logo.test.mjs`
 
 # Tramo 3 · 1921d: un logo ancho no tapa nada y la barra parte de lo que se ve al 100 (preparado, sin permiso todavía)
 
-**Medido contra:** `origin/main` = `b35bd61c69eb9b71de516b1ca5153dfe5e207bb1` · 2026-12-27T06:01:23Z
+**Medido contra:** `origin/main` = `9c7d4ee982ab56f2ca15d737484da9dbe136b1be` · 2026-12-27T06:32:02Z
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin textos ni tokens nuevos.
 
