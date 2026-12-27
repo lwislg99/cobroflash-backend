@@ -471,7 +471,7 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 ## 2198o · Buscar y filtrar revisiones e instalaciones, en el servidor
 
 **Puesto:** S1 · **Rama:** `scrum-2198o-filtros` · 27-dic-2026
-**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:01:11Z
+**Medido contra:** `origin/main` = `44522189bb9dab96c19f25cd6d122f73207a29fb` · 2026-12-27T05:03:23Z
 A9: sin fallo que generalice — es una ruta nueva y parámetros nuevos en otra.
 Mutaciones: catálogo → `tests/scrum2198o-filtros-en-el-servidor.test.mjs`
 
