@@ -278,6 +278,7 @@ test('SCRUM-2198f F6 · vencida, este mes y próxima, cada una en su sitio con e
 });
 
 test('SCRUM-2198f F7 · sumar meses no se salta un mes corto', () => {
+  for (const dia of ['2026-02-31', '2026-13-01', 'basura']) assert.throws(() => sumarMeses(dia, 1), /día inválido/, `🔴 «${dia}» no existe y se ha adivinado otra fecha`);
   assert.deepEqual([sumarMeses('2026-01-31', 1), sumarMeses('2028-01-31', 1), sumarMeses('2026-11-30', 3), sumarMeses('2026-12-15', 1), sumarMeses('2026-12-15', 12), sumarMeses('2024-02-29', 12)],
     ['2026-02-28', '2028-02-29', '2027-02-28', '2027-01-15', '2027-12-15', '2025-02-28']);
 });
