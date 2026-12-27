@@ -31,7 +31,7 @@ El idioma se le pregunta al navegador con `Intl.NumberFormat()`. `navigator.lang
 
 **Límites:**
 
-- Teclear «1.234,56» letra a letra sigue dando 1,23456, en los dos idiomas, como antes. Se ve en la casilla.
+- Teclear «1.234,56» letra a letra sigue dando 1,23456, en los dos idiomas, como antes. Se ve en la casilla. *(Arreglado en 2201b, abajo.)*
 - Pegar «1.234» sigue siendo 1,234, como antes.
 - `public/admin.html` no carga `api.js`: su presupuesto rápido interno sigue con el fallo.
 - Medido en Chrome, de escritorio y emulando un móvil Android, incluido un teclado que compone. Sin medir en Safari, en Firefox ni en un teléfono de verdad.
@@ -39,3 +39,42 @@ El idioma se le pregunta al navegador con `Intl.NumberFormat()`. `navigator.lang
 
 Pruebas: `tests/scrum2201-la-coma-no-se-pierde.test.mjs` (8 casos).
 Mutaciones: catálogo → `tests/scrum2201-la-coma-no-se-pierde.test.mjs`
+
+---
+
+# SCRUM-2201b · «1.234,56» tecleado se guardaba como 1,23, también en español
+
+**Medido contra:** `origin/main` = `bf2d8b9c912a5fb43299942b3eaf33ea73e10c24` · 2026-12-27T10:11:40Z
+A9: sin fallo que generalice — el mismo oyente de arriba aprende a reconocer los miles que ya se han tecleado
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
+**Permiso:** el ampliado de Luis (24-dic 00:47:20Z, uuid 202e5a87-264d-48ec-8226-1a091c8b3010). No toca emisión: la cantidad a facturar de un albarán sigue fuera.
+
+**Qué fallaba:** el navegador toma el primer punto como decimal y tira el separador que viene después. Guardado de verdad en una base desechable, tecleando «1.234,56»; sale lo mismo en español y en inglés:
+
+| dato | antes | ahora |
+|---|---|---|
+| importe del gasto | 1,23 | 1234,56 |
+| precio del producto | 1,23 | 1234,56 |
+
+**Qué cambia:** al llegar el otro separador, lo de antes solo pueden ser miles, y la casilla pasa a decirlo:
+
+| se teclea | antes | ahora |
+|---|---|---|
+| 1.234,56 · 1,234.56 | 1,23456 | 1234,56 |
+| 12.345,6 | 12,3456 | 12345,6 |
+| 1.234.567,89 · 1,234,567.89 | 1,23456789 | 1234567,89 |
+| 1.234 · 1,234 | 1,234 | 1,234 |
+| 1.234.567 (sin decimales) | 1,234567 | 1,234567 |
+| 1.23,4 · 0.123,4 · 12,5,3 | 1,234 · 0,1234 · 12,53 | igual |
+
+**Solo si se escribe seguido y por el final.** La casilla no dice dónde está el cursor. Si se mueve, se selecciona, se deshace, se pega o se sale y se vuelve, no se adivina y queda como antes. Borrar la última cifra y seguir sí vale. Deshacer una vez devuelve «1.234».
+
+**Límites:**
+
+- «1.234» y «1.234.567» tecleados sin decimales siguen entrando como 1,234 y 1,234567.
+- Reabrir un «1.234» ya guardado y añadirle «,5» sigue dando 1,2345.
+- `public/admin.html` sigue con el fallo: compartir la pieza hace caer pruebas que ya existen, y no se han tocado.
+- Medido en Chrome, de escritorio y emulando un móvil. Con un teclado que compone la palabra (algunos móviles) los miles tecleados se quedan como antes.
+
+Pruebas: `tests/scrum2201b-miles-tecleados.test.mjs` (6 casos).
+Mutaciones: catálogo → `tests/scrum2201b-miles-tecleados.test.mjs`
