@@ -961,36 +961,6 @@ llega y sale.
 - 🟠 Un gasto del parte que esté subiendo en ese momento no cuenta: va por su propia pantalla.
 - 🟠 Mientras espera no se ve nada en pantalla, como ya pasaba al subir las firmas.
 - 🟠 Si la sesión caduca sola no hay «Salir» ni pregunta; el móvil tampoco se vacía.
-
-## 2198w · Los dos textos del parte sin cobertura
-
-**Puesto:** S4 · **Rama:** `scrum-2198w-dos-textos-sin-cobertura` · 27-dic-2026
-**Medido contra:** `origin/main` = `b0cadd68012b05496846f167ff27566cccbff158` · 2026-12-27T15:42:12Z
-**Skill UI:** cargada (`yaqu-premium-ui`)
-A9: comprobación → `tests/scrum2198w-primer-aviso-sin-cobertura.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198w-primer-aviso-sin-cobertura.test.mjs`
-
-Con el sí del fundador (SCRUM-2198 comentario 25195). Cierra el último límite de 2198r.
-
-1. **Lista de comprobación:** cuando dos móviles contestan distinto, la respuesta que ya está en YaQu lleva «Guardado en YaQu».
-2. **Primer aviso sin red** en un campo o un punto añadido: dice que se queda en el móvil y se guardará solo. Solo si la copia ha quedado de verdad.
-
-| Dónde sale «No se ha podido guardar el cambio» | ¿Se conserva y se reintenta solo? | Sin red ahora |
-|---|---|---|
-| Un campo del parte | Sí, si el móvil lo ha guardado | El nuevo |
-| Un punto añadido | Sí, si el móvil lo ha guardado | El nuevo |
-| «Quitar» un punto | No | El de siempre |
-| Empezar, parar y corregir el tiempo, y el tiempo a mano | «Parar» sí, por otro camino y con su aviso; los demás no | El de siempre |
-| Un «Parar» que YaQu ha rechazado | No | El de siempre |
-
-Cambian las cuatro comprobaciones de la lista en `scrum2198p-dos-moviles-pantalla`. Las de scrum307 no: en ellas el móvil no guarda copia, o el gesto no
-se conserva, y ahí el aviso de siempre es el verdadero.
-
-### Límites
-
-- 🟠 «Se guardará solo» es verdad con el parte abierto. Cerrado, sube al volver a abrirlo (límite de 2198r).
-- 🟠 Las líneas también se quedan en el móvil, pero su aviso («No se han podido guardar las líneas — vuelve a intentarlo») es otro texto y no se toca.
-- 🟠 Si la red va tan lenta que la petición caduca, no se sabe si llegó: sigue el aviso de siempre.
 ## 2198i · La pantalla «Mantenimientos» del panel, con «Crear visita» (2198l)
 
 **Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
@@ -1052,3 +1022,33 @@ Aceptadas por el orquestador el 27-dic-2026, porque Luis pidió los filtros «m�
 | Filtros: escribir, marcar, fechas, cifras, recargar | `tests/scrum2198i-filtros-de-mantenimientos.test.mjs` |
 | 390 y 1280 sin desbordes | navegador, con las 412 revisiones |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 2198w · Los dos textos del parte sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198w-dos-textos-sin-cobertura` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0cadd68012b05496846f167ff27566cccbff158` · 2026-12-27T15:42:12Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198w-primer-aviso-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198w-primer-aviso-sin-cobertura.test.mjs`
+
+Con el sí del fundador (SCRUM-2198 comentario 25195). Cierra el último límite de 2198r.
+
+1. **Lista de comprobación:** cuando dos móviles contestan distinto, la respuesta que ya está en YaQu lleva «Guardado en YaQu».
+2. **Primer aviso sin red** en un campo o un punto añadido: dice que se queda en el móvil y se guardará solo. Solo si la copia ha quedado de verdad.
+
+| Dónde sale «No se ha podido guardar el cambio» | ¿Se conserva y se reintenta solo? | Sin red ahora |
+|---|---|---|
+| Un campo del parte | Sí, si el móvil lo ha guardado | El nuevo |
+| Un punto añadido | Sí, si el móvil lo ha guardado | El nuevo |
+| «Quitar» un punto | No | El de siempre |
+| Empezar, parar y corregir el tiempo, y el tiempo a mano | «Parar» sí, por otro camino y con su aviso; los demás no | El de siempre |
+| Un «Parar» que YaQu ha rechazado | No | El de siempre |
+
+Cambian las cuatro comprobaciones de la lista en `scrum2198p-dos-moviles-pantalla`. Las de scrum307 no: en ellas el móvil no guarda copia, o el gesto no
+se conserva, y ahí el aviso de siempre es el verdadero.
+
+### Límites
+
+- 🟠 «Se guardará solo» es verdad con el parte abierto. Cerrado, sube al volver a abrirlo (límite de 2198r).
+- 🟠 Las líneas también se quedan en el móvil, pero su aviso («No se han podido guardar las líneas — vuelve a intentarlo») es otro texto y no se toca.
+- 🟠 Si la red va tan lenta que la petición caduca, no se sabe si llegó: sigue el aviso de siempre.
