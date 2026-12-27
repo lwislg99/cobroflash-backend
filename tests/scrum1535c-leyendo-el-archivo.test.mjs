@@ -7,16 +7,12 @@ import path from 'node:path';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const de = "setAlert('info', 'Leyendo el archivo…')";
-const a = "setAlert(null, 'Leyendo el archivo…')";
-const tono = "(tipo ? ' ' + tipo : '')";
-const soloError = "(tipo === 'error' ? ' error' : '')";
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/importadorCatalogo.js', de, a, cae: 'SCRUM-1535c ④' },
-  { fichero: 'public/dashboard/js/importadorCatalogo.js', de: tono, a: soloError, cae: 'SCRUM-1535c ④' },
-  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de, a, cae: 'SCRUM-1535c ④' },
-  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: tono, a: soloError, cae: 'SCRUM-1535c ④' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', de: "setAlert('info', 'Leyendo el archivo…')", a: "setAlert(null, 'Leyendo el archivo…')", cae: 'SCRUM-1535c ④' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', de: "(tipo ? ' ' + tipo : '')", a: "(tipo === 'error' ? ' error' : '')", cae: 'SCRUM-1535c ④' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "setAlert('info', 'Leyendo el archivo…')", a: "setAlert(null, 'Leyendo el archivo…')", cae: 'SCRUM-1535c ④' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "(tipo ? ' ' + tipo : '')", a: "(tipo === 'error' ? ' error' : '')", cae: 'SCRUM-1535c ④' },
 ];
 
 const espera = () => new Promise((r) => setTimeout(r, 15));
