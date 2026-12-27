@@ -5,6 +5,8 @@ import { isDemoMerchant } from '../invoicing/domain/emission.service'; // SCRUM-
 import { bloqueoCambioDeSerie, numerosDeLaSerie, anioDeLaSerie } from '../../core/validation/fiscalInput';
 import { prisma } from '../../core/db/prisma';
 import { normalizarClausulasParaGuardar } from '../quotes/domain/clausulas';
+import { isFlagEnabled } from '../../core/flags';
+import { mantenimientosEncendidos } from '../maintenance/domain/mantenimientosEncendidos'; // SCRUM-2198n
 import { TEXTO_FORAL_EN_AJUSTES } from '../auth/domain/territorioDeAlta'; // SCRUM-1536d
 
 export const DEFAULT_MERCHANT_ID = 1; // de momento trabajamos con el merchant demo
@@ -38,6 +40,8 @@ export type MerchantProfileInput = {
   profileYears?: number | null;
   // SCRUM-1536d: el «Sí» se rechaza en `updateMerchantProfile` (forales fuera de YaQu por ahora)
   domicilioFiscalForal?: boolean | null;
+  // SCRUM-2198n: su nº de autorización (seguridad privada). Lo escribe la empresa; YaQu no lo comprueba.
+  licenseNumber?: string | null;
 };
 
 // A14.1 — rutas/palabras que un slug JAMÁS puede pisar (master Parte R: "lista
@@ -177,13 +181,30 @@ export async function getMerchantProfile(merchantId: number = DEFAULT_MERCHANT_I
       // arriba: sin su línea aquí, el siguiente guardado de cualquier ajuste las devolvería a NULL.
       llevaLibrosPorSii: true,
       domicilioFiscalForal: true,
+      licenseNumber: true, // SCRUM-2198n: solo sale con los mantenimientos encendidos (abajo)
     },
   });
 
   if (!merchant) return merchant;
   // El email sale del objeto: lo único que viaja es el veredicto.
-  const { email, ...perfil } = merchant as typeof merchant & { email: string | null };
-  return { ...perfil, esCuentaDemo: isDemoMerchant({ id: merchant.id, email }) };
+  const { email, licenseNumber, ...perfil } = merchant as typeof merchant & { email: string | null };
+  return {
+    ...perfil,
+    esCuentaDemo: isDemoMerchant({ id: merchant.id, email }),
+    // SCRUM-2198n · apagados, la clave ni existe: por ella sabe la pantalla si ofrecer el campo.
+    ...(isFlagEnabled('MAINTENANCE_ENABLED', { merchant }) ? { licenseNumber } : {}),
+  };
+}
+
+/**
+ * SCRUM-2198n · El cuerpo del guardado, sin el nº de autorización si la empresa no tiene los mantenimientos encendidos:
+ * para ella ese campo no existe, como antes, y ni se guarda ni se valida. Quien no lo manda no paga la consulta.
+ */
+export async function sinAutorizacionSiApagado(merchantId: number, body: unknown): Promise<unknown> {
+  if (!body || typeof body !== 'object' || !('licenseNumber' in body)) return body;
+  if (await mantenimientosEncendidos(merchantId)) return body;
+  const { licenseNumber: _fuera, ...resto } = body as Record<string, unknown>;
+  return resto;
 }
 
 // 2) Actualizar el perfil del merchant (cuando guarde el formulario)

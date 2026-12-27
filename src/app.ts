@@ -116,7 +116,7 @@ import { merchantProfileUpdateSchema, sinLogoHeredadoIntacto } from './core/vali
 // SCRUM-314 (D3): el barrido derivado del demo y quién es el demo.
 import { barridoDemo } from './modules/system/domain/barridoDemo';
 import { isDemoMerchant, motivoSiiSinEmision } from './modules/invoicing/domain/emission.service'; // motivoSiiSinEmision: SCRUM-1717
-import { getMerchantProfile, updateMerchantProfile, SlugError, SerieError } from './modules/system/merchantAdmin';
+import { getMerchantProfile, updateMerchantProfile, sinAutorizacionSiApagado, SlugError, SerieError } from './modules/system/merchantAdmin';
 import { TerritorioError } from './modules/system/merchantAdmin'; // J3: SCRUM-1536d
 import { PaisError } from './modules/system/merchantAdmin'; // J3: SCRUM-1536g
 // SCRUM-313 (D2): el arranque de serie usa las piezas puras de A4 y la vista previa que
@@ -833,6 +833,7 @@ app.put('/admin/merchant/recomendacion', requireRole('admin'), async (req, res, 
 
 app.put('/admin/merchant', requireRole('admin'), async (req, res, next) => {
   try {
+    req.body = await sinAutorizacionSiApagado(req.merchantId, req.body); // SCRUM-2198n
     let parsed = merchantProfileUpdateSchema.safeParse(req.body);
     // SCRUM-1231: un logo heredado que el formulario devuelve SIN TOCAR no tumba el guardado.
     // Solo se lee la fila cuando el esquema ya ha rechazado el logo: el camino normal no paga nada.

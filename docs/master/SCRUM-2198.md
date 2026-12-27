@@ -465,3 +465,51 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 | Con visita abierta lo dice y no crea otra | H4 |
 | Ni presupuesto ni avisos | H3, y contra Postgres |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+---
+
+## 2198n · El DNI del técnico y el nº de autorización de la empresa (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198n-dni-del-tecnico` · 27-dic-2026
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:06:50Z; la rama sale de `scrum-2198h-crear-visita` (`946b6ba49`)
+A9: sin fallo que generalice — son un dato y una ruta nuevos.
+Mutaciones: catálogo → `tests/scrum2198n-dni-y-autorizacion.test.mjs`
+Mutaciones: con base → `tests/scrum2198n-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Permiso del fundador para guardar el DNI: 26-dic-2026 22:36:31 UTC, uuid 3654134b-f7ce-41f0-bd63-8552d78778a8 (arriba). Todo detrás de
+`MAINTENANCE_ENABLED`, por empresa, y solo para el administrador. Sin cambio de esquema.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /admin/team/:id/dni` | `{ identityDoc }`, o `null` si no lo tiene |
+| `PUT /admin/team/:id/dni` `{ identityDoc }` | DNI o NIE con su letra; vacío o `null` lo quita |
+| `GET` y `PUT /admin/merchant` | `licenseNumber`: una línea de hasta 40 caracteres; vacío o `null` lo quita |
+
+- **Tiene su propia ruta.** La lista del equipo la piden seis pantallas; ponerlo ahí lo repartiría por todas sin que hiciera falta.
+- **El técnico no lo lee, tampoco el suyo.** Ya lo sabe, y ninguna pantalla suya lo necesita. Si está mal, se lo dice al administrador.
+- **La auditoría apunta que cambió** (`dni_tecnico_cambiado`: si había y si hay), en la misma transacción. El valor no se escribe.
+- **Un fallo de la base no lo saca por el registro del servidor.** Prisma escribe los datos de la consulta dentro del error; aquí solo se
+  apunta la clase y el código.
+- **Que no sale por otro sitio se ha recorrido:** la aplicación real, con todas las lecturas de `/admin` montadas, como administrador y como
+  técnico, con dos técnicos con DNI en el mismo trabajo. Son 241 respuestas, 142 de ellas buenas, y ninguna lo lleva.
+- **Apagado, nada cambia:** la ruta del DNI contesta el 404 de cualquier ruta que no existe, la ficha no trae la clave nueva, y si alguien la
+  manda no se guarda ni tumba el guardado.
+- **El nº de autorización lo escribe la empresa.** YaQu no lo comprueba ni dice que valga.
+- Piezas nuevas declaradas, con el mismo permiso del fundador que cita la sección 2198f: en scrum1185, las dos rutas del DNI, sin pantalla
+  todavía; en scrum419, la prueba con Postgres.
+
+### Límites
+
+- 🟠 `dni_tecnico_cambiado` es una acción nueva de una lista cerrada (regla 5). La pide el encargo; falta apuntar su visto bueno en SCRUM-1656.
+- 🟠 El propietario no tiene ficha de miembro, así que no tiene dónde guardar su DNI.
+- 🟠 Solo DNI y NIE. Un pasaporte, o un NIF que empiece por K, L o M, no entra: se deja vacío.
+- 🟠 El recorrido lee texto, no lo comprimido. La descarga completa de la empresa lleva el DNI (2198d, solo el administrador), y el PDF del
+  parte es de otra pieza.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Un técnico no ve el DNI de otro por ninguna ruta | `tests/scrum2198n-postgres.test.mjs` |
+| Solo el administrador de su empresa, y con su letra | N1, N2 y N3 |
+| Ni en la auditoría ni en los registros | N4 y N5, y contra Postgres |
+| El nº de autorización va y vuelve; apagado no existe | N6 y N7, y contra Postgres |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
