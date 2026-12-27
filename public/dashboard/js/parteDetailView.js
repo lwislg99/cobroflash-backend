@@ -545,9 +545,9 @@
   var LO_ESCRITO = {};
   /** Lo último que dejó o leyó ESTA pestaña. Lo demás que haya en el móvil es de otra, y no se borra. */
   var LO_MIO = {};
-  function nadaEscrito() { return { campos: {}, corregidas: {}, nuevas: [], sabidas: [], punto: '', lineasTarde: false }; }
+  function nadaEscrito() { return { campos: {}, corregidas: {}, nuevas: [], sabidas: [], punto: '', lineasTarde: false, sueltos: null }; }
   function hayAlgoEscrito(e) {
-    return Object.keys(e.campos).length > 0 || Object.keys(e.corregidas).length > 0 || e.nuevas.length > 0 || !!e.punto;
+    return Object.keys(e.campos).length > 0 || Object.keys(e.corregidas).length > 0 || e.nuevas.length > 0 || !!e.punto || !!e.sueltos;
   }
   /** SCRUM-2198z · lo tecleado en estas casillas a medias vale otra cosa («1» de «12»): si la app se cierra ahí, no sube solo. */
   var SUBE_AL_SALIR_DE_ELLA = ['entrada', 'salida', 'desplazamientos', 'kilometros'];
@@ -586,6 +586,7 @@
     e.sabidas = (Array.isArray(g.sabidas) ? g.sabidas : []).filter(function (x) { return typeof x === 'string'; });
     if (typeof g.punto === 'string') e.punto = g.punto;
     if (g.yaNoSube === true) e.yaNoSube = true;
+    if (esObjeto(g.sueltos)) e.sueltos = { dictado: esObjeto(g.sueltos.dictado) ? g.sueltos.dictado : null, punto: typeof g.sueltos.punto === 'string' ? g.sueltos.punto : '' };
     e.lineasTarde = e.nuevas.length > 0 || Object.keys(e.corregidas).length > 0;
     return e;
   }
@@ -620,6 +621,7 @@
     var mias = mio.nuevas.concat(e.nuevas).map(function (f) { return JSON.stringify([f.bloque, f.unds, f.desc]); });
     todo.nuevas = e.nuevas.concat(hay.nuevas.filter(function (f) { return mias.indexOf(JSON.stringify([f.bloque, f.unds, f.desc])) === -1; }));
     if (!e.punto && hay.punto !== mio.punto) todo.punto = hay.punto;
+    if (!e.sueltos && !mio.sueltos) todo.sueltos = hay.sueltos;
     return todo;
   }
   /** `false` si no ha quedado en el móvil. */
@@ -712,6 +714,26 @@
       '<p class="parte-lista-aviso" role="alert"><b>' + esc(rotulo) + '</b> <span>' + esc(TEXTOS.cambiadoMientrasEscribias) + '</span></p>' +
       '<div class="parte-lista-elecciones">' + opcion('suya', rotuloEnYaqu(), suya) + opcion('mia', rotuloSoloAqui(), mia) + '</div></div>';
   }
+  /** SCRUM-2198z · lo que está en la ficha y nadie ha añadido todavía: el dictado y el punto de «Qué hay que hacer». Se lee pegado al repintado. */
+  function loSueltoDe(contenedor, parteId) {
+    var laDeAntes = LO_QUE_SE_VE && LO_QUE_SE_VE.get(contenedor);
+    var deEstaFicha = laDeAntes && String(laDeAntes.id) === String(parteId) && contenedor.querySelector;
+    var textoDe = function (sel) { var c = deEstaFicha ? contenedor.querySelector(sel) : null; return c ? String(c.value || '') : ''; };
+    return { dictado: textoDe('[data-dictado-texto]'), punto: textoDe('[data-parte-punto-nuevo]') };
+  }
+  /**
+   * SCRUM-2198z · el parte ya no se puede tocar: lo que quedaba sin añadir pasa a lo escrito, que es de donde sale la caja. Lo dictado
+   * deja su sitio del móvil (SCRUM-1675): aquí se enseña hasta que se quite.
+   */
+  function guardarLoSuelto(parte, escrito, suelto, filas) {
+    var b = leerBorradorDelDictado(parte.id) || {};
+    var texto = suelto.dictado.trim() ? suelto.dictado : String(b.texto || '');
+    var punto = suelto.punto.trim();
+    if (punto === escrito.punto || puntosPropiosDe(parte).indexOf(punto) !== -1) punto = '';
+    if (texto.trim() || b.respuesta || punto) escrito.sueltos = { dictado: { texto: texto, respuesta: b.respuesta || null, correcciones: b.correcciones || null }, punto: punto };
+    // Las filas a medias no estaban en el móvil: solo se guardan las completas.
+    filas.forEach(function (f) { if (!f.ultima && (f.unds || f.desc.trim())) escrito.nuevas.push({ bloque: f.bloque, unds: f.unds, desc: f.desc, dudosa: false, aMedias: false }); });
+  }
   /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. */
   function pintarLoQueNoSubio(contenedor, parte, escrito) {
     var filas = [];
@@ -729,6 +751,13 @@
       filas.push([deBloque(f.bloque), lineaParaLeer({ unds: f.unds, descripcion: f.desc })]);
     });
     if (escrito.punto && puntosPropiosDe(parte).indexOf(escrito.punto) === -1) filas.push([TEXTOS.queHayQueHacer, escrito.punto]);
+    if (escrito.sueltos) {
+      var dictado = escrito.sueltos.dictado || {};
+      var corregido = dictado.correcciones || {};
+      if (String(dictado.texto || '').trim()) filas.push([TEXTOS.dictado, dictado.texto]);
+      if (Array.isArray(corregido.desc)) filas.push([TEXTOS.dictado, corregido.desc.map(function (d, i) { return lineaParaLeer({ unds: (corregido.unds || [])[i], descripcion: d }); }).join('; ')]);
+      if (escrito.sueltos.punto) filas.push([TEXTOS.queHayQueHacer, escrito.sueltos.punto]);
+    }
     var olvidar = function () { delete escrito.yaNoSube; Object.assign(escrito, nadaEscrito()); copiarLoEscrito(parte.id, escrito); };
     var cabecera = contenedor.querySelector && contenedor.querySelector('.parte-cabecera');
     if (!filas.length) { olvidar(); return; }
@@ -1917,7 +1946,8 @@
         if (movil && tecleado) {
           if (noLoQuiere(e)) movil.poner('');
           else if (await movil.noSubio(e)) return;
-          if (solo && contenedor.querySelector('[data-parte-punto-aviso]')) return; // ya está dicho
+          var dicho = solo && contenedor.querySelector('[data-parte-punto-aviso]');
+          if (dicho) { if (!e.sinRed) yaHayConexion(dicho, TEXTOS.noSeGuardoElCambio); return; } // ya está dicho
         }
         if (!seVe()) return;
         var estaba = solo && document.activeElement === casilla;
@@ -1937,7 +1967,10 @@
     // SCRUM-2198r · el que se quedó en el móvil vuelve a su casilla y se añade cuando se puede.
     if (movil) {
       movil.reintentar = function () {
-        if (retocado && document.activeElement === casilla) return;
+        if (retocado && document.activeElement === casilla) {
+          if (navigator.onLine !== false) yaHayConexion(contenedor.querySelector('[data-parte-punto-aviso]'), TEXTOS.noSeGuardoElCambio);
+          return;
+        }
         guardarPuntosPropios(null, movil.leer(), true, true);
       };
       if (movil.leer() && casilla && !casilla.value) casilla.value = movil.leer();
@@ -2469,12 +2502,28 @@
 
   /** SCRUM-2198z · ¿la dejó otra persona en este móvil? Una de antes de esto no lo dice, y vale como hasta ahora. */
   function esDeOtraCuenta(g) { return g.cuenta !== undefined && g.cuenta !== cuentaDeAhora(); }
+  /**
+   * SCRUM-2198z · dónde va la copia de esta cuenta. En el nombre de siempre, salvo que ahí haya la de otra persona: entonces, en uno con
+   * la cuenta puesta. Así nadie pisa ni borra lo de otro. La de otro que ya ha caducado se quita. `null`: no se puede tocar.
+   */
+  function sitioEnEsteMovil(prefijo, n) {
+    if (n === null) return null;
+    try {
+      var suyo = n + ':' + cuentaDeAhora();
+      if (window.localStorage.getItem(prefijo + suyo) !== null) return suyo;
+      var g = JSON.parse(window.localStorage.getItem(prefijo + n) || 'null');
+      if (!g || !esDeOtraCuenta(g)) return n;
+      if (Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS) return cuentaDeAhora() === null ? null : suyo;
+      window.localStorage.removeItem(prefijo + n);
+    } catch (_e) { /* sin almacén, o no se entiende */ }
+    return n;
+  }
   function leerBorradorDelDictado(parteId) {
-    var n = idDelBorrador(parteId);
+    var n = sitioEnEsteMovil('yaqu_parte_dictado_', idDelBorrador(parteId));
     if (n === null) return null;
     try {
       var b = JSON.parse(window.localStorage.getItem(`yaqu_parte_dictado_${n}`) || 'null');
-      if (!b || typeof b !== 'object' || esDeOtraCuenta(b)) return null;
+      if (!b || typeof b !== 'object') return null;
       if (!(Number(b.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS)) {
         window.localStorage.removeItem(`yaqu_parte_dictado_${n}`);
         return null;
@@ -2487,12 +2536,12 @@
   }
 
   function guardarBorradorDelDictado(parteId, cambios) {
-    var n = idDelBorrador(parteId);
+    var n = sitioEnEsteMovil('yaqu_parte_dictado_', idDelBorrador(parteId));
     if (n === null) return;
     // SCRUM-2198t · un «Ordenar» que acaba después de «Salir» no vuelve a dejar lo dictado en el móvil.
     if (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil()) return;
     try {
-      var b = leerBorradorDelDictado(n) || {};
+      var b = leerBorradorDelDictado(parteId) || {};
       Object.keys(cambios || {}).forEach(function (p) { b[p] = cambios[p]; });
       if (!String(b.texto || '').trim() && !b.respuesta) {
         window.localStorage.removeItem(`yaqu_parte_dictado_${n}`);
@@ -2507,7 +2556,7 @@
   }
 
   function borrarBorradorDelDictado(parteId) {
-    var n = idDelBorrador(parteId);
+    var n = sitioEnEsteMovil('yaqu_parte_dictado_', idDelBorrador(parteId));
     if (n === null) return;
     try { window.localStorage.removeItem(`yaqu_parte_dictado_${n}`); } catch (e) { /* sin almacén, nada */ }
   }
@@ -3512,7 +3561,7 @@
     if (!contenedor || !contenedor.querySelector) return;
     // SCRUM-2198r · un reintento que nadie ha pedido no repite el aviso ni mueve la página. Si YaQu ha dicho que no, sí se dice por qué.
     var dicho = solo && !noLoQuiere(fallo) && contenedor.querySelector('[data-parte-campo-no-guardado="' + nombre + '"]');
-    if (dicho) { if (fallo && !fallo.sinRed) yaHayConexion(dicho, solo); return; }
+    if (dicho) { if (!fallo || !fallo.sinRed) yaHayConexion(dicho, solo); return; } // sin fallo: se ha llegado a YaQu y hay otra cosa
     var casilla = contenedor.querySelector(nombre === 'tipo'
       ? 'input[name="parte-tipo"]' : '[data-parte-campo="' + nombre + '"]');
     if (!casilla || !casilla.closest) return;
@@ -3839,6 +3888,15 @@
     // SCRUM-916b · lo que el técnico tenía POR ESCRIBIR se recoge aquí, pegado al repintado (sin un
     // `await` en medio), y se vuelve a poner más abajo, junto al cable de «Añadir línea».
     var porEscribir = filasPorEscribirDe(contenedor, parteId);
+    var suelto = loSueltoDe(contenedor, parteId);
+    var yaEscrito = loEscritoEn(parteId);
+    if (!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) guardarLoSuelto(parte, yaEscrito, suelto, porEscribir);
+    else if (yaEscrito.sueltos) { // se puede volver a tocar: cada cosa, a su casilla
+      if (yaEscrito.sueltos.dictado && !leerBorradorDelDictado(parteId)) guardarBorradorDelDictado(parteId, yaEscrito.sueltos.dictado);
+      suelto.punto = suelto.punto || yaEscrito.sueltos.punto;
+      yaEscrito.sueltos = null;
+      copiarLoEscrito(parteId, yaEscrito);
+    }
     if (!renderParte(contenedor, parte)) return pintarQueNoSePudoCargar(contenedor);
     var seccionDeFirmas = contenedor.querySelector && contenedor.querySelector('[data-parte-firmas]');
     /** ¿Se ve ESTA ficha? El contenedor es el mismo para todas las pantallas, y un guardado puede acabar después de salir. */
@@ -3862,13 +3920,15 @@
       poner: function (texto) { elPunto.punto = texto; return copiarLoEscrito(parteId, elPunto); },
       /** `true` si la ficha se ha repintado: el parte ya no se puede tocar. */
       noSubio: async function (e) {
-        if (e && e.code === 'parte_locked') return repintarSiSePuedeLeer(e, true);
+        if (e && e.code === 'parte_locked') return repintarSiSePuedeLeer(e, true, true);
         subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
         return false;
       },
       reintentar: null,
     };
     atarPuntosPropios(contenedor, parte, parteId, pedir, o.elPuntoDelParte); // SCRUM-1940
+    var dondeElPunto = suelto.punto && !elPunto.punto ? contenedor.querySelector('[data-parte-punto-nuevo]') : null;
+    if (dondeElPunto && !dondeElPunto.value) dondeElPunto.value = suelto.punto; // SCRUM-2198z · sin añadir todavía: no se lo lleva un repintado
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
     var fotosDelParte = typeof window.parteAtarFotos === 'function' ? window.parteAtarFotos(contenedor, parte, { apiRequest: pedir }) : null;
     atarGastoDelParte(contenedor, parte, pedir, o); // SCRUM-1982 · SCRUM-1994 (el resumen)
@@ -3926,6 +3986,26 @@
       return !!(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName || '') && foco.type !== 'radio' && contenedor.contains && contenedor.contains(foco));
     };
     /**
+     * SCRUM-2198z · el parte ya no se puede tocar, pero se está escribiendo algo que no se manda solo (el dictado, un punto): no se le quita
+     * de debajo a mitad de una frase. Se dice al salir de ahí. `true` si toca esperar.
+     */
+    var esperandoEn = null;
+    var esperarAQueAcabe = function () {
+      var donde = seEstaEscribiendo() ? document.activeElement : null;
+      if (!donde || ['data-parte-campo', 'data-linea-unds', 'data-linea-desc', 'data-nueva-unds', 'data-nueva-desc'].some(function (a) { return donde.hasAttribute(a); })) return false;
+      if (donde === esperandoEn) return true;
+      esperandoEn = donde;
+      donde.addEventListener('blur', async function () {
+        esperandoEn = null;
+        try {
+          var fresco = await pedir('/admin/partes/' + parteId);
+          if (!fresco || (fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) || !sigueEnPantalla() || hayPadDeFirmaAbierto() || esperarAQueAcabe()) return;
+          await renderParteDetailView(contenedor, parteId, o, fresco);
+        } catch (_e) { /* no se llega: el reintento de siempre lo vuelve a mirar */ }
+      }, { once: true });
+      return true;
+    };
+    /**
      * Antes de mandar lo que se quedó atrás se mira qué hay en YaQu. `si`: sigue como estaba. `repintada`: hay otra
      * cosa, la ficha ya la enseña y es ella quien sigue. `luego`: hay otra cosa y ahora no se puede enseñar.
      */
@@ -3935,6 +4015,7 @@
       // Si ya no se puede tocar se dice aunque se esté escribiendo: nada de eso va a entrar, y sale arriba.
       if (!fresco || !sigueEnPantalla()) return 'luego';
       var yaNoSeToca = !(fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) && !hayPadDeFirmaAbierto();
+      if (yaNoSeToca && esperarAQueAcabe()) return 'luego';
       if (!yaNoSeToca) if (seEstaEscribiendo() || hayPadDeFirmaAbierto()) return 'luego';
       await renderParteDetailView(contenedor, parteId, o, fresco);
       return 'repintada';
@@ -4046,7 +4127,7 @@
      * fallo es de YaQu, no de lo escrito, y repintar se lo llevaba. Un 4xx sí habla de lo escrito: se relee.
      */
     var NO_SE_VE = 'no se ve'; // ya hay otra pantalla: ni se pinta encima ni se avisa en ella
-    var repintarSiSePuedeLeer = async function (fallo, solo) {
+    var repintarSiSePuedeLeer = async function (fallo, solo, aunqueSeEscriba) {
       if (!sigueEnPantalla() || (fallo && fallo.handled === true)) return NO_SE_VE;
       if (fallo && (fallo.sinRed === true || fallo.status >= 500)) return false;
       var fresco;
@@ -4062,6 +4143,7 @@
       if (!sigueEnPantalla()) return NO_SE_VE;
       // SCRUM-2198r · un reintento que nadie ha pedido no cambia la ficha, salvo que el parte ya no se pueda tocar.
       if (solo && (hayPadDeFirmaAbierto() || !fresco || (fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok))) return false;
+      if (!aunqueSeEscriba && fresco && !(fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) && esperarAQueAcabe()) return false;
       await renderParteDetailView(contenedor, parteId, o, fresco);
       return true;
     };
@@ -4404,6 +4486,7 @@
         delete escrito.corregidas[id];
         var poner = function () {
           if (escrito.corregidas[id] || !mismaLinea(c, unds.value, desc.value)) return; // ya se ha escrito otra cosa
+          quitarSoloAqui(unds);
           unds.value = parte.lineas[i].unds === null || parte.lineas[i].unds === undefined ? '' : String(parte.lineas[i].unds);
           desc.value = parte.lineas[i].descripcion || '';
           crecerDescripcion(desc);
@@ -4741,12 +4824,20 @@
         // Mientras esperaba: se quitó con su «×», o un repintado la volvió a poner en la ficha nueva,
         // que es quien la guarda. En los dos casos, ésta ya no es de nadie.
         if (!esNueva(fila) || !estaEnLaFicha(fila)) return;
+        // SCRUM-2198z · se ha vuelto a la cantidad mientras esperaba: «1» puede ser la mitad de «12». Va al salir de ella.
+        var aMedias = function () {
+          if (!camposDeNueva(fila).unds.hasAttribute('data-a-medias')) return false;
+          fila.removeAttribute('data-nueva-guardando');
+          return true;
+        };
+        if (aMedias()) return;
         if (seQuedoAtras || puedeSerVieja()) {
           var como = 'luego';
           var alMirar = null;
           try { como = await sigueComoEstaba(function (f) { return mismasLineas(f, parte); }); } catch (e) { alMirar = e; /* no se llega: se queda */ }
           if (como === 'repintada' || !estaEnLaFicha(fila)) return;
           if (como === 'luego') { quedarsePendiente(fila, alMirar); return; }
+          if (aMedias()) return;
           soltarCorregidas(noVale);
         }
         var dice = loQueDice(fila);
@@ -4759,6 +4850,7 @@
         var fallo = null;
         fila.setAttribute('data-nueva-dudosa', '1'); // hasta saber que no llegó
         apuntarLineas();
+        apuntarMandadas(lista); // y lo corregido que viaja con ella
         try {
           var r = await pedir('/admin/partes/' + parteId, { method: 'PATCH', body: JSON.stringify({ lineas: lista }) });
           guardada = true;
@@ -4830,7 +4922,7 @@
       }
       [c.unds, c.desc].forEach(function (x) { if (x) x.addEventListener('input', function () { if (x === c.unds && esNueva(fila)) x.setAttribute('data-a-medias', '1'); apuntarLineas(true); }); });
       if (c.unds) {
-        var alSalirDeLaCantidad = function () { if (esNueva(fila)) quitarSoloAqui(c.unds); guardarNueva(fila); };
+        var alSalirDeLaCantidad = function () { if (esNueva(fila)) quitarSoloAqui(c.unds); apuntarLineas(); guardarNueva(fila); };
         c.unds.addEventListener('change', alSalirDeLaCantidad);
         c.unds.addEventListener('blur', function () { if (c.unds.hasAttribute('data-a-medias')) alSalirDeLaCantidad(); });
       }
@@ -4889,6 +4981,7 @@
               if (como === 'luego') throw new Error('hay otra cosa en YaQu');
             }
             var sinElla = listaDePantalla().filter(function (_, i) { return i !== indice; });
+            apuntarMandadas(sinElla);
             await pedir('/admin/partes/' + parteId, { method: 'PATCH', body: JSON.stringify({ lineas: sinElla }) });
             quitada = true;
             escrito.lineasTarde = false;
@@ -5038,7 +5131,7 @@
       var suLinea = renglon && parte.lineas[Number(renglon.getAttribute('data-parte-linea'))];
       var dicho = contenedor.querySelector('[data-correccion-no-guardada]');
       if (junto && !dicho) avisarDeLaCorreccion(junto, null, textoDeLaLinea(falloDeLasLineas, suLinea && escrito.corregidas[suLinea.id]));
-      else if (dicho && !falloDeLasLineas.sinRed) yaHayConexion(dicho.querySelector('td'), TEXTOS.noSeGuardo);
+      else if (dicho && (!falloDeLasLineas.sinRed || falloDeLasLineas.hayOtraCosa)) yaHayConexion(dicho.querySelector('td'), TEXTOS.noSeGuardo);
       subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
     };
     // SCRUM-916b · LA VUELTA DE LAS FILAS POR ESCRIBIR tras un repintado (las recogió
@@ -5389,13 +5482,21 @@
       // Con una copia delante, quien relee es ella; aquí solo lo que la tiene esperando.
       if (parte.copiaDe && !lineasSinGuardar) return;
       var foco = document.activeElement;
+      // Lo que espera a que se salga de su casilla no se ha intentado: con el móvil otra vez en línea, «Sin conexión» no se deja puesto.
+      var enLinea = navigator.onLine !== false;
       Object.keys(sinGuardar).forEach(function (nombre) {
-        if (foco && foco === casillaDe(nombre) && !mismoCampo(nombre, foco.value, sinGuardar[nombre])) return;
+        if (foco && foco === casillaDe(nombre) && !mismoCampo(nombre, foco.value, sinGuardar[nombre])) {
+          if (enLinea) yaHayConexion(contenedor.querySelector('[data-parte-campo-no-guardado="' + nombre + '"]'), textoDelReintento());
+          return;
+        }
         guardarCampo(nombre, sinGuardar[nombre], true);
       });
       if (escrito.punto && o.elPuntoDelParte.reintentar) o.elPuntoDelParte.reintentar();
       // Con el cursor en una línea se espera: a medio escribir puede no valer, y se le quitaría de debajo.
-      if (foco && foco.hasAttribute && (foco.hasAttribute('data-linea-unds') || foco.hasAttribute('data-linea-desc'))) return;
+      if (foco && foco.hasAttribute && (foco.hasAttribute('data-linea-unds') || foco.hasAttribute('data-linea-desc'))) {
+        if (enLinea) Array.prototype.forEach.call(contenedor.querySelectorAll('td[data-linea-no-guardada]'), function (td) { yaHayConexion(td, TEXTOS.noSeGuardo); });
+        return;
+      }
       if (lineasSinGuardar) subirLasCorregidas(null);
       filasNuevas().filter(avisoDe).forEach(function (fila) { guardarNueva(fila); });
     };
@@ -5502,6 +5603,7 @@
   window.parteApuntarLoQueSube = apuntarLoQueSube;
   window.parteGuardadoEnEsteMovil = guardadoEnEsteMovil;
   window.parteEsDeOtraCuenta = esDeOtraCuenta;
+  window.parteSitioEnEsteMovil = sitioEnEsteMovil;
   window.PARTE_TEXTOS = TEXTOS;
   window.parteLineasOCeguera = lineasOCeguera;
   window.parteCuerpoDeCampo = cuerpoDeCampo;

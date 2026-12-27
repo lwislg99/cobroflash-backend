@@ -4,6 +4,9 @@
 // este móvil. ④ Lo que se escribe mientras viaja un «Quitar» se queda. ⑤ Un parte firmado por otro se dice aunque se esté escribiendo.
 // ⑥ Lo que ya no puede subir no se pregunta al salir. ⑦ La lista y el dictado dicen de qué cuenta son.
 // ⑧ El aviso sin cobertura, también en las líneas: solo sin red y con la copia guardada de verdad. ⑨ En las horas, cada aviso dice de qué casilla es.
+// ⑩ Firmado por otro, lo que estaba sin añadir (el dictado, un punto, una fila a medias) también se enseña, y no se quita de debajo. ⑪ Dos cuentas en un
+// móvil: nadie pisa ni borra lo del otro. ⑫ Con la red de vuelta no se queda «Sin conexión». ⑬ La cantidad de una línea nueva, a medias cuando le toca.
+// ⑭ Lo corregido que viaja con una línea nueva o con una «×» también es de este móvil. ⑮ «Solo en este móvil» no se queda sobre lo que hay en YaQu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -26,14 +29,37 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!yaNoSeToca) if (', a: 'if (', cae: '⑤ un parte' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: ' && !LO_ESCRITO[k].yaNoSube;', a: ';', cae: '⑥ lo que ya no' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return g.cuenta !== undefined && g.cuenta !== cuentaDeAhora();', a: 'return false;', cae: '⑦ la lista y el dictado' },
-  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (g && !deOtraCuenta(g) && ', a: 'if (g && ', cae: '⑦ la lista y el dictado' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fallo && fallo.sinRed === true && !fallo.hayOtraCosa && enElMovil && guardada ?', a: 'return false ?', cae: '⑧ una línea sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fallo && fallo.sinRed === true && !fallo.hayOtraCosa && enElMovil && guardada ?', a: 'return fallo && fallo.sinRed === true ?', cae: '⑧ una línea sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fallo && fallo.sinRed === true && !fallo.hayOtraCosa && enElMovil && guardada ?', a: 'return enElMovil && guardada ?', cae: '⑧ una línea sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "yaHayConexion(dicho.querySelector('td'), TEXTOS.noSeGuardo);", a: ';', cae: '⑧ una línea sin red' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (fallo && !fallo.sinRed) yaHayConexion(dicho, solo);', a: '', cae: '⑧ en un campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!fallo || !fallo.sinRed) yaHayConexion(dicho, solo);', a: '', cae: '⑧ en un campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "aviso.setAttribute('data-de-que-casilla', ROTULO_DEL_CAMPO[nombre]);", a: '', cae: '⑨ los avisos' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "nombre === 'salida' ? 'entrada' : nombre === 'kilometros' ? 'desplazamientos' : ''", a: "''", cae: '⑨ los avisos' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "guardarLoSuelto(parte, yaEscrito, suelto, porEscribir);", a: ";", cae: '⑩ firmado por otro' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!f.ultima && (f.unds || f.desc.trim())) escrito.nuevas.push(", a: "if (false) escrito.nuevas.push(", cae: '⑩ firmado por otro' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (yaNoSeToca && esperarAQueAcabe()) return 'luego';", a: "", cae: '⑩ con el cursor' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "&& esperarAQueAcabe()) return false;", a: "&& false) return false;", cae: '⑩ con el cursor' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "          await renderParteDetailView(contenedor, parteId, o, fresco);\n        } catch (_e) { /* no se llega: el reintento", a: "        } catch (_e) { /* no se llega: el reintento", cae: '⑩ con el cursor' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "suelto.punto = suelto.punto || yaEscrito.sueltos.punto;", a: "", cae: '⑩ si se vuelve' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "guardarBorradorDelDictado(parteId, yaEscrito.sueltos.dictado);", a: ";", cae: '⑩ si se vuelve' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (dondeElPunto && !dondeElPunto.value) dondeElPunto.value = suelto.punto;", a: "", cae: '⑩ si se vuelve' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!g || !esDeOtraCuenta(g)) return n;", a: "return n;", cae: '⑪ dos cuentas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (window.localStorage.getItem(prefijo + suyo) !== null) return suyo;", a: "", cae: '⑪ dos cuentas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      window.localStorage.removeItem(prefijo + n);\n", a: "", cae: '⑪ lo caducado' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "return cuentaDeAhora() === null ? null : suyo;", a: "return suyo;", cae: '⑪ lo caducado' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "window.parteSitioEnEsteMovil('yaqu_parte_lista_', n) : n;", a: "n : n;", cae: '⑪ dos cuentas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "(!falloDeLasLineas.sinRed || falloDeLasLineas.hayOtraCosa)", a: "!falloDeLasLineas.sinRed", cae: '⑫ con la red' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (enLinea) yaHayConexion(contenedor.querySelector(", a: "if (false) yaHayConexion(contenedor.querySelector(", cae: '⑫ con el cursor' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (enLinea) Array.prototype.forEach.call(", a: "if (false) Array.prototype.forEach.call(", cae: '⑫ con el cursor' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!e.sinRed) yaHayConexion(dicho, TEXTOS.noSeGuardoElCambio);", a: "", cae: '⑫ un punto' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (navigator.onLine !== false) yaHayConexion(contenedor.querySelector('[data-parte-punto-aviso]')", a: "if (false) yaHayConexion(contenedor.querySelector('[data-parte-punto-aviso]')", cae: '⑫ un punto' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "        if (aMedias()) return;\n        if (seQuedoAtras", a: "        if (seQuedoAtras", cae: '⑬ una línea nueva' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "          if (aMedias()) return;\n          soltarCorregidas(noVale);", a: "          soltarCorregidas(noVale);", cae: '⑬ una línea nueva' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "quitarSoloAqui(c.unds); apuntarLineas(); guardarNueva(fila);", a: "quitarSoloAqui(c.unds); guardarNueva(fila);", cae: '⑬ la cantidad' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "apuntarMandadas(lista); // y lo corregido que viaja con ella", a: "", cae: '⑭ lo corregido' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "apuntarMandadas(sinElla);", a: "", cae: '⑭ lo corregido' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "          quitarSoloAqui(unds);\n          unds.value =", a: "          unds.value =", cae: '⑮ la cantidad' },
 ];
 
 const SIN_RED = 'Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.';
@@ -60,6 +86,7 @@ function servidor(mas = {}) {
   s.firmar = () => { s.parte.estado = 'firmado'; s.parte.puedeEditarContenido = { ok: false, motivo: 'El parte está firmado.' }; };
   s.api = async (ruta, op = {}) => {
     if (s.falla) throw s.falla;
+    if (!op.method && s.leyendo) await s.leyendo;
     if (op.method && op.body) {
       if (s.espera) await s.espera;
       if (!s.parte.puedeEditarContenido.ok) throw Object.assign(new Error('x'), { status: 409, code: 'parte_locked' });
@@ -313,4 +340,200 @@ test('2198z ⑨ los avisos de las horas van detrás de su pareja de casillas, en
   // Fuera de las horas la línea abierta ya dice cuál es.
   const s = servidor(); const f = await abrir(s); s.falla = sinRed(); await f.escribir(f.campo('notas'), 'Mía');
   assert.equal(attr(con(f.c, 'data-parte-campo-no-guardado')[0], 'data-de-que-casilla'), null);
+});
+
+const nodo = (f, a, v) => con(f.c, a, v)[0];
+const dentroDe = (f, x) => { x.tagName = x.tagName || 'TEXTAREA'; f.b.ctx.document.activeElement = x; f.c.contains = () => true; };
+const salirDe = async (f, x) => { f.b.ctx.document.activeElement = null; await f.pasar(x); };
+const enLaCaja = (f) => { const c = nodo(f, 'data-parte-sin-subir'); return c ? todos(c).filter((x) => /^dd$/i.test(x.tagName)).map((x) => x.textContent) : null; };
+const nueva = async (f, bloque = 'materiales') => {
+  todos(f.c).find((x) => attr(x, 'data-bloque') === bloque && String(x.className).includes('parte-anadir')).click(); await pausa();
+  return { unds: con(f.c, 'data-nueva-unds').at(-1), desc: con(f.c, 'data-nueva-desc').at(-1) };
+};
+const roto = () => Object.assign(new Error('API'), { status: 500, code: 'error' });
+
+test('2198z ⑩ firmado por otro: el dictado, el punto y la fila a medias salen en la caja, y siguen ahí al volver', async () => {
+  const s = servidor(); const f = await abrir(s);
+  s.falla = sinRed(); await f.escribir(f.campo('notas'), 'Mía');
+  await f.teclear(nodo(f, 'data-dictado-texto'), 'He cambiado el termo');
+  await f.teclear(nodo(f, 'data-parte-punto-nuevo'), 'Pedir la junta');
+  const fila = await nueva(f); await f.teclear(fila.desc, 'Tubo');
+  s.falla = null; s.firmar(); await f.late();
+  const todo = ['Mía', '— × Tubo', 'He cambiado el termo', 'Pedir la junta'];
+  assert.deepEqual(enLaCaja(f), todo);
+  assert.equal(f.teclas.yaqu_parte_dictado_7, undefined, 'lo dictado ya no se ofrece para añadir (SCRUM-1675)');
+  const g = await abrir(s, f.teclas);
+  assert.deepEqual(enLaCaja(g), todo, '🔴 al volver a abrirlo ya no está');
+  assert.equal(await g.alSalir(), false);
+  nodo(g, 'data-parte-sin-subir-quitar').click();
+  assert.deepEqual(Object.keys(g.teclas), []);
+});
+
+test('2198z ⑩ con el cursor en el dictado o en el punto no se repinta a mitad de la frase; al salir, sí, con todo', async () => {
+  for (const cual of ['data-dictado-texto', 'data-parte-punto-nuevo']) {
+    for (const como of ['tarde', 'de primeras']) { // lo ve un reintento, o el guardado que estaba saliendo
+      const s = servidor(); const f = await abrir(s);
+      const x = nodo(f, cual);
+      if (como === 'tarde') { s.falla = sinRed(); await f.escribir(f.campo('notas'), 'Mía'); s.falla = null; }
+      dentroDe(f, x); await f.teclear(x, 'He cambiado');
+      s.firmar();
+      if (como === 'tarde') await f.late(); else await f.escribir(f.campo('notas'), 'Mía');
+      await pausa(40);
+      assert.equal(nodo(f, cual), x, '🔴 se ha quitado de debajo');
+      assert.equal(enLaCaja(f), null);
+      await f.teclear(x, 'He cambiado el termo');
+      await salirDe(f, x); await pausa(40);
+      assert.deepEqual(enLaCaja(f), ['Mía', 'He cambiado el termo'], como);
+    }
+  }
+});
+
+test('2198z ⑩ si se vuelve a poder tocar, cada cosa vuelve a su casilla y no sube sola', async () => {
+  const s = servidor(); const f = await abrir(s);
+  s.falla = sinRed(); await f.escribir(f.campo('notas'), 'Mía');
+  await f.teclear(nodo(f, 'data-dictado-texto'), 'Dictado'); await f.teclear(nodo(f, 'data-parte-punto-nuevo'), 'Punto');
+  s.falla = null; s.firmar(); await f.late();
+  assert.deepEqual(enLaCaja(f), ['Mía', 'Dictado', 'Punto']);
+  s.parte.estado = 'borrador'; s.parte.puedeEditarContenido = { ok: true, motivo: null };
+  const g = await abrir(s, f.teclas); await pausa(40);
+  assert.deepEqual([nodo(g, 'data-dictado-texto').value, nodo(g, 'data-parte-punto-nuevo').value], ['Dictado', 'Punto']);
+  assert.deepEqual(s.parte.queHayQueHacerPropio, ['Caldera']);
+});
+
+test('2198z ⑪ dos cuentas en el mismo móvil: ninguna ve, sube, pisa ni borra lo de la otra', async () => {
+  const ana = '1:titular:admin'; const luis = '1:9:tecnico'; const teclas = {};
+  const s = servidor({ checklist: LISTA() });
+  const marcar = async (f, v) => { const x = con(nodo(f, 'data-parte-lista'), 'type', 'radio').find((y) => attr(y, 'value') === v); x.checked = true; x.disparar('change'); await pausa(); };
+  const marcado = (f) => con(nodo(f, 'data-parte-lista'), 'type', 'radio').filter((y) => attr(y, 'checked') !== null).map((y) => attr(y, 'value'));
+  const cuadro = (f) => nodo(f, 'data-dictado-texto');
+  const deQuien = (c) => Object.values(teclas).map((x) => JSON.parse(x)).filter((g) => g.cuenta === c).length;
+  const patches = () => s.puestos.length;
+  s.espera = null; const sinSubir = async (f, v, t) => { s.falla = sinRed(); await marcar(f, v); await f.teclear(cuadro(f), t); s.falla = null; };
+  await sinSubir(await abrir(s, teclas, ana), 'bien', 'De Ana');
+  const antes = { ...teclas };
+  const l = await abrir(s, teclas, luis); await pausa(40);
+  assert.deepEqual([marcado(l), cuadro(l).value, patches(), await l.alSalir()], [[], '', 0, false]);
+  await sinSubir(l, 'mal', 'De Luis');
+  for (const k of Object.keys(antes)) assert.equal(teclas[k], antes[k], '🔴 ha pisado lo de Ana');
+  assert.deepEqual([deQuien(ana), deQuien(luis)], [2, 2]);
+
+  s.falla = null; s.espera = new Promise(() => {});
+  const l2 = await abrir(s, teclas, luis);
+  assert.deepEqual([marcado(l2), cuadro(l2).value], [['mal'], 'De Luis']);
+  // Luis acaba con lo suyo: lo de Ana sigue.
+  await l2.teclear(cuadro(l2), '');
+  assert.deepEqual([deQuien(ana), deQuien(luis)], [2, 1]);
+  const a2 = await abrir(s, teclas, ana);
+  assert.deepEqual([marcado(a2), cuadro(a2).value], [['bien'], 'De Ana']);
+  // Firmado: el que abre se lleva lo suyo, y solo lo suyo.
+  s.espera = null; s.firmar(); await abrir(s, teclas, luis);
+  assert.deepEqual([deQuien(ana), deQuien(luis)], [2, 0]);
+  // Ana acaba con lo suyo y Luis, que tenía el suyo aparte, lo sigue teniendo.
+  const t = servidor(); const m = {};
+  await (async (f) => f.teclear(cuadro(f), 'A'))(await abrir(t, m, ana)); await (async (f) => f.teclear(cuadro(f), 'L'))(await abrir(t, m, luis));
+  await (async (f) => f.teclear(cuadro(f), ''))(await abrir(t, m, ana));
+  assert.equal(cuadro(await abrir(t, m, luis)).value, 'L');
+});
+
+test('2198z ⑪ lo caducado de otra cuenta se quita, y sin saber quién es no se toca lo de nadie', async () => {
+  const s = servidor(); const cuadro = (f) => nodo(f, 'data-dictado-texto');
+  const suya = (dias) => ({ yaqu_parte_dictado_7: JSON.stringify({ texto: 'De otra', cuenta: '1:9:tecnico', guardadoEn: Date.now() - dias * 24 * 3600 * 1000 }) });
+  const f = await abrir(s, suya(8));
+  assert.deepEqual(Object.keys(f.teclas), []);
+  const g = await abrir(s, suya(1), null);
+  await g.teclear(cuadro(g), 'x');
+  assert.equal(Object.keys(g.teclas).length, 1, '🔴 no se sabe de quién es: no se guarda');
+  await g.teclear(cuadro(g), '');
+  assert.deepEqual([Object.keys(g.teclas), JSON.parse(g.teclas.yaqu_parte_dictado_7).texto], [['yaqu_parte_dictado_7'], 'De otra']);
+});
+
+test('2198z ⑫ con la red de vuelta y otra cosa en YaQu no se queda «Sin conexión», aunque se esté escribiendo en otro sitio', async () => {
+  const s = servidor(); const f = await abrir(s);
+  const lineas = () => con(f.c, 'data-linea-no-guardada').map((x) => x.textContent);
+  const campos = () => con(f.c, 'data-parte-campo-no-guardado').map((x) => x.textContent);
+  s.falla = sinRed(); await f.escribir(con(f.c, 'data-linea-desc', '0')[0], 'Revisar todo'); await f.escribir(f.campo('obra'), 'Mía');
+  assert.deepEqual([lineas(), campos()], [[SIN_RED], [SIN_RED]]);
+  s.falla = null; s.parte.lineas[1].unds = 8; s.parte.obra = 'De otro';
+  dentroDe(f, f.campo('notas')); await f.late();
+  assert.deepEqual([lineas(), campos()], [[LINEAS], [f.b.ctx.PARTE_LISTA_TEXTOS.sinSubir]]);
+});
+
+test('2198z ⑫ con el cursor en su casilla no se intenta: tampoco se queda «Sin conexión» si el móvil vuelve a estar en línea', async () => {
+  for (const enLinea of [false, true]) {
+    const s = servidor(); const f = await abrir(s); f.b.ctx.navigator.onLine = enLinea;
+    const desc = con(f.c, 'data-linea-desc', '0')[0];
+    s.falla = sinRed(); await f.escribir(desc, 'Revisar todo'); await f.escribir(f.campo('obra'), 'Mía');
+    dentroDe(f, f.campo('obra')); await f.teclear(f.campo('obra'), 'Mía y más');
+    await f.late();
+    assert.deepEqual(con(f.c, 'data-parte-campo-no-guardado').map((x) => x.textContent), [enLinea ? f.b.ctx.PARTE_LISTA_TEXTOS.sinSubir : SIN_RED]);
+    dentroDe(f, desc); await f.late();
+    assert.deepEqual(con(f.c, 'data-linea-no-guardada').map((x) => x.textContent), [enLinea ? LINEAS : SIN_RED]);
+  }
+});
+
+test('2198z ⑫ un punto que no subió: con otro fallo, o corrigiéndolo ya en línea, deja de decir que no hay conexión', async () => {
+  for (const corrigiendo of [false, true]) {
+    const s = servidor(); const f = await abrir(s); f.b.ctx.navigator.onLine = true;
+    s.falla = sinRed(); nodo(f, 'data-parte-punto-nuevo').value = 'Mío'; nodo(f, 'data-parte-punto-anadir').click(); await pausa(40);
+    assert.equal(nodo(f, 'data-parte-punto-aviso').textContent, SIN_RED);
+    const x = nodo(f, 'data-parte-punto-nuevo');
+    if (corrigiendo) { dentroDe(f, x); await f.teclear(x, 'Mío, corregido'); } else s.falla = roto();
+    await f.late();
+    assert.equal(nodo(f, 'data-parte-punto-aviso').textContent, f.b.ctx.PARTE_TEXTOS.noSeGuardoElCambio);
+  }
+});
+
+test('2198z ⑬ una línea nueva a cuya cantidad se ha vuelto no sube a medias cuando le llega el turno ni tras releer', async () => {
+  // Esperando a otro guardado.
+  const s = servidor(); const f = await abrir(s);
+  let soltar; s.espera = new Promise((r) => { soltar = r; });
+  await f.escribir(f.campo('notas'), 'N');
+  const a = await nueva(f); a.unds.value = '5'; await f.escribir(a.desc, 'Tubo');
+  await f.teclear(a.unds, '1'); s.espera = null; soltar(); await pausa(40);
+  assert.equal(s.parte.lineas.length, 2, '🔴 ha subido «1» de «12»');
+  await f.teclear(a.unds, '12'); await f.pasar(a.unds);
+  assert.deepEqual(s.parte.lineas.at(-1).unds, 12);
+  // Mientras se relee.
+  const t = servidor(); const g = await abrir(t);
+  t.falla = sinRed(); const b = await nueva(g); b.unds.value = '5'; await g.escribir(b.desc, 'Tubo'); t.falla = null;
+  let leido; t.leyendo = new Promise((r) => { leido = r; });
+  await g.late(); await g.teclear(b.unds, '1'); t.leyendo = null; leido(); await pausa(40);
+  assert.equal(t.parte.lineas.length, 2, '🔴 ha subido «1» de «12» tras releer');
+  await g.pasar(b.unds);
+  assert.equal(t.parte.lineas.at(-1).unds, 1, 'al salir de ella, sí');
+});
+
+test('2198z ⑬ la cantidad cambiada mientras la línea viajaba, y dejada, sube sola al reabrir si aquello falló', async () => {
+  const s = servidor(); const f = await abrir(s);
+  const a = await nueva(f); a.unds.value = '5';
+  let soltar; s.espera = new Promise((_, no) => { soltar = no; });
+  await f.escribir(a.desc, 'Tubo');
+  await f.teclear(a.unds, '6'); await f.pasar(a.unds);
+  s.espera = null; soltar(roto()); await pausa(40);
+  const g = await abrir(s, f.teclas); await pausa(40);
+  assert.deepEqual([g.soloAqui(), s.parte.lineas.at(-1).unds], [[], 6]);
+});
+
+test('2198z ⑭ lo corregido que viajó con una línea nueva o con una «×» sin que volviera la respuesta: no se pregunta contra lo propio', async () => {
+  for (const via of ['nueva', '×']) {
+    const s = servidor(); const f = await abrir(s);
+    const desc = con(f.c, 'data-linea-desc', '0')[0];
+    const a = via === 'nueva' ? await nueva(f) : null; if (a) a.unds.value = '5';
+    await f.teclear(desc, 'Revisar todo'); // sin salir de ella: viaja con lo otro
+    s.trasGuardar = perdida(); s.seCae = true;
+    if (a) await f.escribir(a.desc, 'Tubo'); else { todos(f.c).find((x) => attr(x, 'data-indice') === '1').click(); await pausa(40); }
+    assert.equal(s.parte.lineas[0].descripcion, 'Revisar todo', '🔴 SUELO: no viajó');
+    await f.escribir(desc, 'Revisar todo y limpiar'); await pausa(40);
+    s.falla = null; await f.late(); await f.late();
+    assert.equal(f.preguntas(), 0, via);
+    assert.equal(s.parte.lineas[0].descripcion, 'Revisar todo y limpiar', via);
+  }
+});
+
+test('2198z ⑮ la cantidad que vuelve a la de YaQu no se queda con «Solo en este móvil»', async () => {
+  const s = servidor(); s.espera = null;
+  const teclas = { yaqu_parte_escrito_7: JSON.stringify({ cuenta: '1:titular:admin', guardadoEn: Date.now(), campos: {}, nuevas: [], sabidas: ['a', 'b'], punto: '',
+    corregidas: { a: { bloque: 'mano_obra', unds: '7', descripcion: '', aMedias: true, antes: { unds: 2, descripcion: 'Revisar' } } } }) };
+  const f = await abrir(s, teclas); await pausa(40);
+  assert.deepEqual([con(f.c, 'data-linea-unds', '0')[0].value, f.soloAqui()], ['2', []]);
 });

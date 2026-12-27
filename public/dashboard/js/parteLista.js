@@ -146,13 +146,18 @@
   }
   /** SCRUM-2198z · la regla es la del parte (`parteDetailView.js`): la misma para todo lo que se queda en el móvil. */
   function deOtraCuenta(g) { return typeof window.parteEsDeOtraCuenta === 'function' && window.parteEsDeOtraCuenta(g); }
+  /** La copia de esta cuenta no pisa la de otra: el sitio lo dice la ficha, que guarda igual lo dictado. */
+  function sitioDeLaCopia(parteId) {
+    var n = idDelParte(parteId);
+    return typeof window.parteSitioEnEsteMovil === 'function' ? window.parteSitioEnEsteMovil('yaqu_parte_lista_', n) : n;
+  }
   function memoriaDe(parteId) {
     if (MEMORIA[parteId]) return MEMORIA[parteId];
     var m = nuevaMemoria();
-    var n = idDelParte(parteId);
+    var n = sitioDeLaCopia(parteId);
     try {
       var g = n === null ? null : JSON.parse(window.localStorage.getItem(`yaqu_parte_lista_${n}`) || 'null');
-      if (g && !deOtraCuenta(g) && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
+      if (g && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
         m.cambios = g.cambios || {};
         m.piezas = Array.isArray(g.piezas) ? g.piezas : null;
         m.piezasAntes = Array.isArray(g.piezasAntes) ? g.piezasAntes : null;
@@ -164,7 +169,7 @@
   }
   /** Deja en el móvil lo que falta por subir. `false` si el móvil no lo admite: entonces no se dice que está. */
   function copiarAlMovil(parteId, m) {
-    var n = idDelParte(parteId);
+    var n = sitioDeLaCopia(parteId);
     if (n === null || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())) return false;
     try {
       if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
