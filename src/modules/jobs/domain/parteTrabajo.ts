@@ -48,6 +48,8 @@ import crypto from 'crypto';
 // del documento dependiera de QUIÉN FIRMA PRIMERO. La v:1 se conserva entera e intacta — un parte
 // ya sellado con ella se sigue verificando con ella.
 export const PARTE_CONTENIDO_VERSION_ACTUAL = 2;
+// SCRUM-2198g · hay una versión 3, SOLO para el parte que lleva lista de comprobación. No es «la nueva para todos»: uno
+// sin lista tiene que dar, byte a byte, la huella que daba. Cuál le toca a cada uno: `versionDeContenido`.
 
 /**
  * LOS DOS BLOQUES, cerrados.
@@ -200,6 +202,23 @@ export function casarLineasPorIdentidad(
   });
 }
 
+/**
+ * SCRUM-2198g · lo que se firma de la lista de comprobación. Escrito aquí entero, y no traído de
+ * `listaComprobacion.ts`, por lo mismo que las líneas: lo que se sella se decide en este fichero.
+ */
+interface ListaFirmada {
+  lista: {
+    id: number; nombre: string; version: number; norma: string | null; fechaNorma: string | null;
+    items: { id: string; seccion: string; texto: string; ambito: string }[];
+  };
+  instalacion: EquipoFirmado | null;
+  elementos: EquipoFirmado[];
+  casillas: { puntoId: string; elementoId: number | null }[];
+  respuestas: { puntoId: string; elementoId: number | null; resultado: string | null; nota: string | null; fotos: { id: number; sha256: string }[] }[];
+  piezas: { elementoId: number | null; descripcion: string; cantidad: number }[];
+}
+interface EquipoFirmado { id: number; nombre: string; ubicacion: string | null }
+
 /** Lo que hace falta para sellar un parte. Todo lo que está aquí, y nada más, entra en el hash. */
 export interface ParteContenidoParams {
   numero: string;
@@ -228,6 +247,8 @@ export interface ParteContenidoParams {
   notas: string | null;
   firmadoPorNombre: string | null;
   firmadoPorCalidad: string | null;
+  /** SCRUM-2198g · la lista de comprobación de una revisión. Sin ella no hay versión 3. */
+  checklist?: ListaFirmada | null;
 }
 
 /**
@@ -247,6 +268,35 @@ function lineasCanonicasParte(lineas: LineaParte[]) {
 }
 
 /**
+ * SCRUM-2198g · LA LISTA, EN SU FORMA CANÓNICA. Clave a clave y no el objeto tal cual: Postgres devuelve las claves
+ * de un JSONB en otro orden, y la huella de un parte intacto saldría distinta al leerlo.
+ */
+function listaCanonicaParte(c: ListaFirmada) {
+  const equipo = (e: EquipoFirmado) => ({ id: e.id, nombre: e.nombre, ubicacion: e.ubicacion });
+  return {
+    lista: {
+      id: c.lista.id,
+      nombre: c.lista.nombre,
+      version: c.lista.version,
+      norma: c.lista.norma,
+      fechaNorma: c.lista.fechaNorma,
+      items: c.lista.items.map((p) => ({ id: p.id, seccion: p.seccion, texto: p.texto, ambito: p.ambito })),
+    },
+    instalacion: c.instalacion && equipo(c.instalacion),
+    elementos: c.elementos.map(equipo),
+    casillas: c.casillas.map((k) => ({ puntoId: k.puntoId, elementoId: k.elementoId })),
+    respuestas: c.respuestas.map((r) => ({
+      puntoId: r.puntoId,
+      elementoId: r.elementoId,
+      resultado: r.resultado,
+      nota: r.nota,
+      fotos: r.fotos.map((f) => ({ id: f.id, sha256: f.sha256 })),
+    })),
+    piezas: c.piezas.map((p) => ({ elementoId: p.elementoId, descripcion: p.descripcion, cantidad: p.cantidad })),
+  };
+}
+
+/**
  * El objeto canónico del parte, ESCRITO ENTERO. Ver el aviso de la cabecera antes de tocarlo.
  *
  * ⚠️ **Sin rama por defecto, y LANZA ante una versión desconocida.** Es la lección de SCRUM-438:
@@ -254,6 +304,8 @@ function lineasCanonicasParte(lineas: LineaParte[]) {
  * adivinado en un documento firmado coincide por accidente hasta el día que no.
  */
 function contenidoCanonicoParte(params: ParteContenidoParams, version: number): unknown {
+  // SCRUM-2198g · con otra versión la lista se quedaría fuera de la huella sin que nadie se enterara.
+  if (params.checklist && version !== 3) throw new Error(`parteTrabajo: un parte con lista no se sella con la versión ${version}.`);
   const fecha = params.fecha instanceof Date ? params.fecha.toISOString() : String(params.fecha);
 
   if (version === 1) {
@@ -318,6 +370,28 @@ function contenidoCanonicoParte(params: ParteContenidoParams, version: number): 
       tipo: params.tipo ?? null,
       lineas: lineasCanonicasParte(params.lineas),
       notas: params.notas ?? null,
+    };
+  }
+
+  // v:3 · SCRUM-2198g · la v:2 más la lista de comprobación, que también se firma: cambiar un «mal» por un «bien»
+  // después tiene que notarse. Escrita entera, como las otras. Sin lista no es una versión 3 y cae en el error de abajo.
+  if (version === 3 && params.checklist) {
+    return {
+      v: 3,
+      numero: params.numero,
+      fecha,
+      cliente: params.cliente ?? null,
+      obra: params.obra ?? null,
+      referencia: params.referencia ?? null,
+      entrada: params.entrada ?? null,
+      salida: params.salida ?? null,
+      desplazamientos: params.desplazamientos ?? null,
+      kilometros: params.kilometros ?? null,
+      tecnicos: Array.isArray(params.tecnicos) ? [...params.tecnicos] : [],
+      tipo: params.tipo ?? null,
+      lineas: lineasCanonicasParte(params.lineas),
+      notas: params.notas ?? null,
+      checklist: listaCanonicaParte(params.checklist),
     };
   }
 
@@ -389,6 +463,8 @@ const CAMPOS_CONTENIDO = [
   'desplazamientos', 'kilometros', 'tecnicos', 'lineas',
   // SCRUM-1940 · los «qué hay que hacer» propios del parte: firmado = solo lectura, como el resto.
   'queHayQueHacerPropio',
+  // SCRUM-2198g · lo contestado en la lista de comprobación: también se firma.
+  'checklist',
 ] as const;
 
 /** Los precios viajan en SU PROPIA clave, no mezclados en `lineas`: así «mixta» no es opinable. */
@@ -468,10 +544,12 @@ export function puedeEditarPrecios(
  * papel firmado que no dice qué se hizo. Se comprueban LOS DOS bloques juntos —basta una línea en
  * cualquiera de ellos—, porque una instalación puede ser solo material y una asistencia solo mano
  * de obra.
+ *
+ * SCRUM-2198g · En una revisión, lo hecho también lo dicen los puntos contestados (`algoContestado`): con uno basta.
  */
-export function puedeFirmarse(lineas: LineaParte[]): { ok: boolean; motivo: string | null } {
+export function puedeFirmarse(lineas: LineaParte[], puntosContestados = false): { ok: boolean; motivo: string | null } {
   const cuantas = Array.isArray(lineas) ? lineas.length : 0;
-  if (cuantas === 0) {
+  if (cuantas === 0 && !puntosContestados) {
     return {
       ok: false,
       motivo: 'un parte sin ninguna línea no se puede firmar: no dice qué se hizo',
