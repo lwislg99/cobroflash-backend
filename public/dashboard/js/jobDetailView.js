@@ -892,10 +892,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   statusBox.className = 'alert';
   statusBox.style.cssText = 'margin:14px 22px 0;display:none';
   page.appendChild(statusBox);
+  // SCRUM-1762an · y SE LLEVA A LA VISTA, como en las fichas del presupuesto y del albarán (SCRUM-1762ai, 1762ak): la caja va encima de
+  // todo y casi todo se pulsa más abajo. Con una ventana abierta, el aviso va DENTRO: la caja de la página queda tapada.
+  const irAlAviso = (caja) => {
+    if (caja.textContent && typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
+  };
+  let avisoEnVentana = null; // { ventana, caja } mientras hay una ventana que sabe enseñarlo
   const setStatus = (type, msg) => {
-    statusBox.textContent = msg || '';
-    statusBox.className = 'alert' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
-    statusBox.style.display = type || msg ? 'block' : 'none';
+    const caja = avisoEnVentana && avisoEnVentana.ventana.parentNode ? avisoEnVentana.caja : statusBox;
+    if (type) caja.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    else caja.removeAttribute('role');
+    caja.setAttribute('aria-atomic', 'false');
+    caja.textContent = msg || '';
+    caja.className = 'alert' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+    caja.style.display = type || msg ? 'block' : 'none';
+    irAlAviso(caja);
   };
 
   // SCRUM-316 (G1): `cuerpo` es la rejilla del patrón — columna principal + rail derecho. El rail
@@ -2249,6 +2260,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       onRetry,
       rechazo, // SCRUM-2190e
     }));
+    irAlAviso(statusBox); // SCRUM-1762an · la barra llega después que el aviso: que se vea entera
   };
 
   // ── SCRUM-31 (F5): la antigua sección "Albaranes" es ahora la TOOLBAR de la lista 'Documentos'.
@@ -2650,7 +2662,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       }
     });
     btnRow.append(cancelM, goM);
-    card.appendChild(btnRow);
+    // SCRUM-1762an · el error salía en la caja de la página, detrás de esta ventana: no se leía.
+    const avisoAqui = document.createElement('div');
+    avisoAqui.className = 'alert';
+    avisoAqui.style.display = 'none';
+    avisoEnVentana = { ventana: overlay, caja: avisoAqui };
+    card.append(avisoAqui, btnRow);
     overlay.appendChild(card);
     overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
     document.body.appendChild(overlay);
@@ -3245,11 +3262,13 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           if (raw === null) return;
           const received = Number(String(raw).replace(',', '.'));
           if (!Number.isFinite(received) || received < 0) { setStatus('error', 'Importe no válido.'); return; }
+          const soltar = ocuparBoton(marcarBtn); // SCRUM-1762an · un envío cada vez
           if (Math.abs(received - totalNum) > 0.009) {
             try {
               const a = await apiRequest(`/admin/invoices/${inv.id}/payment-anomaly`, { method: 'POST', body: JSON.stringify({ amount: received }) });
               setStatus('error', '⚠️ ' + (a.message || 'Importe distinto anotado. La factura sigue pendiente.'));
             } catch { setStatus('error', 'No se pudo anotar el importe. Inténtalo de nuevo.'); }
+            soltar();
             return; // JAMÁS pagada con importe distinto
           }
           try {
@@ -3263,6 +3282,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             refresh(); // el semáforo/barra/timeline actualizados = feedback (como invoice-detail)
           } catch (e) {
             setStatus('error', mensajeDeFallo('Error actualizando estado', e));
+            soltar();
           }
         });
 
@@ -3357,15 +3377,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             que: 'recordatorio', canal: 'whatsapp', nombre: job.customer.name, contacto: window.numeroDeWhatsApp(job.customer), junto: recordarBtn, donde: acts,
           });
           if (!okRecordar) return;
+          const soltar = ocuparBoton(recordarBtn); // SCRUM-1762an · un envío cada vez
           try {
             const d = await apiRequest(`/admin/invoices/${inv.id}/send-reminder`, { method: 'POST' });
             if (waSendFailed(d)) {
               setStatus('error', 'El WhatsApp del recordatorio falló — reinténtalo desde la factura.');
+              soltar();
             } else {
               showToast('✓ Recordatorio enviado por WhatsApp.');
               refresh();
             }
-          } catch { setStatus('error', 'Error al enviar el recordatorio.'); }
+          } catch { setStatus('error', 'Error al enviar el recordatorio.'); soltar(); }
         }) : null;
 
         // Reenviar por WhatsApp → POST /admin/invoices/:id/resend-whatsapp (+ waFallbackBar en fallo).
