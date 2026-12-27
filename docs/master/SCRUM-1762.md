@@ -825,3 +825,33 @@ Los nueve sitios llaman a `avisarALaVista`, que ya existía. Mismos textos, cond
 en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762aj-avisos-de-la-ficha-a-la-vista.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ak · En la ficha del albarán, un envío cada vez y el aviso a la vista
+
+**Medido contra:** `origin/main` = `50e08b097df64123dedbee45b1cc694beb959ee3` · 2026-12-27T14:26:37Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ak-ficha-del-albaran-un-envio-cada-vez.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada y la ficha bajada hasta el botón que se pulsa.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Doble clic en «Enviar» (por WhatsApp), a 1280 | el segundo caía en «Facturar con el presupuesto» y mandaba la petición de facturar | un WhatsApp y nada más |
+| Doble clic en «Emitir» o «Enviar para firmar» | se abría la firma encima de la pregunta | sale la pregunta |
+| Repetir la acción con la primera en marcha: emitir, los dos WhatsApp, foto, duplicar | dos peticiones | una; el botón está bloqueado hasta que contesta |
+| Fallo de emitir, los dos WhatsApp, foto, duplicar o firmar sin líneas | no se ve | se ve, y se anuncia como alerta |
+| Foto y duplicar, mientras tanto | nada en pantalla | «Procesando…» |
+| Irse a la lista antes de que conteste | el albarán se pintaba encima | se queda la lista |
+| Foco al terminar | en ninguna parte | en el mismo botón; si ya no está, en el «⋯» o el primero de la barra |
+| Alto de «Enviar por WhatsApp», «Copiar enlace» y «Reintentar WhatsApp» | 30 px | 44 px |
+
+Con las piezas que ya estaban en Productos (`ocuparBoton`, `tragarClicRepetido`, SCRUM-1762y) y la clase `job-toolbar-btn-44`. Mismos
+textos y mismas peticiones.
+
+**El botón que factura no se toca.** Comparte con los demás la caja de avisos y el refresco, así que su fallo también se ve y tampoco se
+pinta encima de otra pantalla. Sigue sin bloquearse mientras envía.
+
+**No hecho:** el WhatsApp y la foto que salen bien no dicen nada, porque no tienen texto. Si la foto falla hay que volver a elegirla. Al
+duplicar y marcharse, la copia se abre igual. No probado con un lector de pantalla real ni visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762ak-ficha-del-albaran-un-envio-cada-vez.test.mjs
