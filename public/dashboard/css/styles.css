@@ -4160,6 +4160,10 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 /* SCRUM-1832: «¿Cuándo lo has cobrado?» a 44 px de toque (AB6) en las fichas del trabajo y del presupuesto. */
 .job-doc-row__aviso input[data-fecha-de-cobro],
 .invoice-item input[data-fecha-de-cobro] { display: block; min-height: 44px; margin-top: 4px; }
+/* SCRUM-2195f: las facturas de la ficha del presupuesto, separadas entre sí, y su etiqueta del número (md y xs de DESIGN.md).
+   Solo donde salen las etiquetas: la lista del operario no cambia. */
+.facturas-con-etiqueta .invoice-item + .invoice-item { margin-top: 16px; }
+.facturas-con-etiqueta .invoice-item strong { margin-right: 4px; }
 
 /* ── SCRUM-1898b (a): el alta CORTA del operario (gastosDelTrabajo.js) — foto, concepto, importe.
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
@@ -5902,6 +5906,41 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-lista-dicho[data-resultado="mal"] { color: var(--danger-ink); }
 .parte-lista-nota-fija { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.45; color: var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .parte-lista-punto-fijo .parte-lista-fotos { flex: 1 1 100%; }
+/* Otro móvil contestó lo mismo de otra forma: las dos respuestas, y se pulsa la que vale. */
+.parte-lista-choque { grid-column: 1 / -1; }
+.parte-lista-elecciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
+.parte-lista-elegir {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--neutral-600);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.parte-lista-elegir:hover { background: var(--neutral-100); }
+/* SCRUM-2198r · lo escrito en el parte que chocó, y lo que no llegó antes de que se firmara. */
+.parte-escrito-choque { margin-top: 8px; }
+[data-parte-campo][readonly], .parte-linea-unds[readonly], .parte-linea-desc[readonly] { background: var(--neutral-100); color: var(--muted); }
+.parte-ahora:disabled, .parte-quitar-linea:disabled { opacity: .5; cursor: not-allowed; }
+.parte-escrito-choque > .parte-lista-aviso b { display: block; color: var(--ink); }
+.parte-escrito-choque .parte-lista-de { flex-basis: 100%; }
+.parte-escrito-choque .parte-lista-nota-fija { min-width: 0; overflow-wrap: anywhere; }
+.parte-sin-subir { margin: 12px 0 0; }
+.parte-sin-subir dl { margin: 8px 0 12px; }
+.parte-sin-subir dt { font-size: 13px; }
+.parte-sin-subir dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.parte-lista-choque > p:focus { outline: none; }
+.parte-lista-choque > p:focus-visible { border-radius: var(--r-md); box-shadow: var(--ring); }
+.parte-lista-elegir:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (min-width: 560px) {
   .parte-lista { padding: 20px 20px 0; }
   .parte-lista-barra { margin: 0 -20px; padding-left: 20px; }

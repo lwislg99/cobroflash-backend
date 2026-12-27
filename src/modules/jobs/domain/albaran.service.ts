@@ -12,10 +12,11 @@ import { prisma } from '../../../core/db/prisma';
 import { albaranesDir } from '../../../core/storage/dirs';
 import { generateAlbaranPdf } from '../infra/albaranPdf.service';
 import { papelConIva, type IvaDeUnTipo } from './albaranIva'; // SCRUM-1668b
+import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444l
 // SCRUM-438 (v:3): UN solo sitio declara de dónde sale cada uno de los cinco campos, y LANZA ante
 // una versión desconocida. Sustituye la rama por defecto de `obraSegunVersion`.
 import { contenidoSegunVersion, type ContenidoCongelado } from './albaranContenidoFuentes';
-import { referenciaPresupuesto } from './albaranPrecios'; // SCRUM-607 (ALB-02)
+import { referenciaPresupuesto, papelConRevision } from './albaranPrecios'; // SCRUM-607 (ALB-02)
 import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1650c (cliente del PDF sin firmar)
 
 export const ALBARAN_ESTADOS = ['borrador', 'emitido', 'firmado'] as const;
@@ -356,6 +357,8 @@ export interface FirmaEvidencia {
   contenidoCongelado?: ContenidoCongelado;
   /** SCRUM-1668b · el papel de esta firma lleva la línea de IVA. Fuera del hash; ausente = sin ella. */
   papelConIva?: boolean;
+  /** SCRUM-1444l · el pie de esta firma dice la revisión del presupuesto. Fuera del hash; ausente = sin ella. */
+  papelConRevision?: boolean;
 }
 
 /**
@@ -742,6 +745,7 @@ export async function buildFirmaEvidencia(params: {
     // necesita que otra fila siga estando y siga bloqueada.
     contenidoCongelado,
     papelConIva: true, // SCRUM-1668b · ver `papelConIva` en `albaranIva.ts`
+    papelConRevision: true, // SCRUM-1444l · ver `papelConRevision` en `albaranPrecios.ts`
   };
 }
 
@@ -850,7 +854,7 @@ export async function ensureAlbaranPdf(
   const quoteOrigen = job?.quoteId
     ? await prisma.quote.findFirst({
         where: { id: job.quoteId, merchantId: albaran.merchantId },
-        select: { id: true, quoteNumber: true },
+        select: { id: true, quoteNumber: true, revision: true },
       })
     : null;
 
@@ -931,7 +935,10 @@ export async function ensureAlbaranPdf(
     ocultarPreciosEnDocumento: sinPrecios || albaran.ocultarPreciosEnDocumento === true, // SCRUM-1744
     ...(sinPrecios ? { nombreDeArchivo: fileName } : {}),
     presupuestoRef: referenciaPresupuesto(
-      quoteOrigen ? { id: quoteOrigen.id, number: quoteOrigen.quoteNumber ?? quoteOrigen.id } : null,
+      quoteOrigen ? {
+        id: quoteOrigen.id, number: quoteOrigen.quoteNumber ?? quoteOrigen.id,
+        numeroDelPapel: papelConRevision(albaran) ? numeroQueImprimeElPapel(quoteOrigen) : null, // SCRUM-1444l
+      } : null,
     ),
     signatureData: albaran.signatureUrl,
     firmadoAt: albaran.firmadoAt,

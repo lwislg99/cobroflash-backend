@@ -621,3 +621,288 @@ Las consultas no crecen con las filas, y no se ha añadido ninguna columna ni í
 | Apagado no existe; encendido, solo el administrador | O1 |
 | La misma revisión sale igual en las dos rutas | `tests/scrum2198o-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 2198m · Traer instalaciones de alarma de un Excel (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198m-importar-instalaciones` · 27-dic-2026
+**Medido contra:** `origin/main` = `2467ae90da15ea84bf7e58e98818dbfad635242e` · 2026-12-27T04:01:23Z, sobre `scrum-2198h-crear-visita` (`946b6ba49`)
+A9: sin fallo que generalice — son rutas nuevas.
+Mutaciones: catálogo → `tests/scrum2198m-importar-instalaciones.test.mjs`
+Mutaciones: con base → `tests/scrum2198m-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el administrador. Sin cambio de esquema. El fichero lo leen las piezas
+comunes de los importadores (`leerFichero`, `importadorCatalogo/motor.ts` y `peticion.ts`), sin tocarlas: mismos formatos, 5.000 filas y huella.
+
+| Ruta, bajo `/admin/maintenance` | Qué hace |
+|---|---|
+| `POST /import/analizar` | La vista previa, fila a fila. No escribe |
+| `POST /import/ejecutar` | Crea instalaciones, detectores y planes. Todo o nada |
+| `GET /import/lote/:lote/previa` · `POST /import/lote/:lote/deshacer` | Qué se quitaría y qué no; y quitarlo |
+
+- **No crea clientes ni sitios, ni avisa a nadie.** El cliente se busca por NIF y, sin él, por nombre. Si no está o puede ser dos, la fila no entra.
+- **Sin duplicados.** Cada instalación guarda su referencia (`externalRef`, única por empresa): la del Excel o, si no trae, una de YaQu hecha con el
+  cliente, el sitio, la dirección, el nombre y el contrato. Esa no se enseña. Una puesta a mano que se parece también cuenta como existente, y se dice.
+- **Un sitio que no está no se crea:** `customer_sites` no guarda de qué lote viene y al deshacer se quedaría suelto. La dirección va a `location`.
+- **Lo dudoso se dice y no se adivina:** una fecha que no se entiende, un «4» que puede ser cada 4 meses o 4 veces al año, «03/04/2026» en un fichero
+  que trae «12/25/2025». Esa fila entra sin su revisión.
+- **Una fila por detector también vale:** se juntan en su instalación. «3 PIR» son tres, numerados, y se dice; «12» a secas no crea ninguno.
+- **Sin la lista anual o trimestral de la empresa no se importa** (409 `faltan_listas`): la instalación quedaría sin revisión y volver a traer el
+  fichero no lo arreglaría.
+- **Deshacer deja lo que alguien ha usado o tocado:** trabajo, parte, albarán, cambio posterior, detector o plan añadido. Los planes no guardan lote:
+  son los que nacieron en el mismo instante que su instalación.
+
+### Límites
+
+- 🟠 La visita saca su dirección del sitio. Una instalación traída sin sitio la lleva en `location`, y su trabajo nace sin dirección.
+- 🟠 Lo que ya existe no se completa: un Excel con más detectores o fechas nuevas no cambia nada en una instalación traída antes.
+- 🟠 Un cambio de nombre aquí **y** de dirección o contrato en el Excel a la vez deja de reconocerla.
+- 🟠 Una celda con dos periodicidades («anual y trimestral») no se entiende. En dos filas, sí.
+- 🟠 Deshacer no queda en la auditoría: su lista de acciones es cerrada y no hay una para esto. Tampoco la hay en la de clientes.
+- 🟠 El alta de un trabajo o de un parte con equipo no toma el cerrojo: uno creado en el mismo instante de deshacer quedaría apuntando a nada.
+- 🟠 El censo de scrum1185 da por usadas `analizar` y `ejecutar` porque confunde su dirección con la de los otros importadores. No las usa nadie aún.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 (las 2 rutas del lote, sin pantalla todavía), scrum419 (la prueba nueva que necesita
+  Postgres) y scrum1325b (la fecha con el mes en letras). Permiso de Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las 02:00:24.823 UTC (uuid
+  8a9b891f-2008-4b33-ac4d-d81dd091ef6f, registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos apagados según se vayan haciendo, y
+  apunta sus piezas nuevas en las listas de pruebas». Solo se añade: no cambia lo que mira ninguna prueba.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| El mismo fichero dos veces: cero duplicados | M4, y contra Postgres |
+| Cero avisos, presupuestos, trabajos y facturas | M3, y contra Postgres |
+| Deshacer quita solo ese lote, y dice lo que no puede | M8, y contra Postgres |
+| Dos personas a la vez no duplican; un fallo no deja medio lote | `tests/scrum2198m-postgres.test.mjs` |
+| La vista previa no escribe y dice fila a fila qué pasará | M3, M5 y M6 |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+## 2198m bis · La importación cabe en los 5 s de siempre, y la lista de lotes
+
+**Puesto:** S1 · **Rama:** `scrum-2198m-importar-instalaciones` · 27-dic-2026
+**Medido contra:** `origin/main` = `f1765c3c47113c2b4316594e4cadffcd010fa1fc` · 2026-12-27T06:11:02Z, sobre `ca13c6aec`
+A9: comprobación → `tests/scrum728-seccion-critica-de-la-serie.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198m-importar-instalaciones.test.mjs`
+Mutaciones: con base → `tests/scrum2198m-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+La primera entrega subía el tiempo de la transacción a 60 s. Se quita: vuelven los 5 s. Solo la transacción, contra el Postgres de este PC, con
+seis detectores y un plan por instalación; el peor de cuatro (empresa vacía y con 4.500 instalaciones, dos veces cada una):
+
+| Filas | Importar antes | Importar ahora | Deshacer antes | Deshacer ahora |
+|---|---|---|---|---|
+| 1.000 | 990 ms | 427 ms | 458 ms | 102 ms |
+| 2.500 | 2.251 ms | **1.066 ms** | 787 ms | **205 ms** |
+| 5.000 | 3.952 ms | 1.955 ms (ya no se admite; otras veces, 2.600) | **fallaba** | 426 ms |
+| 2.500, todas de un cliente que ya tiene 2.500 | 9.774 ms | **1.131 ms** | 256 ms | **233 ms** |
+
+- **Lo caro es escribir, no mirar:** cotejar son unos 100 ms. Por eso sigue dentro del cerrojo. La excepción era un cliente con miles de alarmas (una cadena):
+  cada fila se comparaba con todas las suyas, casi 9 s. Ahora solo con las de su mismo número de serie o su mismo nombre. Los detectores se ponen con una sola sentencia, que
+  copia cliente, lote e instante de su instalación.
+- **El tope baja de 5.000 a 2.500 filas** (`demasiadas_filas`, `max: 2500`), **y a 15.000 detectores** (`demasiados_detectores`, `max: 15000`): una celda puede
+  decir «100 PIR».
+- 🔴 **Deshacer un lote de 5.000 filas fallaba siempre** (500): preguntaba por cada detector y pasaba de los 32.767 parámetros que admite Postgres.
+  Ahora lee lo que la empresa tiene apuntado a cualquier aparato y lo cruza aquí.
+- **Si se acaba el tiempo** (o esperando a otra importación): 503 `tiempo_agotado` y no queda nada escrito. Vale para todas las rutas de
+  instalaciones que toman el cerrojo; antes era un 500.
+- **`GET /import/lotes`** → `{ lotes: [{ lote, createdAt, instalaciones, detectores, planes }] }`, del más nuevo al más viejo, 50 como mucho. Lo que
+  queda de cada uno; uno deshecho del todo no sale. Sin columnas ni índices nuevos.
+
+### Límites
+
+- 🟠 Con una fila por detector, partir un Excel grande entre dos filas de la MISMA alarma pierde los del segundo trozo: la alarma ya existe. Se
+  parte entre alarmas.
+- 🟠 Los planes de un lote se cuentan por su instante, porque no lo guardan. Uno añadido después no cuenta.
+- 🟠 No está medido en la base de producción: aquí sobra más de cuatro veces.
+- El censo de scrum1185 tampoco pide declarar esta ruta. En scrum419, la prueba con Postgres pasa de 4 a 6 casos (mismo permiso de arriba).
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Ninguna transacción sube su tiempo | `tests/scrum728-seccion-critica-de-la-serie.test.mjs` |
+| Tiempo agotado a medias: nada escrito y se dice | `tests/scrum2198m-postgres.test.mjs` |
+| El fichero más grande entra y se deshace; y todo de un solo cliente | La misma |
+| Los lotes de la empresa, solo para el administrador | M1 y M11 |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 2198n · El DNI del técnico y el nº de autorización de la empresa (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198n-dni-del-tecnico` · 27-dic-2026
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:06:50Z; la rama sale de `scrum-2198h-crear-visita` (`946b6ba49`)
+A9: sin fallo que generalice — son un dato y una ruta nuevos.
+Mutaciones: catálogo → `tests/scrum2198n-dni-y-autorizacion.test.mjs`
+Mutaciones: con base → `tests/scrum2198n-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Permiso del fundador para guardar el DNI: 26-dic-2026 22:36:31 UTC, uuid 3654134b-f7ce-41f0-bd63-8552d78778a8 (arriba). Todo detrás de
+`MAINTENANCE_ENABLED`, por empresa, y solo para el administrador. Sin cambio de esquema.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /admin/team/:id/dni` | `{ identityDoc }`, o `null` si no lo tiene |
+| `PUT /admin/team/:id/dni` `{ identityDoc }` | DNI o NIE con su letra; vacío o `null` lo quita |
+| `GET` y `PUT /admin/merchant` | `licenseNumber`: una línea de hasta 40 caracteres; vacío o `null` lo quita |
+
+- **Tiene su propia ruta.** La lista del equipo la piden seis pantallas; ponerlo ahí lo repartiría por todas sin que hiciera falta.
+- **El técnico no lo lee, tampoco el suyo.** Ya lo sabe, y ninguna pantalla suya lo necesita. Si está mal, se lo dice al administrador.
+- **La auditoría apunta que cambió** (`dni_tecnico_cambiado`: si había y si hay), en la misma transacción. El valor no se escribe.
+- **Un fallo de la base no lo saca por el registro del servidor.** Prisma escribe los datos de la consulta dentro del error; aquí solo se
+  apunta la clase y el código.
+- **Que no sale por otro sitio se ha recorrido:** la aplicación real, con todas las lecturas de `/admin` montadas, como administrador y como
+  técnico, con dos técnicos con DNI en el mismo trabajo. Son 241 respuestas, 142 de ellas buenas, y ninguna lo lleva.
+- **Apagado, nada cambia:** la ruta del DNI contesta el 404 de cualquier ruta que no existe, la ficha no trae la clave nueva, y si alguien la
+  manda no se guarda ni tumba el guardado.
+- **El nº de autorización lo escribe la empresa.** YaQu no lo comprueba ni dice que valga.
+- Piezas nuevas declaradas, con el mismo permiso del fundador que cita la sección 2198f: en scrum1185, las dos rutas del DNI, sin pantalla
+  todavía; en scrum419, la prueba con Postgres.
+
+### Límites
+
+- `dni_tecnico_cambiado` es una acción nueva de una lista cerrada (regla 5). Aprobada en SCRUM-1656, comentario 25134.
+- 🟠 El propietario no tiene ficha de miembro, así que no tiene dónde guardar su DNI.
+- 🟠 Solo DNI y NIE. Un pasaporte, o un NIF que empiece por K, L o M, no entra: se deja vacío.
+- 🟠 El recorrido lee texto, no lo comprimido. La descarga completa de la empresa lleva el DNI (2198d, solo el administrador), y el PDF del
+  parte es de otra pieza.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Un técnico no ve el DNI de otro por ninguna ruta | `tests/scrum2198n-postgres.test.mjs` |
+| Solo el administrador de su empresa, y con su letra | N1, N2 y N3 |
+| Ni en la auditoría ni en los registros | N4 y N5, y contra Postgres |
+| El nº de autorización va y vuelve; apagado no existe | N6 y N7, y contra Postgres |
+
+## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión
+
+**Puesto:** S1 el servidor, S4 la pantalla · **Rama:** `scrum-2198p-pantalla` · 27-dic-2026
+**Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T07:12:56Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles-pantalla.test.mjs`
+Mutaciones: con base → `tests/scrum2198p-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+### Dos móviles
+
+El guardado mandaba la lista entera y el último borraba lo del otro. Ahora `PATCH /admin/partes/:id` pone lo que llega **sobre** lo guardado, punto a punto:
+
+| En `checklist` | Qué es |
+|---|---|
+| `respuestas` | Solo los puntos tocados. Lo que no llega se queda como está. Un punto se vacía mandándolo vacío (`resultado` y `nota` a `null`, `fotos: []`) |
+| `respuestas[].antes` | `{ resultado, nota, fotos }` que ese móvil tenía de YaQu en ese punto, o `null` si no había nada |
+| `piezas` · `piezasAntes` | La lista de piezas como queda y como la tenía. Solo si cambian |
+
+- **Del mismo punto se mezcla lo que no choca:** uno marca «mal» y el otro añade una foto, y quedan las dos cosas.
+- **Si dos contestan el mismo punto de otra forma no se elige:** 409 `punto_cambiado`, con `puntos` (cuáles) y `checklist` (lo que hay). No se guarda nada
+  de ese envío.
+- **Repetir el envío da lo mismo.** Sin cobertura el móvil no sabe si el anterior llegó.
+- **A la vez de verdad:** solo se escribe si la lista sigue siendo la que se leyó; si no, se vuelve a leer y a mezclar.
+- Sin `antes`, ese punto se sustituye, como hasta ahora.
+- El sello no cambia. Quien firma sin haber visto lo del otro recibe el 409 `parte_cambiado` de siempre.
+
+### Treinta fotos
+
+Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB; se midió con
+fotos de 606 KB, peores que eso, y con la lista ya en el PDF (2198k):
+
+| Medido con Postgres local, el servidor y el cliente en el mismo proceso | 10 fotos | 30 fotos |
+|---|---|---|
+| PDF del parte | 5,8 MB · +66 MB de memoria · 0,9 s | 17,3 MB · +131 MB · 1,7 s |
+| Tres PDF a la vez | — | +198 MB en total |
+| PDF con capturas de pantalla PNG con transparencia | 1,2 MB · +151 MB · 1,1 s | 3,6 MB · +343 MB · 3,0 s |
+| Subir una más | — | +23 MB |
+
+Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
+
+Texto: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista). Los dos textos nuevos, firmados en `docs/microcopy/2026-12-27-SCRUM-2198-dos-moviles.md`.
+
+### La pantalla
+
+- **Manda solo lo tocado**, y cada punto con lo que había en YaQu al tocarlo por primera vez. Eso va también en la copia del móvil.
+- **Al guardar se pone al día:** lo que contestó el otro aparece en su punto, sin repintar los demás ni mover el foco.
+- **Si chocan**, el punto enseña las dos respuestas y se pulsa la que vale. Hasta entonces cuenta como sin contestar, no se manda, sigue ahí al
+  volver a abrir y «Siguiente» lleva a él. Lo demás de ese envío entra. Las fotos no se eligen: se quedan las de los dos.
+- **A quien está escribiendo la nota no se le quita de debajo:** las dos respuestas salen al dejarla, con la nota entera. El foco va al aviso y
+  no a un botón, para que la barra espaciadora no elija sola.
+- **Una copia del móvil anterior a esto** no dice lo que había. Si en YaQu no hay nada en ese punto, o hay lo mismo, sube. Si hay otra cosa, se
+  pregunta. De sus piezas solo se añaden: no quita ninguna.
+- **Con el pad de firma abierto** la lista puede subir sola al volver la red. Se firma con la huella de lo que se enseñó: si ha cambiado, el
+  servidor dice que no y se vuelve a enseñar.
+- **Si el parte se firmó en otro sitio** y aquí ya se está en otra pantalla, no se pinta encima.
+
+Medido en Chromium con dos móviles a la vez a 390, 768 y 1280: sin desbordes, las dos respuestas de 46 px o más, y todo con el teclado. Un parte
+sin lista da el mismo HTML y la misma foto que `f1765c3c`.
+
+### Límites
+
+- **Cierra dos límites de 2198j**, que arriba siguen escritos como se midieron: las diez fotos por parte (con lista son treinta) y los dos
+  móviles que se pisaban la lista. Sigue en pie que el cupo es el mismo que el de las fotos del trabajo, y que quitar una foto de su punto no la
+  borra del parte ni libera sitio.
+- 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
+- 🟠 Si un guardado llegó y su respuesta se perdió, y luego se cambia de idea, el móvil pregunta entre lo suyo de antes y lo de ahora. No puede
+  saber que aquello era suyo, y callarlo pisaría a quien contestó lo mismo.
+- 🟠 Firmar no espera a una foto de un punto que se está subiendo, ni avisa si luego no entra.
+- 🟠 «Salir» no pregunta por lo de la lista que no ha subido: se borra con lo demás del móvil. Haría falta un texto.
+- 🟠 Lo que hace el otro se ve al guardar o al volver a abrir, no en el momento.
+- 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
+- La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
+- La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.
+  En su sitio, scrum2198j lleva otra sobre la misma línea: que lo que entra no llegue a ninguna ficha.
+
+## 2198r · Lo escrito en un parte sin cobertura no se pierde al salir
+
+**Puesto:** S4 · **Rama:** `scrum-2198r-nota-sin-red` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:41:06Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198r-escrito-sin-red.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198r-escrito-sin-red.test.mjs`
+
+Vale para todos los partes, no solo los de mantenimiento. Sin cambios de servidor.
+
+### Medido en Chromium: escribir sin red, cerrar y volver a abrir
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Notas, obra, referencia, entrada, salida, desplazamientos, kilómetros, técnicos, tipo | Se perdía | Sigue ahí y sube al volver la red |
+| Línea corregida (cantidad y descripción) y línea nueva | Se perdía | Igual |
+| Punto añadido en «Qué hay que hacer» | Se perdía | Igual |
+| Dictado | Se conservaba (SCRUM-1675) | Igual |
+| Tiempo puesto a mano | Se pierde | **Se sigue perdiendo** (ver límites) |
+
+### Qué hace
+
+- **Se guarda en el móvil** con las reglas de la lista (2198j): por parte y por cuenta, siete días, se borra al cerrar sesión, y también si YaQu dice
+  que ese parte ya no es de esa persona. Una prueba caducada, o un 403, un 404 o un 408 que no traiga el código de YaQu, no lo borra. Solo guarda lo que no ha llegado y lo que había antes en ese campo.
+- **Se copia en cada tecla**: cerrar la app con el cursor en la casilla no se lo lleva.
+- **Sube solo** al volver la red y cada 30 segundos, con el parte abierto.
+- **No pisa a otro.** Antes de mandar algo que se quedó atrás se lee el parte. Si ese campo o esa línea ya no es lo que había al escribir, no
+  sube: sale de qué campo es, que ha cambiado, y las dos versiones; esa casilla se cierra hasta que se pulsa la que vale. Sin elegir, se vuelve a preguntar. Lo que no choca sube igual. Un
+  punto nuevo se añade a los que haya.
+- **Un parte firmado o facturado no se toca.** Arriba sale lo que no llegó, que no se ha guardado, y «Quitar».
+- **Lo que YaQu rechaza** por lo que pone se dice y no se vuelve a mandar. Una línea mal corregida no frena a las demás.
+- **Una línea que pudo llegar sin que volviera la respuesta** no se apunta dos veces. Si el móvil sabe que no salió y otro apuntó una igual, son dos.
+- **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor. Un reintento que nadie ha pedido no cambia la ficha por un error.
+- **Si se sale con un guardado a medias**, acaba con lo que se escribió: ni lee las casillas de la pantalla nueva ni pinta encima.
+
+«Guardado en YaQu» sale en los campos y las líneas. En la lista de comprobación aún no: va aparte.
+
+Un parte sin nada pendiente (borrador, vacío, firmado y facturado, a 390 y 1280) da el mismo HTML que `main`.
+
+De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de cerrar sesión.
+
+### Lo que cambió tras la revisión independiente
+
+La primera versión decidía AL PULSAR si algo iba atrasado, y mientras el reintento miraba YaQu eso ya no era verdad: se pisaba lo de otro, en un campo y
+con la «×» de una línea. Ahora lo atrasado se apunta junto a lo escrito, lo hereda lo que se escriba después, y se mira cuando a cada guardado le toca
+el turno. Con eso y con «un reintento no repinta» se van también el aviso que tapaba la pregunta, el error que tapaba la ficha y el cursor perdido.
+
+Además: una cantidad vacía (YaQu la guarda como 0) ya no se queda pendiente; elegir Técnicos no repinta con el parte de memoria, que perdía un «Parar»
+sin subir; el segundo técnico marcado llega al móvil aunque el primero esté viajando; lo guardado en el móvil se comprueba al leerlo; y las preguntas se
+anuncian. El servidor de las pruebas copia ahora las reglas de la ruta.
+
+### Límites
+
+- 🟠 **Tiempo a mano:** `POST /admin/partes/:id/tramos` lo apunta siempre en el día de hoy y no distingue un envío repetido. Subirlo al día siguiente
+  falsearía las horas. Hace falta que el servidor acepte el día y un número de envío. Tampoco se guardan «Empezar a trabajar» ni corregir un tramo.
+- 🟠 Entre leer y guardar pasan milisegundos: si otro guarda justo ahí, gana el último. Cerrarlo pide un guardado condicionado en el servidor.
+- 🟠 Con red, quien guarda desde una pantalla abierta hace rato sigue ganando al anterior, como antes.
+- 🟠 Una línea nueva sin cantidad o sin descripción no se guarda en el móvil. Tampoco un punto nuevo sin pulsar «Añadir».
+- 🟠 Si la conexión se corta justo después de mandar una línea nueva, el navegador dice «sin red» aunque haya llegado: puede salir repetida, a la vista.
+- 🟠 Una línea nueva o un punto cuya respuesta se perdió, y que se corrige antes del siguiente intento, puede quedar dos veces: como llegó y corregida.
+- 🟠 El mismo parte en dos pestañas del mismo móvil, las dos con lo mismo pendiente: gana la última, y una línea nueva puede entrar dos veces.
+- 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
+- 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
+- 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.
