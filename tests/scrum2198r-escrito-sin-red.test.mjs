@@ -54,12 +54,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'else if (enElMovilEsta) enElMovilEsta.dudosa = dudosa;', a: '', cae: '③ se sabe que la línea no llegó' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,", a: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: false,", cae: '⑥ cerrar sesión' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS) return loQueEncaja', a: 'true) return loQueEncaja', cae: '① ni en otra cuenta' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return e.status === 400 && typeof', a: 'return false && typeof', cae: '① lo que YaQu no quiere' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return e.status === 400 &&', a: 'return false && typeof', cae: '① lo que YaQu no quiere' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "        if (cual === 'suya') {\n          delete escrito.campos[nombre];", a: "        if (cual === 'suya') {", cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '(fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok))) return false;', a: 'false)) return false;', cae: '④ si YaQu dice que no' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "/^(TypeError|SyntaxError|AbortError)$/.test(e.name || '')", a: "/^()$/.test(e.name || '')", cae: '① una respuesta cortada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'e = conLoDeOtraPestana(e, mio, leerLoEscrito(n, cuenta));', a: 'void leerLoEscrito(n, cuenta);', cae: '① la misma cuenta en dos pestañas' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "return e.status === 400 && typeof e.code === 'string' && e.code !== '';", a: "return e.status >= 400 && e.status < 500 && e.code !== 'parte_locked';", cae: '⑦ un 403, 404 o 408' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return e.status === 400 && e.code !== null;', a: "return e.status >= 400 && e.status < 500 && e.code !== 'parte_locked';", cae: '⑦ un 403, 404 o 408' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (yaNoEsSuyo(e) && e.code === 'not_found')", a: 'if (yaNoEsSuyo(e))', cae: '⑦ un 403, 404 o 408' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '(previo && (previo.tarde || previo.choque))) nuevo.tarde = true;', a: '(previo && previo.choque)) nuevo.tarde = true;', cae: '⑦ lo que se escribe mientras el reintento' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'else if (!esUnNo && escrito.campos[nombre]) escrito.campos[nombre].tarde = true;', a: 'else if (!esUnNo && escrito.campos[nombre] === mio) mio.tarde = true;', cae: '⑦ si el que falla es el primero' },
@@ -81,7 +81,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '          guardarCampo(nombre, suyo.valor);\n', a: '          guardarCampo(nombre, suyo.valor).then(function () { renderParteDetailView(contenedor, parteId, o, parte); });\n', cae: '⑦ elegir Técnicos' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'trim() || 0, true); }', a: 'trim(), true); }', cae: '⑦ una cantidad vacía' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "mismoDato(a, b, nombre === 'desplazamientos'", a: "mismoDato(a || 0, b || 0, nombre === 'desplazamientos'", cae: '⑦ en los campos del parte' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo || (e && e.sinRed === true)) return false;', a: 'if (e && e.sinRed === true) return false;', cae: '⑦ un reintento que nadie ha pedido' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        if (solo) return false;\n', a: '', cae: '⑦ un reintento que nadie ha pedido' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '          if (esUnNo && solo) {', a: '          if (false) {', cae: '⑦ un «no» en un reintento' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "casilla.addEventListener('blur', poner, { once: true }); else poner();\n    };", a: 'void 0; else poner();\n    };', cae: '⑦ un «no» en un reintento' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "apuntarCampo('tecnicos', nombres); apuntarLoEscrito();", a: '', cae: '⑦ el segundo técnico' },
@@ -763,7 +763,7 @@ test('2198r ⑦ la «×» que no se hace porque hay otra cosa en YaQu se dice', 
   const s = servidor(); const a = await abrir(s);
   a.movil.red = false; await a.linea('unds', 0, '9'); s.parte.lineas.push({ id: 'of', bloque: 'materiales', unds: 1, descripcion: 'De la oficina' }); a.movil.red = true;
   con(a.c, 'data-indice', '0')[0].click(); await pausa(50);
-  assert.deepEqual(s.parte.lineas.map((l) => [l.id, l.unds]), [['l1', 9], ['of', 1]]);
+  assert.deepEqual(s.parte.lineas.map((l) => `${l.id} ${l.unds}`), ['l1 9', 'of 1']);
   assert.equal(con(a.c, 'data-linea-no-guardada').length, 1);
 });
 
@@ -851,7 +851,7 @@ test('2198r ⑦ en los campos del parte vacío no es cero', async () => {
 });
 
 test('2198r ⑦ un 403, 404 o 408 que no es de YaQu no borra lo pendiente', async () => {
-  for (const status of [403, 404, 408]) {
+  for (const status of [400, 403, 404, 408]) {
     const s = servidor(); const a = await abrir(s);
     a.movil.red = false; await a.escribir('notas', 'Mía'); await a.linea('unds', 0, '5'); await a.anadir('materiales', '3', 'Codo'); a.movil.red = true;
     s.alLeer = async () => { throw intermediario(status); };
@@ -908,9 +908,20 @@ test('2198r ⑦ el segundo técnico marcado mientras viaja el primero ya está e
 test('2198r ⑦ una copia con forma rara se descarta: ni rompe el parte ni manda campos inventados', async () => {
   const linea = { bloque: 'mano_obra', unds: '1', descripcion: 'z' };
   const raras = [
-    { campos: { notas: null } }, { campos: { inventado: { valor: 'q', antes: null } } }, { campos: { notas: { valor: { a: 1 }, antes: 'Notas de antes' } } }, { campos: { notas: { valor: 'q' } } },
-    { campos: [] }, { campos: { tipo: { valor: 'otro', antes: 'mantenimiento' } } }, { nuevas: {} }, { nuevas: [null] }, { nuevas: [{ bloque: 'otro', unds: '1', desc: 'x' }] }, { corregidas: { l1: linea } },
-    { corregidas: { l1: { ...linea, bloque: 'otro', antes: { unds: 2, descripcion: 'Revisión' } } } }, { sabidas: 7, punto: { a: 1 } }, { corregidas: 'x', campos: 3 },
+
+    { campos: { notas: null } },
+    { campos: { inventado: { valor: 'q', antes: null } } },
+    { campos: { notas: { valor: { a: 1 }, antes: 'Notas de antes' } } },
+    { campos: { notas: { valor: 'q' } } },
+    { campos: [] },
+    { campos: { tipo: { valor: 'otro', antes: 'mantenimiento' } } },
+    { nuevas: {} },
+    { nuevas: [null] },
+    { nuevas: [{ bloque: 'otro', unds: '1', desc: 'x' }] },
+    { corregidas: { l1: linea } },
+    { corregidas: { l1: { ...linea, bloque: 'otro', antes: { unds: 2, descripcion: 'Revisión' } } } },
+    { sabidas: 7, punto: { a: 1 } },
+    { corregidas: 'x', campos: 3 },
   ];
   for (const rara of raras) {
     const s = servidor(); const teclas = { yaqu_parte_escrito_7: JSON.stringify({ cuenta: 1, guardadoEn: Date.now(), ...rara }) };

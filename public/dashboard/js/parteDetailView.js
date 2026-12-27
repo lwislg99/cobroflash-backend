@@ -589,7 +589,7 @@
   function noLoQuiere(e) {
     if (!e || e.sinRed === true || e.incierto === true) return false;
     if (e.status === undefined) return !/^(TypeError|SyntaxError|AbortError)$/.test(e.name || '');
-    return e.status === 400 && typeof e.code === 'string' && e.code !== '';
+    return e.status === 400 && e.code !== null; // sin código de YaQu, `api.js` lo deja en null
   }
   function rotuloSoloAqui() { return ((window.TEXTO_FIRMA || {})[window.FIRMA_SOLO_EN_ESTE_MOVIL] || {}).etiqueta || ''; }
   function rotuloEnYaqu() { return (window.PARTE_LISTA_TEXTOS || {}).guardadoEnYaqu || ''; }
@@ -3915,7 +3915,8 @@
         fresco = await pedir('/admin/partes/' + parteId);
       } catch (e) {
         if (!sigueEnPantalla() || (e && e.handled === true)) return NO_SE_VE;
-        if (solo || (e && e.sinRed === true)) return false;
+        if (solo) return false;
+        if (e && e.sinRed === true) return false;
         pintarQueNoSePudoCargar(contenedor);
         return true;
       }
