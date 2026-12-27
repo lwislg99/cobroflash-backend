@@ -15,6 +15,7 @@ import { sendQuoteWhatsAppToCustomer } from '../../quotes/domain/sendQuote.servi
 import { recordCustomerEvent, existeEventoDePlan } from '../../system/customerEvents.service';
 import { normalizePhone, formatMoneyEs, maskPhone, calcTotal } from '../../../core/utils/utils';
 import { allocateQuoteNumber } from '../../quotes/domain/quoteNumber.service';
+import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444l
 import { sinTildes } from '../../../core/texto/sinTildes';
 import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
 
@@ -540,7 +541,7 @@ export async function handleMaintenanceButton(
       data: { rejectedStreak: 0, nextDueAt: addMonths(new Date(), plan.intervalMonths) },
     });
     if (result.ok) {
-      await replyToPro(`✅ Presupuesto #${draft.quoteNumber ?? draft.id} enviado al cliente. Próxima revisión: en ${plan.intervalMonths} meses.`);
+      await replyToPro(`✅ Presupuesto #${numeroQueImprimeElPapel(draft)} enviado al cliente. Próxima revisión: en ${plan.intervalMonths} meses.`);
     } else {
       await replyToPro(`⚠️ No se pudo enviar por WhatsApp (${result.reason}). El borrador sigue en tu panel de Presupuestos para reintentarlo.`);
     }
