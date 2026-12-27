@@ -978,12 +978,6 @@ export const DECLARADOS = [
     motivo: 'Vivas dentro de `juntarPendientes`, `vistaDelCliente` y `urgenciaDelCuerpo`; exportadas para que '
       + 'tests/scrum2063-lista-de-espera-servidor.test.mjs fije el orden, la fecha y el tope desde la fuente.',
     exports: ['URGENTE_MOTIVO_MAX', 'diaISO', 'ordenDeEspera'] },
-  // SCRUM-2198e · contestar una lista y saber qué falta: los llaman las tareas 8 y 9 (el parte de la revisión).
-  { modulo: 'src/modules/jobs/domain/listasDeAlarmas.ts',
-    cat: 'MOTOR_EN_ESPERA', desde: '2026-12-27',
-    motivo: 'La mitad de las listas que se usa al contestar una revisión; las rutas de hoy sólo ven, copian y editan. '
-      + 'Se conecta en las tareas 8 y 9 de SCRUM-2198.',
-    exports: ['estaCompleta', 'sinContestar', 'validarContestada'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */

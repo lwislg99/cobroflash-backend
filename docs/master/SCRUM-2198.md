@@ -314,3 +314,154 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 | Apagado, las rutas no existen | R1 |
 | Editar no cambia una revisión hecha | `tests/scrum2198e-listas-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+---
+
+## 2198g · La lista dentro del parte, lo que se firma y cuándo queda hecha la revisión (tareas 8 y 9, servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198g-lista-en-el-parte` · 27-dic-2026
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:10:48Z, con `scrum-2198e-listas-de-alarmas` (`2d1d63d1e`) y `scrum-2198f-instalaciones-y-planes` (`c0d548573`) fusionadas
+A9: sin fallo que generalice — es una pieza nueva, no un defecto.
+Mutaciones: catálogo → `tests/scrum2198g-lista-en-el-parte.test.mjs`
+Mutaciones: con base → `tests/scrum2198g-revision-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Sin rutas nuevas, sin esquema y sin pantalla. Nada de esto crea presupuestos ni facturas, ni manda mensajes.
+
+### Qué hace
+
+| Paso | Cómo queda |
+|---|---|
+| Abrir el parte de una revisión | Nace con su copia: la lista entera con su versión y su norma, la instalación, sus detectores y qué toca contestar |
+| Segunda visita | Copia la lista de la **primera**, no la de la empresa, y trae solo lo que falta. Cuenta lo que firmó el técnico, no los partes a medias |
+| Contestar | `PATCH /admin/partes/:id` con `checklist: { respuestas, piezas }`, entero. Las fotos, por su número: la huella la pone el servidor |
+| Firmar | Versión 3 del sello: la 2 más la lista. Después no se puede cambiar |
+| Terminar | Al firmar el técnico, si entre todas las visitas firmadas no falta nada: día de la revisión en el trabajo, última y próxima en el plan. Una sola vez |
+
+- **Un parte sin lista da la huella de siempre.** Hay cuatro huellas calculadas con el código anterior y fijadas en la prueba, dos por versión.
+- **La próxima** se cuenta en meses de calendario desde el día en que firma el técnico, con la hora de la empresa (en España sin zona, la de Madrid),
+  y se guarda al mediodía de ese día. La cuenta es la de la agenda de revisiones (`venceElDia` y `sumarMeses`, 2198f), no una copia.
+- **Dos visitas firmadas a la vez** se esperan: cerrojo sobre el trabajo antes de firmar. Sin él, ninguna ve la otra y la revisión no acabaría nunca.
+- **Un parte con lista se comprueba siempre al firmar,** aunque quien firma no mande huella: si alguien guardó entre medias, 409 `parte_cambiado`.
+- **Una foto puesta en un punto no se borra** hasta quitarla del punto: 409 `foto_en_la_lista`.
+- **Sin material ni horas también se firma,** si hay al menos un punto contestado: ya dice qué se hizo. Un «mal» sin su nota no cuenta. Un parte
+  sin lista y sin líneas sigue dando `parte_vacio`.
+- El estado del trabajo no cambia.
+
+**Con `MAINTENANCE_ENABLED` apagado** el parte nace sin lista, y un `checklist` en el PATCH se ignora, como cualquier campo que no existe. Si se
+apaga con una revisión a medias, el parte que ya llevaba lista se sigue rellenando y firmando: no se pierde lo escrito.
+
+### Límites
+
+- 🟠 La pantalla del parte todavía trata como vacío todo parte sin líneas; la de la revisión es la tarea 10.
+- El parte copia el nombre y el sitio de cada aparato, y quedan dentro de lo firmado, como el resto del parte. Es así a propósito: taparlos
+  después rompería la huella.
+- El nº de contrato no se copia al parte, a propósito.
+- 🟠 Una avería apuntada («mal», con su nota) cuenta como contestada y no vuelve a salir en la segunda visita.
+- 🟠 Un detector que se da de alta con la revisión empezada entra en la siguiente.
+- La lista no sale en `GET /admin/partes`, solo al abrir el parte.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 y scrum1194d (el `checklist` del PATCH, sin pantalla todavía) y scrum419 (las cinco
+  pruebas que necesitan Postgres). Salen de scrum411 y scrum1185 `estaCompleta`, `sinContestar` y `validarContestada`, que ya se usan. Permiso de
+  Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las 02:00:24.823 UTC (uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f,
+  registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las
+  listas de pruebas». No cambia lo que mira ninguna prueba.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Un parte sin lista da la misma huella que hoy; los sellados con 1 y 2 se siguen comprobando | `tests/scrum2198g-lista-en-el-parte.test.mjs` |
+| Cambiar una respuesta firmada rompe la huella | La misma, dato a dato, y contra Postgres en `tests/scrum2198g-revision-postgres.test.mjs` |
+| Local cerrado: firmado y sigue pendiente | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Segunda visita: solo salen los puntos que faltan | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Dos firmas a la vez, una sola próxima fecha | `tests/scrum2198g-revision-postgres.test.mjs` |
+## 2198f · Instalaciones, detectores, planes de revisión y lo que vence
+
+**Puesto:** S1 · **Rama:** `scrum-2198f-instalaciones-y-planes` · 27-dic-2026
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:10:48Z
+A9: sin fallo que generalice — son rutas nuevas.
+Mutaciones: catálogo → `tests/scrum2198f-instalaciones-y-planes.test.mjs`
+Mutaciones: con base → `tests/scrum2198f-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el administrador. No cambia el esquema ni manda nada a nadie.
+
+| Ruta, bajo `/admin/maintenance` | Qué hace |
+|---|---|
+| `GET /instalaciones` · `GET /instalaciones/:id` | La lista, entera o de un cliente; y la ficha con sus detectores y sus planes |
+| `POST /instalaciones` · `PUT /instalaciones/:id` | Alta y edición. Con `parentId` se mueve un detector a otra instalación |
+| `POST /instalaciones/:id/elementos` | Un detector, sirena o teclado de esa instalación |
+| `POST /planes` | El plan de una instalación con una lista. Los plazos salen de la lista (anual 12 y 14, trimestral 3 y 4) si no se dicen otros |
+| `PUT /planes/:id` | Cambiar la fecha o los plazos, pausar y reanudar |
+| `GET /revisiones` | Vencidas, este mes y próximas |
+
+- **El día es el de España.** Con el servidor en UTC, de medianoche a las dos de la madrugada saldría el día anterior. La zona es la de la
+  empresa y, si no la tiene guardada, la de Madrid (`zonaAlPintar`).
+- **`nextDueAt` guarda el mediodía de ese día.** Si la empresa cambia de zona, el día no se mueve. Quien calcule la próxima al completar
+  una revisión usa `venceElDia` y `sumarMeses`: `addMonths` cuenta con el reloj del servidor y del 31 de enero salta a marzo.
+- **Vence hoy = este mes.** Vencida es desde mañana.
+- **Un solo nivel.** Un detector no puede tener detectores, ni una instalación con detectores o con plan colgar de otra. Así no hay ciclos,
+  y un cerrojo por empresa lo mantiene con dos cambios a la vez.
+- **Un plan de revisión nace siempre con `proposeQuote` en `false`** y no se puede encender desde aquí.
+- **Un plan por instalación y lista, aunque esté pausado.** Pedirlo otra vez devuelve el que hay, tal como está.
+- **Pasarse del tope se avisa** (`limitOn`, `pastLimit`); no se impide.
+- Los planes de antes (MANT-1) ni salen en estas listas ni se editan por aquí.
+
+### Límites
+
+- 🟠 Pausar y cancelar (`DELETE /admin/maintenance/:id`, de antes) dejan el plan igual: `active: false`. La base no los distingue.
+- 🟠 El borrado de una instalación (`customerAdmin.ts`) no toma el cerrojo: un detector dado de alta en ese mismo instante quedaría suelto.
+- 🟠 Si se borra la instalación, su plan deja de salir en las listas, porque ya no dice de cuál era.
+- 🟠 La lista de equipos de la ficha del cliente enseña también los detectores, uno a uno, sin decir de quién cuelgan.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 (4 rutas sin pantalla todavía y 2 altas cuyo cuerpo la sonda no sabe leer) y
+  scrum419 (la prueba nueva que necesita Postgres). Permiso de Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las
+  02:00:24.823 UTC (uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f, registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos
+  apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas». Solo se añade: no cambia lo que mira ninguna prueba.
+- Los datos propios del tipo (`details`: grado, conexión a central) no se piden todavía: sus claves están sin fijar. La referencia del Excel
+  se enseña y no se edita: la escribe la importación.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Vencida, este mes y próxima salen en su sitio, con la hora de España | F6 |
+| Apagado no existe; encendido, solo el administrador | F1 |
+| Cliente, sitio, instalación y lista de la misma empresa | F2, y contra Postgres |
+| Ni padre de sí mismo ni ciclos | F3, y contra Postgres con dos cambios a la vez |
+| Un plan vencido no entra en el lote de presupuestos | `tests/scrum2198f-postgres.test.mjs` |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+---
+
+## 2198h · «Crear visita»: la revisión pasa a ser un trabajo (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198h-crear-visita` · 27-dic-2026
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:25:40Z, con `scrum-2198g-lista-en-el-parte` (`f6139702f`) fusionada
+A9: sin fallo que generalice — es una ruta nueva.
+Mutaciones: catálogo → `tests/scrum2198h-crear-visita.test.mjs`
+Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+`POST /admin/maintenance/planes/:id/visitas` `{ scheduledAt, assignedUserIds }`. Detrás de `MAINTENANCE_ENABLED` y solo para el administrador.
+
+- **Nace un trabajo directo, sin presupuesto:** `agendado`, con su fecha, sus técnicos, su instalación, la dirección de su sitio, el nombre del
+  plan y el tipo «mantenimiento». Guarda el día que tocaba, porque el plan avanzará.
+- **Una sola visita abierta por plan.** Si la hay, 409 `visit_already_open` con el trabajo que es. Dos toques a la vez: uno crea y el otro
+  recibe eso. Abierta es sin completar y sin archivar, esté el trabajo como esté (Parte L).
+- **Lo que vence dice si ya tiene visita:** `openVisit` en la agenda y en la ficha de la instalación.
+- **No avisa a nadie.** El alta de trabajos de la casa (`POST /admin/jobs`) tampoco manda nada: solo apunta `trabajo_creado` en la auditoría,
+  y aquí se hace lo mismo. Ninguna tarea programada lee los trabajos agendados. La prueba apunta toda escritura y solo ve tres: el trabajo,
+  sus técnicos y ese apunte.
+- La fecha lleva su zona; sin ella se rechaza. La lista de técnicos es obligatoria y puede ir vacía: es el propietario, que no tiene ficha de técnico.
+- Piezas nuevas declaradas, con el mismo permiso del fundador que cita la sección 2198f: en scrum1185, la ruta, sin pantalla todavía; en
+  scrum419, la prueba con Postgres.
+- `scripts/seed-video.mjs` escribe ahora a `null` el técnico y el día de revisión de sus trabajos (lo pide scrum761, que no se toca): nacen de
+  un presupuesto, y es la misma fila que deja `ensureJobForQuote`.
+
+### Límites
+
+- 🟠 El portal del cliente enseña su próxima visita agendada, sea del trabajo que sea (SCRUM-1018): quien abra su enlace verá también ésta. No se le manda nada.
+- 🟠 Si se archiva una visita, se crea otra y luego se desarchiva la primera, quedan dos abiertas. Desarchivar es de otra ruta.
+- 🟠 Cambiar de técnico o de día se hace en el trabajo, como en cualquier otro.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Nace con técnico, fecha e instalación | H3 |
+| El parte de la visita nace con la lista de su plan | `tests/scrum2198h-postgres.test.mjs` |
+| Dos toques a la vez crean uno solo | `tests/scrum2198h-postgres.test.mjs` |
+| Con visita abierta lo dice y no crea otra | H4 |
+| Ni presupuesto ni avisos | H3, y contra Postgres |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
