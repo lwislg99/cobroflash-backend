@@ -730,8 +730,10 @@
 
   /** SCRUM-2198r · lo mismo para lo escrito que no subió, mientras el parte esté abierto. */
   var dejarDeSubirSolo = null;
-  function subirCuandoSePueda(subir) {
-    if (dejarDeSubirSolo) return;
+  function subirCuandoSePueda(subir, sigueEnPantalla) {
+    // Manda la ficha que se ve: la de antes de un repintado no puede quedarse con el turno, porque ya no sube nada.
+    if (!sigueEnPantalla()) return;
+    if (dejarDeSubirSolo) dejarDeSubirSolo();
     var alVolver = function () { if (document.visibilityState !== 'hidden') subir(); };
     var reloj = setInterval(alVolver, CADA_CUANTO_SE_RELEE_MS);
     if (reloj && reloj.unref) reloj.unref();
@@ -3643,7 +3645,7 @@
       /** `true` si la ficha se ha repintado: el parte ya no se puede tocar. */
       noSubio: async function (e) {
         if (e && e.code === 'parte_locked') return repintarSiSePuedeLeer(e, true);
-        subirCuandoSePueda(subirLoEscrito);
+        subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
         return false;
       },
       reintentar: null,
@@ -3731,7 +3733,7 @@
           if (como === 'luego') {
             sinGuardar[nombre] = valor;
             avisarCampoNoGuardado(contenedor, nombre, null, textoDelReintento());
-            subirCuandoSePueda(subirLoEscrito);
+            subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
             return;
           }
           var r = await pedir('/admin/partes/' + parteId, { method: 'PATCH', body: JSON.stringify(cuerpo) });
@@ -3745,7 +3747,7 @@
           quitarAvisoDeCampoNoGuardado(contenedor, nombre);
         } catch (e) {
           if (noLoQuiere(e) && escrito.campos[nombre] === mio) { delete escrito.campos[nombre]; apuntarLoEscrito(); }
-          if (!(await repintarSiSePuedeLeer(e, solo))) { sinGuardar[nombre] = valor; subirCuandoSePueda(subirLoEscrito); }
+          if (!(await repintarSiSePuedeLeer(e, solo))) { sinGuardar[nombre] = valor; subirCuandoSePueda(subirLoEscrito, sigueEnPantalla); }
           avisarCampoNoGuardado(contenedor, nombre, e, solo && textoDelReintento());
         }
       });
@@ -4105,7 +4107,7 @@
           lineasSinGuardar = true;
           quitarAvisoDeCorreccion();
           avisarDeLaCorreccion(casilla);
-          subirCuandoSePueda(subirLoEscrito);
+          subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
           return;
         }
         // La marca se acorta sola al corregir la descripción: el servidor sólo deja lo que sigue escrito.
@@ -4304,7 +4306,7 @@
     var quedarsePendiente = function (fila) {
       fila.removeAttribute('data-nueva-guardando');
       ponerAvisoDe(fila);
-      subirCuandoSePueda(subirLoEscrito);
+      subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
     };
     /**
      * Guarda UNA fila por escribir, si está completa. Nunca lanza. Su marca va en la fila
@@ -4590,7 +4592,7 @@
       if (falloDeLasLineas.code === 'parte_locked' && await repintarSiSePuedeLeer(falloDeLasLineas, true)) return;
       lineasSinGuardar = true;
       if (junto && !contenedor.querySelector('[data-correccion-no-guardada]')) avisarDeLaCorreccion(junto);
-      subirCuandoSePueda(subirLoEscrito);
+      subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
     };
     // SCRUM-916b · LA VUELTA DE LAS FILAS POR ESCRIBIR tras un repintado (las recogió
     // `filasPorEscribirDe` justo antes). Sólo si el parte se sigue pudiendo tocar: firmado, no hay

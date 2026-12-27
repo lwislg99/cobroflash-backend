@@ -16,7 +16,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'g.cuenta === cuenta && ', a: '', cae: '① ni en otra cuenta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS) {\n        Object', a: 'true) {\n        Object', cae: '① ni en otra cuenta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (escrito.campos[nombre] === mio) delete escrito.campos[nombre];', a: 'if (true) delete escrito.campos[nombre];', cae: '① lo que se escribe mientras' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (noLoQuiere(e) && escrito.campos[nombre] === mio) {', a: 'if (noLoQuiere(e)) delete escrito.campos[nombre];\n          if (false) {', cae: '① lo que YaQu no quiere' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (noLoQuiere(e) && escrito.campos[nombre] === mio) {', a: 'if (noLoQuiere(e)) e.status = 500;\n          if (false) {', cae: '① lo que YaQu no quiere' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'enDuda.push(nombre);', a: 'suyo.antes = parte[nombre]; guardarCampo(nombre, valor, true);', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'esIgual(fresco)) return', a: 'true) return', cae: '② con el parte abierto' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'seEstaEscribiendo() || hayPadDeFirmaAbierto()) return', a: 'false) return', cae: '② no se repinta' },
@@ -25,7 +25,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "'si' : await sigueComoEstaba(function (f) { return mismasLineas(f, parte); });\n          if (como !== 'si')", a: "'si' : 'si';\n          if (como !== 'si')", cae: '③ las líneas de otro' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '|| !mismoDato(l.unds, c.antes.unds) ||', a: '||', cae: '③ otro ha corregido la misma' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'porEscribir = sinLasQueLlegaron(porEscribir, parte, escrito.sabidas);', a: '', cae: '③ una línea que llegó' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!porEscribir.length) porEscribir = escrito.nuevas', a: 'if (false) porEscribir = escrito.nuevas', cae: '③ una línea nueva' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!porEscribir.length) porEscribir = escrito.nuevas', a: 'if (false) porEscribir = escrito.nuevas', cae: '③ una línea corregida y otra nueva' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sigueEnPantalla()) return;\n    if (dejarDeSubirSolo) dejarDeSubirSolo();', a: 'if (dejarDeSubirSolo) return;', cae: '③ después de repintarse' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);', a: '', cae: '④ firmado entre medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "e.code === 'parte_locked');", a: 'false);', cae: '④ se firma con la ficha abierta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo && !noLoQuiere(fallo) && fresco', a: 'if (false && fresco', cae: '④ si YaQu dice que no' },
@@ -281,6 +282,18 @@ test('2198r ③ otro ha corregido la misma línea, o la ha quitado: se pregunta'
     assert.deepEqual(s.parte.lineas.map((l) => [l.unds, l.descripcion]), cual === 'mia' ? [[5, 'Revisión']] : antes.map((l) => [l.unds, l.descripcion]));
     assert.deepEqual([b.ofrece(), b.guardado()], [[], []]);
   }
+});
+
+test('2198r ③ después de repintarse la ficha, lo siguiente que se queda sin subir también sube solo', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Lo mío'); await a.linea('unds', 0, '5');
+  s.parte.notas = 'Lo del compañero'; s.parte.lineas.push({ id: 'l9', bloque: 'materiales', unds: 1, descripcion: 'Sirena' });
+  await a.vuelve(); await pausa(40);
+  assert.equal(a.ofrece().length, 2, '🔴 SUELO: la ficha no se ha repintado');
+  assert.equal(s.parte.lineas[0].unds, 5);
+  a.movil.red = false; await a.escribir('kilometros', '44');
+  await a.vuelve(); await pausa(30);
+  assert.equal(s.parte.kilometros, 44, '🔴 el turno se lo quedó la ficha de antes');
 });
 
 test('2198r ④ firmado entre medias: no se manda nada, se enseña lo que no llegó y se puede quitar', async () => {
