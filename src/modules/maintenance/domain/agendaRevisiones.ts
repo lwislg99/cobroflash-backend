@@ -56,8 +56,8 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
  * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
  * firmar un parte no completa la revisión (Parte L). Archivarla es decir que no se hizo, y deja crear otra.
  */
-export async function visitasAbiertas(tx: Pick<Prisma.TransactionClient, 'job'>, merchantId: number, planes: number[]) {
-  const trabajos = await tx.job.findMany({
+export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId: number, planes: number[]) {
+  const trabajos = await db.job.findMany({
     where: { merchantId, maintenancePlanId: { in: planes }, maintenanceCompletedOn: null, archivedAt: null },
     orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
   });

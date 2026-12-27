@@ -375,7 +375,7 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 ## 2198h · «Crear visita»: la revisión pasa a ser un trabajo (mitad servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198h-crear-visita` · 27-dic-2026
-**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:21:03Z
+**Medido contra:** `origin/main` = `0f2a3faa940c5c1aa67158db776a7388e9e005ed` · 2026-12-27T02:57:57Z
 A9: sin fallo que generalice — es una ruta nueva.
 Mutaciones: catálogo → `tests/scrum2198h-crear-visita.test.mjs`
 Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
@@ -391,8 +391,9 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
   y aquí se hace lo mismo. Ninguna tarea programada lee los trabajos agendados. La prueba apunta toda escritura y solo ve tres: el trabajo,
   sus técnicos y ese apunte.
 - La fecha lleva su zona; sin ella se rechaza. La lista de técnicos es obligatoria y puede ir vacía: es el propietario, que no tiene ficha de técnico.
-- Piezas nuevas declaradas en scrum1185 (la ruta, sin pantalla todavía) y scrum419 (la prueba con Postgres), con el mismo permiso del
-  fundador que cita la sección 2198f.
+- Piezas nuevas declaradas, con el mismo permiso del fundador que cita la sección 2198f: en scrum1185, la ruta, sin pantalla todavía; en
+  scrum419, la prueba con Postgres; en scrum761, las dos columnas que esta alta escribe y que los trabajos del demo no llevan, porque nacen
+  de un presupuesto (`ensureJobForQuote` tampoco las escribe).
 
 ### Límites
 

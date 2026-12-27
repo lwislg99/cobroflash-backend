@@ -89,6 +89,21 @@ const HUECOS_DECLARADOS = [
       '(`POST /admin/quote-requests/:id/enlace-espera`). Lo comprobable es que ese camino SIGA existiendo.',
     curadoPor: { modulo: 'dist/modules/quoteRequests/domain/llaveDeEspera.js', fn: 'asegurarLlaveDeEspera' },
   },
+  {
+    modelo: 'job',
+    campo: 'maintenanceDueOn',
+    // SCRUM-2198h · «Crear visita» es un alta MÁS de trabajos, no la de los que siembra el demo.
+    motivo:
+      'Sólo lo lleva el trabajo que nace de un plan de revisión. Los de `seed-video` nacen de un presupuesto, ' +
+      'y ésos no lo llevan tampoco por su camino real (`ensureJobForQuote`): NULL es la misma fila.',
+  },
+  {
+    modelo: 'job',
+    campo: 'assignedUserId',
+    motivo:
+      'Lo escribe el alta de una visita de revisión, que nace con su técnico. El trabajo que nace de un presupuesto ' +
+      '—los de `seed-video`— nace sin asignar por el camino real (`ensureJobForQuote`): NULL es la misma fila.',
+  },
 ];
 
 test('SCRUM-761 · el censo de columnas derivadas VE su caso de respuesta conocida', () => {
