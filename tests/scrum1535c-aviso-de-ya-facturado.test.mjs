@@ -14,9 +14,9 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 const { puedeEditarPrecios } = createRequire(import.meta.url)('../dist/modules/jobs/domain/parteTrabajo.js');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/css/styles.css', de: '#po-detalle .alert[data-ya-facturado] { display: block;', a: '#po-detalle .alert[data-ya-facturado] {', cae: 'SCRUM-1535c ①' },
-  { fichero: 'public/dashboard/css/styles.css', de: '.alert.warning,\n#po-detalle .alert[data-ya-facturado] {', a: '.alert.warning {', cae: 'SCRUM-1535c ①' },
-  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "    aviso.setAttribute('data-ya-facturado', '1');\n", a: '', cae: 'SCRUM-1535c ①' },
+  { fichero: 'public/dashboard/css/styles.css', de: '#po-detalle .alert[data-precios-cerrados] { display: block;', a: '#po-detalle .alert[data-precios-cerrados] {', cae: 'SCRUM-1535c ①' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.alert.warning,\n#po-detalle .alert[data-precios-cerrados] {', a: '.alert.warning {', cae: 'SCRUM-1535c ①' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "    aviso.setAttribute('data-precios-cerrados', '1');\n", a: '', cae: 'SCRUM-1535c ①' },
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: "sus precios no se tocan.';", a: "sus precios no se tocan. ' + parte.puedeEditarPrecios.motivo;", cae: 'SCRUM-1535c ①' },
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: '      if (facturado) { pintarParte(parte.id, detalle, container, opts, facturado, true); return; }\n', a: '', cae: 'SCRUM-1535c ②' },
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'opts, facturado, true); return; }', a: 'opts, facturado); return; }', cae: 'SCRUM-1535c ②' },
@@ -59,12 +59,12 @@ async function oficina(candado) {
   const nodos = () => todos(v.contenedor);
   const casilla = () => nodos().find((n) => n.tagName === 'INPUT' && n.className === 'po-col-precio');
   const boton = (t) => nodos().filter((n) => n.tagName === 'BUTTON' && String(n.textContent).trim() === t);
-  p.aviso = () => nodos().filter((n) => n.getAttribute && n.getAttribute('data-ya-facturado') !== null);
+  p.aviso = () => nodos().filter((n) => n.getAttribute && n.getAttribute('data-precios-cerrados') !== null);
   p.ve = () => ({
     aviso: p.aviso().map((n) => n.textContent),
     casilla: casilla() ? [String(casilla().value), !!casilla().disabled] : null,
     guardar: boton('Guardar precios').length,
-    fallo: nodos().some((n) => !(n.getAttribute && n.getAttribute('data-ya-facturado')) && `${n._html || ''}${n.children && n.children.length ? '' : n.textContent || ''}`.includes(FALLO)),
+    fallo: nodos().some((n) => !(n.getAttribute && n.getAttribute('data-precios-cerrados')) && `${n._html || ''}${n.children && n.children.length ? '' : n.textContent || ''}`.includes(FALLO)),
   });
   p.guardar = async (escrito) => {
     casilla().value = escrito;
@@ -82,8 +82,8 @@ test('SCRUM-1535c ① · al abrir un parte facturado, el aviso se ve y lo dice u
   assert.deepEqual([p.aviso()[0].getAttribute('role'), p.alaVista], [null, []], '🔴 al abrirlo no ha fallado nada: ni se anuncia ni se mueve la página');
   const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '#po-detalle' });
   assert.match(css, /\.alert:not\(\.success\)[^{]*\{\s*display: none;/, '🔴 CIEGO: la regla que lo ocultaba ya no está');
-  assert.ok(css.includes('#po-detalle .alert[data-ya-facturado] { display: block;'), '🔴 el aviso está en la página y no se ve');
-  assert.match(css, /\.alert\.warning,\s*#po-detalle \.alert\[data-ya-facturado\] \{/, '🔴 sin los colores de Aviso');
+  assert.ok(css.includes('#po-detalle .alert[data-precios-cerrados] { display: block;'), '🔴 el aviso está en la página y no se ve');
+  assert.match(css, /\.alert\.warning,\s*#po-detalle \.alert\[data-precios-cerrados\] \{/, '🔴 sin los colores de Aviso');
 });
 
 test('SCRUM-1535c ② · si se factura mientras se ponen los precios: bloqueado, con su aviso a la vista, y lo escrito no parece guardado', async () => {

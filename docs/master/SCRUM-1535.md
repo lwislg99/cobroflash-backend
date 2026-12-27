@@ -130,7 +130,7 @@ A9: comprobación → `tests/scrum1535c-aviso-de-ya-facturado.test.mjs`
   Este parte ya está facturado: sus precios no se tocan.». Son dos textos que ya existían, juntos.
 - El mismo 409 sale si el parte está en un albarán. Ése, y los demás errores, como antes.
 
-El aviso conserva la clase `alert` a secas porque `scrum2141` ④ lo busca así; se enseña por el atributo `data-ya-facturado`.
+El aviso conserva la clase `alert` a secas porque `scrum2141` ④ lo busca así; se enseña por el atributo `data-precios-cerrados`.
 Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs

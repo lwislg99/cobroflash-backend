@@ -237,7 +237,7 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
     // SCRUM-1535c · `alert` sin tono no se ve (styles.css la oculta). Se enseña por este atributo, con los colores de Aviso.
     // El `motivo` del servidor no se añade: repetía lo mismo con otras palabras.
     aviso.className = 'alert';
-    aviso.setAttribute('data-ya-facturado', '1');
+    aviso.setAttribute('data-precios-cerrados', '1');
     aviso.textContent = (sinGuardar ? PARTE_OFICINA_SIN_GUARDAR + '. ' : '')
       + 'Este parte ya está facturado: sus precios no se tocan.';
     if (sinGuardar) aviso.setAttribute('role', 'alert');
