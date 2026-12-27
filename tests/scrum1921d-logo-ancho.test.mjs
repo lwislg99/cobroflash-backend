@@ -38,7 +38,7 @@ const PDFDocument = require('pdfkit');
 const NUCLEO = 'src/core/documentos/tamanoDelLogo.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const img = aparte.openImage(logo);', a: 'const img = (doc as unknown as typeof aparte).openImage(logo);', cae: 'SCRUM-1921d · 🔴 al 100, un logo que no tapa nada sale idéntico byte a byte' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'lector._imageCount = numero;', a: '', cae: 'SCRUM-1921d · 🔴 al 100, un logo que no tapa nada sale idéntico byte a byte' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const al100 = tapaba ? Math.min(anchoNormal, tope) : anchoNormal;', a: 'const al100 = Math.min(anchoNormal, 110);', cae: 'SCRUM-1921d · 🔴 la barra parte de lo que se ve al 100: 95 un poco menos, 105 un poco más, sin saltos' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const ancho = Math.min((al100 * pct) / 100, Math.max(tope, al100));', a: 'const ancho = (al100 * pct) / 100;', cae: 'SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const tapaba = anchoNormal > doc.page.width - 2 * x - Math.max(...textos);', a: 'const tapaba = false as boolean; void textos;', cae: 'SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea' },
@@ -52,7 +52,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/settingsView.js', de: 'presupuesto: { tope: 280, libre: 293 }', a: 'presupuesto: { tope: 280, libre: 9999 }', cae: 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'anchoDelLogo(tipo, logoTamano, ancho, alto) * 100 / logoTamano', a: 'LOGO_CAJAS[tipo][0]', cae: 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF' },
   { fichero: 'public/dashboard/css/styles.css', de: 'width: calc(var(--logo-ancho, 110) * var(--pt));', a: '', cae: 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF' },
-  { fichero: 'public/dashboard/css/styles.css', de: '.logo-fila .btn-sm { min-height: 44px; }', a: '', cae: 'SCRUM-1921d · «Cambiar logo» y «Quitar» se pueden tocar: 44 px' },
 ];
 
 const AT = new Date('2026-12-01T10:00:00.000Z');
@@ -282,13 +281,4 @@ test('SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF', async ()
       assert.ok(Math.abs(enPantalla - enPdf) <= 1, `🔴 ${tipo} ${forma} al ${tamano}: «${t}» en ${enPantalla} y el PDF en ${enPdf}`);
     }
   }
-});
-
-test('SCRUM-1921d · «Cambiar logo» y «Quitar» se pueden tocar: 44 px', () => {
-  const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
-  const vista = fs.readFileSync(path.join(RAIZ, 'public/dashboard/js/settingsView.js'), 'utf8');
-  const [mia, general] = ['\n.logo-fila .btn-sm { min-height: 44px; }', '\n.btn.btn-sm { '].map((x) => css.indexOf(x));
-  assert.ok(general > 0 && mia > general, '🔴 los botones del logo se quedan en 30 px');
-  assert.match(vista, /logoRow\.className = "logo-fila";/);
-  for (const b of ['logoBtn', 'logoClear']) assert.match(vista, new RegExp(`${b}\\.className = "[^"]*\\bbtn-sm"`));
 });

@@ -8,7 +8,6 @@
 // emitido o firmado se pinta siempre con el tamaño que regía entonces. La factura, además, tiene su PDF fijo desde que
 // se emite (SCRUM-665e y SCRUM-2117): esto cubre las que se emitieron antes de que el PDF quedara fijo.
 
-import PDFDocument from 'pdfkit';
 import { exigirImagenLegible } from '../imagenes/imagenLegible';
 
 /** De hasta dónde se puede mover. Al 150 % el logo mide 180 × 66 pt en la factura: más ancho tapa el título. */
@@ -125,9 +124,11 @@ function pintarConTope(
 ): { enNormal: boolean; hueco: number; xTexto: number } {
   try {
     exigirImagenLegible(logo);
-    // Se mide en un documento aparte: abrirla en éste la numera, y al 100 el PDF dejaría de salir idéntico.
-    const aparte = new PDFDocument({ autoFirstPage: false }) as unknown as { openImage(b: Buffer): { width: number; height: number; orientation?: number } };
-    const img = aparte.openImage(logo);
+    // Abrirla solo la lee y le da número. Se devuelve el número: si no, al 100 el PDF dejaría de salir idéntico.
+    const lector = doc as unknown as { _imageCount: number; openImage(b: Buffer): { width: number; height: number; orientation?: number } };
+    const numero = lector._imageCount;
+    const img = lector.openImage(logo);
+    lector._imageCount = numero;
     const proporcion = (img.orientation ?? 1) > 4 ? img.height / img.width : img.width / img.height; // una foto girada
     const anchoNormal = altoNormal * proporcion;
     const textos = cabecera.map(([cuerpo, t], i) => doc.font(i ? 'Helvetica' : 'Helvetica-Bold').fontSize(cuerpo).widthOfString(t));

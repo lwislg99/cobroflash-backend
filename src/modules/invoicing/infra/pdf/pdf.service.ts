@@ -1018,9 +1018,10 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   const W = doc.page.width - M * 2;
   const hY = doc.y;
 
+  const lineaNumero = `${QUOTE_LABEL} #${numeroVisible}`;
   // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
   const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY,
-    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.presupuesto, cabecera: [[18, QUOTE_LABEL], [11, `${QUOTE_LABEL} #${numeroVisible}`], [11, params.validez ?? '']] });
+    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.presupuesto, cabecera: [[18, QUOTE_LABEL], [11, lineaNumero], [11, params.validez ?? '']] });
   if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
     catch { /* logo inválido */ }
@@ -1029,7 +1030,7 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   doc.fontSize(18).font('Helvetica-Bold').fillColor('#0f172a')
     .text(QUOTE_LABEL, deLogo.xTexto, hY, { width: M + W - deLogo.xTexto, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor('#64748b')
-    .text(`${QUOTE_LABEL} #${numeroVisible}`, { align: 'right' });
+    .text(lineaNumero, { align: 'right' });
   // SCRUM-987 · «Válido hasta el …» debajo del número, con su mismo estilo. La frase llega COMPUESTA
   // (ver `validez` en `ParamsPdfPresupuesto`): sin ella —todo lo firmado— la cabecera no cambia.
   if (params.validez) doc.text(params.validez, { align: 'right' });

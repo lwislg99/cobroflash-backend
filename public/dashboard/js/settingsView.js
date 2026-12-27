@@ -686,7 +686,6 @@ function renderSettingsView(container) {
     fLogoUrl.wrapper.querySelector("label").textContent = "Logo de tu negocio";
     const logoRow = document.createElement("div");
     logoRow.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px";
-    logoRow.className = "logo-fila";
     const logoPreview = document.createElement("img");
     logoPreview.alt = "Logo";
     logoPreview.style.cssText = "max-height:44px;max-width:130px;object-fit:contain;border:1px solid var(--border);border-radius:8px;padding:4px;background:#fff;display:none";

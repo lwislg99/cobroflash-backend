@@ -150,7 +150,7 @@ mide 400 y tapa «Presupuesto» y «Válido hasta…». Las pruebas no lo veían
   parte 320. Es la hoja (495) menos el texto más largo de cada cabecera (202, 231, 255 y 162) y 12 de aire.
 - **Al 100 sólo cambia el logo que hoy tapa algo en ESE documento**: pasa a medir el tope. El resto, idéntico byte a byte.
 - **Un logo que ya mide el tope no crece más** al subir la barra. Al bajarla, encoge en proporción.
-- La hoja de ejemplo hace la misma cuenta. «Cambiar logo» y «Quitar» pasan de 30 a 44 px de alto.
+- La hoja de ejemplo hace la misma cuenta.
 
 ## Lo emitido o firmado no cambia (regla 29), y sin tocar la base
 

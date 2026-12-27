@@ -8307,7 +8307,6 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .logo-doc__hoja .logo-doc__caja { transform: scale(var(--logo-escala, 1)); transform-origin: left top; }
 /* SCRUM-1921d · el ancho lo dice `anchoDelLogo` (settingsView.js), como el PDF: el alto manda y el tope no deja tapar el título. */
 .logo-doc__marco .logo-doc__hoja .logo-doc__caja { width: calc(var(--logo-ancho, 110) * var(--pt)); }
-.logo-fila .btn-sm { min-height: 44px; }
 .logo-doc__tamano { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 44px; }
 .logo-doc__tamano .logo-doc__leyenda { margin: 0; }
 .logo-doc__tamano button { min-height: 44px; }
