@@ -465,3 +465,50 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 | Con visita abierta lo dice y no crea otra | H4 |
 | Ni presupuesto ni avisos | H3, y contra Postgres |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198p-lista-sin-pisarse` · 27-dic-2026
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T05:01:11Z
+A9: el fallo es «la lista entera pisa la lista entera»; las líneas del parte también se guardan enteras y no se tocan aquí (ver Límites).
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
+
+### Dos móviles
+
+El guardado mandaba la lista entera y el último borraba lo del otro. Ahora `PATCH /admin/partes/:id` pone lo que llega **sobre** lo guardado, punto a punto:
+
+| En `checklist` | Qué es |
+|---|---|
+| `respuestas` | Solo los puntos tocados. Lo que no llega se queda como está. Un punto se vacía mandándolo vacío (`resultado` y `nota` a `null`, `fotos: []`) |
+| `respuestas[].antes` | `{ resultado, nota, fotos }` que ese móvil tenía de YaQu en ese punto, o `null` si no había nada |
+| `piezas` · `piezasAntes` | La lista de piezas como queda y como la tenía. Solo si cambian |
+
+- **Del mismo punto se mezcla lo que no choca:** uno marca «mal» y el otro añade una foto, y quedan las dos cosas.
+- **Si dos contestan el mismo punto de otra forma no se elige:** 409 `punto_cambiado`, con `puntos` (cuáles) y `checklist` (lo que hay). No se guarda nada
+  de ese envío.
+- **Repetir el envío da lo mismo.** Sin cobertura el móvil no sabe si el anterior llegó.
+- **A la vez de verdad:** solo se escribe si la lista sigue siendo la que se leyó; si no, se vuelve a leer y a mezclar.
+- Sin `antes`, ese punto se sustituye, como hasta ahora.
+- El sello no cambia. Quien firma sin haber visto lo del otro recibe el 409 `parte_cambiado` de siempre.
+
+### Treinta fotos
+
+Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB, y con ese techo:
+
+| Medido con Postgres local, el servidor y el cliente en el mismo proceso | 10 fotos | 30 fotos |
+|---|---|---|
+| PDF del parte | 4,4 MB · +54 MB de memoria | 13,2 MB · +121 MB |
+| Tres PDF a la vez | — | +178 MB en total |
+| PDF con capturas de pantalla PNG con transparencia | 1,4 MB · +192 MB · 4,6 s | 4,2 MB · +311 MB · 6,8 s |
+| Subir una más | +16 MB | +16 MB |
+
+Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
+
+Texto nuevo, **propuesto y sin firmar**: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista).
+
+### Límites
+
+- 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
+- 🟠 La pantalla tiene que mandar `antes` y solo lo tocado. Una que mande la lista entera y sin `antes` seguirá pisando.
+- 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
+- 🟠 La prueba con Postgres (tres guardados a la vez) está hecha y pasa, pero no va en esta rama: pide una línea en scrum419.
