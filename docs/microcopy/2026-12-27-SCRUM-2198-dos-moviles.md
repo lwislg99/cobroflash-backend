@@ -33,3 +33,10 @@ segundo, en la cabecera de un parte firmado, encima de lo que se escribió y no 
 > Esto ha cambiado en YaQu mientras lo escribías. Mira lo que hay y elige.
 
 > El parte ya está firmado. Esto que escribiste no se ha guardado.
+
+## 5 · Al cerrar sesión con cosas de un parte sin subir (2198t)
+
+En `public/dashboard/js/app.js`, al pulsar «Salir», detrás de las preguntas de las firmas y del «Parar» — SCRUM-2198 comentario 25174. Es la
+pregunta del navegador, con sus dos botones de siempre: no lleva ninguno nuestro.
+
+> Hay cosas de un parte sin subir. Si cierras sesión, se pierden.

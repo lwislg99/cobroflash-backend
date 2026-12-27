@@ -158,7 +158,7 @@ test('SCRUM-2195f · 🔴 el operario ve su lista como siempre: ni etiquetas ni 
       assert.doesNotMatch(html, /status-pill/, rol);
       assert.equal(separadas, false, `🔴 ${rol}: cambia la separación de su lista`);
       const cobrar = nodos.some((n) => n.tagName === 'BUTTON' && n.textContent === 'Marcar como pagada');
-      assert.equal(cobrar, f.status === 'pending' && f.vale !== false, `${rol}, ${f.status}: solo cambia la rectificada entera`);
+      assert.equal(cobrar, false, `${rol}, ${f.status}: marcarla como pagada es solo de administrador (SCRUM-1762al)`);
     }
   }
   assert.equal((await pintar('admin', [FACTURA()]))[0].separadas, true, 'CONTROL: al administrador sí se le separan');

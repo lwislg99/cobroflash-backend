@@ -26,7 +26,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteLista.js', de: '!!r && !r.choque && !!r.resultado', a: '!!r && !!r.resultado', cae: '③ el mismo punto' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'eran.indexOf(id) === -1 && hay.fotos.indexOf(id) === -1', a: 'false', cae: '③ elegir no quita' },
   { fichero: 'public/dashboard/js/parteLista.js', de: "en.hasAttribute('data-lista-nota')) { alSalir = k; return; }", a: 'false) { return; }', cae: '③ escribiendo la nota' },
-  { fichero: 'public/dashboard/js/parteLista.js', de: 'm.vista.sigueEnPantalla() && await', a: 'await', cae: '⑨ si ya se ha ido' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'm.vista.sigueEnPantalla() && await o.releer()', a: 'await window.renderParteDetailView(contenedor, parte.id, { apiRequest: o.pedir }) !== null', cae: '⑨ si ya se ha ido' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (cuerpo.huella) cuerpo.huella = huellaDeLoQueSeEnsena;', a: '', cae: '⑨ con el pad abierto' },
 ];
 
