@@ -23,7 +23,7 @@ function calcTierTotal(lines: QuoteLine[]): number {
 }
 import { sendWhatsAppText } from '../../../../integrations/whatsapp';
 import { notifyMerchantAlert } from '../../../../integrations/whatsappNotifications';
-import { resolveBillingPlan, distributeStageAmounts, validateCustomBillingPlan } from '../../domain/billingPlan';
+import { resolveBillingPlan, distributeStageAmounts, validateCustomBillingPlan, type BillingStage } from '../../domain/billingPlan';
 import { tramosDelPlan } from '../../domain/facturasQueValen'; // SCRUM-2195
 import { rectificadasEntre } from '../../domain/facturasQueValen.repo';
 import { allocateQuoteNumber, displayQuoteNumber } from '../../domain/quoteNumber.service';
@@ -568,20 +568,17 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
 
       // 2) Según paymentTerms, generamos la siguiente factura
       const existingInvoices = quote.Invoice || [];
-      let paymentTerms = (quote as any).paymentTerms ?? null;
-
-      // ✅ Si no hay condiciones de pago grabadas,
-      // usamos FULL_UPFRONT como default
-      if (!paymentTerms) {
-        paymentTerms = 'FULL_UPFRONT';
-      }
 
       // SCRUM-27: plan efectivo del Quote (custom si lo tiene, si no el preset); selección por
       // conteo igual que antes (misma semántica que getNextBillingStage).
-      const plan = resolveBillingPlan(updatedQuote);
       // SCRUM-2195 · la misma regla que las demás puertas: solo ocupan tramo las que siguen valiendo.
       const rectificadas = await rectificadasEntre(quote.merchantId, existingInvoices);
-      const stage = plan[tramosDelPlan(updatedQuote, existingInvoices, rectificadas).siguiente ?? plan.length] ?? null;
+      // SCRUM-1986n · lo que toca facturar con los plazos que tenga `q`: se pregunta aquí y otra vez al emitir.
+      const tramoQueToca = (q: any) => {
+        const plan = resolveBillingPlan(q);
+        return { plan, stage: plan[tramosDelPlan(q, existingInvoices, rectificadas).siguiente ?? plan.length] ?? null };
+      };
+      const { plan, stage } = tramoQueToca(updatedQuote);
 
       // SCRUM-1027 · regla 24 (enmienda SCRUM-612c): con el interruptor en OFF, en España, no se
       // emite NINGÚN documento ni se cobra por YaQu. La aceptación de arriba YA está commiteada y
@@ -594,8 +591,6 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
       // aviso falso. Ningún texto nuevo: se sigue, exactamente, el patrón ya decidido para el
       // botón de cobro (regla 24 / SCRUM-612 §6 M-6 — "ningún texto: los botones no se pintan").
       if (stage && getEmissionMode(quote.merchant) !== 'receipt') {
-        const isCustomPlan = Array.isArray((updatedQuote as any).customBillingPlan) && (updatedQuote as any).customBillingPlan.length > 0;
-
         // Copiar las líneas a la factura (la parte del tramo, ej. 50% en FIFTY_FIFTY).
         // Sin esto el PDF salía sin desglose y la huella VeriFactu con cuota IVA 0,00 (bug E2E V0-1).
         // updatedQuote (no quote): si el cliente eligió un tier, total y líneas ya son los del tier.
@@ -603,10 +598,10 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
         // consecuencia de sus líneas. Antes salía de `distributeStageAmounts` con las líneas
         // escaladas aparte, y el desfase de redondeo quedaba sellado en la huella VeriFactu.
         const quoteLines = lineasParaFacturar(updatedQuote); // SCRUM-887: el dto de línea, aplicado
-        const scaledLines = stageLinesReconciled(
-          quoteLines, plan, stage.index, distributeStageAmounts(updatedQuote.total, plan)[stage.index],
+        const lineasDelTramo = (suPlan: BillingStage[], tramo: BillingStage) => stageLinesReconciled(
+          quoteLines, suPlan, tramo.index, distributeStageAmounts(updatedQuote.total, suPlan)[tramo.index],
         );
-        const invoiceAmount = grossOfLines(scaledLines);
+        let scaledLines = lineasDelTramo(plan, stage);
 
         // SCRUM-246 · ANTES de pedir número. Si no hay nada que cobrar, no se emite y la serie
         // ni se entera: comprobarlo DESPUÉS obligaría a modificar una factura ya numerada o a
@@ -677,6 +672,21 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
           // existe, la emitió su gemela.
           if (emitidasAhora !== existingInvoices.length) return null;
 
+          // SCRUM-1986n · se factura con los plazos de ESTE momento. Se leen con el cerrojo de serie ya tomado,
+          // que es el que toma quien los guarda, y antes de pedir número. Solo se lee: la fila no se bloquea.
+          // Todo lo que sale después (factura, cobro, aviso y respuesta) usa estos.
+          const plazos = await tx.quote.findFirst({
+            where: { id: quote.id, merchantId: quote.merchantId }, // regla 2: scoped
+            select: { paymentTerms: true, customBillingPlan: true },
+          });
+          updatedQuote = { ...updatedQuote, ...plazos };
+          const vigente = tramoQueToca(updatedQuote);
+          if (!vigente.stage) return null; // ya no hay plazos que facturar al aceptar: no es una emisión fallida
+          scaledLines = lineasDelTramo(vigente.plan, vigente.stage);
+          exigirLineasFacturables(scaledLines);
+          const invoiceAmount = grossOfLines(scaledLines);
+          const isCustomPlan = Array.isArray(updatedQuote.customBillingPlan) && updatedQuote.customBillingPlan.length > 0;
+
           const invoiceNumber = await allocateInvoiceNumber(tx, quote.merchantId, {
             camino: 'C1',
             // Quien emite aquí NO es el pro: es el cliente final pulsando en WhatsApp.
@@ -690,7 +700,7 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
             number: invoiceNumber,
             type: 'F1',
             total: invoiceAmount.toFixed(2),
-            stageLabel: isCustomPlan ? stage.label : null, // SCRUM-27: etiqueta congelada (solo custom)
+            stageLabel: isCustomPlan ? vigente.stage.label : null, // SCRUM-27: etiqueta congelada (solo custom)
             docFooterText: quote.docFooterText ?? null, // SCRUM-1787l (c.22345 ②⑤): las Observaciones; la cabecera NO
             payMethods: formasDePagoACongelar({ presupuesto: quote, merchant: quote.merchant, importe: Number(invoiceAmount), moneda: quote.currency.toUpperCase() }) ?? undefined, // SCRUM-1805 (c.22404, c.22429)
             currency: quote.currency,
@@ -733,6 +743,8 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
         if (invoice) await sellarTrasEmision(invoice, quote.merchant, prisma);
 
         } catch (e: any) {
+          // SCRUM-1986n · sin nada que facturar, el 409 de siempre: lo mismo que el portón de arriba.
+          if (esErrorSinLineas(e)) throw e;
           // El caso conocido es la colisión de serie (P2002 sobre `invoices.number`), que
           // SCRUM-234 elimina de raíz con el cerrojo. El catch se queda igualmente: cubre
           // cualquier fallo de emisión, y lo que NO puede volver a pasar es que el cliente
@@ -747,7 +759,9 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
         // pasado. Y al dejar `createdInvoice` vacío tampoco se manda el segundo `payment_request`
         // por WhatsApp: el mismo aviso dos veces al mismo cliente (regla 28).
         if (invoice === null) {
-          console.log('[quote_decision_C1] el tramo lo emitió una petición simultánea; no se repite');
+          console.log(tramoQueToca(updatedQuote).stage
+            ? '[quote_decision_C1] el tramo lo emitió una petición simultánea; no se repite'
+            : '[quote_decision_C1] el presupuesto ya no tiene plazos que facturar al aceptar');
         }
         createdInvoice = invoice;
 
@@ -760,7 +774,8 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
         // 3) Si las condiciones de pago son FULL_UPFRONT, enviamos la factura por
         // WhatsApp (payment_request_es). Llamada DIRECTA al servicio de dominio:
         // antes se hacía fetch a /admin/... que fallaba por falta de sesión.
-        if (paymentTerms === 'FULL_UPFRONT' && createdInvoice) {
+        // Si no hay condiciones de pago grabadas, FULL_UPFRONT como default.
+        if ((updatedQuote.paymentTerms || 'FULL_UPFRONT') === 'FULL_UPFRONT' && createdInvoice) {
           sendInvoicePaymentRequest(createdInvoice.id).catch((err) => {
             console.error('[POST /quote/:id/decision] error enviando payment_request:', err);
           });
