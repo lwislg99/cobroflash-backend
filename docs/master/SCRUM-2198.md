@@ -542,8 +542,10 @@ Medido en Chromium con la lista anual y 30 detectores (69 puntos):
 
 ### Límites
 
-- Cerrados en 2198p: las diez fotos por parte (con lista son treinta) y los dos móviles que se pisaban la lista.
-- 🟠 El cupo de fotos es el mismo que el de las del trabajo. Quitar una foto de su punto no la borra del parte ni libera sitio.
+- 🟠 **Diez fotos por parte se quedan cortas** con 30 detectores: la 11.ª se rechaza, y el cupo es el mismo que el de las fotos del trabajo.
+  Quitar una foto de su punto no la borra del parte ni libera sitio.
+- 🟠 **Dos personas con el mismo parte abierto en dos móviles:** el último guardado manda la lista entera y pisa lo del otro. Se arregla en el
+  servidor, comparando la huella al guardar como ya se hace al firmar.
 - 🟠 La foto que no se sube sin red hay que repetirla: el fichero no se queda en el móvil.
 - 🟠 Al quitar la única respuesta de un parte vacío, los botones de firmar no vuelven a verse en espera hasta reabrirlo. Al pulsarlos sí se
   dice que está vacío.
@@ -620,78 +622,6 @@ Las consultas no crecen con las filas, y no se ha añadido ninguna columna ni í
 | La misma revisión sale igual en las dos rutas | `tests/scrum2198o-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
 
-## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión
-
-**Puesto:** S1 el servidor, S4 la pantalla · **Rama:** `scrum-2198p-pantalla` · 27-dic-2026
-**Medido contra:** `origin/main` = `9c7d4ee982ab56f2ca15d737484da9dbe136b1be` · 2026-12-27T06:35:33Z
-**Skill UI:** cargada (`yaqu-premium-ui`)
-A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198p-dos-moviles-pantalla.test.mjs`
-Mutaciones: con base → `tests/scrum2198p-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
-
-### Dos móviles
-
-El guardado mandaba la lista entera y el último borraba lo del otro. Ahora `PATCH /admin/partes/:id` pone lo que llega **sobre** lo guardado, punto a punto:
-
-| En `checklist` | Qué es |
-|---|---|
-| `respuestas` | Solo los puntos tocados. Lo que no llega se queda como está. Un punto se vacía mandándolo vacío (`resultado` y `nota` a `null`, `fotos: []`) |
-| `respuestas[].antes` | `{ resultado, nota, fotos }` que ese móvil tenía de YaQu en ese punto, o `null` si no había nada |
-| `piezas` · `piezasAntes` | La lista de piezas como queda y como la tenía. Solo si cambian |
-
-- **Del mismo punto se mezcla lo que no choca:** uno marca «mal» y el otro añade una foto, y quedan las dos cosas.
-- **Si dos contestan el mismo punto de otra forma no se elige:** 409 `punto_cambiado`, con `puntos` (cuáles) y `checklist` (lo que hay). No se guarda nada
-  de ese envío.
-- **Repetir el envío da lo mismo.** Sin cobertura el móvil no sabe si el anterior llegó.
-- **A la vez de verdad:** solo se escribe si la lista sigue siendo la que se leyó; si no, se vuelve a leer y a mezclar.
-- Sin `antes`, ese punto se sustituye, como hasta ahora.
-- El sello no cambia. Quien firma sin haber visto lo del otro recibe el 409 `parte_cambiado` de siempre.
-
-### Treinta fotos
-
-Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB; se midió con
-fotos de 606 KB, peores que eso, y con la lista ya en el PDF (2198k):
-
-| Medido con Postgres local, el servidor y el cliente en el mismo proceso | 10 fotos | 30 fotos |
-|---|---|---|
-| PDF del parte | 5,8 MB · +66 MB de memoria · 0,9 s | 17,3 MB · +131 MB · 1,7 s |
-| Tres PDF a la vez | — | +198 MB en total |
-| PDF con capturas de pantalla PNG con transparencia | 1,2 MB · +151 MB · 1,1 s | 3,6 MB · +343 MB · 3,0 s |
-| Subir una más | — | +23 MB |
-
-Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
-
-Texto: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista). Los dos textos nuevos, firmados en `docs/microcopy/2026-12-27-SCRUM-2198-dos-moviles.md`.
-
-### La pantalla
-
-- **Manda solo lo tocado**, y cada punto con lo que había en YaQu al tocarlo por primera vez. Eso va también en la copia del móvil.
-- **Al guardar se pone al día:** lo que contestó el otro aparece en su punto, sin repintar los demás ni mover el foco.
-- **Si chocan**, el punto enseña las dos respuestas y se pulsa la que vale. Hasta entonces cuenta como sin contestar, no se manda, sigue ahí al
-  volver a abrir y «Siguiente» lleva a él. Lo demás de ese envío entra. Las fotos no se eligen: se quedan las de los dos.
-- **A quien está escribiendo la nota no se le quita de debajo:** las dos respuestas salen al dejarla, con la nota entera. El foco va al aviso y
-  no a un botón, para que la barra espaciadora no elija sola.
-- **Una copia del móvil anterior a esto** no dice lo que había. Si en YaQu no hay nada en ese punto, o hay lo mismo, sube. Si hay otra cosa, se
-  pregunta. De sus piezas solo se añaden: no quita ninguna.
-- **Con el pad de firma abierto** la lista puede subir sola al volver la red. Se firma con la huella de lo que se enseñó: si ha cambiado, el
-  servidor dice que no y se vuelve a enseñar.
-- **Si el parte se firmó en otro sitio** y aquí ya se está en otra pantalla, no se pinta encima.
-
-Medido en Chromium con dos móviles a la vez a 390, 768 y 1280: sin desbordes, las dos respuestas de 46 px o más, y todo con el teclado. Un parte
-sin lista da el mismo HTML y la misma foto que `f1765c3c`.
-
-### Límites
-
-- 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
-- 🟠 Si un guardado llegó y su respuesta se perdió, y luego se cambia de idea, el móvil pregunta entre lo suyo de antes y lo de ahora. No puede
-  saber que aquello era suyo, y callarlo pisaría a quien contestó lo mismo.
-- 🟠 Firmar no espera a una foto de un punto que se está subiendo, ni avisa si luego no entra.
-- 🟠 «Salir» no pregunta por lo de la lista que no ha subido: se borra con lo demás del móvil. Haría falta un texto.
-- 🟠 Lo que hace el otro se ve al guardar o al volver a abrir, no en el momento.
-- 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
-- La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
-- La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.
 ## 2198m · Traer instalaciones de alarma de un Excel (mitad servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198m-importar-instalaciones` · 27-dic-2026
@@ -834,3 +764,79 @@ Permiso del fundador para guardar el DNI: 26-dic-2026 22:36:31 UTC, uuid 3654134
 | Solo el administrador de su empresa, y con su letra | N1, N2 y N3 |
 | Ni en la auditoría ni en los registros | N4 y N5, y contra Postgres |
 | El nº de autorización va y vuelve; apagado no existe | N6 y N7, y contra Postgres |
+
+## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión
+
+**Puesto:** S1 el servidor, S4 la pantalla · **Rama:** `scrum-2198p-pantalla` · 27-dic-2026
+**Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T07:12:56Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles-pantalla.test.mjs`
+Mutaciones: con base → `tests/scrum2198p-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+### Dos móviles
+
+El guardado mandaba la lista entera y el último borraba lo del otro. Ahora `PATCH /admin/partes/:id` pone lo que llega **sobre** lo guardado, punto a punto:
+
+| En `checklist` | Qué es |
+|---|---|
+| `respuestas` | Solo los puntos tocados. Lo que no llega se queda como está. Un punto se vacía mandándolo vacío (`resultado` y `nota` a `null`, `fotos: []`) |
+| `respuestas[].antes` | `{ resultado, nota, fotos }` que ese móvil tenía de YaQu en ese punto, o `null` si no había nada |
+| `piezas` · `piezasAntes` | La lista de piezas como queda y como la tenía. Solo si cambian |
+
+- **Del mismo punto se mezcla lo que no choca:** uno marca «mal» y el otro añade una foto, y quedan las dos cosas.
+- **Si dos contestan el mismo punto de otra forma no se elige:** 409 `punto_cambiado`, con `puntos` (cuáles) y `checklist` (lo que hay). No se guarda nada
+  de ese envío.
+- **Repetir el envío da lo mismo.** Sin cobertura el móvil no sabe si el anterior llegó.
+- **A la vez de verdad:** solo se escribe si la lista sigue siendo la que se leyó; si no, se vuelve a leer y a mezclar.
+- Sin `antes`, ese punto se sustituye, como hasta ahora.
+- El sello no cambia. Quien firma sin haber visto lo del otro recibe el 409 `parte_cambiado` de siempre.
+
+### Treinta fotos
+
+Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB; se midió con
+fotos de 606 KB, peores que eso, y con la lista ya en el PDF (2198k):
+
+| Medido con Postgres local, el servidor y el cliente en el mismo proceso | 10 fotos | 30 fotos |
+|---|---|---|
+| PDF del parte | 5,8 MB · +66 MB de memoria · 0,9 s | 17,3 MB · +131 MB · 1,7 s |
+| Tres PDF a la vez | — | +198 MB en total |
+| PDF con capturas de pantalla PNG con transparencia | 1,2 MB · +151 MB · 1,1 s | 3,6 MB · +343 MB · 3,0 s |
+| Subir una más | — | +23 MB |
+
+Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
+
+Texto: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista). Los dos textos nuevos, firmados en `docs/microcopy/2026-12-27-SCRUM-2198-dos-moviles.md`.
+
+### La pantalla
+
+- **Manda solo lo tocado**, y cada punto con lo que había en YaQu al tocarlo por primera vez. Eso va también en la copia del móvil.
+- **Al guardar se pone al día:** lo que contestó el otro aparece en su punto, sin repintar los demás ni mover el foco.
+- **Si chocan**, el punto enseña las dos respuestas y se pulsa la que vale. Hasta entonces cuenta como sin contestar, no se manda, sigue ahí al
+  volver a abrir y «Siguiente» lleva a él. Lo demás de ese envío entra. Las fotos no se eligen: se quedan las de los dos.
+- **A quien está escribiendo la nota no se le quita de debajo:** las dos respuestas salen al dejarla, con la nota entera. El foco va al aviso y
+  no a un botón, para que la barra espaciadora no elija sola.
+- **Una copia del móvil anterior a esto** no dice lo que había. Si en YaQu no hay nada en ese punto, o hay lo mismo, sube. Si hay otra cosa, se
+  pregunta. De sus piezas solo se añaden: no quita ninguna.
+- **Con el pad de firma abierto** la lista puede subir sola al volver la red. Se firma con la huella de lo que se enseñó: si ha cambiado, el
+  servidor dice que no y se vuelve a enseñar.
+- **Si el parte se firmó en otro sitio** y aquí ya se está en otra pantalla, no se pinta encima.
+
+Medido en Chromium con dos móviles a la vez a 390, 768 y 1280: sin desbordes, las dos respuestas de 46 px o más, y todo con el teclado. Un parte
+sin lista da el mismo HTML y la misma foto que `f1765c3c`.
+
+### Límites
+
+- **Cierra dos límites de 2198j**, que arriba siguen escritos como se midieron: las diez fotos por parte (con lista son treinta) y los dos
+  móviles que se pisaban la lista. Sigue en pie que el cupo es el mismo que el de las fotos del trabajo, y que quitar una foto de su punto no la
+  borra del parte ni libera sitio.
+- 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
+- 🟠 Si un guardado llegó y su respuesta se perdió, y luego se cambia de idea, el móvil pregunta entre lo suyo de antes y lo de ahora. No puede
+  saber que aquello era suyo, y callarlo pisaría a quien contestó lo mismo.
+- 🟠 Firmar no espera a una foto de un punto que se está subiendo, ni avisa si luego no entra.
+- 🟠 «Salir» no pregunta por lo de la lista que no ha subido: se borra con lo demás del móvil. Haría falta un texto.
+- 🟠 Lo que hace el otro se ve al guardar o al volver a abrir, no en el momento.
+- 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
+- La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
+- La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.
