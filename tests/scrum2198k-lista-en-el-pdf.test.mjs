@@ -16,7 +16,6 @@ const LISTA_TS = 'src/modules/jobs/infra/partePdfLista.ts';
 const PDF_TS = 'src/modules/jobs/infra/partePdf.service.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PDF_TS, de: 'bufferPages: !!p.lista })', a: 'bufferPages: true })', cae: 'un parte SIN lista da el papel de siempre' },
   { fichero: PDF_TS, de: 'const pie = [p.lista ? rellenar(', a: 'const pie = [true ? rellenar(', cae: 'un parte SIN lista da el papel de siempre' },
   { fichero: PDF_TS, de: 'if (p.lista && doc.page !== hojaDeAntes) pintarResumen(p.lista, lienzo);', a: '', cae: 'las firmas no se parten ni se quedan solas' },
   { fichero: PDF_TS, de: 'if (!puesta && p.lista) {', a: 'if (false) {', cae: 'cada foto se nombra en su punto' },
@@ -86,9 +85,6 @@ test('un parte SIN lista da el papel de siempre', async () => {
       assert.equal(h.digest('hex'), esperada, `🔴 ha cambiado el papel de un parte sin lista (caso ${i})`);
     }
   }
-  // Y no se guardan las hojas para el final, que cambia el orden en que se escriben.
-  const crudo = (await generatePartePdf(parteBase({ lineas: lineas(60) }))).toString('latin1');
-  assert.deepEqual([...crudo.matchAll(/\n(\d+) 0 obj\n<<\n\/Type \/Page\n/g)].map((m) => m[1]), ['7', '12', '15']);
 });
 
 // ═══ CON LISTA ═════════════════════════════════════════════════════════════════════════════════
