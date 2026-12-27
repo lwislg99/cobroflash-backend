@@ -320,7 +320,7 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 ## 2198f · Instalaciones, detectores, planes de revisión y lo que vence
 
 **Puesto:** S1 · **Rama:** `scrum-2198f-instalaciones-y-planes` · 27-dic-2026
-**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T01:13:11Z
+**Medido contra:** `origin/main` = `85aa8566fcd008ba2b8c870ccfec8e00fcdc11b5` · 2026-12-27T01:42:29Z
 A9: sin fallo que generalice — son rutas nuevas.
 Mutaciones: catálogo → `tests/scrum2198f-instalaciones-y-planes.test.mjs`
 Mutaciones: con base → `tests/scrum2198f-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
