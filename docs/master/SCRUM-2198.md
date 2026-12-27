@@ -906,3 +906,63 @@ anuncian. El servidor de las pruebas copia ahora las reglas de la ruta.
 - 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
 - 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
 - 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.
+
+## 2198u · Cuatro huecos: tiempo a mano, sitios de una importación, y el DNI de quien firma y del dueño (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198u-cuatro-huecos` · 27-dic-2026
+**Medido contra:** `origin/main` = `c6f6ba2d3fe7f11563ccff9af169d8bd102a7fd7` · 2026-12-27T15:30:21Z
+A9: comprobación → `tests/scrum2198u-cuatro-huecos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198u-cuatro-huecos.test.mjs`
+Mutaciones: con base → `tests/scrum2198u-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (SCRUM-1656). Diseño: SCRUM-2198, comentario 25178. Las cinco columnas y el
+índice los puso `docs/sql/despliegue/0008`, que va antes que este código (A5). La pantalla va aparte.
+
+| Ruta | Qué cambia |
+|---|---|
+| `POST /admin/partes/:id/tramos` | acepta `dia` (`AAAA-MM-DD`) y `claveEnvio` (8 a 64 letras, cifras, `-` o `_`). Sin ellos, igual que antes |
+| `POST /admin/partes/:id/firmar-tecnico` | en una revisión, copia el DNI de quien firma. Acepta `firmaElTitular: true` |
+| `GET` y `PUT /admin/team/propietario/dni` | `{ ownerIdentityDoc }`, con las reglas de `/admin/team/:id/dni` |
+| `POST /admin/maintenance/import/analizar` y `/ejecutar` | aceptan `crearSitios: true`. La vista previa da `newSite` en cada fila y `crear.sitios` |
+| `GET …/import/lote/:lote/previa` y `POST …/deshacer` | dan también `sitios`, los que se quitan |
+
+**Tiempo a mano**
+
+- **El día va en su columna**: `createdAt` sigue siendo cuándo se apuntó. Un rato de otro día sale en su día, al final. De hoy a siete días atrás en la
+  hora del negocio; si no, 400 `tramo_dia_invalido`.
+- **Un envío repetido** contesta 201 y no escribe, aunque el parte se haya firmado entretanto. La misma clave con otro tiempo, otro día u otro parte: 409
+  `tramo_clave_repetida`. Lo garantiza el índice único.
+- **Uno nuevo en un parte firmado** se niega (409 `parte_locked`), también si la firma entra justo entonces: el envío con clave espera a la firma.
+
+**Sitios de una importación**
+
+- **Se crean solo si se piden.** El texto aprobado de la pantalla dice hoy «Ese sitio no está en la ficha del cliente: guardamos la dirección», y
+  `scrum2198m` M3 comprueba que no se escribe nada más. Sin `crearSitios`, las dos cosas siguen siendo verdad.
+- Varias filas del mismo sitio crean uno. Con el mismo nombre y otra dirección son dos. Una fila que solo trae ciudad no crea sitio.
+- **Deshacer** quita los sitios que creó ese lote, que nadie ha editado y donde no queda ningún aparato. Los demás se quedan.
+
+**El DNI de quien firma**
+
+- Se copia **solo en un parte de revisión** y con los mantenimientos encendidos. Los partes ya firmados no cambian, y no entra en la huella.
+- **Manda el nombre con el que se firma**: un móvil puede ser de otro. En la sesión de un técnico, tiene que ser el suyo; en la de la oficina, el de un
+  miembro, si solo hay uno que se llame así. En la duda no se pone ninguno: el de otro en un papel firmado sería peor.
+- **El dueño** no es un miembro ni tiene su nombre guardado, así que lo dice la pantalla (`firmaElTitular`), y solo vale en su sesión.
+- Los dos DNI se omiten en toda consulta que no los nombre. Recorridas todas las lecturas de `/admin` como administrador y como técnico: no salen.
+- La auditoría reutiliza `dni_tecnico_cambiado` con `entityType: 'merchant'`: así no se añade una acción a una lista cerrada (regla 5).
+
+### Límites
+
+- 🔴 **SIN DECIDIR (del fundador): el DNI de un parte ya firmado cuando la empresa pide borrar sus datos.** Hoy se queda. Está en `SIN_DECIDIR` de
+  `scrum497` con su pregunta. Esa prueba cuenta las pendientes y dice 101: con esta son 102. El número no se ha tocado, así que **sale en rojo** hasta que
+  se autorice o se decida. Como va fuera de la huella, taparlo no la rompería.
+- 🟠 El DNI copiado no sale todavía en el PDF: pide texto aprobado.
+- 🟠 Si se corrige o se quita un tramo antes de que llegue su repetición, la repetición da 409 (corregido) o lo vuelve a apuntar (quitado).
+- 🟠 Si no queda ninguna instalación del lote, ya no se puede deshacer, y un sitio que se quedara hay que quitarlo en la ficha del cliente.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Sin día ni clave, idéntico a hoy | U3, `scrum1939` y `scrum1939b` |
+| Día, clave repetida y parte firmado | U1, U2 y U4, y contra Postgres con cinco envíos a la vez |
+| Deshacer quita solo los sitios de ese lote que nadie usa | contra Postgres |
+| El DNI de quien firma, o ninguno | U5, y contra Postgres |
+| El del dueño: solo administrador, 404 apagado, DNI o NIE | U6, y contra Postgres |

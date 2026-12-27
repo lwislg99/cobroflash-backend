@@ -317,6 +317,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198o-postgres.test.mjs': 1,
   // SCRUM-2198n: el DNI de un técnico no sale por ninguna lectura de la aplicación; quien omite la columna es el motor.
   'scrum2198n-postgres.test.mjs': 2,
+  // SCRUM-2198u: la clave única con cinco envíos a la vez, la firma que hace esperar al que sube tarde, y las columnas que omite el motor.
+  'scrum2198u-postgres.test.mjs': 4,
   // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
   'scrum2198g-revision-postgres.test.mjs': 5,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.

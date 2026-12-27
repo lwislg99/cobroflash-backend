@@ -411,7 +411,7 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
 /** Los sitios que creó el lote, que nadie ha tocado y donde no queda nada al quitar `seVan`. */
 async function sitiosQueSobran(db: LectorDelLote, merchantId: number, lote: string, seVan: readonly number[]) {
   const suyos = (await db.customerSite.findMany({
-    where: { merchantId, importLote: lote }, orderBy: { id: 'asc' }, select: { id: true, name: true, createdAt: true, updatedAt: true },
+    where: { importLote: lote, merchantId }, orderBy: { id: 'asc' }, select: { id: true, name: true, createdAt: true, updatedAt: true },
   })).filter((s) => s.updatedAt.getTime() === s.createdAt.getTime());
   if (suyos.length === 0) return [];
   const van = new Set(seVan);
