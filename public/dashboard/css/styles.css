@@ -7626,6 +7626,40 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-section > .table-scroll :is(th, td):last-child { padding-right: 20px; }
   .detail-page--trabajo .detail-section > .table-scroll :is(td.cell-id, td.cell-date, td.cell-status) { white-space: nowrap; word-break: normal; }
 }
+/* SCRUM-1535e · con el rail al lado, la tarjeta mide unos 340-450 px aunque la ventana sea de tableta, y la tabla necesita unos 620: la
+   pregunta de la factura, el aviso de «solo para administradores» y los botones quedaban fuera, corriendo la tabla de lado. Manda el
+   ancho de la TARJETA (`@container`, como en la lista de albaranes): si no caben las columnas, las mismas filas apiladas del móvil. */
+@media (min-width: 641px) {
+  .detail-page--trabajo .detail-section > .table-scroll:has(> .table--cards-mobile) { container: tabla-del-trabajo / inline-size; }
+}
+/* Justo por encima (1280), «Facturado en parte» no cabía por 37 px: se los da el hueco entre columnas. */
+@container tabla-del-trabajo (max-width: 664px) {
+  .detail-page--trabajo .table-scroll > .table--cards-mobile :is(th, td) { padding-inline: 9px; }
+}
+@container tabla-del-trabajo (max-width: 624px) {
+  .detail-page--trabajo .table-scroll > .table--cards-mobile { display: block; min-width: 0; }
+  .detail-page--trabajo .table--cards-mobile thead { display: none; }
+  .detail-page--trabajo .table--cards-mobile tbody { display: block; }
+  .detail-page--trabajo .table--cards-mobile tbody tr {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 20px; border-top: 1px solid var(--neutral-100);
+    grid-template-areas: "id id" "date status" "actions actions";
+  }
+  .detail-page--trabajo .table--cards-mobile tbody tr:first-child { border-top: 0; padding-top: 4px; }
+  .detail-page--trabajo .table--cards-mobile tbody tr:last-child { padding-bottom: 0; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td:nth-child(n) { display: block; min-width: 0; padding: 0; border: 0; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td:is(.col-hide-mobile, :empty) { display: none; }
+  .detail-page--trabajo .table--cards-mobile td.cell-id { grid-area: id; font-size: 12px; color: var(--muted); }
+  .detail-page--trabajo .table--cards-mobile td.cell-date { grid-area: date; align-self: center; font-size: 12px; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td.cell-date { min-width: max-content; }
+  .detail-page--trabajo .table--cards-mobile td.cell-status { grid-area: status; justify-self: end; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td.jobdet-alb-estado { display: flex; justify-content: flex-end; }
+  .detail-page--trabajo .table--cards-mobile td.cell-actions { grid-area: actions; margin-top: 8px; }
+  .detail-page--trabajo .table--cards-mobile td.cell-actions :is(button, a) { min-height: 44px; }
+  .detail-page--trabajo .table--cards-mobile tbody tr:has([data-parte-emision-confirmar]:not([hidden]), [data-parte-cambiado]) {
+    grid-template-areas: "id id" "date date" "status status" "actions actions";
+  }
+  .detail-page--trabajo .table--cards-mobile td.cell-status:has([data-parte-emision-confirmar]:not([hidden]), [data-parte-cambiado]) { justify-self: stretch; margin-top: 6px; }
+}
 /* A 390 la barra de acciones baja entera debajo del título: empieza a la izquierda, bajo el título, y no
    colgada a la derecha por el `margin-left: auto` del escritorio. */
 @media (max-width: 720px) {
@@ -7667,6 +7701,11 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-cuerpo > .detail-lateral { display: contents; }
   .detail-page--trabajo .detail-lateral > .detail-rail,
   .detail-page--trabajo .detail-lateral > [data-presupuesto-del-trabajo] { order: 1; }
+}
+/* SCRUM-1535e · desde 769 px el menú lateral se queda con 288, y hasta 1000 la ficha tiene menos sitio que a 720, donde ya va en una
+   columna: con el rail al lado, a los partes y albaranes les quedaban 115 px. En una columna también aquí. */
+@media (min-width: 769px) and (max-width: 1000px) {
+  .detail-page--trabajo .detail-cuerpo--con-rail { grid-template-columns: minmax(0, 1fr); }
 }
 /* ══ fin S2 · SCRUM-1768 ══ */
 

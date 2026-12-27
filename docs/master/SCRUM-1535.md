@@ -201,3 +201,22 @@ Solo estilo y desplazamiento: ni lo que se envía ni los textos cambian. Medido 
 respuestas simuladas. A 768 la tabla de partes sigue siendo más ancha que su tarjeta (134 px), como antes.
 
 Mutaciones: catálogo → tests/scrum1535d-confirmacion-entera-y-bajar-al-parte.test.mjs
+
+## 27-dic-2026 · SCRUM-1535e · A tableta, los partes y albaranes del trabajo se leen enteros, y «Cancelar» devuelve el foco
+
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:09:56Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535e-tablas-del-trabajo-a-tableta.test.mjs`
+
+- **Las tablas de la ficha del trabajo.** Pedían 520 px, y con la columna de datos al lado su tarjeta mide 386 a 768, 115 a 769 y 370 a 1024:
+  la pregunta de la factura, el aviso de «solo para administradores» y los botones quedaban fuera, corriendo la tabla de lado. Ahora manda el
+  ancho de la tarjeta: por debajo de 624 px, las filas se apilan como en el móvil.
+- **La columna de datos baja debajo entre 769 y 1000 px.** Ahí el menú lateral deja a la ficha menos sitio que a 720, donde ya iba en una columna.
+- **A 1280 un albarán «Facturado en parte» también corría la tabla (37 px).** Se los da el hueco entre columnas, de 14 a 9 px.
+- **«Cancelar» en «¿Emitir la factura de este parte?»** se escondía con el foco puesto y este caía en la página. Vuelve a «+ Nueva factura», en la
+  fila del trabajo, en la ficha del parte y en «Partes por valorar» (es la misma pieza). Emitir no cambia.
+
+Medido en navegador con respuestas simuladas, de 390 a 1680 (22 anchos), como jefe y como operario: nada fuera de la tarjeta y sin desplazar. El
+foco, con ratón y con teclado, a 390, 768 y 1280. Sin textos nuevos.
+
+Mutaciones: catálogo → tests/scrum1535e-tablas-del-trabajo-a-tableta.test.mjs y tests/scrum1535e-cancelar-devuelve-el-foco.test.mjs
