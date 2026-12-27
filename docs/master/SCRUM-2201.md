@@ -87,7 +87,7 @@ Mutaciones: catálogo → `tests/scrum2201b-miles-tecleados.test.mjs`
 **Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:23:03Z
 A9: sin fallo que generalice — se quita la exclusión que 2201 dejó a propósito
 **Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
-**Permiso:** 🔴 PENDIENTE de la frase de Luis. Esta rama no se sube sin ella. El código que emite la factura no se toca; cambia el número que la pantalla le manda.
+**Permiso:** Luis, 27-dic-2026 15:04:11Z, uuid 1d618898-a21b-4a4b-8efe-a90e68e8665a: «sí, arregla también la coma y los miles en la cantidad a facturar de un albarán, cambia esa prueba y súbelo». El código que emite la factura no se toca; cambia el número que la pantalla le manda.
 
 **Qué cambia:** se quita de la pieza la excepción de «Facturar lo entregado» (`openFacturarParcialSheet`), y la prueba que la fijaba dice ahora lo contrario.
 
