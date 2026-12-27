@@ -296,6 +296,9 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   const st = String(quote.status || '').toLowerCase();
   const cur = quote.currency;
+  // SCRUM-1762al · facturar, el mantenimiento, las etiquetas y los gastos son solo de administrador en el servidor
+  // (`requireRole('admin')`): a otro rol no se le ofrece lo que le va a rechazar.
+  const esAdministrador = window.appUserRole === 'admin';
 
   // ── SCRUM-1273 · ARCHIVAR ───────────────────────────────────
   // Archivar es una cuestión de VISTA: saca el presupuesto de la lista y nada más. No toca el
@@ -651,7 +654,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const pendingInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'pending');
   // SCRUM-2155 · cobrada una parte, ver la factura YA cobrada no es el siguiente paso: es hacer la que
   // falta.
-  const faltaFacturar = quedaOtraFactura(quote)
+  const faltaFacturar = esAdministrador && quedaOtraFactura(quote)
     && typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
 
   if (st === 'draft' || st === 'sent' || st === 'accepted') {
@@ -713,7 +716,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: pendingInvCta.id });
         });
         actions.appendChild(btnPend);
-      } else if (typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) {
+      } else if (esAdministrador && typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) {
         ofrecerFactura();
       }
 
@@ -972,7 +975,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       doc: 'quote',
       documentoId: quote.id,
       contenedor: asigSec,
-      asignados: quote.asignados || [],
+      asignados: quote.asignados, // tal cual: si no llega, la pieza lo dice en vez de leer «no hay nadie» (SCRUM-1762al)
       // Editar es admin-only, igual que el endpoint (`requireRole('admin')`). Al técnico se le
       // pinta en solo lectura con los nombres que ya trae el detalle.
       puedeEditar: window.appUserRole !== 'tecnico' && window.appUserRole !== 'operario',
@@ -1492,8 +1495,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         if (typeof window.pintarFechaDeCobro === 'function') {
           inpFechaCobro = window.pintarFechaDeCobro(zonaCobro, { id: 'fecha-cobro-inv-' + inv.id });
         }
-        div.appendChild(zonaCobro);
-        div.appendChild(btnPaid);
+        if (esAdministrador) div.append(zonaCobro, btnPaid); // SCRUM-1762al · marcarla es solo de administrador
       }
       invList.appendChild(div);
     });
@@ -1519,7 +1521,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   btnInvoice.style.marginTop = '12px';
   // SCRUM-1160 · en modo justificante (o sin saber el modo) no se OFRECE facturar: el botón solo
   // puede acabar en el 409 `facturacion_no_disponible`. No se pinta, igual que en los albaranes.
-  const facturaDisponible = typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
+  const facturaDisponible = esAdministrador && typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
   if (facturaDisponible) invSec.appendChild(btnInvoice);
 
   let canGenerateInvoice = false;
@@ -1695,20 +1697,20 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // dos documentos, no dos que se parezcan. Va detrás de las notas internas porque es lo mismo
   // que ellas —cómo el profesional organiza SU documento—, y ninguna de las dos sale en el papel.
   if (window.montarEtiquetasDelDocumento) {
-    window.montarEtiquetasDelDocumento(page, quote, `/admin/quotes/${quote.id}/tags`);
+    window.montarEtiquetasDelDocumento(page, quote, `/admin/quotes/${quote.id}/tags`, { soloLectura: !esAdministrador });
   }
 
   // ── Sección: GASTOS Y MARGEN ────────────────────────────────
   const marginSec = document.createElement('div');
   marginSec.className = 'detail-section';
   marginSec.innerHTML = '<h3 class="detail-section-title">Gastos y margen</h3>';
-  page.appendChild(marginSec);
+  if (esAdministrador) page.appendChild(marginSec);
 
   const mBody = document.createElement('div');
   mBody.innerHTML = '<p class="pfic-nota">Cargando…</p>';
   marginSec.appendChild(mBody);
 
-  apiRequest(`/admin/expenses/margin/${id}`).then((data) => {
+  (esAdministrador ? apiRequest(`/admin/expenses/margin/${id}`) : Promise.resolve(null)).then((data) => {
     if (!data) return;
     const positive = data.margin >= 0;
     mBody.innerHTML = `
@@ -2192,6 +2194,8 @@ function buildStatusTimeline(quote) {
 function buildMaintenanceBlock(quote, container) {
   const m = quote.maintenance;
   if (!m || !m.enabled || (!m.plan && !m.suggestion)) return null;
+  const puede = window.appUserRole === 'admin'; // SCRUM-1762al · crearlo y cancelarlo, solo el administrador
+  if (!m.plan && !puede) return null;
 
   const box = document.createElement('div');
   box.style.cssText = 'margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--neutral-50)';
@@ -2206,6 +2210,7 @@ function buildMaintenanceBlock(quote, container) {
         </div>
         <button type="button" class="btn-ghost pfic-mant-boton" id="mant-cancel">Cancelar</button>
       </div>`;
+    if (!puede) { box.querySelector('#mant-cancel').remove(); return box; }
     box.querySelector('#mant-cancel').addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
       btn.disabled = true;
