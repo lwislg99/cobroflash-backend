@@ -445,3 +445,28 @@ el ciclo, que nace con revisión 0, y una revisión es otra fila con otro id. El
 corrige un mensaje que alguien esté recibiendo mal.
 
 **No hecho:** no se ha enviado nada ni se ha visto en yaqu.app.
+
+### SCRUM-1444l, segunda parte · El pie del PDF del albarán
+
+Mutaciones: catálogo → `tests/scrum1444l-albaran-con-la-revision.test.mjs`
+
+El pie decía «Presupuesto nº 12» aunque el trabajo saliera de la revisión 12.1. Ahora dice «Presupuesto nº 12.1», con
+`numeroQueImprimeElPapel`. Lo lee el cliente. El rótulo no cambia y `referenciaPresupuesto` sigue aceptando lo de antes: el
+número ya escrito viaja en un campo aparte.
+
+**Un albarán ya firmado sale como se firmó.** El PDF se guarda en disco, pero se regenera cuando falta (cada despliegue), así
+que cambiar la plantilla sin más habría cambiado papeles firmados. Mismo mecanismo que 1668b: la firma guarda
+`papelConRevision: true` en su sobre, fuera del hash; sin la marca, el pie sale sin la revisión. Nunca se rellena a posteriori.
+El número del presupuesto no entra en la huella, ni antes ni ahora.
+
+| albarán | pie antes | ahora |
+|---|---|---|
+| sin firmar, revisión 1 del 12 | `12` | `12.1` |
+| firmado antes de este cambio, revisión 1 del 12 | `12` | `12` |
+| firmado después, revisión 1 del 12 | `12` | `12.1` |
+| sin revisión, sin número o sin presupuesto | el de siempre | igual |
+
+Comparado con main a reloj fijo, siete papeles: los seis que no deben cambiar salen iguales byte a byte y en imagen; el séptimo
+es el sin firmar de la revisión. Límite: un papel sin firmar que ya se entregó decía «12» y, si se vuelve a sacar, dirá «12.1».
+
+**No hecho:** no se ha visto en yaqu.app.
