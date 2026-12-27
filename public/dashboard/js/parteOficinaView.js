@@ -508,7 +508,15 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
       releerElParte: async function () {
         if (detalle.firstElementChild !== card) return null; // mientras, se abrió otro parte
         await pintarParte(parte.id, detalle, container, opts);
-        return detalle;
+        // SCRUM-1535c · si lo que cambió es que ya está facturado, lo dice su aviso y basta: «Míralo de nuevo antes de
+        // continuar» encima sobraría, porque no hay nada que continuar. Ése recibe el foco, como lo recibiría el otro.
+        const cerrado = detalle.querySelector('[data-precios-cerrados]');
+        if (!cerrado) return detalle;
+        cerrado.setAttribute('role', 'alert');
+        cerrado.setAttribute('tabindex', '-1');
+        cerrado.focus({ preventScroll: true });
+        cerrado.scrollIntoView({ block: 'center' });
+        return null;
       },
     })
     : null;

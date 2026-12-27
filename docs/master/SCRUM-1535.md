@@ -148,3 +148,17 @@ A9: comprobación → `tests/scrum1535c-leyendo-el-archivo.test.mjs`
 Medido en navegador, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1535c-leyendo-el-archivo.test.mjs
+
+## 27-dic-2026 · SCRUM-1535c · Con el aviso de SCRUM-1986h, uno solo por parte
+
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:14:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-aviso-de-ya-facturado.test.mjs`
+
+- En «Partes por valorar», si al emitir el servidor dice `parte_cambiado` y al releer el parte ya está facturado, salían dos avisos: «El
+  parte acaba de cambiar. Míralo de nuevo antes de continuar.» y «Este parte ya está facturado: sus precios no se tocan.». Ahora queda sólo
+  el segundo, que es el que explica lo que hay, con el foco y a la vista. Si lo que cambió es otra cosa, sale el primero, como en 1986h.
+
+Medido en navegador a 390, antes y ahora, con respuestas simuladas.
+
+Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs

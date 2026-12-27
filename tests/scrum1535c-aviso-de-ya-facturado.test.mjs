@@ -25,6 +25,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: " && candado.motivo !== 'en_albaran' ? parte", a: ' ? parte', cae: 'SCRUM-1535c ③' },
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'return candado && !candado.ok && candado', a: 'return candado && candado', cae: 'SCRUM-1535c ③' },
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: "e.status !== 409 || e.code !== 'parte_locked'", a: 'false', cae: 'SCRUM-1535c ③' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: '        if (!cerrado) return detalle;\n', a: '        return detalle;\n', cae: 'SCRUM-1535c ⑤' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'if (!cerrado) return detalle;', a: 'if (!cerrado) return null;', cae: 'SCRUM-1535c ⑤' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: '        cerrado.focus({ preventScroll: true });\n', a: '', cae: 'SCRUM-1535c ⑤' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "        cerrado.setAttribute('tabindex', '-1');\n", a: '', cae: 'SCRUM-1535c ⑤' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: "        cerrado.scrollIntoView({ block: 'center' });\n", a: '', cae: 'SCRUM-1535c ⑤' },
 ];
 
 const FACTURADO = puedeEditarPrecios('firmado', 77);
@@ -35,7 +40,7 @@ const FALLO = 'No se han podido guardar los precios';
 
 /** La pantalla con el parte 12 abierto, que tiene guardado un precio de 30. `guarda` es lo que contesta el PATCH; `luego`, el candado al releer. */
 async function oficina(candado) {
-  const p = { candado, guarda: null, relee: true, lecturas: 0, alaVista: [] };
+  const p = { candado, guarda: null, relee: true, lecturas: 0, alaVista: [], focos: [] };
   const doc = () => ({
     id: 12, jobId: 77, customerId: 5, clienteNombre: 'Cliente de prueba', numero: 'PT-2026-012', obra: 'Baño', estado: 'firmado',
     lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Cambio de grifo', precioUnitario: 30, tipoIva: 21, importe: 60 }],
@@ -45,13 +50,15 @@ async function oficina(candado) {
   const fetch = async (url, o = {}) => {
     const r = String(url);
     if (o.method === 'PATCH') { if (!p.guarda) throw new TypeError('Failed to fetch'); return di(...p.guarda); }
+    if (o.method === 'POST' && /\/12\/facturar$/.test(r)) { p.candado = p.alEmitir; return di(409, { error: 'parte_cambiado' }); }
     if (/\/12\/oficina$/.test(r)) { p.lecturas += 1; return p.relee ? di(200, doc()) : di(500, { error: 'internal_error' }); }
     return di(200, /pendientes$/.test(r) ? { pendientes: [], firmadosLeidos: 1 } : {});
   };
   const b = cargarDashboard(RAIZ, { red: { fetch, navigator: { userAgent: 'banco', language: 'es-ES', onLine: true, serviceWorker: { register: async () => ({}) } } } });
   b.ctx.appUserRole = 'admin';
+  b.ctx.appDocumentoSuelto = 'factura';
   const crear = b.ctx.document.createElement;
-  b.ctx.document.createElement = (t) => { const n = crear.call(b.ctx.document, t); n.scrollIntoView = (op) => p.alaVista.push([n.className, op.block]); return n; };
+  b.ctx.document.createElement = (t) => { const n = crear.call(b.ctx.document, t); n.scrollIntoView = (op) => p.alaVista.push([n.className, op.block]); n.focus = () => p.focos.push(n); return n; };
   const v = await pintarVista(b, 'renderPartesOficinaView', { parteId: 12 });
   assert.equal(v.error, null, `🔴 la pantalla revienta: ${v.error && v.error.message}`);
   const respirar = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
@@ -66,6 +73,14 @@ async function oficina(candado) {
     guardar: boton('Guardar precios').length,
     fallo: nodos().some((n) => !(n.getAttribute && n.getAttribute('data-precios-cerrados')) && `${n._html || ''}${n.children && n.children.length ? '' : n.textContent || ''}`.includes(FALLO)),
   });
+  p.con = (attr) => nodos().filter((n) => n.getAttribute && n.getAttribute(attr) != null);
+  p.emitir = async () => {
+    const [abrir, si] = ['data-parte-emision', 'data-parte-emision-emitir'].map((a) => p.con(a)[0]);
+    assert.ok(abrir && si, '🔴 CIEGO: no se ofrece «+ Nueva factura»');
+    abrir.click();
+    si.click();
+    await respirar();
+  };
   p.guardar = async (escrito) => {
     casilla().value = escrito;
     assert.equal(boton('Guardar precios').length, 1, '🔴 CIEGO: no hay «Guardar precios»');
@@ -116,4 +131,18 @@ test('SCRUM-1535c ③ · lo demás, como hasta ahora: en un albarán, otro error
   bien.guarda = [200, { id: 12, numero: 'PT-2026-012', lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'x', precioUnitario: 95, tipoIva: 21, importe: 190 }], puedeEditarPrecios: LIBRE }];
   await bien.guardar('95');
   assert.deepEqual(bien.ve(), { aviso: [], casilla: ['95', false], guardar: 1, fallo: false }, '🔴 guardar bien ya no enseña lo guardado');
+});
+
+test('SCRUM-1535c ⑤ · si al emitir el parte había cambiado, sale un aviso y no dos: el de facturado, o el de que ha cambiado', async () => {
+  const p = await oficina(LIBRE);
+  p.alEmitir = FACTURADO;
+  await p.emitir();
+  assert.deepEqual([p.ve().aviso, p.con('data-parte-cambiado').length, p.con('data-parte-emision').length], [[AVISO], 0, 0], '🔴 dos avisos para el mismo parte');
+  const [aviso] = p.aviso();
+  assert.deepEqual([aviso.getAttribute('role'), aviso.getAttribute('tabindex'), p.focos.includes(aviso), p.alaVista[0]], ['alert', '-1', true, ['alert', 'center']], '🔴 no se entera quien acaba de pulsar «Emitir factura»');
+
+  const q = await oficina(LIBRE);
+  q.alEmitir = LIBRE;
+  await q.emitir();
+  assert.deepEqual([q.ve().aviso, q.con('data-parte-cambiado').length], [[], 1], '🔴 ha cambiado otra cosa y no se dice');
 });
