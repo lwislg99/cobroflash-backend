@@ -7,10 +7,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { posicionesAlPintar } from './_posiciones-del-pdf.mjs';
 import { pngLiso } from './_png-liso.mjs';
@@ -302,16 +304,23 @@ test('SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue 
   const nada = { findFirst: async () => null, findUnique: async () => null, findMany: async () => [] };
   const extra = { quote: una('quote'), albaran: una('albaran'), parteTrabajo: una('parteTrabajo'), job: { ...nada, findFirst: async () => ({ id: 1, customerId: 1, direccion: null, titulo: null, quoteId: null }) }, customer: { findFirst: async () => cliente, findUnique: async () => cliente }, teamMember: nada, attachment: nada, parteTramo: nada };
   const app = express();
-  app.use((q, _r, sigue) => { q.merchantId = 9922; q.userRole = 'admin'; sigue(); });
+  app.use((q, _r, sigue) => { Object.assign(q, reqDeSesion({ rol: 'admin', merchantId: 9922 })); sigue(); });
   app.use('/partes', partesRouter);
   const srv = app.listen(0, '127.0.0.1');
   await new Promise((ok) => srv.once('listening', ok));
+  // `node:http` sin pool, y no `fetch`, sobre el servidor propio (SCRUM-560).
+  const pedir = (ruta) => new Promise((ok, mal) => http.get({ host: '127.0.0.1', port: srv.address().port, path: ruta, agent: false }, (res) => {
+    let cuerpo = '';
+    res.setEncoding('latin1');
+    res.on('data', (t) => { cuerpo += t; });
+    res.on('end', () => ok({ status: res.statusCode, cuerpo }));
+  }).on('error', mal));
   const altos = async () => {
     const alto = async (f) => (await posicionesAlPintar(f)).imagenes[0]?.alto.toFixed(1);
     return {
       presupuesto: await alto(() => generateQuotePdf(paramsDePresupuestoParaPdf({ quote: docs.quote, merchant: fila, customer: cliente, fotos: [] }))),
       albaran: await alto(() => ensureAlbaranPdf(docs.albaran.id, true)),
-      parte: await alto(async () => { const r = await fetch(`http://127.0.0.1:${srv.address().port}/partes/33/pdf`); const b = Buffer.from(await r.arrayBuffer()); assert.equal(r.status, 200, `🔴 CIEGO: el parte no sale: ${b.toString().slice(0, 200)}`); }),
+      parte: await alto(async () => { const r = await pedir('/partes/33/pdf'); assert.equal(r.status, 200, `🔴 CIEGO: el parte no sale: ${r.cuerpo.slice(0, 200)}`); }),
     };
   };
   const todos3 = (v) => ({ presupuesto: v, albaran: v, parte: v });
