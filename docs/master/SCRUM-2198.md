@@ -961,3 +961,229 @@ llega y sale.
 - 🟠 Un gasto del parte que esté subiendo en ese momento no cuenta: va por su propia pantalla.
 - 🟠 Mientras espera no se ve nada en pantalla, como ya pasaba al subir las firmas.
 - 🟠 Si la sesión caduca sola no hay «Salir» ni pregunta; el móvil tampoco se vacía.
+## 2198i · La pantalla «Mantenimientos» del panel, con «Crear visita» (2198l)
+
+**Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0cadd68012b05496846f167ff27566cccbff158` · 2026-12-27T15:42:12Z
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198i-pantalla-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198i-filtros-de-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198i-me-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198l-crear-visita-pantalla.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable`
+
+`public/dashboard/js/mantenimientosView.js` y los campos de filtro, en `filtroDesplegable.js`. De `src/` solo toca `GET /admin/me`, que ahora manda
+`maintenanceEnabled`. No manda nada a nadie y no toca dinero.
+
+- **Apagado no hay nada**: ni entrada en el menú, ni petición, ni pantalla tecleando `#mantenimientos`. Si `me.maintenanceEnabled` no llega, es apagado.
+- **«Lo que vence»** es una tabla (`/revisiones/buscar`, 2198o): cuánto falta, instalación y cliente, población, revisión y visita.
+- **Siete filtros.** Donde se escribe, lo tecleado ya filtra y salen debajo las opciones que coinciden; marcar una sustituye a lo escrito. «Vence» son
+  dos fechas, con atajos. Las cifras de arriba son el filtro «Estado»: ponen el suyo y, pulsadas otra vez, lo quitan.
+- **Los filtros van en la dirección**, detrás del hash: sobreviven a recargar y a volver de una ficha.
+- **Sin resultados** se ve qué hay puesto y se quita de uno en uno.
+- **«Crear visita»** pide fecha, hora y quién va. Si alguien la creó antes (409), no crea otra: enseña la que hay.
+- **«Instalaciones»**: la lista con sus filtros, el alta y la ficha, con sus detectores y revisiones.
+- **«Listas de revisión»**: las de serie, hacer la copia de la empresa y editarla. Si otra persona guardó antes (409), se explica y lo escrito sigue ahí.
+- **El «atrás» del móvil vuelve de la ficha a la lista**, por `history.state` y no por `DETALLES`, que tiene un número fijo de fichas (SCRUM-832).
+
+### Con qué permiso
+
+- Diseño y menú: Luis, fundador, 2026-12-27T15:05:25Z, uuid 93392b52-8d36-4a76-8557-8eabb45c8620: «sí, me gusta la pantalla de Mantenimientos, apúntala
+  como una entrada más del menú y cambia esos números en las cuatro comprobaciones» (SCRUM-1656 comentario 25189). Son `scrum1701` (18→19 y 14→15),
+  `scrum819` y `guard-rastro-del-menu.mjs` (18→19) y `scrum821` (7→8). Ninguna otra comprobación cambia lo que exige.
+- Subir apagado y apuntar las piezas nuevas: Luis, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f: «sí, sube los mantenimientos
+  apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120). Son `_banco-vistas.mjs`,
+  `_barra-lateral.mjs`, `_datos-del-censo.mjs` y `_sin-consumir-declarados.json`: ocho rutas que esperaban pantalla pasan a `retiradas` y entran seis
+  avisos de «la sonda no ve qué campos lee». Y `scrum2057`: la entrada nueva se apunta en `FUERA_DEL_MENU`, para que la portada no la anuncie apagada.
+- Textos: los firma el orquestador por delegación, no Luis: SCRUM-2198 comentarios 25124 y 25190. Fichas `docs/microcopy/2026-12-27-SCRUM-2198-*.md`.
+
+### Salidas de DESIGN.md en esta pantalla
+
+Aceptadas por el orquestador el 27-dic-2026, porque Luis pidió los filtros «más cuadrados»; valen solo aquí:
+
+- Los campos de filtro, las cajas y el botón «Crear visita» de cada fila llevan radio 8, no 12, 16 ni pastilla.
+- El nombre del campo va dentro del recuadro, encima de lo puesto.
+- «Crear visita» de la fila mide 36 px a la vista en ordenador, con 46 de zona de toque; en el móvil, 44.
+- El «?» de ayuda sube junto a las pestañas (en el móvil, a la barra de arriba): abajo tapaba el botón de la última fila.
+
+### Límites
+
+- Desde aquí no se borra una instalación ni un detector (se hace en la ficha del cliente, en «Equipos»), ni se mueve un detector a otra.
+- En una lista no se crean apartados ni se cambia el orden de los puntos.
+- El día y quién va se cambian en el trabajo, no aquí.
+- Con «Plazo máximo superado» puesto, a 390 el campo «Estado» recorta el nombre con «…»; la hoja y las filas lo dicen entero.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Apagado, nada nuevo | en navegador, administrador y operario, a 390 y 1280: 11 pantallas y el menú iguales a las de `main`, 0 peticiones a mantenimientos |
+| Encendido, solo el administrador | prueba 1 de `scrum2198i-pantalla…` y `scrum2198i-me-mantenimientos` |
+| La lista es la de la base | navegador contra las rutas reales y un Postgres desechable, 412 revisiones: cifras, «get», mes que viene, visita, las tres ordenaciones y «Ver más» cuadran con lo guardado |
+| Crear visita, y que no salgan dos | lo mismo: el trabajo creado, con su hora y su técnico; y un 409 de verdad |
+| Filtros: escribir, marcar, fechas, cifras, recargar | `tests/scrum2198i-filtros-de-mantenimientos.test.mjs` |
+| 390 y 1280 sin desbordes | navegador, con las 412 revisiones |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 2198w · Los dos textos del parte sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198w-dos-textos-sin-cobertura` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0cadd68012b05496846f167ff27566cccbff158` · 2026-12-27T15:42:12Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198w-primer-aviso-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198w-primer-aviso-sin-cobertura.test.mjs`
+
+Con el sí del fundador (SCRUM-2198 comentario 25195). Cierra el último límite de 2198r.
+
+1. **Lista de comprobación:** cuando dos móviles contestan distinto, la respuesta que ya está en YaQu lleva «Guardado en YaQu».
+2. **Primer aviso sin red** en un campo o un punto añadido: dice que se queda en el móvil y se guardará solo. Solo si la copia ha quedado de verdad.
+
+| Dónde sale «No se ha podido guardar el cambio» | ¿Se conserva y se reintenta solo? | Sin red ahora |
+|---|---|---|
+| Un campo del parte | Sí, si el móvil lo ha guardado | El nuevo |
+| Un punto añadido | Sí, si el móvil lo ha guardado | El nuevo |
+| «Quitar» un punto | No | El de siempre |
+| Empezar, parar y corregir el tiempo, y el tiempo a mano | «Parar» sí, por otro camino y con su aviso; los demás no | El de siempre |
+| Un «Parar» que YaQu ha rechazado | No | El de siempre |
+
+Cambian las cuatro comprobaciones de la lista en `scrum2198p-dos-moviles-pantalla`. Las de scrum307 no: en ellas el móvil no guarda copia, o el gesto no
+se conserva, y ahí el aviso de siempre es el verdadero.
+
+### Límites
+
+- 🟠 «Se guardará solo» es verdad con el parte abierto. Cerrado, sube al volver a abrirlo (límite de 2198r).
+- 🟠 Las líneas también se quedan en el móvil, pero su aviso («No se han podido guardar las líneas — vuelve a intentarlo») es otro texto y no se toca.
+- 🟠 Si la red va tan lenta que la petición caduca, no se sabe si llegó: sigue el aviso de siempre.
+## 2198q · «Traer de un Excel», en «Mantenimientos» (mitad pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198q-pantalla-importar-instalaciones` · 27-dic-2026
+**Medido contra:** `origin/main` = `5fd949a2c98cdea816c94c8650b3475f24019657` · 2026-12-27T18:10:53Z, con `scrum-2198i-pantalla-mantenimientos` ya dentro
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198q-pantalla-importar-instalaciones.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable` y `design:ux-copy` · tokens de `DESIGN.md` y las piezas de los importadores de clientes y de productos
+
+`public/dashboard/js/traerInstalaciones.js`, abierto desde «Instalaciones» y desde «Lo que vence» cuando está vacío. Solo `public/`: del servidor no
+cambia ni una línea. No avisa a nadie y no toca dinero.
+
+- **Cuatro pasos dentro de la pantalla, no en una ventana encima:** Archivo, Columnas, Revisar y Listo. «Atrás» vuelve al paso anterior sin perder lo hecho.
+- **Lo que el Excel no dice se pregunta** (de quién es el nombre, si la fecha es la última o la próxima, cada cuánto) y sin contestar no se sigue.
+- **Se crea lo que se vio:** se manda la huella del archivo y las mismas columnas y meses que se comprobaron, aunque después se toque un campo.
+- **Con 2.500 filas, el tope, se pintan 50**, primero lo que no entra y lo que hay que mirar. Se filtra por cifra, por texto y por lo que le pasa.
+- **Avisos y notas van aparte.** Un aviso dice que algo se queda fuera o hay que comprobarlo; una nota cuenta qué se ha hecho. Juntos marcarían casi todas las filas.
+- **Si faltan las listas** se hace la copia desde aquí y se comprueba otra vez. **Si faltan clientes** se nombran, se abre su importador y al cerrarlo se comprueba otra vez.
+- **Deshacer enseña antes qué se quita y qué se queda, y por qué.** Está en el resultado y, otro día, en «Importaciones anteriores», en el paso Archivo:
+  las cinco últimas y «Ver más». Si no hay ninguna, la lista no sale.
+- **Si se corta la respuesta al crear, se mira en vez de dudar.** Se piden los lotes justo antes de crear y otra vez después, cada 2 segundos hasta 15 (el
+  servidor deshace a los 5). Es nuestro solo si no estaba antes, coincide en cifras y en nombres con lo que se vio, y es el único así. Si no hay ninguno
+  nuevo, no se ha creado. En cualquier otro caso se dice que no se sabe.
+
+Fuera de sus ficheros: `filtroDesplegable.js` gana elegir una sola (`unico`) e `importadorVistaPrevia.js` avisa al cerrarse (`alCerrar`); sin pedirlo, los
+dos hacen lo de siempre. Piezas añadidas a las listas de pruebas, con el permiso citado en 2198i: el fichero y su orden en `_banco-vistas.mjs`, y las dos
+rutas del lote pasan a `retiradas` en `_sin-consumir-declarados.json`.
+
+### Límites
+
+- 🟠 Si dos personas traen a la vez el MISMO Excel y a una se le corta la respuesta, el lote de la otra se da por suyo: el servidor no dice quién lo creó.
+- 🟠 «Importaciones anteriores» lleva la hora del aparato, como el resto del panel, y llega hasta 50: es el tope del servidor.
+- 🟠 Un archivo de más de 1,5 MB, más o menos, no pasa el tope de 2 MB por petición. Se dice que pesa demasiado.
+- 🟠 De una fila que no entra solo se sabe el número y el motivo, y el nombre si es que falta el cliente: el servidor no manda sus datos.
+- 🟠 Al cambiar la fila de títulos se releen los títulos y las muestras, pero el servidor no vuelve a proponer qué es cada columna.
+- 🟠 La dirección de un sitio que no está en YaQu se guarda en la instalación y el sitio no se crea. El servidor lo permitirá con 2198u; la pantalla, en la
+  pieza siguiente.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-traer-instalaciones-de-un-excel.md`, firmada (comentarios 25140 y 25145).
+Los siete de la lista y del corte: `docs/microcopy/2026-12-27-SCRUM-2198-importaciones-anteriores.md`, firmada (comentario 25147).
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Todo lo que el servidor dice de una fila tiene su frase | prueba 1, que lee los códigos de `src/` |
+| Las preguntas paran; una columna repetida o sin cliente, también | pruebas 2 y 3 |
+| Faltan listas o clientes: se resuelve y se comprueba otra vez | pruebas 4 y 5 |
+| Se crea lo que se vio, una vez | prueba 6 |
+| Respuesta cortada: creado, no creado, o no se sabe porque puede ser de otra persona | pruebas 7, 8 y 9 |
+| Topes y tiempo agotado, con su frase | prueba 10 |
+| «Importaciones anteriores», y deshacer con su previa | pruebas 11 y 12 |
+| Muchas filas | prueba 13 con 1.200, y navegador con 2.500 |
+| 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
+
+## 2198u · Cuatro huecos: tiempo a mano, sitios de una importación, y el DNI de quien firma y del dueño (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198u-cuatro-huecos` · 27-dic-2026
+**Medido contra:** `origin/main` = `c6f6ba2d3fe7f11563ccff9af169d8bd102a7fd7` · 2026-12-27T15:30:21Z
+A9: comprobación → `tests/scrum2198u-cuatro-huecos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198u-cuatro-huecos.test.mjs`
+Mutaciones: con base → `tests/scrum2198u-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (SCRUM-1656). Diseño: SCRUM-2198, comentario 25178. Las cinco columnas y el
+índice los puso `docs/sql/despliegue/0008`, que va antes que este código (A5). La pantalla va aparte.
+
+| Ruta | Qué cambia |
+|---|---|
+| `POST /admin/partes/:id/tramos` | acepta `dia` (`AAAA-MM-DD`) y `claveEnvio` (8 a 64 letras, cifras, `-` o `_`). Sin ellos, igual que antes |
+| `POST /admin/partes/:id/firmar-tecnico` | en una revisión, copia el DNI de quien firma. Acepta `firmaElTitular: true` |
+| `GET` y `PUT /admin/team/propietario/dni` | `{ ownerIdentityDoc }`, con las reglas de `/admin/team/:id/dni` |
+| `POST /admin/maintenance/import/analizar` y `/ejecutar` | aceptan `crearSitios: true`. La vista previa da `newSite` en cada fila y `crear.sitios` |
+| `GET …/import/lote/:lote/previa` y `POST …/deshacer` | dan también `sitios`, los que se quitan |
+
+**Tiempo a mano**
+
+- **El día va en su columna**: `createdAt` sigue siendo cuándo se apuntó. Un rato de otro día sale en su día, al final. De hoy a siete días atrás en la
+  hora del negocio; si no, 400 `tramo_dia_invalido`.
+- **Un envío repetido** contesta 201 y no escribe, aunque el parte se haya firmado entretanto. La misma clave con otro tiempo, otro día u otro parte: 409
+  `tramo_clave_repetida`. Lo garantiza el índice único. Si después se corrigió (✎), lo enviado ya no está para compararlo: con el mismo parte, el mismo
+  día y la misma forma (horas o un rato), 201 y manda lo corregido.
+- **La noche del cambio a verano** no hay hora de 02:00 a 03:00: un tramo que ahí no dura nada es un 400 `tramo_hora_invalida`, también al corregir. Antes
+  era un 500. Lo demás se guarda como siempre.
+- **Con el parte bloqueado más de 5 s**, el envío con clave contesta 503 `tiempo_agotado`: no se ha escrito nada y se puede repetir con la misma clave.
+- **Uno nuevo en un parte firmado** se niega (409 `parte_locked`), también si la firma entra justo entonces: el envío con clave espera a la firma.
+  Cierra la fila como `reclamarParteParaAlbaran`, con una escritura de Prisma que no le cambia nada: `scrum1488` no admite SQL en crudo sobre los partes.
+
+**Sitios de una importación**
+
+- **Se crean solo si se piden.** El texto aprobado de la pantalla dice hoy «Ese sitio no está en la ficha del cliente: guardamos la dirección», y
+  `scrum2198m` M3 comprueba que no se escribe nada más. Sin `crearSitios`, las dos cosas siguen siendo verdad.
+- Varias filas del mismo sitio crean uno. Con el mismo nombre y otra dirección son dos. Una fila que solo trae ciudad no crea sitio.
+- **Otro Excel** con dos sitios que se llaman igual reconoce el suyo si nombre y dirección coinciden con uno solo; si no, sigue siendo `sitio_dudoso`.
+- **El alta de una instalación** coge el mismo cerrojo que «Deshacer»: si su sitio se está borrando, 404 `site_not_found` y no se crea sin dirección.
+- **Deshacer** quita los sitios que creó ese lote, que nadie ha editado y donde no queda ningún aparato. Los demás se quedan.
+- **Con el fichero más grande** (2.499 filas de un solo cliente, cada una con su sitio) la primera versión pasaba de los 5 s y no traía nada: comparaba
+  normalizando los nombres cada vez. Corregido y con prueba: 2,0 s en local. El borrado de sitios está declarado en `scrum337`: solo lo hace «Deshacer».
+
+**El DNI de quien firma**
+
+- Se copia **solo en un parte de revisión** y con los mantenimientos encendidos. Los partes ya firmados no cambian, y no entra en la huella.
+- **Manda el nombre con el que se firma**: un móvil puede ser de otro. En la sesión de un técnico, tiene que ser el suyo; en la de la oficina, el de un
+  miembro, si solo hay uno que se llame así. En la duda no se pone ninguno: el de otro en un papel firmado sería peor.
+- **El dueño** no es un miembro ni tiene su nombre guardado, así que lo dice la pantalla (`firmaElTitular`), y solo vale en su sesión.
+- Los dos DNI se omiten en toda consulta que no los nombre. Recorridas todas las lecturas de `/admin` como administrador y como técnico: no salen.
+- La auditoría reutiliza `dni_tecnico_cambiado` con `entityType: 'merchant'`: así no se añade una acción a una lista cerrada (regla 5).
+
+### Contrato para la pantalla
+
+- **Al firmar el dueño**, la pantalla manda `firmaElTitular: true`, y **solo cuando quien firma es el dueño**. El servidor comprueba que la sesión es la
+  suya, pero no puede saber quién tiene el móvil en la mano: si se manda siempre, el parte de otro saldría con el DNI del dueño; si no se manda, sale sin
+  DNI. No vale marcarlo por defecto. Hay que añadirlo a los campos que guarda `colaDeFirmas.js`, o una firma sin cobertura lo pierde.
+- **La clave de envío** es una por apunte, no por parte ni por día, y se conserva hasta que el servidor conteste. 503 y sin red: repetir con la misma. 201:
+  apuntado, y vale lo que venga en `tiempo`. 400 y 409: no se arreglan repitiendo.
+- **Los sitios** se piden con `crearSitios: true` en `analizar` y en `ejecutar`, con un texto nuevo aprobado.
+
+### Límites
+
+- 🔴 **SIN DECIDIR (del fundador): el DNI de un parte ya firmado cuando la empresa pide borrar sus datos.** Hoy se queda. Está en `SIN_DECIDIR` de
+  `scrum497` con su pregunta. Esa prueba cuenta las pendientes: sube de 101 a 102. Lo cubre la tarjeta que contestó, que autorizaba «apuntarlos en las listas
+  de pruebas que vigilan la base y el borrado de empresas» y decía: «En los partes ya firmados está sin decidir: antes de encender Mantenimientos para
+  una empresa de verdad te preguntaré eso» (frase del 27-dic-2026 15:03:31.547Z, uuid 5c580a4e-4398-4dc5-9e99-10f2e224bf8e). El 102 es ese apunte, no
+  una decisión. Como va fuera de la huella, taparlo no la rompería.
+- 🟠 El DNI copiado no sale todavía en el PDF: pide texto aprobado.
+- 🟠 **Un tramo quitado vuelve si después llega otra vez su envío.** «Quitar» borra la fila y no deja rastro, así que no queda dónde mirar. Sin tocar la
+  base haría falta una acción nueva de auditoría (`tramo_quitado`, con el parte y la clave), escrita en la misma transacción que el borrado y consultada antes de
+  apuntar. Es una lista cerrada (regla 5): pide su sí.
+- 🟠 Si entre un envío con horas y su repetición la empresa cambia de zona, la repetición da 409 y no escribe: la hora escrita ya es otro instante, y la zona
+  con la que se apuntó no se guarda. Un rato con su día no lo nota.
+- 🟠 Si no queda ninguna instalación del lote, ya no se puede deshacer, y un sitio que se quedara hay que quitarlo en la ficha del cliente.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Sin día ni clave, idéntico a hoy | U3, `scrum1939` y `scrum1939b` |
+| Día, clave repetida y parte firmado | U1, U2 y U4, y contra Postgres con cinco envíos a la vez |
+| Deshacer quita solo los sitios de ese lote que nadie usa | contra Postgres |
+| El DNI de quien firma, o ninguno | U5, y contra Postgres |
+| El del dueño: solo administrador, 404 apagado, DNI o NIE | U6, y contra Postgres |

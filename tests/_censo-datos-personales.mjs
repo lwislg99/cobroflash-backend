@@ -296,6 +296,7 @@ export const NO_PERSONALES = Object.freeze({
   'parteTrabajo.contenidoHash': HUELLA,
   // parteTramo (SCRUM-1939)
   'parteTramo.origen': 'cómo se apuntó el tramo: «fichaje» o «manual» (CHECK de la tabla), no quién',
+  'parteTramo.claveEnvio': 'SCRUM-2198u: clave al azar que pone el móvil para no apuntar dos veces el mismo envío: no dice de quién es',
   // gatewayEvent
   'gatewayEvent.provider': ESTADO,
   'gatewayEvent.eventId': ID_EXTERNO,
@@ -316,6 +317,8 @@ export const NO_PERSONALES = Object.freeze({
   // scrum497; la clasificación es la de J3 en docs/master/SCRUM-914.md §②.
   'equipment.type': 'la CLASE de aparato (caldera, cuadro eléctrico, alarma): miles iguales, no señala a nadie',
   // SCRUM-2198 (permiso del fundador, 27-dic-2026): el lote de importación, como `customer.importLote`.
+  // SCRUM-2198u · igual en el sitio que creó una importación.
+  'customerSite.importLote': 'id del lote de importación (lo genera el sistema): agrupa altas para deshacerlas, no nombra a nadie',
   'equipment.importLote': 'id del lote de importación (lo genera el sistema): agrupa altas para deshacerlas, no nombra a nadie',
   // SCRUM-2198 · la lista de comprobación del profesional: para qué instalación vale y en qué norma se basa.
   'maintenanceChecklist.equipmentType': 'la CLASE de instalación para la que vale la lista (alarma): miles iguales, no señala a nadie',

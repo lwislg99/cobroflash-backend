@@ -154,6 +154,9 @@ const SHELL = [
   // que hay que ir a buscar a la red no esta cuando hace falta.
   '/dashboard/js/parteDetailView.js',
   '/dashboard/js/parteOficinaView.js',
+  '/dashboard/js/filtroDesplegable.js', // SCRUM-2198
+  '/dashboard/js/traerInstalaciones.js', // SCRUM-2198q
+  '/dashboard/js/mantenimientosView.js', // SCRUM-2198
   '/dashboard/js/parteTecnicos.js', // SCRUM-2146 · «Técnicos» del parte, elegidos del equipo
   '/dashboard/js/parteVisita.js', // SCRUM-1697 · «Visita n de m» de la cabecera del parte
   '/dashboard/js/parteLista.js', // SCRUM-2198 · la lista de comprobación del parte

@@ -50,6 +50,9 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   // SCRUM-2198n: el DNI de un miembro del equipo. Dato personal: ni el suyo ni el de un compañero.
   { method: 'GET', path: '/admin/team/999999/dni' },
   { method: 'PUT', path: '/admin/team/999999/dni', body: { identityDoc: null } },
+  // SCRUM-2198u · y el del dueño.
+  { method: 'GET', path: '/admin/team/propietario/dni' },
+  { method: 'PUT', path: '/admin/team/propietario/dni', body: { ownerIdentityDoc: null } },
   { method: 'POST', path: '/admin/connect/onboard' },
   // SCRUM-597 (DOC-07) · asignar usuarios a un documento es REPARTO DE TRABAJO, y S1 dice que
   // el reparto es del Admin — mismo criterio que el selector de asignados de los Trabajos. Las
