@@ -70,6 +70,7 @@ import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaE
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
 import { fotosParaElPdf } from '../../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444
+import { estaSustituido, rechazoDelEnvioSustituido } from '../../../quotes/domain/versionMasReciente'; // SCRUM-1444m
 import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
@@ -768,6 +769,8 @@ router.post('/:id/send-whatsapp', async (req, res) => {
           return res.status(400).json({ ok: false, error: 'invalid_phone_format' });
         case 'pending_approval':
           return res.status(409).json({ ok: false, error: 'pending_approval' });
+        case 'quote_has_newer_version': // SCRUM-1444m
+          return res.status(409).json(result.rechazo);
         // SCRUM-126: envío intentado, no salió — SIEMPRE 200. El motivo (`error`) es el del
         // vocabulario compartido (src/lib/sendOutcome.ts).
         // SCRUM-1465: la FRASE de la baja y las de los dos topes son las del presupuesto
@@ -907,11 +910,13 @@ router.post('/:id/send-email', async (req, res) => {
 
     const quote = await prisma.quote.findFirst({
       where: { id, merchantId: req.merchantId },
-      select: { id: true, quoteNumber: true, revision: true, status: true, total: true, currency: true, merchantId: true, customerId: true, customer: { select: { email: true } } },
+      select: { id: true, quoteNumber: true, revision: true, status: true, total: true, currency: true, merchantId: true, customerId: true, customer: { select: { email: true } },
+        seriesYear: true, createdAt: true, merchant: { select: { timezone: true, country: true } } }, // SCRUM-1444m
     });
     if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
     if (quote.status === 'pending_approval') return res.status(409).json({ ok: false, error: 'pending_approval' });
     if (!quote.customer?.email) return res.status(400).json({ ok: false, error: 'customer_missing_email' });
+    if (await estaSustituido(quote, quote.merchant)) return res.status(409).json(rechazoDelEnvioSustituido(quote.merchant)); // SCRUM-1444m
 
     const { sendQuoteEmail } = await import('../../../messaging/domain/email.service');
     await sendQuoteEmail({ quoteId: id, prisma });

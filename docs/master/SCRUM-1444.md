@@ -470,3 +470,36 @@ Comparado con main a reloj fijo, siete papeles: los seis que no deben cambiar sa
 es el sin firmar de la revisión. Límite: un papel sin firmar que ya se entregó decía «12» y, si se vuelve a sacar, dirá «12.1».
 
 **No hecho:** no se ha visto en yaqu.app.
+## SCRUM-1444m — un presupuesto con versión más reciente no se le manda al cliente
+
+**Medido contra:** `origin/main` = `7cd5e4466cddf267972a1e75feac3abea0cf29bf` · 2026-12-27T11:09:12Z
+
+**Skill UI:** cargada (`yaqu-premium-ui`). Un solo cambio de pantalla: una condición, sin estilos ni textos.
+
+Desde SCRUM-1302 el enlace de una versión sustituida ya no deja aceptar, pero se podía seguir mandando por cuatro
+puertas. Las cuatro se vieron en rojo antes del arreglo, con la base doblada y el envío simulado.
+
+| Puerta, con una versión sustituida | Antes | Ahora |
+|---|---|---|
+| Botón antiguo del mantenimiento | sale la vieja y el plan avanza | no sale nada; «Ese borrador ya no existe (¿lo gestionaste desde el panel?).» |
+| WhatsApp del panel | sale la vieja, y un borrador pasa a enviado | 409 `quote_has_newer_version`, sin escribir nada |
+| Correo del panel | sale la vieja, y un borrador pasa a enviado | 409 `quote_has_newer_version`, sin escribir nada |
+| Recordatorio automático | se recuerda la vieja | ni se recuerda ni se marca, y no quita sitio a las demás |
+| Ficha, tras ese rechazo por WhatsApp | ofrecía copiar o mandar la vieja y le creaba la llave | dice el motivo y no ofrece nada más |
+
+La vigente se envía y se reenvía igual. Una aceptada o rechazada también se puede reenviar, como ya permite su página.
+El mismo número de otro año no cuenta como versión nueva.
+
+La pregunta es una sola, `estaSustituido`, en `versionMasReciente.ts`, y se hace antes de crear la llave o de escribir.
+El texto es el que ya había (`quoteHasNewer`). No se usa la segunda frase de `mensajeDeVersionMasReciente` porque le
+habla al cliente («Abre el enlace de la versión nueva que te haya enviado…») y aquí lee el profesional.
+
+A9: sin fallo que generalice — es lo que quedaba de SCRUM-1302: el enlace ya no dejaba aceptar la sustituida, pero se seguía mandando.
+
+No se crea ningún envío, solo se quitan. Sin cambios de esquema.
+
+Mutaciones: catálogo → `tests/scrum1444m-version-sustituida-no-se-envia.test.mjs` (7, las 7 caen).
+
+**No hecho:** no se ha visto en yaqu.app. El bot (`botFlow.service.ts`, presupuestos enviados con «Ver y firmar») y el
+«Acepto» por texto (`whatsappIncoming.routes.ts`) no miran la versión: leído, no probado, y sin tocar porque son de J2.
+Las rutas `/enlace` y `/enlace-copiado` tampoco la miran.
