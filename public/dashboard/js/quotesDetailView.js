@@ -239,7 +239,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     statusBox.style.display = type || msg ? 'block' : 'none';
   }
 
-  // Aceptar, rechazar y facturar están muy por debajo de la caja de avisos: sin esto el fallo se pinta
+  // SCRUM-1762aj · casi todo se pulsa por debajo de la caja de avisos: un fallo de esta ficha va por aquí. Sin esto se pinta
   // fuera de la pantalla y parece que el botón no hace nada.
   function irAlAviso() {
     if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
@@ -335,7 +335,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
       boton.disabled = false;
       // El 409 de archivar trae su motivo para una persona (T10); sin él, el texto de la pantalla.
-      setStatus('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));
+      avisarALaVista('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));
     }
   }
 
@@ -499,12 +499,12 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         if (motivo) {
           // El presupuesto ya no es borrable (o ya no está): no se vuelve a ofrecer.
           quitarEliminar();
-          setStatus('error', motivo);
+          avisarALaVista('error', motivo);
         } else {
           siEliminar.disabled = false;
           noEliminar.disabled = false;
           eliminarBtn.disabled = false;
-          setStatus('error', mensajeParaPersona(err, TEXTOS_ELIMINAR.error));
+          avisarALaVista('error', mensajeParaPersona(err, TEXTOS_ELIMINAR.error));
         }
       }
     });
@@ -890,7 +890,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         try {
           await apiRequest(`/admin/quotes/${quote.id}/approve`, { method: 'POST' });
         } catch {
-          setStatus('error', window.TEXTO_ERROR_GENERICO);
+          avisarALaVista('error', window.TEXTO_ERROR_GENERICO);
           siguiente.disabled = false;
           return;
         }
@@ -977,7 +977,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       // pinta en solo lectura con los nombres que ya trae el detalle.
       puedeEditar: window.appUserRole !== 'tecnico' && window.appUserRole !== 'operario',
       pedir: apiRequest,
-      avisar: setStatus,
+      avisar: avisarALaVista,
       alGuardar: () => {},
     });
   }
@@ -1470,14 +1470,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
               // SCRUM-1832 · la frase del servidor antes que su código, como en la ficha de factura.
-              setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
+              avisarALaVista('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
               btnPaid.disabled = false;
               btnPaid.textContent = original;
               return;
             }
             await renderQuoteDetailView(container, quote.id);
           } catch (err) {
-            setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+            avisarALaVista('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
             btnPaid.disabled = false;
             btnPaid.textContent = original;
           }

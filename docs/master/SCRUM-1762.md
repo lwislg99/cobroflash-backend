@@ -798,3 +798,25 @@ de avisos pasa a anunciarse al lector de pantalla: `alert` si es un fallo, `stat
 pagada» y de aprobar usan todavía la caja sin traerla a la vista. No probado con un lector de pantalla real.
 
 Mutaciones: catálogo → tests/scrum1762ai-aviso-de-envio-a-la-vista.test.mjs
+
+## 27-dic-2026 · SCRUM-1762aj · En la ficha del presupuesto, cualquier fallo se trae a la vista
+
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:34:50Z, más SCRUM-1762ai (`59371fc8f`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762aj-avisos-de-la-ficha-a-la-vista.test.mjs`
+
+Lo que quedaba tras SCRUM-1762ai. Medido en Chromium a 390 y 1280, con la red simulada y la ficha bajada hasta lo que se pulsa.
+
+| Fallo | Antes | Ahora |
+|---|---|---|
+| Desarchivar · aprobar · guardar el responsable · marcar como pagada (rechazo y sin red) | no se ve | se ve |
+| Archivar · eliminar (rechazo con motivo y error) | se veía | se ve; pasan por el mismo camino |
+| Aceptar o rechazar · generar factura | ya se veía | sin tocar |
+
+Los siete sitios llaman a `avisarALaVista`, que ya existía. Mismos textos, condiciones y peticiones.
+
+**No hecho:** dos aciertos siguen fuera de la vista con la ficha bajada: «Plantilla … guardada» (medido) y «Presupuesto desarchivado»
+(leído). Ninguno se pierde con el repintado. Aprobar, marcar como pagada y aceptar o rechazar repintan la ficha sin decir nada al salir
+bien: no tienen texto. No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762aj-avisos-de-la-ficha-a-la-vista.test.mjs
