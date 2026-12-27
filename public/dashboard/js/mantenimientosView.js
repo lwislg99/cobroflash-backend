@@ -143,6 +143,52 @@
     errorEquipo: 'No se ha podido cargar tu equipo.',
   };
 
+  // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-filtros-de-mantenimientos.md.
+  const FILTROS = {
+    // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
+    cuando: 'Cuándo',
+    cliente: 'Cliente',
+    poblacion: 'Población',
+    revision: 'Revisión',
+    tecnico: 'Técnico',
+    visita: 'Visita',
+    tipo: 'Tipo',
+    buscarRevision: 'Buscar alarma, cliente o contrato',
+    quitarUno: 'Quitar el filtro {nombre}',
+    quitarTodos: 'Quitar filtros',
+    ordenar: 'Ordenar',
+    porUrgencia: 'Lo más urgente',
+    porCliente: 'Por cliente',
+    unaVencida: '1 vencida',
+    variasVencidas: '{n} vencidas',
+    ningunaVencida: 'Ninguna vencida',
+    esteMes: '{n} este mes',
+    unaProxima: '1 próxima',
+    variasProximas: '{n} próximas',
+    enPausa: '{n} en pausa',
+    verUna: 'Ver 1 revisión',
+    verVarias: 'Ver {n} revisiones',
+    verUnaInstalacion: 'Ver 1 instalación',
+    verInstalaciones: 'Ver {n} instalaciones',
+    unaInstalacion: '1 instalación',
+    variasInstalaciones: '{n} instalaciones',
+    nada: 'Ninguna revisión con esos filtros',
+    nadaInstalaciones: 'Ninguna instalación con esos filtros',
+    vence: 'Vence',
+    instalacionYCliente: 'Instalación y cliente',
+    accion: 'Acción',
+    hoy: 'Hoy',
+    ayer: 'Ayer',
+    manana: 'Mañana',
+    haceDias: 'Hace {n} días',
+    enDias: 'En {n} días',
+    haceMeses: 'Hace {n} meses',
+    enMeses: 'En {n} meses',
+    pasaDelPlazo: 'Pasa del plazo máximo',
+    sinPoner: 'Sin poner',
+    aparatos: 'Aparatos',
+  };
+
   const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`
   const MESES_MAX = 60;
 
@@ -283,7 +329,7 @@
     return true;
   };
   function apuntarEnHistorial(estado) {
-    try { window.history.pushState(estado, '', '#mantenimientos'); } catch (_e) { /* sin historial se navega igual */ }
+    try { window.history.pushState(estado, '', direccion()); } catch (_e) { /* sin historial se navega igual */ }
   }
   function instalacionDelHistorial() {
     const estado = window.history && window.history.state;
@@ -320,13 +366,199 @@
     return b;
   }
 
+  // ── LOS FILTROS. Viven en la dirección, detrás del hash: se conservan al volver de una ficha, al recargar y al
+  //    mandarle el enlace a otra persona del negocio. ─────────────────────────────────────────────────────────────────
+  const DEFINICION = {
+    vence: [['cuando', 'cuando'], ['clientes', 'cliente'], ['poblaciones', 'poblacion'], ['listas', 'revision'], ['tecnicos', 'tecnico'], ['visita', 'visita']],
+    instalaciones: [['clientes', 'cliente'], ['poblaciones', 'poblacion'], ['tipos', 'tipo']],
+  };
+  const sinFiltros = () => ({ q: '', orden: 'vence', elegidos: {} });
+  let filtros = { vence: sinFiltros(), instalaciones: sinFiltros() };
+  const hayFiltros = (f) => Boolean(f.q) || Object.values(f.elegidos).some((m) => m.size);
+
+  /** Los filtros puestos, como los pide el servidor. Una población puede llevar coma, así que cada valor va codificado. */
+  function consulta(clave) {
+    const f = filtros[clave];
+    const partes = DEFINICION[clave].filter(([k]) => f.elegidos[k] && f.elegidos[k].size)
+      .map(([k]) => k + '=' + [...f.elegidos[k].keys()].map(encodeURIComponent).join(','));
+    if (f.q) partes.push('q=' + encodeURIComponent(f.q));
+    if (f.orden !== 'vence') partes.push('orden=' + f.orden);
+    return partes;
+  }
+  function direccion() {
+    const partes = (pestana === 'vence' ? [] : ['pestana=' + pestana]).concat(filtros[pestana] ? consulta(pestana) : []);
+    return '#mantenimientos' + (partes.length ? '?' + partes.join('&') : '');
+  }
+  function apuntarFiltros() {
+    try { window.history.replaceState(window.history.state, '', direccion()); } catch (_e) { /* se filtra igual */ }
+  }
+  function leerDireccion() {
+    filtros = { vence: sinFiltros(), instalaciones: sinFiltros() };
+    pestana = 'vence';
+    const [, detras] = String(window.location.hash || '').split('?');
+    const pares = (detras || '').split('&').map((p) => p.split('='));
+    const suya = pares.find(([k]) => k === 'pestana');
+    if (suya && Object.prototype.hasOwnProperty.call(PESTANAS, suya[1])) pestana = suya[1];
+    const f = filtros[pestana];
+    if (!f) return;
+    const claro = (v) => { try { return decodeURIComponent(v); } catch (_e) { return ''; } };
+    pares.forEach(([k, v]) => {
+      if (!v) return;
+      if (k === 'q') f.q = claro(v);
+      if (k === 'orden' && v === 'cliente') f.orden = v;
+      // El nombre llega con la primera respuesta; hasta entonces, la opción se llama como su valor.
+      if (DEFINICION[pestana].some(([c]) => c === k)) f.elegidos[k] = new Map(v.split(',').map(claro).filter(Boolean).map((x) => [x, x]));
+    });
+  }
+
+  /**
+   * La barra de una lista (buscador, filtros y fichas de lo que está puesto) y la lista debajo. `pintarLista(caja, r)`
+   * pinta la primera página y devuelve cómo añadir las siguientes; `vacia()` es lo que se ve si no hay nada apuntado.
+   */
+  function listaConFiltros(zona, { clave, ruta, buscar, ver, pintarLista, vacia, nada, error, accion }) {
+    const f = filtros[clave];
+    const barra = createElement('div', 'mant-filtros');
+    const arriba = createElement('div', 'mant-filtros__arriba');
+    const q = createElement('input', 'search-input mant-buscar');
+    q.type = 'search';
+    q.autocomplete = 'off';
+    q.placeholder = buscar;
+    q.setAttribute('aria-label', buscar);
+    q.value = f.q;
+    arriba.appendChild(q);
+    if (accion) arriba.appendChild(accion);
+    const botones = createElement('div', 'mant-filtros__botones');
+    const fichas = createElement('div', 'mant-filtros__fichas');
+    barra.append(arriba, botones, fichas);
+    const cuerpo = createElement('div', 'mant-cuerpo');
+    zona.append(barra, cuerpo);
+
+    let total = 0;
+    const desplegables = DEFINICION[clave].map(([k, texto]) => {
+      if (!f.elegidos[k]) f.elegidos[k] = new Map();
+      const d = window.filtroDesplegable({ clave: k, rotulo: FILTROS[texto], elegidos: f.elegidos[k], alCambiar: () => aplicar(), rotuloDeVer: () => ver(total) });
+      d.nodo.hidden = true;
+      botones.appendChild(d.nodo);
+      return [k, d];
+    });
+
+    function pintarFichas() {
+      fichas.replaceChildren();
+      desplegables.forEach(([, d]) => {
+        d.pintarBoton();
+        d.elegidos.forEach((nombre, valor) => {
+          const x = boton('quitar-filtro', createElement('button', 'mant-ficha', ''), () => { d.elegidos.delete(valor); aplicar(); enfocar(fichas.querySelector('button') || d.boton); });
+          x.setAttribute('aria-label', poner(FILTROS.quitarUno, { nombre }));
+          x.appendChild(createElement('span', 'mant-ficha__dentro', nombre));
+          fichas.appendChild(x);
+        });
+      });
+      if (hayFiltros(f)) fichas.appendChild(boton('quitar-filtros', createElement('button', 'mant-quitar', FILTROS.quitarTodos), quitarTodos));
+    }
+    function quitarTodos() {
+      desplegables.forEach(([, d]) => d.elegidos.clear());
+      f.q = '';
+      q.value = '';
+      aplicar();
+      q.focus();
+    }
+    function aplicar() {
+      pintarFichas();
+      apuntarFiltros();
+      return pedir();
+    }
+    let espera = 0;
+    q.addEventListener('input', () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { f.q = q.value.trim(); aplicar(); }, 250);
+    });
+
+    const lee = (pagina) => apiRequest(ruta + '?' + consulta(clave).concat('pagina=' + pagina).join('&'));
+    function pintar(r) {
+      total = r.total;
+      cuerpo.removeAttribute('aria-busy');
+      desplegables.forEach(([k, d]) => {
+        const suyas = (r.opciones && r.opciones[k]) || [];
+        const lista = suyas.map((o) => ({ valor: String(o.valor), nombre: o.nombre, n: o.n }));
+        lista.forEach((o) => { if (d.elegidos.has(o.valor)) d.elegidos.set(o.valor, o.nombre); });
+        d.ponerOpciones(lista);
+        if (lista.length > 1 || hayFiltros(f)) d.nodo.hidden = false; // con una sola opción no hay nada que elegir
+      });
+      pintarFichas();
+      cuerpo.replaceChildren();
+      barra.hidden = !r.total && !hayFiltros(f);
+      if (!r.total) {
+        cuerpo.appendChild(hayFiltros(f)
+          ? vacio(nada, '', boton('quitar-filtros', createElement('button', 'btn btn-secondary', FILTROS.quitarTodos), quitarTodos))
+          : vacia());
+        return;
+      }
+      const caja = createElement('div', 'data-card mant-caja');
+      const anadir = pintarLista(caja, r, aplicar);
+      cuerpo.appendChild(caja);
+      let pagina = 1;
+      if (r.total <= r.porPagina) return;
+      const mas = botonVerMas(() => lee(pagina + 1).then((otra) => {
+        pagina += 1;
+        anadir(otra);
+        mas.disabled = false;
+        if (pagina * r.porPagina >= otra.total) mas.remove();
+      }));
+      cuerpo.appendChild(mas);
+    }
+    /** La primera vez, los huesos de carga; al filtrar, la lista de antes se atenúa y no salta nada. */
+    function pedir() {
+      if (!cuerpo.firstChild || !cuerpo.querySelector('.mant-caja')) return cargar(cuerpo, () => lee(1), pintar, error);
+      const mio = ++turno;
+      cuerpo.setAttribute('aria-busy', 'true');
+      return lee(1).then((r) => { if (mio === turno) pintar(r); }, (err) => {
+        if (mio !== turno) return;
+        cuerpo.removeAttribute('aria-busy');
+        if (!(err && err.handled)) window.uiErrorState(cuerpo, error, pedir);
+      });
+    }
+    pintarFichas();
+    return pedir();
+  }
+
+  /** Una tabla de verdad: en el móvil, el CSS coloca las mismas celdas en dos columnas. */
+  function tabla(columnas) {
+    const t = createElement('table', 'mant-tabla');
+    const cabeza = document.createElement('thead');
+    const tr = document.createElement('tr');
+    columnas.forEach(([clase, texto, callado]) => {
+      const th = createElement('th', clase, callado ? '' : texto);
+      th.scope = 'col';
+      if (callado) th.setAttribute('aria-label', texto);
+      tr.appendChild(th);
+    });
+    cabeza.appendChild(tr);
+    const cuerpo = document.createElement('tbody');
+    t.append(cabeza, cuerpo);
+    return { t, cuerpo };
+  }
+  function celda(clase, ...dentro) {
+    const td = createElement('td', clase);
+    td.append(...dentro.filter(Boolean));
+    return td;
+  }
+
   // ── 1 · LO QUE VENCE ─────────────────────────────────────────────────────────────────────────────────────────────
-  const GRUPOS = [['vencidas', 'badge-red'], ['esteMes', 'badge-amber'], ['proximas', 'badge-slate']];
   const dondeEs = (i) => [i.customerName, i.site && i.site.name, i.location].filter(Boolean).join(' · ');
 
   function cuandoVence(plan, hoy) {
     if (plan.nextDueOn < hoy) return poner(TEXTOS.vencio, { fecha: enDia(plan.nextDueOn) });
     return plan.nextDueOn === hoy ? TEXTOS.venceHoy : poner(TEXTOS.venceEl, { fecha: enDia(plan.nextDueOn) });
+  }
+  /** «Hace 40 días», «En 3 días». Más allá de dos meses, en meses: «en 214 días» no le dice nada a nadie. */
+  function cuantoFalta(ymd, hoy) {
+    const dias = Math.round((Date.parse(ymd) - Date.parse(hoy)) / 864e5); // dos días sin hora: no hay zona que valga
+    if (dias === 0) return FILTROS.hoy;
+    if (dias === -1) return FILTROS.ayer;
+    if (dias === 1) return FILTROS.manana;
+    const n = Math.abs(dias);
+    if (n <= 60) return poner(dias < 0 ? FILTROS.haceDias : FILTROS.enDias, { n });
+    return poner(dias < 0 ? FILTROS.haceMeses : FILTROS.enMeses, { n: Math.round(n / 30.4) });
   }
   /** El tope se avisa, no se impide: ya pasó, o la fecha puesta se lo salta. */
   function avisoDelTope(plan, hoy) {
@@ -335,21 +567,124 @@
     return plan.pastLimit ? poner(TEXTOS.fechaPasada, { fecha: enDia(plan.limitOn) }) : '';
   }
 
+  /** En el móvil la población va en la línea del cliente, y delante: un cliente largo no puede taparla. */
+  function clienteYPoblacion(cliente, poblacion) {
+    const linea = createElement('span', 'mant-segunda mant-dos-lineas', cliente || '');
+    if (poblacion) linea.prepend(createElement('span', 'mant-solo-movil', poblacion + (cliente ? ' · ' : '')));
+    return linea;
+  }
+
   function filaDeRevision(r, hoy) {
     const i = r.installation || {};
-    const caja = createElement('div', 'customers-card mant-vence');
-    const fila = boton('abrir', createElement('button', 'mant-fila', ''), () => abrirInstalacion(r.equipmentId));
+    const nombre = i.name || r.title;
+    const fila = createElement('tr', 'mant-tr');
     fila.dataset.instalacion = String(r.equipmentId);
-    const quien = createElement('span', 'mant-fila__datos');
-    quien.appendChild(createElement('span', 'mant-fila__nombre', i.name || r.title));
-    quien.appendChild(createElement('span', 'mant-fila__donde', dondeEs(i)));
-    quien.appendChild(createElement('span', 'mant-fila__donde', r.title));
+    const abre = boton('abrir', createElement('button', 'mant-abre', nombre), () => abrirInstalacion(r.equipmentId));
+    const cuando = r.active === false
+      ? createElement('span', 'badge badge-slate', TEXTOS.enPausa)
+      : createElement('span', 'mant-cuanto' + (r.nextDueOn < hoy ? ' mant-cuanto--vencida' : ''), cuantoFalta(r.nextDueOn, hoy));
+    const visita = celda('mant-td-visita');
+    const accion = celda('mant-td-accion');
+    const pintarVisita = () => {
+      visita.replaceChildren();
+      accion.replaceChildren();
+      const v = r.openVisit;
+      visita.classList.toggle('mant-td-visita--sin', !v);
+      if (v) {
+        const puesta = createElement('span', 'mant-puesta', v.scheduledAt ? diaYHora(v.scheduledAt) : VISITA.sinFecha);
+        puesta.prepend(createElement('span', 'mant-solo-movil', FILTROS.visita + ' '));
+        visita.appendChild(puesta);
+        const quien = (r.technicians || []).map((t) => t.name || t).join(', ');
+        if (quien) visita.appendChild(createElement('span', 'mant-segunda mant-dos-lineas', quien));
+        accion.appendChild(botonDeVisita(r, nombre));
+        return;
+      }
+      if (r.active === false) return;
+      visita.appendChild(createElement('span', 'mant-segunda', FILTROS.sinPoner));
+      const crear = boton('crear-visita', createElement('button', 'btn btn-secondary', VISITA.crear), () => {
+        crear.disabled = true;
+        const debajo = createElement('tr', 'mant-tr-alta');
+        const hueco = celda('mant-visita__alta');
+        hueco.colSpan = 6;
+        debajo.appendChild(hueco);
+        fila.after(debajo);
+        altaDeVisita(hueco, r, (nueva, yaEstaba) => {
+          r.openVisit = nueva;
+          r.technicians = nueva.tecnicos || [];
+          debajo.remove();
+          pintarVisita();
+          window.showToast(yaEstaba ? VISITA.yaTenia : VISITA.creada, yaEstaba ? 'warn' : undefined);
+          enfocar(accion.querySelector('button'));
+        }, () => { debajo.remove(); crear.disabled = false; crear.focus(); });
+      });
+      crear.setAttribute('aria-label', `${VISITA.crear}: ${nombre}`);
+      accion.appendChild(crear);
+    };
+    pintarVisita();
     const tope = avisoDelTope(r, hoy);
-    if (tope) quien.appendChild(createElement('span', 'mant-tope', tope));
-    fila.appendChild(quien);
-    fila.appendChild(createElement('span', 'mant-fila__fecha' + (r.nextDueOn < hoy ? ' mant-fila__fecha--vencida' : ''), cuandoVence(r, hoy)));
-    caja.append(fila, visitaDe(r, i.name || r.title));
+    fila.append(
+      celda('mant-td-cuando', cuando, createElement('span', 'mant-segunda', enDia(r.nextDueOn))),
+      celda('mant-td-quien', abre, clienteYPoblacion(i.customerName, r.city)),
+      celda('mant-td-poblacion', r.city || ''),
+      celda('mant-td-revision', createElement('span', '', r.title), tope && createElement('span', 'mant-tope', FILTROS.pasaDelPlazo)),
+      visita, accion,
+    );
+    return fila;
+  }
+
+  /** «60 vencidas» y lo demás. Es el título de la lista, así que cuenta lo que hay en ella: con un filtro, menos. */
+  function cuentas(r) {
+    const elegidas = filtros.vence.elegidos.cuando;
+    const de = (k) => {
+      const o = ((r.opciones && r.opciones.cuando) || []).find((x) => x.valor === k);
+      const seVe = elegidas.size ? elegidas.has(k) : k !== 'en_pausa';
+      return seVe ? (o ? o.n : 0) : null;
+    };
+    const caja = createElement('h2', 'mant-cuentas');
+    const v = de('vencidas');
+    if (v !== null) {
+      caja.appendChild(createElement('span', v ? 'mant-cuentas__vencidas' : 'mant-cuentas__ninguna',
+        v ? (v === 1 ? FILTROS.unaVencida : poner(FILTROS.variasVencidas, { n: v })) : FILTROS.ningunaVencida));
+    }
+    const resto = [];
+    if (de('este_mes')) resto.push(poner(FILTROS.esteMes, { n: de('este_mes') }));
+    if (de('proximas')) resto.push(de('proximas') === 1 ? FILTROS.unaProxima : poner(FILTROS.variasProximas, { n: de('proximas') }));
+    if (de('en_pausa')) resto.push(poner(FILTROS.enPausa, { n: de('en_pausa') }));
+    if (resto.length) caja.appendChild(createElement('span', 'mant-cuentas__resto', resto.join(' · ')));
     return caja;
+  }
+
+  function pintarVence(zona) {
+    return listaConFiltros(zona, {
+      clave: 'vence',
+      ruta: '/admin/maintenance/revisiones',
+      buscar: FILTROS.buscarRevision,
+      ver: (n) => (n === 1 ? FILTROS.verUna : poner(FILTROS.verVarias, { n })),
+      nada: FILTROS.nada,
+      error: TEXTOS.errorVence,
+      vacia: () => vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda,
+        boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones'))),
+      pintarLista(caja, r, aplicar) {
+        const cabecera = createElement('div', 'mant-cabecera');
+        const orden = createElement('select', 'mant-orden');
+        orden.setAttribute('aria-label', FILTROS.ordenar);
+        [['vence', FILTROS.porUrgencia], ['cliente', FILTROS.porCliente]].forEach(([v, texto]) => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = texto;
+          orden.appendChild(o);
+        });
+        orden.value = filtros.vence.orden;
+        orden.addEventListener('change', () => { filtros.vence.orden = orden.value; aplicar().then(() => enfocar(raiz.querySelector('.mant-orden'))); });
+        cabecera.append(cuentas(r), orden);
+        const { t, cuerpo } = tabla([['mant-th-cuando', FILTROS.vence], ['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion],
+          ['mant-th-revision', FILTROS.revision], ['mant-th-visita', FILTROS.visita], ['mant-th-accion', FILTROS.accion, true]]);
+        const anadir = (de) => cuerpo.append(...de.revisiones.map((x) => filaDeRevision(x, de.hoy)));
+        anadir(r);
+        caja.append(cabecera, t);
+        return anadir;
+      },
+    });
   }
 
   // ── LA VISITA DE UNA REVISIÓN. Es un trabajo: aquí se crea y se abre; el día y quién va se cambian en el trabajo. ──
@@ -361,6 +696,13 @@
     return poner(VISITA.cuando, { fecha: `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`, hora: `${dos(d.getHours())}:${dos(d.getMinutes())}` });
   }
 
+  const diaYHora = (cuando) => { const d = new Date(cuando); return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}, ${dos(d.getHours())}:${dos(d.getMinutes())}`; };
+  function botonDeVisita(plan, deQue) {
+    const ver = boton('ver-visita', createElement('button', 'btn btn-ghost', VISITA.ver), () => window.renderAppView('jobs-detail', { jobId: plan.openVisit.jobId }));
+    ver.setAttribute('aria-label', `${VISITA.ver}: ${deQue}`);
+    return ver;
+  }
+
   /** La visita que ya hay, con su botón para abrirla; o «Crear visita». Nunca las dos: solo cabe una abierta. */
   function visitaDe(plan, deQue) {
     const caja = createElement('div', 'mant-visita');
@@ -369,9 +711,7 @@
       if (plan.openVisit) {
         const dice = createElement('p', 'mant-visita__dice');
         dice.append(createElement('span', 'badge badge-green', VISITA.puesta), createElement('span', '', cuandoEsLaVisita(plan.openVisit)));
-        const ver = boton('ver-visita', createElement('button', 'btn btn-secondary', VISITA.ver), () => window.renderAppView('jobs-detail', { jobId: plan.openVisit.jobId }));
-        ver.setAttribute('aria-label', `${VISITA.ver}: ${deQue}`);
-        caja.append(dice, ver);
+        caja.append(dice, botonDeVisita(plan, deQue));
         return;
       }
       if (!plan.active) return;
@@ -403,7 +743,9 @@
       titulo.id = `mant-quien-${plan.id}`;
       grupo.setAttribute('aria-labelledby', titulo.id);
       let selector = null;
-      const ponerEquipo = (gente) => {
+      let gente = [];
+      const ponerEquipo = (nueva) => {
+        gente = nueva;
         selector = window.construirSelectorAsignados(document, { miembros: gente, puedeEditar: true, sinTitulo: true });
         const hayAQuien = selector.casillas.length > 0;
         grupo.replaceChildren(titulo);
@@ -422,7 +764,7 @@
           return apiRequest(`/admin/maintenance/planes/${plan.id}/visitas`, {
             method: 'POST',
             body: JSON.stringify({ scheduledAt: cuando.toISOString(), ...window.cuerpoDeAsignacion(selector.idsMarcados()) }),
-          }).then((visita) => alCrear(visita, false), (err) => {
+          }).then((visita) => alCrear({ ...visita, tecnicos: gente.filter((m) => selector.idsMarcados().includes(m.id)) }, false), (err) => {
             const codigo = err && err.data && err.data.error;
             if (codigo === 'visit_already_open' && err.data.details) return alCrear(err.data.details, true);
             if (FALLOS_DE_VISITA[codigo]) err.textoAprobado = VISITA[FALLOS_DE_VISITA[codigo]]; // lo lee `mensajeParaPersona`
@@ -437,43 +779,6 @@
       hueco.appendChild(form);
       controles.cuando.focus();
     }, VISITA.errorEquipo);
-  }
-
-  function pintarVence(zona) {
-    return cargar(zona, () => apiRequest('/admin/maintenance/revisiones?pagina=1'), (agenda) => {
-      if (!GRUPOS.some(([g]) => agenda[g].total)) {
-        zona.appendChild(vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda,
-          boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones'))));
-        return;
-      }
-      if (!agenda.vencidas.total) zona.appendChild(createElement('p', 'mant-tranquilo', TEXTOS.ningunaVencida));
-      zona.appendChild(createElement('p', 'mant-ayuda', TEXTOS.ayudaVence));
-      const huecos = {};
-      const anadir = (a) => GRUPOS.forEach(([g]) => {
-        if (huecos[g]) a[g].revisiones.forEach((r) => huecos[g].appendChild(filaDeRevision(r, a.hoy)));
-      });
-      GRUPOS.forEach(([g, color]) => {
-        if (!agenda[g].total) return;
-        const grupo = createElement('section', 'mant-grupo');
-        const titulo = createElement('h2', 'mant-titulo', TEXTOS[g]);
-        titulo.appendChild(createElement('span', 'badge ' + color, String(agenda[g].total)));
-        grupo.appendChild(titulo);
-        huecos[g] = createElement('div', 'mant-lista');
-        grupo.appendChild(huecos[g]);
-        zona.appendChild(grupo);
-      });
-      anadir(agenda);
-      let pagina = 1;
-      const quedan = () => GRUPOS.some(([g]) => agenda[g].total > pagina * agenda.porPagina);
-      if (!quedan()) return;
-      const mas = botonVerMas(() => apiRequest('/admin/maintenance/revisiones?pagina=' + (pagina + 1)).then((a) => {
-        pagina += 1;
-        anadir(a);
-        mas.disabled = false;
-        if (!quedan()) mas.remove();
-      }));
-      zona.appendChild(mas);
-    }, TEXTOS.errorVence);
   }
 
   // ── 2 · INSTALACIONES ────────────────────────────────────────────────────────────────────────────────────────────
@@ -493,64 +798,53 @@
   }
 
   function pintarInstalaciones(zona) {
-    const barra = createElement('div', 'mant-barra');
-    const filtro = createElement('div', 'field mant-filtro');
-    const rotulo = createElement('label', '', TEXTOS.deQueCliente);
-    rotulo.htmlFor = 'mant-filtro-cliente';
-    const select = document.createElement('select');
-    select.id = 'mant-filtro-cliente';
-    opciones(select, TEXTOS.todosLosClientes, []);
-    filtro.append(rotulo, select);
     const hueco = createElement('div', '');
-    const lista = createElement('div', 'mant-lista');
+    const lista = createElement('div', '');
     const nueva = boton('nueva-instalacion', createElement('button', 'btn btn-primary', TEXTOS.nuevaInstalacion), () => {
-      barra.hidden = true; // el filtro también dice «Cliente»: con el alta abierta serían dos
+      lista.hidden = true; // un alta con sus campos y, encima, unos filtros con los mismos nombres: se confundirían
       hueco.replaceChildren(formularioDeInstalacion(null, (ficha) => abrirInstalacion(ficha.id), () => {
         hueco.replaceChildren();
-        barra.hidden = false;
+        lista.hidden = false;
         nueva.focus();
       }));
     });
-    barra.append(filtro, nueva);
-    zona.append(barra, hueco, lista);
-
-    // El filtro es una ayuda: si los clientes no cargan, la lista entera sigue sirviendo y el filtro no se enseña.
-    filtro.hidden = true;
-    const pedir = (pagina) => apiRequest('/admin/maintenance/instalaciones?pagina=' + pagina + (select.value ? '&customerId=' + select.value : ''));
-    const deNuevo = () => cargar(lista, () => pedir(1), (r) => {
-      if (!r.total) {
-        lista.appendChild(select.value ? vacio(TEXTOS.sinInstalacionesDelCliente) : vacio(TEXTOS.sinInstalaciones, TEXTOS.sinInstalacionesAyuda));
-        return;
-      }
-      const filas = (de) => de.instalaciones.map(filaDeInstalacion);
-      lista.append(...filas(r));
-      let pagina = 1;
-      if (r.total <= r.porPagina) return;
-      const mas = botonVerMas(() => pedir(pagina + 1).then((otra) => {
-        pagina += 1;
-        filas(otra).forEach((f) => lista.insertBefore(f, mas));
-        mas.disabled = false;
-        if (pagina * r.porPagina >= otra.total) mas.remove();
-      }));
-      lista.appendChild(mas);
-    }, TEXTOS.errorInstalaciones);
-    select.addEventListener('change', deNuevo);
-    pedirClientes().then((clientes) => {
-      if (clientes.length < 2) return;
-      opciones(select, TEXTOS.todosLosClientes, clientes.map((c) => [c.id, nombreDeCliente(c)]));
-      filtro.hidden = false;
-    }, () => {});
-    return deNuevo();
+    zona.append(hueco, lista);
+    return listaConFiltros(lista, {
+      clave: 'instalaciones',
+      ruta: '/admin/maintenance/instalaciones',
+      buscar: FILTROS.buscarRevision,
+      ver: (n) => (n === 1 ? FILTROS.verUnaInstalacion : poner(FILTROS.verInstalaciones, { n })),
+      nada: FILTROS.nadaInstalaciones,
+      error: TEXTOS.errorInstalaciones,
+      accion: nueva,
+      vacia: () => vacio(TEXTOS.sinInstalaciones, TEXTOS.sinInstalacionesAyuda, nueva),
+      pintarLista(caja, r) {
+        const cabecera = createElement('div', 'mant-cabecera');
+        const cuantas = createElement('h2', 'mant-cuentas');
+        cuantas.appendChild(createElement('span', 'mant-cuentas__ninguna', r.total === 1 ? FILTROS.unaInstalacion : poner(FILTROS.variasInstalaciones, { n: r.total })));
+        cabecera.appendChild(cuantas);
+        const { t, cuerpo } = tabla([['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion], ['', TEXTOS.ubicacion],
+          ['mant-th-tipo', TEXTOS.tipo], ['mant-th-aparatos', FILTROS.aparatos]]);
+        t.classList.add('mant-tabla--instalaciones');
+        const anadir = (de) => cuerpo.append(...de.instalaciones.map(filaDeInstalacion));
+        anadir(r);
+        caja.append(cabecera, t);
+        return anadir;
+      },
+    });
   }
 
   function filaDeInstalacion(i) {
-    const fila = boton('abrir', createElement('button', 'customers-card mant-fila', ''), () => abrirInstalacion(i.id));
+    const fila = createElement('tr', 'mant-tr');
     fila.dataset.instalacion = String(i.id);
-    const datos = createElement('span', 'mant-fila__datos');
-    datos.appendChild(createElement('span', 'mant-fila__nombre', i.name));
-    datos.appendChild(createElement('span', 'mant-fila__donde', dondeEs(i)));
-    fila.appendChild(datos);
-    fila.appendChild(createElement('span', 'mant-fila__cuantos', i.elementCount === 1 ? TEXTOS.unAparato : poner(TEXTOS.variosAparatos, { n: i.elementCount })));
+    fila.append(
+      celda('mant-td-quien', boton('abrir', createElement('button', 'mant-abre', i.name), () => abrirInstalacion(i.id)), clienteYPoblacion(i.customerName, i.city)),
+      celda('mant-td-poblacion', i.city || ''),
+      celda('mant-td-donde', [i.site && i.site.name, i.location].filter(Boolean).join(' · ')),
+      celda('mant-td-tipo', i.type || ''),
+      celda('mant-td-aparatos', createElement('span', 'mant-solo-mesa', String(i.elementCount)),
+        createElement('span', 'mant-solo-movil', i.elementCount === 1 ? TEXTOS.unAparato : poner(TEXTOS.variosAparatos, { n: i.elementCount }))),
+    );
     return fila;
   }
 
@@ -685,7 +979,7 @@
   function volverALaLista(id) {
     apuntarEnHistorial(null);
     pintarPestanas().then(() => {
-      const fila = raiz.querySelector(`[data-instalacion="${id}"]`);
+      const fila = raiz.querySelector(`[data-instalacion="${id}"] .mant-abre`);
       enfocar(fila || raiz.querySelector('[role="tab"]'));
     });
   }
@@ -1133,6 +1427,7 @@
   function irAPestana(clave) {
     if (!puedoIrme()) return;
     pestana = clave;
+    apuntarFiltros();
     pintarPestanas().then(() => enfocar(raiz.querySelector(`[data-mant="pestana-${clave}"]`)));
   }
   function pintarPestanas() {
@@ -1160,7 +1455,7 @@
   /** Entrar desde el menú abre por lo que vence. Volver «atrás» o recargar estando en una ficha la abre otra vez. */
   function renderMantenimientosView(container) {
     hayCambios = () => false;
-    pestana = 'vence';
+    leerDireccion();
     raiz = createElement('div', 'mant-pantalla');
     container.replaceChildren(raiz);
     const id = instalacionDelHistorial();
@@ -1169,7 +1464,7 @@
 
   // Entre la ficha y la lista el hash no cambia, así que el router no se entera del «atrás»: se atiende aquí.
   window.addEventListener('popstate', () => {
-    if (!raiz || !raiz.isConnected || window.location.hash !== '#mantenimientos') return;
+    if (!raiz || !raiz.isConnected || window.location.hash.split('?')[0] !== '#mantenimientos') return;
     hayCambios = () => false;
     const id = instalacionDelHistorial();
     if (id) pintarFicha(id); else pintarPestanas();

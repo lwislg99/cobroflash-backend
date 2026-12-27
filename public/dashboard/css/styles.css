@@ -9035,7 +9035,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 
 /* SCRUM-2198 · «Mantenimientos» (`mantenimientosView.js`). Tarjetas, pestañas, filas y formularios son los de la casa
    (`.customers-card`, `.data-card-tabs`, `.sitios-cliente__*`, `.field`): aquí, sólo cómo se colocan y los 44 px. */
-.mant-pantalla { max-width: 960px; padding-bottom: 72px; } /* el botón de ayuda flota sobre la última fila */
+.mant-pantalla { max-width: 1160px; padding-bottom: 72px; } /* el botón de ayuda flota sobre la última fila */
 .mant-pantalla button { min-height: 44px; }
 .mant-pestanas { overflow-x: auto; scrollbar-width: none; }
 .mant-pestanas .data-card-tab { flex-shrink: 0; white-space: nowrap; }
@@ -9056,8 +9056,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .mant-visita__alta { width: 100%; }
 .mant-visita__alta:empty { display: none; }
 .mant-visita__alta .mant-form { padding: 10px 0 0; border: 0; }
-.mant-visita .job-asignados-lista { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
-.mant-visita .job-asignados-nombre { min-width: 0; overflow-wrap: anywhere; }
+.mant-visita__alta .job-asignados-lista { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.mant-visita__alta .job-asignados-nombre { min-width: 0; overflow-wrap: anywhere; }
 .mant-fila:hover { box-shadow: var(--shadow-md); }
 .mant-fila:focus-visible { outline: none; box-shadow: var(--ring); }
 .mant-fila__datos { min-width: 0; overflow-wrap: anywhere; }
@@ -9106,7 +9106,135 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .mant-conflicto > p { margin: 0 0 10px; }
 @media (max-width: 600px) {
   .mant-fila { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .mant-filtro { flex-basis: 100%; }
+}
+
+/* SCRUM-2198i · un filtro que se abre y deja elegir varios (`filtroDesplegable.js`). */
+.filtro { position: relative; flex-shrink: 0; }
+.filtro__boton { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.filtro__boton::after { content: ""; width: 7px; height: 7px; margin: -4px 1px 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.filtro__boton:hover { background: var(--bg); }
+.filtro__boton:focus-visible { outline: none; box-shadow: var(--ring); }
+.filtro__boton[aria-expanded="true"] { border-color: var(--ink); }
+.filtro__boton--puesto { border-color: var(--brand-tint-ink); background: var(--brand-tint); color: var(--brand-tint-ink); }
+.filtro__cuantos { min-width: 20px; padding: 0 6px; border-radius: var(--r-full); background: var(--brand-tint-ink); color: var(--surface); font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.filtro__panel { display: flex; flex-direction: column; }
+.filtro__panel:focus { outline: none; }
+.filtro > .filtro__panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: 320px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-lg); animation: overflow-in .12s ease; }
+.filtro > .filtro__panel--derecha { left: auto; right: 0; }
+.filtro__panel button { min-height: 44px; }
+.filtro__cabeza { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0 20px; }
+.filtro__cabeza .modal-title { margin: 0; font-size: 18px; color: var(--ink); }
+.filtro__cerrar { width: 44px; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--body); cursor: pointer; }
+.filtro__cerrar:focus-visible { outline: none; border-radius: var(--r-sm); box-shadow: var(--ring); }
+.filtro__buscar { flex-shrink: 0; min-height: 44px; margin: 10px 10px 4px; }
+.filtro__lista { max-height: min(352px, 50vh); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.filtro__opcion { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 10px; border-radius: var(--r-sm); font-size: 14px; color: var(--ink); cursor: pointer; }
+.filtro__opcion[hidden] { display: none; }
+.filtro__opcion:hover { background: var(--bg); }
+.filtro__opcion:focus-within:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--brand); }
+.filtro__opcion input { flex-shrink: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--brand-tint-ink); }
+.filtro__opcion input:focus-visible { outline: none; }
+.filtro__nombre { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.filtro__n { flex-shrink: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.filtro__opcion--cero .filtro__nombre { color: var(--muted); }
+.filtro__nada { margin: 0; padding: 12px 16px 20px; font-size: 14px; color: var(--body); }
+.filtro__pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px; border-top: 1px solid var(--neutral-200); }
+.filtro__pie[hidden] { display: none; }
+.modal.filtro__panel--hoja { max-height: 82vh; overflow: hidden; }
+.filtro__panel--hoja .filtro__buscar { margin: 8px 16px 4px; font-size: 16px; }
+.filtro__panel--hoja .filtro__lista { flex: 1; max-height: none; min-height: 0; padding: 6px 10px; }
+.filtro__panel--hoja .filtro__opcion { min-height: 48px; font-size: 15px; }
+.filtro__panel--hoja .filtro__pie { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.filtro__ver { flex: 1; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .filtro > .filtro__panel { animation: none; } }
+
+/* SCRUM-2198i · «Lo que vence» e «Instalaciones»: la barra, las fichas de lo puesto y la tabla. */
+.mant-filtros { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.mant-filtros[hidden] { display: none; }
+.mant-filtros__arriba { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mant-buscar { flex: 1; min-width: 0; max-width: 440px; min-height: 44px; background-color: var(--surface); border-color: var(--border); font-size: 15px; }
+.mant-filtros__botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.mant-filtros__fichas { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin: -4px 0; }
+.mant-filtros__fichas:empty { display: none; }
+.mant-ficha { display: inline-flex; align-items: center; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.mant-ficha__dentro { max-width: 260px; padding: 0 28px 0 12px; border-radius: var(--r-full); background: var(--brand-tint); color: var(--brand-tint-ink); font-size: 13px; font-weight: 600; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+.mant-ficha__dentro::after { content: "×"; content: "×" / ""; position: absolute; right: 11px; top: -1px; font-size: 17px; }
+.mant-ficha:hover .mant-ficha__dentro { text-decoration: line-through; }
+.mant-ficha:focus-visible, .mant-quitar:focus-visible, .mant-abre:focus-visible { outline: none; }
+.mant-ficha:focus-visible .mant-ficha__dentro { box-shadow: var(--ring); }
+.mant-quitar { padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mant-quitar:focus-visible { box-shadow: var(--ring); }
+.mant-cuerpo { display: flex; flex-direction: column; gap: 16px; }
+.mant-cuerpo[aria-busy="true"] > .mant-caja { opacity: .55; }
+.mant-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
+.mant-cuentas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; font-size: 14px; font-weight: 500; color: var(--body); font-variant-numeric: tabular-nums; }
+.mant-cuentas__vencidas, .mant-cuentas__ninguna { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.mant-cuentas__vencidas { color: var(--danger-ink); }
+.mant-orden { width: auto; min-height: 44px; border: 0; background-color: transparent; font-size: 13.5px; font-weight: 600; color: var(--body); }
+.mant-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; color: var(--body); }
+.mant-tabla th { padding: 8px 12px; border-block: 1px solid var(--neutral-200); background: var(--neutral-50); text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.mant-tabla td { padding: 8px 12px; border-bottom: 1px solid var(--neutral-200); vertical-align: middle; overflow-wrap: break-word; line-height: 1.35; }
+.mant-tabla th:first-child, .mant-tabla td:first-child { padding-left: 16px; }
+.mant-tabla th:last-child, .mant-tabla td:last-child { padding-right: 16px; }
+.mant-tabla tbody tr:last-child td { border-bottom: 0; }
+.mant-tabla .mant-tr { position: relative; }
+.mant-tabla .mant-tr:hover { background: var(--neutral-50); }
+.mant-th-cuando { width: 126px; }
+.mant-solo-movil { display: none; }
+.mant-segunda.mant-dos-lineas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mant-th-poblacion { width: 14%; }
+.mant-th-revision { width: 21%; }
+.mant-th-visita { width: 158px; }
+.mant-th-accion { width: 146px; }
+.mant-th-tipo { width: 14%; }
+.mant-th-aparatos { width: 104px; }
+.mant-visita__alta .field { max-width: 320px; }
+.mant-td-accion .btn { min-width: 112px; padding: 0 14px; justify-content: center; font-size: 13.5px; white-space: nowrap; }
+.mant-cuanto { display: block; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.mant-cuanto--vencida { color: var(--danger-ink); }
+.mant-segunda { display: block; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mant-pantalla .mant-abre { display: inline; min-height: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+/* Toda la fila abre la ficha; el botón de la acción queda por encima. */
+.mant-abre::before { content: ""; position: absolute; inset: 0; }
+.mant-abre:focus-visible::before { box-shadow: inset 0 0 0 2px var(--brand); }
+.mant-td-accion .btn { position: relative; z-index: 1; }
+.mant-puesta { display: block; font-size: 13.5px; font-weight: 600; color: var(--brand-tint-ink); }
+.mant-tabla .mant-tope { margin-top: 0; }
+.mant-tabla td.mant-visita__alta { padding: 4px 16px 16px; }
+.mant-cuerpo > .mant-ver-mas { margin: 0; }
+@media (max-width: 860px) {
+  .mant-filtros { margin-top: 12px; gap: 8px; }
+  .mant-buscar { max-width: none; font-size: 16px; } /* con menos, el iPhone hace zoom al escribir */
+  .mant-cabecera { padding: 8px 4px 8px 14px; }
+  .mant-orden { max-width: 142px; text-overflow: ellipsis; }
+  .mant-tabla, .mant-tabla tbody { display: block; }
+  .mant-tabla thead { display: none; }
+  .mant-solo-movil { display: inline; }
+  .mant-solo-mesa { display: none; }
+  .mant-visita__alta .field { max-width: none; }
+  .mant-tabla--instalaciones .mant-tr > .mant-td-aparatos { grid-column: 2; grid-row: 1; font-size: 13px; text-align: right; }
+  .mant-tabla--instalaciones .mant-tr > .mant-td-donde { grid-column: 1; grid-row: 2; }
+  .mant-tabla--instalaciones .mant-tr > .mant-td-tipo { grid-column: 2; grid-row: 2; font-size: 13px; text-align: right; }
+  .mant-tabla .mant-tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; border-top: 1px solid var(--neutral-200); }
+  .mant-tabla .mant-tr > td { display: block; padding: 0; border: 0; grid-column: 1 / -1; }
+  .mant-tabla .mant-tr > .mant-td-cuando { grid-column: 1; display: flex; align-items: baseline; gap: 8px; }
+  .mant-tabla .mant-tr > .mant-td-accion { grid-column: 2; grid-row: 1 / span 2; }
+  .mant-tabla .mant-tr > .mant-td-quien { grid-column: 1; }
+  .mant-tabla .mant-tr > .mant-td-poblacion { display: none; }
+  .mant-tabla .mant-tr > .mant-td-revision, .mant-tabla .mant-tr > .mant-td-donde { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 13px; }
+  .mant-tabla .mant-tr > .mant-td-visita { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+  .mant-tabla .mant-tr > .mant-td-visita--sin { display: none; } /* ya lo dice el botón «Crear visita» */
+  .mant-tabla .mant-tr-alta, .mant-tabla .mant-tr-alta > td { display: block; }
+  .mant-tabla td.mant-visita__alta { padding: 0 14px 14px; border: 0; }
+}
+@media (max-width: 640px) {
+  /* Los filtros en una línea que se arrastra: en dos o tres dejaban la lista a media pantalla. El corte dice que hay más. */
+  .mant-filtros__botones { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .mant-filtros__fichas { flex-wrap: nowrap; margin: -4px -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .mant-filtros__fichas > * { flex-shrink: 0; }
+  .mant-quitar { order: -1; } /* al final quedaría fuera de la vista */
+  .mant-filtros__arriba { flex-wrap: wrap; }
+  .mant-filtros__arriba .btn { width: 100%; justify-content: center; }
 }
 
 /* SCRUM-1637q · «Trabajo nuevo»: lo que `jobNuevoModal.js` llevaba en `style="…"`, con los mismos valores. */

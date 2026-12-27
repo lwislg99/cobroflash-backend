@@ -641,7 +641,8 @@ async function initApp() {
 
   /** El hash, partido por la PRIMERA barra: `#quotes-detail/123` → `{ view, id }`. */
   function viewFromHash() {
-    const h = (window.location.hash || '').replace('#', '');
+    // Lo que va detrás de `?` son los filtros de la vista (SCRUM-2198): los lee ella, no el router.
+    const h = (window.location.hash || '').replace('#', '').split('?')[0];
     if (!h) return null;
     const barra = h.indexOf('/');
     if (barra === -1) return HASH_VIEWS.includes(h) ? { view: h, id: null } : null;
