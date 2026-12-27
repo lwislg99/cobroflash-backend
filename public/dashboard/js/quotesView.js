@@ -1081,10 +1081,11 @@ descWrapper.appendChild(descLabel);
 
     function recalcStagesSum() {
       const total = stages.reduce((s, st) => s + (parseFloat(String(st.pctInput.value).replace(",", ".")) || 0), 0);
-      const ok = Math.round(total * 100) === 10000; // 100,00 exacto en enteros
+      const ok = Math.abs(total - 100) < 1e-7; // SCRUM-1986j: el margen de `planTramosEstado`, aquí en puntos
+      const suman = Math.round(total * 1e4) / 1e4;
       stagesSum.textContent = ok
-        ? `Suman ${Math.round(total * 100) / 100} % ✓`
-        : `Suman ${Math.round(total * 100) / 100} % — deben sumar 100 %`;
+        ? `Suman ${suman} % ✓`
+        : `Suman ${suman} % — deben sumar 100 %`;
       stagesSum.style.color = ok ? "var(--green-600)" : "var(--danger)";
     }
 

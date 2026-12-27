@@ -287,3 +287,40 @@ El aviso de la firma (`avisarDeLoQueCambio`) no se reutiliza: vive dentro de la 
 
 Pruebas: `tests/scrum1986h-aviso-parte-cambiado.test.mjs` (10 casos).
 Mutaciones: catálogo → `tests/scrum1986h-aviso-parte-cambiado.test.mjs`
+
+## SCRUM-1986j · Un plan de cobro se guarda si sus tramos suman 100, tal como se escribieron (rama `scrum-1986j-plan-que-suma-cien`)
+
+**Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T08:02:07Z
+A9: sin fallo que generalice — es un redondeo puesto antes de sumar, y vivía en una regla con dos copias ya atadas entre sí
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos: cambia cuándo sale cada rótulo que ya había.
+
+**Qué fallaba:** `validateCustomBillingPlan` y su gemela de pantalla, `planTramosEstado`, redondeaban cada tramo al entero antes de sumar. Fallaba en los dos sentidos:
+
+| tramos | suman | antes | ahora |
+|---|---|---|---|
+| 50,4 + 50,4 + 0,4 | 101,2 | se guardaba, con el último tramo en negativo | 400, «Los tramos deben sumar exactamente el 100 %.» |
+| 49,5 + 49,5 | 99 | se guardaba | 400 |
+| diez de 9,5 | 95 | se guardaba | 400 |
+| 33,33 + 33,33 + 33,34 | 100 | 🔴 400: no se podía guardar | se guarda |
+| ocho de 12,5 | 100 | 🔴 400: no se podía guardar | se guarda |
+| un tramo a 0 o negativo | — | 400 | 400, igual |
+
+Medido por `POST /quote/create` y `PATCH /admin/quotes/:id/billing-plan`, en Postgres desechable, y en un navegador sobre «Plan de cobro» de la ficha.
+
+**Por qué se redondeaba:** nació con SCRUM-27 (`48570d8e2`) para comparar en enteros y no tropezar con la coma flotante, y SCRUM-37 lo copió en la pantalla. Lo que pide el máster (SCRUM-27) es que sumen 100 % exacto. Ninguna prueba exige el redondeo.
+
+**Qué cambia:** se suma lo que se escribió y se compara con 100, con un margen que solo cubre el ruido de la coma flotante. El mismo en el servidor (`billingPlan.ts`), en la ficha (`api.js`) y en el rótulo del editor (`quotesView.js`), que llevaba su propia cuenta y podía decir lo contrario que «Generar».
+
+**Lo ya guardado no se toca:** la regla solo se mira al crear y al cambiar un plan. Leer, repartir y facturar no pasan por ella: un plan viejo de 50,4 + 49,5 da los mismos dos importes que antes. No se modifica `src/lib/invoicing.ts`, `facturaDelTrabajo.ts` ni ninguna ruta.
+
+**Límites:**
+
+- Un plan viejo que no suma 100 se factura como hasta ahora, pero para cambiarlo o para generar una copia hay que cuadrarlo. Si lo que descuadra son tramos ya facturados, puede no haber forma de cuadrarlo.
+- «50 %» sigue saliendo sin decimales en la línea «Condiciones» de la ficha y en la página del cliente cuando hay opciones: 33,33 se lee «33%». Ya era así.
+- La suma se pinta con punto («Suman 101.2 %»), como ya hacía el editor.
+- Con un total de muy pocos céntimos y muchos tramos, el redondeo al céntimo puede dejar el último tramo a cero. Es del reparto (SCRUM-32), no de esta regla.
+
+**Fotos** (ficha real, base desechable; antes y después, 101,2 y 100 en tercios): `docs/master/evidencias/SCRUM-1986/1986j-antes-despues-390.png`.
+
+Pruebas: `tests/scrum1986j-el-plan-suma-cien.test.mjs` (7 casos).
+Mutaciones: catálogo → `tests/scrum1986j-el-plan-suma-cien.test.mjs`

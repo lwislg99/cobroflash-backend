@@ -1231,7 +1231,7 @@ window.cobroPillClass = cobroPillClass;
 //   1. **UNA sola copia.** Antes había ya una en `quotesView.js` (`customStagesValid`, SCRUM-27)
 //      y el editor de SCRUM-37 iba a ser la segunda. Ahora las dos llaman aquí.
 //   2. **Mismas unidades que el servidor**: `percentage` es FRACCIÓN (0,3 = 30 %), y la suma se
-//      hace en céntimos con el mismo redondeo. Comparar manzanas con manzanas es lo que permite…
+//      hace sin redondear cada tramo y con el mismo margen (SCRUM-1986j). Comparar manzanas con manzanas es lo que permite…
 //   3. …un **test DIFERENCIAL** (`tests/scrum37-plan-front-vs-back.test.mjs`): las mismas
 //      entradas van a esta función y a `validateCustomBillingPlan`/`validarEdicionPlan` del
 //      dominio, y tienen que coincidir. No es un guard que comprueba que aquí «se mencione» a
@@ -1255,27 +1255,27 @@ function planTramosEstado(tramos, emitidas) {
     };
   }
 
-  // OJO CON LAS UNIDADES: `percentage` es FRACCIÓN (0,3 = 30 %), así que `pct * 100` da PUNTOS
-  // PORCENTUALES, no céntimos. El servidor llama `sumCents` a esta misma magnitud y compara
-  // contra 100; se conserva la aritmética exacta y se le da aquí el nombre que describe lo que
-  // es, porque este valor se PINTA en pantalla («Suman 130 %») y equivocarse de unidad ahí es
-  // enseñar un número falso al pro. Lo cazó el test diferencial: había puesto `/100`.
-  let sumaPuntos = 0;
+  // OJO CON LAS UNIDADES: `percentage` es FRACCIÓN (0,3 = 30 %) y se suma tal cual, como en el
+  // servidor. Lo que se PINTA («Suman 130 %») son PUNTOS PORCENTUALES, con sus decimales: equivocarse
+  // de unidad ahí es enseñar un número falso al pro. Lo cazó el test diferencial: había puesto `/100`.
+  // SCRUM-1986j · y sin redondear cada tramo: así daba por bueno un plan que no sumaba 100.
+  let suma = 0;
+  const enPuntos = () => Math.round(suma * 1e6) / 1e4;
   for (const t of lista) {
     const label = typeof t?.label === 'string' ? t.label.trim() : '';
-    if (!label) return { ok: false, sumaPct: sumaPuntos, error: 'Cada tramo necesita una etiqueta (p. ej. "Anticipo").' };
+    if (!label) return { ok: false, sumaPct: enPuntos(), error: 'Cada tramo necesita una etiqueta (p. ej. "Anticipo").' };
     const pct = Number(t?.percentage);
     if (!Number.isFinite(pct) || pct <= 0) {
-      return { ok: false, sumaPct: sumaPuntos, error: `El tramo "${label}" debe tener un porcentaje mayor que 0.` };
+      return { ok: false, sumaPct: enPuntos(), error: `El tramo "${label}" debe tener un porcentaje mayor que 0.` };
     }
-    sumaPuntos += Math.round(pct * 100);
+    suma += pct;
   }
   // La suma cuenta TODOS los tramos, emitidos incluidos. Repartir el 100 % «de lo que queda»
   // es el error natural del pro y es justo lo que hay que delatar en vivo.
-  if (sumaPuntos !== 100) {
-    return { ok: false, sumaPct: sumaPuntos, error: 'Los tramos deben sumar exactamente el 100 %.' };
+  if (Math.abs(suma - 1) > 1e-9) {
+    return { ok: false, sumaPct: enPuntos(), error: 'Los tramos deben sumar exactamente el 100 %.' };
   }
-  return { ok: true, sumaPct: sumaPuntos, error: '' };
+  return { ok: true, sumaPct: enPuntos(), error: '' };
 }
 window.planTramosEstado = planTramosEstado;
 
