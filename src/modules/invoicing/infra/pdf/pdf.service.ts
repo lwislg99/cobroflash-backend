@@ -18,6 +18,7 @@ import { clausulasParaDocumento } from '../../../quotes/domain/clausulas';
 import { numeroConRevision } from '../../../quotes/domain/revision';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1470 · 1470c
 import { exigirImagenLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
+import { CAJA_DEL_LOGO, pintarLogoElegido } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { pintarHojaDeFotos, type FotoDelPdf } from './hojaDeFotos'; // SCRUM-1999: solo el presupuesto
 import { selloTemporal } from '../../domain/selloTemporal'; // SCRUM-1726 · pieza 1
 // SCRUM-602 (DOC-12) · el resolvedor de los tres modos y el rótulo, del dominio: la maqueta no decide.
@@ -243,6 +244,7 @@ export type ParamsPdfPresupuesto = {
     address?: string | null;
     whatsappPhone?: string | null;
     logoUrl?: string | null;
+    logoTamano?: number; // SCRUM-1921 · % del de siempre; ausente = 100
   };
   customer: {
     name: string | null;
@@ -402,7 +404,7 @@ export async function generateInvoicePdf(params: {
   invoiceId: number;
   merchantId: number;
   // A2.4: datos del emisor completos (teléfono/email opcionales)
-  merchant: { name: string; legalName?: string | null; taxId?: string | null; address?: string | null; logoUrl?: string | null; phone?: string | null; email?: string | null };
+  merchant: { name: string; legalName?: string | null; taxId?: string | null; address?: string | null; logoUrl?: string | null; logoTamano?: number; phone?: string | null; email?: string | null };
   // SCRUM-577 (CONT-04) · `legalName` ENTRA AQUÍ, y hasta hoy no estaba.
   //
   // 🔴 Medido antes de tocar: este tipo NO lo llevaba, así que **la factura sólo podía imprimir
@@ -516,8 +518,9 @@ export async function generateInvoicePdf(params: {
   // ── 1. CABECERA SUPERIOR ─────────────────────────────────────────────────
   const headerY = doc.y;
 
-  // Logo a la izquierda (si existe)
-  if (logoBuf) {
+  // Logo a la izquierda (si existe). SCRUM-1921: si se eligió otro tamaño, lo pinta la línea de abajo.
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.factura, M, headerY);
+  if (logoBuf && deLogo.enNormal) {
     try {
       exigirImagenLegible(logoBuf);
       doc.image(logoBuf, M, headerY, { height: 44, fit: [120, 44] });
@@ -533,7 +536,7 @@ export async function generateInvoicePdf(params: {
   // SCRUM-1787w · tamaños y tinta del presupuesto (`generateQuotePdf`: título 18 pt, número 11 pt).
   doc.fontSize(18).font('Helvetica-Bold')
     .fillColor(isRect ? '#dc2626' : '#0f172a')
-    .text(docTitle, M, headerY, { width: W, align: 'right' });
+    .text(docTitle, deLogo.xTexto, headerY, { width: M + W - deLogo.xTexto, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor('#64748b')
     .text(isReceipt ? `Ref. ${params.number}` : `Nº ${params.number}`, { align: 'right' });
   doc.text(`Fecha: ${dateStr(params.createdAt)}`, { align: 'right' });
@@ -563,7 +566,7 @@ export async function generateInvoicePdf(params: {
 
   // Avanzar por debajo del logo (si lo hay) o del texto
   // SCRUM-1787w · el avance del presupuesto bajo el logo (46) y su `moveDown(0.6)`, sin filete.
-  doc.y = Math.max(doc.y, headerY + (logoBuf ? 46 : 0));
+  doc.y = Math.max(doc.y, headerY + deLogo.hueco);
   doc.moveDown(0.6);
 
   // ── 2. EMISOR / CLIENTE — SCRUM-1787w: UNA columna, como el presupuesto ──────────────────
@@ -1010,13 +1013,15 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   const W = doc.page.width - M * 2;
   const hY = doc.y;
 
-  if (logoBuf) {
+  // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY);
+  if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
     catch { /* logo inválido */ }
   }
 
   doc.fontSize(18).font('Helvetica-Bold').fillColor('#0f172a')
-    .text(QUOTE_LABEL, M, hY, { width: W, align: 'right' });
+    .text(QUOTE_LABEL, deLogo.xTexto, hY, { width: M + W - deLogo.xTexto, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor('#64748b')
     .text(`${QUOTE_LABEL} #${numeroVisible}`, { align: 'right' });
   // SCRUM-987 · «Válido hasta el …» debajo del número, con su mismo estilo. La frase llega COMPUESTA
@@ -1024,7 +1029,8 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   if (params.validez) doc.text(params.validez, { align: 'right' });
   doc.fillColor('#000');
 
-  doc.y = Math.max(doc.y, hY + (logoBuf ? 46 : 0));
+  doc.x = M;
+  doc.y = Math.max(doc.y, hY + deLogo.hueco);
   doc.moveDown(0.6);
 
   // Datos empresa / cliente (muy sencillos de momento)
