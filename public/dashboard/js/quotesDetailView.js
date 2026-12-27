@@ -199,7 +199,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       link: llave ? location.origin + "/pay/quote/" + llave : null,
       alCopiar: () => apuntarEnlaceCopiado(quote),
       onEmail: quote.customer && quote.customer.email
-        ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
+        ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" }).catch((e) => {
+          if (e && e.data && e.data.error === 'quote_has_newer_version') avisarALaVista('error', mensajeParaPersona(e, '')); // SCRUM-1762ai · y se va la barra
+          throw e;
+        })
         : null,
       emailDisabledReason: quote.customer && quote.customer.email ? null : "Este cliente no tiene email guardado",
       // S2 · SCRUM-1907b · el correo de respaldo también enseña a quién va antes de salir.
@@ -207,6 +210,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       onRetry: retryFn,
     });
     statusBox.appendChild(bar);
+    irAlAviso(); // SCRUM-1762ai · la barra llega después que el aviso: que se vea entera
   }
 
   // SCRUM-1297 · copiar el enlace es entregar el presupuesto. El enlace ya está en el portapapeles: si el
@@ -224,6 +228,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 
   function setStatus(type, msg) {
+    // SCRUM-1762ai · el lector de pantalla lo dice; al llegar la barra, lee la barra y no otra vez el aviso.
+    if (type) statusBox.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    else statusBox.removeAttribute('role');
+    statusBox.setAttribute('aria-atomic', 'false');
     statusBox.textContent = msg || '';
     statusBox.className = 'alert';
     if (type === 'error') statusBox.classList.add('error');
@@ -781,7 +789,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
           };
-          setStatus('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
+          avisarALaVista('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
           if (data.error !== 'quote_has_newer_version') showWaFallback(quote, () => btnSend.click()); // A20.5 · SCRUM-1444m: la sustituida no se ofrece
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -789,16 +797,18 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         // P3-2/J5: Meta puede rechazar con 200 + sent:false + mensaje legible → reintentar.
         if (!waSendFailed(data)) {
-          setStatus('success', 'Presupuesto enviado por WhatsApp.');
+          showToast('Presupuesto enviado por WhatsApp.'); // SCRUM-1762ai · en la caja se lo llevaba el repintado
           await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`
         } else {
           setStatus('error', data.message || 'No se pudo enviar por WhatsApp — copia el enlace y mándaselo por SMS o llámale.');
+          irAlAviso(); // SCRUM-1762ai · WhatsApp no salió
           showWaFallback(quote, () => btnSend.click()); // A20.5 (incl. 131026: número sin WhatsApp)
           btnSend.disabled = false;
           btnSend.textContent = original;
         }
       } catch (err) {
         setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        irAlAviso(); // SCRUM-1762ai · WhatsApp sin red
         showWaFallback(quote, () => btnSend.click()); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
@@ -837,7 +847,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // SCRUM-126: res.ok cubre las precondiciones (400/404). waSendFailed cubre el
         // soft-fail (siempre 200 + sent:false).
         if (res.ok && !waSendFailed(data)) {
-          setStatus('success', 'Presupuesto enviado por correo.');
+          showToast('Presupuesto enviado por correo.'); // SCRUM-1762ai · en la caja se lo llevaba el repintado
           await renderQuoteDetailView(container, quote.id); // draft → sent
         } else {
           const map = {
@@ -846,11 +856,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             not_found: 'No se encontró el presupuesto.',
           };
           setStatus('error', data.message || map[data.error] || 'No se pudo enviar por correo — inténtalo de nuevo.');
+          irAlAviso(); // SCRUM-1762ai · correo no salió
           btnEmail.disabled = false;
           btnEmail.textContent = original;
         }
       } catch (err) {
         setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        irAlAviso(); // SCRUM-1762ai · correo sin red
         btnEmail.disabled = false;
         btnEmail.textContent = original;
       }

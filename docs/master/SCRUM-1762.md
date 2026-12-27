@@ -775,3 +775,26 @@ trabajo, `veEstadoDeCobro`: un rol que no se conoce tampoco lo ve. El administra
 Mirado en navegador con respuestas simuladas, a 390 y 1280, con los dos roles, antes y ahora, en cinco situaciones de cobro.
 
 Mutaciones: catálogo → tests/scrum1762ah-presupuesto-sin-estado-de-cobro.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ai · Al enviar un presupuesto desde su ficha, el aviso se ve
+
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:34:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ai-aviso-de-envio-a-la-vista.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada y la ficha bajada. «Se ve» es dentro de la ventana y sin nada encima.
+
+| Al enviar o reenviar | Antes | Ahora |
+|---|---|---|
+| Sale bien, por WhatsApp o por correo | no llegaba a verse: 0 s | aviso flotante de la casa, 3 s, con la ficha ya repintada |
+| Falla (rechazo, error del servidor o sin red) | el aviso salía arriba, fuera de la vista | se trae a la vista, y con él sus opciones |
+| Falla y ya se veía | se veía | igual, sin mover la página |
+| Falla WhatsApp y el correo de esas opciones contesta que hay versión nueva | seguía «Copiar enlace» de la vieja | se van las opciones y queda el motivo |
+
+El acierto usa `showToast`, como los envíos de la ficha del trabajo. El fallo usa `irAlAviso`, que ya estaba en esta ficha. La caja
+de avisos pasa a anunciarse al lector de pantalla: `alert` si es un fallo, `status` si no. Mismos textos y las mismas peticiones.
+
+**No hecho:** al reenviar con la ficha bajada, el repintado sigue dejando la página arriba, como en `main`. Los avisos de «Marcar como
+pagada» y de aprobar usan todavía la caja sin traerla a la vista. No probado con un lector de pantalla real.
+
+Mutaciones: catálogo → tests/scrum1762ai-aviso-de-envio-a-la-vista.test.mjs
