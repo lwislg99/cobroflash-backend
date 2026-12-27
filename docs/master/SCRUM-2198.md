@@ -471,18 +471,19 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 ## 2198o · Los filtros de las listas, en el servidor
 
 **Puesto:** S1 · **Rama:** `scrum-2198o-filtros` · 27-dic-2026
-**Medido contra:** `origin/main` = `2eb67156b55ab24316423819d22383a7d2dbd99f` · 2026-12-27T03:39:34Z, con `scrum-2198h-crear-visita` (`946b6ba49`) fusionada
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:01:11Z
 A9: sin fallo que generalice — es una mejora de dos rutas propias.
 Mutaciones: catálogo → `tests/scrum2198o-filtros-en-el-servidor.test.mjs`
 
 `GET /admin/maintenance/revisiones` y `GET /admin/maintenance/instalaciones` se filtran eligiendo de una lista. Las dos devuelven `opciones`: cada
-una con su `valor`, su `nombre` y cuántas hay (`n`) con los DEMÁS filtros puestos. `/revisiones` pasa de tres listas a una, con `cuando` en cada fila y `totales`.
+una con su `valor`, su `nombre` y cuántas hay (`n`) con los DEMÁS filtros puestos. `/revisiones` pasa de tres listas a una, con `cuando` en cada fila.
 
 - **Sin decir cuándo, no salen las pausadas.** En pausa manda sobre la fecha: una pausada no está vencida.
 - **La población** es la del sitio y, si no tiene, la de la ficha del cliente. Si no hay ninguna es una opción propia, con el valor vacío: `poblaciones=`
   pide justo ésas. «Getafe», «GETAFE» y «getafe » son la misma. No se saca de la dirección escrita.
 - **`tecnicos=0` es el propietario:** una visita puesta sin técnico. Sin visita no va nadie, y no cuenta ahí.
 - **Una opción elegida sale aunque se quede en 0**, para poder quitarla.
+- **Una coma del nombre no parte la opción:** cada valor viaja codificado (`Palmas%2C%20Las,Getafe`) y se separa antes de descodificar.
 - **Un filtro desconocido, repetido o mal escrito es un 400.** Un número de otra empresa no da error ni dice que existe: no da filas.
 - **Se filtra en memoria.** Se traen las filas de la empresa con lo justo. En SQL sería una consulta por filtro, y buscar sin tildes pide una
   extensión que la base no tiene.

@@ -274,7 +274,7 @@ test('SCRUM-2198f F6 · vencida, este mes y próxima, cada una en su sitio con e
 
   for (let i = 0; i < 200; i++) plan({ nextDueAt: venceElDia('2026-06-01', 'Europe/Madrid') });
   const [p1, p2] = [await agenda('2027-01-10T12:00:00Z'), await agenda('2027-01-10T12:00:00Z', 2)];
-  assert.deepEqual([p1.total, p1.totales, p1.revisiones.length, p2.revisiones.map((r) => r.nextDueOn)], [206, { vencidas: 202, este_mes: 2, proximas: 2, en_pausa: 1 }, 200, dias]);
+  assert.deepEqual([p1.total, p1.opciones.cuando.map((o) => o.n), p1.revisiones.length, p2.revisiones.map((r) => r.nextDueOn)], [206, [202, 2, 2, 1], 200, dias]);
   assert.deepEqual(await no('GET', '/revisiones?pagina=0'), MAL);
 });
 

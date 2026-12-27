@@ -25,7 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'van?.length === 0', a: '!van?.length', cae: 'SCRUM-2198o O3' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 't.assignedUserId ?? []', a: '[]', cae: 'SCRUM-2198o O3' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'sitio?.trim() || cliente?.trim()', a: 'sitio?.trim()', cae: 'SCRUM-2198o O4' },
-  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "replace(/[\\s,]+/g, ' ')", a: "replace(/\\s+/g, ' ')", cae: 'SCRUM-2198o O4' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "suyas[0].slice(clave.length + 1).split(',').map((v) => decodeURIComponent(v.replace(/\\+/g, ' ')))", a: "decodeURIComponent(suyas[0].slice(clave.length + 1)).split(',')", cae: 'SCRUM-2198o O4' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'y - x || ordenEs', a: 'x - y || ordenEs', cae: 'SCRUM-2198o O4' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'max(200).transform(sinTildes)', a: 'max(200)', cae: 'SCRUM-2198o O5' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "customer.name, f.contractRef ?? '']", a: 'customer.name]', cae: 'SCRUM-2198o O5' },
@@ -34,6 +34,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'const revisionesSchema = z.strictObject({', a: 'const revisionesSchema = z.object({', cae: 'SCRUM-2198o O6' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'const instalacionesSchema = z.strictObject({', a: 'const instalacionesSchema = z.object({', cae: 'SCRUM-2198o O6' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'id >= minimo && id <= INT_COLUMNA_MAX', a: 'id >= minimo', cae: 'SCRUM-2198o O6' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'suyas.length === 1 && ', a: '', cae: 'SCRUM-2198o O6' },
   // ── las instalaciones ──
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'where: { merchantId, parentId: null }', a: 'where: { merchantId }', cae: 'SCRUM-2198o O7' },
 ];
@@ -133,13 +134,13 @@ test('SCRUM-2198o O1 · todo es de la empresa: ni filas, ni nombres, ni poblacio
 
 test('SCRUM-2198o O2 · cada opción cuenta con los DEMÁS filtros, y sin decir cuándo no salen las pausadas', async () => {
   const todo = await rev();
-  assert.deepEqual([ids(todo), todo.total, todo.totales], [[41, 42, 44, 43], 4, { vencidas: 2, este_mes: 0, proximas: 2, en_pausa: 1 }]);
+  assert.deepEqual([ids(todo), todo.total, Object.keys(todo)], [[41, 42, 44, 43], 4, ['hoy', 'porPagina', 'total', 'revisiones', 'opciones']]);
   assert.deepEqual(todo.opciones.cuando.map((o) => [o.valor, o.nombre, o.n]), [['vencidas', 'vencidas', 2], ['este_mes', 'este_mes', 0], ['proximas', 'proximas', 2], ['en_pausa', 'en_pausa', 1]]);
   assert.deepEqual(todo.opciones.clientes, [{ valor: '2', nombre: 'Bar Luna', n: 2 }, { valor: '1', nombre: 'Peluquería Sol', n: 2 }]);
   assert.deepEqual(todo.opciones.listas, [{ valor: '21', nombre: 'Anual', n: 3 }, { valor: '22', nombre: 'Trimestral', n: 1 }]);
 
   const uno = await rev('?clientes=1&cuando=vencidas');
-  assert.deepEqual([ids(uno), uno.totales], [[41, 42], { vencidas: 2, este_mes: 0, proximas: 0, en_pausa: 1 }]);
+  assert.deepEqual([ids(uno), corto(uno.opciones.cuando)], [[41, 42], { vencidas: 2, este_mes: 0, proximas: 0, en_pausa: 1 }]);
   assert.deepEqual(uno.opciones.clientes.map((o) => [o.valor, o.n]), [['1', 2]], 'el 2 no tiene vencidas');
   assert.deepEqual((await rev('?clientes=1')).opciones.clientes.map((o) => [o.valor, o.n]), [['2', 2], ['1', 2]], 'elegir uno no esconde los otros');
 
@@ -161,10 +162,10 @@ test('SCRUM-2198o O3 · técnicos y visita: 0 es el propietario, y sin visita no
 
 test('SCRUM-2198o O4 · población: la del sitio, si no la del cliente, y si no ninguna; las formas de escribirla son una', async () => {
   const { opciones, revisiones } = await rev();
-  assert.deepEqual(opciones.poblaciones, [{ valor: 'Getafe', nombre: 'Getafe', n: 2 }, { valor: 'Palmas Las', nombre: 'Palmas, Las', n: 1 }, { valor: '', nombre: '', n: 1 }]);
+  assert.deepEqual(opciones.poblaciones, [{ valor: 'Getafe', nombre: 'Getafe', n: 2 }, { valor: 'Palmas, Las', nombre: 'Palmas, Las', n: 1 }, { valor: '', nombre: '', n: 1 }]);
   assert.deepEqual(revisiones.map((x) => x.city), ['Getafe', 'GETAFE', null, 'Palmas, Las']);
-  for (const [consulta, esperado] of [['Getafe', [41, 42]], ['g%C3%A9tafe', [41, 42]], ['Palmas%20Las', [43]], ['', [44]], ['Getafe,', [41, 42, 44]], ['Parla', []]]) assert.deepEqual(ids(await rev(`?poblaciones=${consulta}`)), esperado, consulta);
-  assert.deepEqual(corto((await rev('?poblaciones=Getafe&cuando=proximas')).opciones.poblaciones), { Getafe: 0, 'Palmas Las': 1, '': 1 });
+  for (const [consulta, esperado] of [['Getafe', [41, 42]], ['g%C3%A9tafe', [41, 42]], ['Palmas%2C%20Las', [43]], ['Palmas%2C+las,Getafe', [41, 42, 43]], ['Palmas,Las', []], ['', [44]], ['Getafe,', [41, 42, 44]], ['Parla', []]]) assert.deepEqual(ids(await rev(`?poblaciones=${consulta}`)), esperado, consulta);
+  assert.deepEqual(corto((await rev('?poblaciones=Getafe&cuando=proximas')).opciones.poblaciones), { Getafe: 0, 'Palmas, Las': 1, '': 1 });
   for (const id of [48, 49]) T.maintenancePlan.push({ ...T.maintenancePlan[1], id });
   assert.equal((await rev()).opciones.poblaciones[0].nombre, 'GETAFE', 'la forma más usada');
 });
@@ -179,9 +180,9 @@ test('SCRUM-2198o O5 · buscar sin tildes ni mayúsculas, ordenar por cliente y 
 });
 
 test('SCRUM-2198o O6 · un filtro desconocido o mal escrito es un 400, nunca la lista entera', async () => {
-  const comunes = ['cliente=1', 'clientes=', 'clientes=1,', 'clientes=a', 'clientes=0', 'clientes=-1', 'clientes=1.5', 'clientes=9999999999', 'clientes=1&clientes=2', 'clientes[]=1', 'customerId=1', 'pagina=0', 'pagina=x', `q=${'a'.repeat(201)}`];
+  const comunes = ['cliente=1', 'clientes=', 'clientes=1,', 'clientes=a', 'clientes=0', 'clientes=-1', 'clientes=1.5', 'clientes=9999999999', 'clientes=1&clientes=2', 'clientes[]=1', 'customerId=1', 'poblaciones=a&poblaciones=b', 'poblaciones=%E9', 'pagina=0', 'pagina=x', `q=${'a'.repeat(201)}`];
   const deRevisiones = ['cuando=', 'cuando=vencida', 'cuando=vencidas,otra', 'listas=x', 'tecnicos=', 'tecnicos=-1', 'visita=', 'visita=sin,con', 'orden=fecha', 'tipos=alarma'];
-  const deInstalaciones = ['tipos=', 'cuando=vencidas', 'visita=sin', 'orden=vence'];
+  const deInstalaciones = ['tipos=', 'tipos=alarma,', 'tipos=alarma&tipos=alarma', 'cuando=vencidas', 'visita=sin', 'orden=vence'];
   for (const [ruta, consultas] of [['/revisiones', [...comunes, ...deRevisiones]], ['/instalaciones', [...comunes, ...deInstalaciones]]]) {
     for (const c of consultas) {
       const r = await pedir(`${ruta}?${c}`);
@@ -195,7 +196,7 @@ test('SCRUM-2198o O7 · las instalaciones: sin detectores, con sus tres filtros,
   assert.deepEqual([todo.total, todo.instalaciones.map((i) => [i.id, i.elementCount, i.city, i.customerName])], [4, [[31, 1, 'Getafe', 'Peluquería Sol'], [32, 0, 'GETAFE', 'Peluquería Sol'], [33, 0, 'Palmas, Las', 'Bar Luna'], [34, 0, null, 'Bar Luna']]]);
   assert.deepEqual(todo.opciones.tipos, [{ valor: 'alarma', nombre: 'alarma', n: 3 }, { valor: 'Cámaras', nombre: 'Cámaras', n: 1 }]);
   const con = async (c) => (await inst(c)).instalaciones.map((i) => i.id);
-  assert.deepEqual([await con('?tipos=camaras'), await con('?clientes=2&tipos=alarma'), await con('?poblaciones='), await con('?q=peluqueria&poblaciones=getafe'), await con('?pagina=2')], [[33], [34], [34], [31, 32], []]);
+  assert.deepEqual([await con('?tipos=camaras'), await con('?tipos=C%C3%A1maras,alarma'), await con('?clientes=2&tipos=alarma'), await con('?poblaciones='), await con('?q=peluqueria&poblaciones=getafe'), await con('?pagina=2')], [[33], [31, 32, 33, 34], [34], [34], [31, 32], []]);
   const cruzado = await inst('?clientes=2&tipos=alarma');
   assert.deepEqual([corto(cruzado.opciones.clientes), corto(cruzado.opciones.tipos), corto(cruzado.opciones.poblaciones)], [{ 1: 2, 2: 1 }, { alarma: 1, 'Cámaras': 1 }, { '': 1 }]);
 });

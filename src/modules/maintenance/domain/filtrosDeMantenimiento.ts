@@ -65,9 +65,7 @@ function filtrar<F, K extends string>(filas: F[], filtros: Record<K, Filtro<F>>,
   return { quedan, opciones };
 }
 
-/** Los valores van separados por comas en la dirección: la de «Palmas, Las» pasa a espacio, y al comparar da igual. */
-const sinComas = (texto: string) => texto.replace(/[\s,]+/g, ' ').trim();
-export const claveDeTexto = (texto: string) => sinTildes(sinComas(texto));
+const claveDeTexto = (texto: string) => sinTildes(texto.replace(/\s+/g, ' ').trim());
 
 /** «Getafe», «GETAFE» y «getafe » son la misma opción, con la forma más usada. Vacío es una opción propia. */
 function opcionesDeTexto(textos: (string | null)[]): (texto: string | null) => Valor[] {
@@ -78,7 +76,7 @@ function opcionesDeTexto(textos: (string | null)[]): (texto: string | null) => V
   }
   const elegida = new Map([...formas].map(([clave, suyas]) => {
     const [[nombre]] = [...suyas].sort(([a, x], [b, y]) => y - x || ordenEs.compare(a, b));
-    return [clave, { valor: clave && sinComas(nombre), nombre: clave && nombre }];
+    return [clave, { valor: nombre, nombre }];
   }));
   return (texto) => [elegida.get(claveDeTexto(texto ?? '')) ?? []].flat();
 }
@@ -199,7 +197,6 @@ export async function listaDeRevisiones(merchantId: number, ahora: Date, elegido
   const ficha = new Map(fichas.map((i) => [i.id, i]));
   return {
     hoy, porPagina: POR_PAGINA, total: quedan.length,
-    totales: Object.fromEntries(opciones.cuando.map((o) => [o.valor, o.n])) as Record<Cuando, number>,
     revisiones: deLaPagina.map((f) => ({
       ...planParaFuera(f.plan, zona), cuando: f.cuando, city: f.city, technicians: f.tecnicos ?? [],
       openVisit: visitas.get(f.plan.id) ?? null, installation: ficha.get(f.plan.equipmentId as number) ?? null,

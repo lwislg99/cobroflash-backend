@@ -82,9 +82,9 @@ test('CONTRA POSTGRES: un plan aunque se toque dos veces a la vez, ningún ciclo
         assert.deepEqual([plan.lastDoneOn, plan.nextDueOn, plan.limitOn], ['2024-02-29', '2025-02-28', '2025-04-29']);
         const ver = async (empresa) => (await pedir(empresa, 'GET', '/revisiones')).cuerpo;
         const deA = await ver(a.id);
-        assert.deepEqual([deA.totales.vencidas, deA.revisiones[0].id, deA.revisiones[0].installation.customerName, deA.totales.este_mes], [1, plan.id, 'Cliente', 1]);
+        assert.deepEqual([deA.opciones.cuando.map((o) => o.n), deA.revisiones[0].id, deA.revisiones[0].installation.customerName], [[1, 1, 0, 0], plan.id, 'Cliente']);
         const deB = await ver(b.id);
-        assert.deepEqual([deB.total, deB.totales, deB.opciones.clientes], [0, { vencidas: 0, este_mes: 0, proximas: 0, en_pausa: 0 }, []], '🔴 otra empresa ve lo que vence');
+        assert.deepEqual([deB.total, deB.opciones.cuando.map((o) => o.n), deB.opciones.clientes], [0, [0, 0, 0, 0], []], '🔴 otra empresa ve lo que vence');
         assert.equal((await pedir(b.id, 'PUT', `/planes/${plan.id}`, { active: false })).status, 404);
 
         // El aviso diario: con un plan de los de antes delante, para saber que el lote mira.
@@ -93,7 +93,7 @@ test('CONTRA POSTGRES: un plan aunque se toque dos veces a la vez, ningún ciclo
         assert.deepEqual(lote, [viejo.id], '🔴 una revisión vencida entra en el lote de presupuestos');
 
         assert.equal((await pedir(a.id, 'PUT', `/planes/${plan.id}`, { active: false })).cuerpo.active, false);
-        assert.equal((await ver(a.id)).totales.vencidas, 0, 'pausada no sale');
+        assert.equal((await ver(a.id)).opciones.cuando[0].n, 0, 'pausada no sale');
         const ficha = (await pedir(a.id, 'GET', `/instalaciones/${dos.id}`)).cuerpo;
         assert.deepEqual([ficha.elements.map((e) => e.name), ficha.plans.map((p) => p.id)], [['Tres', 'Pasillo'], [plan.id]]);
         const listado = (await pedir(a.id, 'GET', '/instalaciones')).cuerpo.instalaciones;

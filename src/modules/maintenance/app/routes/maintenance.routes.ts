@@ -4,7 +4,7 @@
 // SCRUM-2198f: instalaciones, detectores, planes de revisión y lo que vence.
 // Todo tras flag MAINTENANCE_ENABLED (merchant opt-in, OFF): sin flag → 404.
 import { cabeEnColumnaInt, INT_COLUMNA_MAX } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
-import { Router, type RequestHandler, type Response } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../core/db/prisma';
@@ -17,7 +17,7 @@ import {
   aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
-import { claveDeTexto, CUANDO, listaDeInstalaciones, listaDeRevisiones, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { CUANDO, listaDeInstalaciones, listaDeRevisiones, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
@@ -289,17 +289,34 @@ const editarInstalacionSchema = instalacionSchema.omit({ customerId: true }).ext
   .refine((b) => Object.keys(b).length > 0, { message: 'nada_que_cambiar' });
 
 // SCRUM-2198o · los filtros. Esquema cerrado: uno desconocido o mal escrito es un 400, nunca la lista entera en silencio.
-// Los valores van separados por comas. `poblaciones=` vacío no es «sin filtro»: es «los que no tienen población».
+// Los valores van separados por comas, cada uno codificado aparte. `poblaciones=` vacío no es «sin filtro»: es «los que no tienen población».
 const numeros = (minimo: number) => z.string().regex(/^\d{1,10}(,\d{1,10})*$/).transform((s) => s.split(',').map(Number))
   .refine((ids) => ids.every((id) => id >= minimo && id <= INT_COLUMNA_MAX)).transform((ids) => ids.map(String)).optional();
 const deEstos = (codigos: readonly string[]) => z.string().transform((s) => s.split(',')).refine((v) => v.every((c) => codigos.includes(c))).optional();
-const textos = z.string().transform((s) => s.split(',').map(claveDeTexto));
+const textos = z.array(z.string().max(200));
 const comunes = { clientes: numeros(1), poblaciones: textos.optional(), q: z.string().trim().max(200).transform(sinTildes).optional(), pagina: paginaSchema };
-const instalacionesSchema = z.strictObject({ ...comunes, tipos: textos.refine((v) => !v.includes('')).optional() });
+const instalacionesSchema = z.strictObject({ ...comunes, tipos: textos.refine((v) => v.every((t) => t.trim())).optional() });
 const revisionesSchema = z.strictObject({
   ...comunes, cuando: deEstos(CUANDO), listas: numeros(1), tecnicos: numeros(0),
   visita: z.enum(VISITA).transform((v) => [v]).optional(), orden: z.enum(['vence', 'cliente']).default('vence'),
 });
+/**
+ * Los filtros tal como vienen. Los de texto se separan ANTES de descodificar: en `poblaciones=Palmas%2C%20Las,Getafe`
+ * la primera coma es del nombre y la segunda separa, y en `req.query` ya no se distinguen. Repetido o ilegible no
+ * es una lista, y el esquema lo rechaza.
+ */
+function filtrosDe(req: Request): Record<string, unknown> {
+  const filtros: Record<string, unknown> = { ...req.query };
+  const partes = (req.originalUrl.split('?')[1] ?? '').split('&');
+  for (const clave of ['poblaciones', 'tipos']) {
+    if (filtros[clave] === undefined) continue;
+    const suyas = partes.filter((p) => p.startsWith(`${clave}=`));
+    try {
+      filtros[clave] = suyas.length === 1 && suyas[0].slice(clave.length + 1).split(',').map((v) => decodeURIComponent(v.replace(/\+/g, ' ')));
+    } catch { filtros[clave] = null; } // «%E9» suelto
+  }
+  return filtros;
+}
 
 const fechaODejar = (v: string | null | undefined) => (v ? aFecha(v) : v);
 const columnasDeEquipo = <T extends { installedOn?: string | null; warrantyUntil?: string | null }>(datos: T) =>
@@ -328,7 +345,7 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
 // GET /admin/maintenance/instalaciones — las de la empresa, con sus filtros
 router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    return res.json(await listaDeInstalaciones(req.merchantId, leer(instalacionesSchema, req.query)));
+    return res.json(await listaDeInstalaciones(req.merchantId, leer(instalacionesSchema, filtrosDe(req))));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
 });
 
@@ -529,7 +546,7 @@ router.post('/planes/:id/visitas', soloConMantenimientos, requireRole('admin'), 
 // GET /admin/maintenance/revisiones — lo que vence y lo pausado, con sus filtros
 router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    return res.json(await listaDeRevisiones(req.merchantId, new Date(), leer(revisionesSchema, req.query)));
+    return res.json(await listaDeRevisiones(req.merchantId, new Date(), leer(revisionesSchema, filtrosDe(req))));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones', err); }
 });
 
