@@ -4434,6 +4434,8 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
    las dos formas.
    ════════════════════════════════════════════════════════════ */
 .jobdet-alb-estado { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* SCRUM-1535f · «Emitir» y «Editar líneas», a 8 px (`spacing.sm`), también si bajan de renglón. */
+.jobdet-alb-juntos { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── El «?» dentro de la cabecera del modal — SCRUM-416 ────────────────────────
    La ayuda vive DENTRO. El FAB global sigue escondiéndose con la modal abierta,
