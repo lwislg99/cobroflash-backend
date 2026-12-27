@@ -247,6 +247,11 @@ const TEXTO_POR_QUE_EMITIR = 'Al emitirlo se fijan los datos del cliente y queda
 // (SCRUM-905 comentario 15696): reutiliza «Convirtiendo…», que ya está en producción en la IA de líneas.
 const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 
+// SCRUM-1762ak · lo que salió bien, en el aviso flotante: la caja de la ficha se la lleva el repintado. Con la ficha igual que antes, sin
+// esto no se sabía si había salido. APROBADOS por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1762 comentario 25201).
+const TEXTO_ALBARAN_ENVIADO = 'Albarán enviado por WhatsApp.'; // APROBADO · SCRUM-1762 comentario 25201
+const TEXTO_FOTO_ANADIDA = 'Foto añadida.'; // APROBADO · SCRUM-1762 comentario 25201
+
 // SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
 // profesional necesita saber que su trabajo está ahí, no empezar por una carencia. Y el «nunca»
 // hace el trabajo pesado — convierte una ausencia en una REGLA; sin él, se lee como que esta vez
@@ -1061,14 +1066,16 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       if (!await confirmarA('albaran', ev.currentTarget)) return;
       await unEnvioCadaVez(boton, ultimoClic, async () => {
         setStatus('info', TEXTO_PROCESANDO);
+        let d;
         try {
-          const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
+          d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
           if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
         } catch (e) {
           setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
           return;
         }
         await refrescar();
+        if (d && d.sent === true) showToast(TEXTO_ALBARAN_ENVIADO); // solo si el servidor dice que salió
       });
     }),
     btnEditarLineas: () => mk('btnEditarLineas', () => {
@@ -1099,8 +1106,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           return;
         }
         const mime = (/^data:([^;,]+)[;,]/.exec(String(data)) || [])[1] || file.type;
+        let subida;
         try {
-          await apiRequest(`/admin/albaranes/${alb.id}/fotos`, {
+          subida = await apiRequest(`/admin/albaranes/${alb.id}/fotos`, {
             method: 'POST', body: JSON.stringify({ data, mime }),
           });
         } catch (e) {
@@ -1114,6 +1122,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // justo las miniaturas que la recarga fallida no llega a pintar. (SCRUM-382 decide qué
         // hacer con las duplicadas que ya existan; aquí se corta que se sigan creando así.)
         await refrescar();
+        if (subida && !subida.already) showToast(TEXTO_FOTO_ANADIDA); // `already`: esa foto ya estaba, no se ha añadido ninguna
       }));
       input.click();
     }),

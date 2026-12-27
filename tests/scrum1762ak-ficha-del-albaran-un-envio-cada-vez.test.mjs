@@ -23,6 +23,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "(enPantallaEste() ? renderAlbaranDetailView(container, albaranId,\n    { ...extra, avisoSiNoCarga: COPY_ALBARAN_SIN_REFRESCO }) : undefined);", a: "renderAlbaranDetailView(container, albaranId,\n    { ...extra, avisoSiNoCarga: COPY_ALBARAN_SIN_REFRESCO });", cae: 'SCRUM-1762ak · si se ha ido a otra pantalla, la respuesta no le pinta el albarán encima' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: " || accion.id === 'btnWhatsApp') b.classList", a: ') b.classList', cae: 'SCRUM-1762ak · «Enviar por WhatsApp» y las salidas del fallo llegan a 44 px' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "    barra.querySelectorAll('button').forEach((b) => b.classList.add('job-toolbar-btn-44'));", a: '   ', cae: 'SCRUM-1762ak · «Enviar por WhatsApp» y las salidas del fallo llegan a 44 px' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (d && d.sent === true) showToast(', a: 'showToast(', cae: 'SCRUM-1762ak · el WhatsApp y la foto que salen bien lo dicen, después de refrescar y solo entonces' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (d && d.sent === true) showToast(TEXTO_ALBARAN_ENVIADO);', a: '', cae: 'SCRUM-1762ak · el WhatsApp y la foto que salen bien lo dicen, después de refrescar y solo entonces' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (subida && !subida.already) showToast(', a: 'showToast(', cae: 'SCRUM-1762ak · el WhatsApp y la foto que salen bien lo dicen, después de refrescar y solo entonces' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (subida && !subida.already) showToast(TEXTO_FOTO_ANADIDA);', a: '', cae: 'SCRUM-1762ak · el WhatsApp y la foto que salen bien lo dicen, después de refrescar y solo entonces' },
 ];
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -32,7 +36,7 @@ const FIRMADO = { estado: 'firmado', modoValoracion: 'SIN_VALORAR', quote: { id:
 
 /** La ficha pintada. `p.contesta` es la respuesta a lo que se manda; `p.tarda`, lo que tarda en llegar. */
 async function abrir(parche, { contesta = resp(400, { ok: false, error: 'x' }), tarda = 5 } = {}) {
-  const p = { mandado: [], traidos: [], firmas: 0, contesta, tarda, alb: {
+  const p = { mandado: [], traidos: [], dicho: [], leido: 0, firmas: 0, contesta, tarda, alb: {
     id: 1, numero: 'AB260001', modoValoracion: 'VALORADO', estadoFacturacion: 'sin_facturar', quote: null, invoiceId: null, job: { id: 1, titulo: 'Baño' },
     customer: { id: 3, name: 'Ana', puedeRecibirWhatsApp: true }, pendientes: [], lineas: [{ concepto: 'Tubo', cantidad: 1 }], cabenMasFotos: true,
     enviadoParaFirma: false, entregaParaFirmar: { estado: 'nunca_enviado' }, firmaToken: 'tok', ...parche,
@@ -40,11 +44,12 @@ async function abrir(parche, { contesta = resp(400, { ok: false, error: 'x' }), 
   const fetch = async (url, o = {}) => {
     const u = String(url).replace(/^.*\/admin/, '/admin');
     if (o.method && o.method !== 'GET') { p.mandado.push(u.replace('/admin/albaranes/1/', '')); await espera(p.tarda); return p.contesta; }
+    if (/albaranes\/1$/.test(u)) p.leido += 1;
     return resp(200, /albaranes\/1$/.test(u) ? { ...p.alb } : (/customers/.test(u) ? { id: 3, name: 'Ana', mobile: '34000000001' } : []));
   };
   const b = cargarDashboard(fileURLToPath(new URL('..', import.meta.url)), { red: { fetch } });
   const doc = b.ctx.document;
-  Object.assign(b.ctx, { appModoEmision: 'fiscal', appUserRole: 'admin', renderAppView: () => {}, fotoParaGuardar: async () => 'data:image/png;base64,AA', openSignaturePad: () => { p.firmas += 1; } });
+  Object.assign(b.ctx, { appModoEmision: 'fiscal', appUserRole: 'admin', renderAppView: () => {}, showToast: (t) => p.dicho.push([t, p.leido]), fotoParaGuardar: async () => 'data:image/png;base64,AA', openSignaturePad: () => { p.firmas += 1; } });
   const captura = new Set();
   doc.addEventListener = (tipo, f, c) => { if (tipo === 'click' && c === true) captura.add(f); };
   doc.removeEventListener = (tipo, f) => { captura.delete(f); };
@@ -156,6 +161,31 @@ test('SCRUM-1762ak · duplicar y la foto: un envío, y se dice que está en marc
   assert.deepEqual([p.mandado, foto.disabled, p.traidos.at(-1)], [['fotos'], true, ['status', 'Procesando…']]);
   await espera(120);
   assert.deepEqual([foto.disabled, p.traidos.at(-1)], [false, ['alert', 'No se pudo subir la foto.']]);
+});
+
+/** Elige una foto desde el «⋯». */
+const elegirFoto = async (p) => {
+  await p.clic(todos(p.c).find((n) => String(n.className).includes('overflow-trigger')), 300, 100);
+  await p.clic(p.accion('btnFoto'), 100, 700);
+  const campo = todos(p.c).find((n) => n.type === 'file');
+  campo.files = [{ type: 'image/png' }];
+  campo.disparar('change');
+  await espera(60);
+};
+
+test('SCRUM-1762ak · el WhatsApp y la foto que salen bien lo dicen, después de refrescar y solo entonces', async () => {
+  // Con cada texto, cuántas veces se había leído el albarán: 1 al abrir y 2 tras refrescar.
+  for (const [contesta, dicho] of [[{ sent: true }, [['Albarán enviado por WhatsApp.', 2]]], [FALLO_WA, []], [{}, []]]) {
+    const p = await abrir(FIRMADO, { contesta: resp(200, contesta) });
+    await enviar(p, 'btnWhatsApp');
+    await espera(40);
+    assert.deepEqual([p.dicho, p.mandado], [dicho, ['enviar-whatsapp']], JSON.stringify(contesta));
+  }
+  for (const [contesta, dicho] of [[resp(201, { id: 5 }), [['Foto añadida.', 2]]], [resp(200, { ok: true, already: true }), []], [resp(400, { error: 'x' }), []]]) {
+    const p = await abrir({ estado: 'emitido' }, { contesta });
+    await elegirFoto(p);
+    assert.deepEqual([p.dicho, p.mandado], [dicho, ['fotos']], `${contesta.status}`);
+  }
 });
 
 test('SCRUM-1762ak · el foco vuelve al botón, también al repintarse', async () => {
