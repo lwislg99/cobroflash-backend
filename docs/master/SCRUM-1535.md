@@ -201,3 +201,39 @@ Solo estilo y desplazamiento: ni lo que se envía ni los textos cambian. Medido 
 respuestas simuladas. A 768 la tabla de partes sigue siendo más ancha que su tarjeta (134 px), como antes.
 
 Mutaciones: catálogo → tests/scrum1535d-confirmacion-entera-y-bajar-al-parte.test.mjs
+
+## 27-dic-2026 · SCRUM-1535e · A tableta, los partes y albaranes del trabajo se leen enteros, y «Cancelar» devuelve el foco
+
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:09:56Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535e-tablas-del-trabajo-a-tableta.test.mjs`
+
+- **Las tablas de la ficha del trabajo.** Pedían 520 px, y con la columna de datos al lado su tarjeta mide 386 a 768, 115 a 769 y 370 a 1024:
+  la pregunta de la factura, el aviso de «solo para administradores» y los botones quedaban fuera, corriendo la tabla de lado. Ahora manda el
+  ancho de la tarjeta: por debajo de 624 px, las filas se apilan como en el móvil.
+- **La columna de datos baja debajo entre 769 y 1000 px.** Ahí el menú lateral deja a la ficha menos sitio que a 720, donde ya iba en una columna.
+- **A 1280 un albarán «Facturado en parte» también corría la tabla (37 px).** Se los da el hueco entre columnas, de 14 a 9 px.
+- **«Cancelar» en «¿Emitir la factura de este parte?»** se escondía con el foco puesto y este caía en la página. Vuelve a «+ Nueva factura», en la
+  fila del trabajo, en la ficha del parte y en «Partes por valorar» (es la misma pieza). Emitir no cambia.
+
+Medido en navegador con respuestas simuladas, de 390 a 1680 (22 anchos), como jefe y como operario: nada fuera de la tarjeta y sin desplazar. El
+foco, con ratón y con teclado, a 390, 768 y 1280. Sin textos nuevos.
+
+Mutaciones: catálogo → tests/scrum1535e-tablas-del-trabajo-a-tableta.test.mjs y tests/scrum1535e-cancelar-devuelve-el-foco.test.mjs
+
+## 27-dic-2026 · SCRUM-1535f · Al abrir la pregunta de la factura el foco va a «Cancelar», y los botones del albarán no van pegados
+
+**Medido contra:** `origin/main` = `44522189bb9dab96c19f25cd6d122f73207a29fb` · 2026-12-27T05:03:23Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535f-foco-al-abrir-y-botones-separados.test.mjs`
+
+- **«+ Nueva factura».** Al pulsarlo se escondía con el foco puesto y este caía en la página; el primer tabulador llevaba a «Emitir factura».
+  Pasa así desde que existe el botón (`59791cbab`, 28-nov-2026, SCRUM-1780). Ahora va a «Cancelar», como en las demás confirmaciones en la
+  página, y «Cancelar» lleva la pregunta como descripción para el lector de pantalla. Un segundo Enter cierra la pregunta y no emite. Vale para
+  la fila del trabajo, la ficha del parte y «Partes por valorar» (la misma pieza). Lo que se envía a facturar no se toca.
+- **«Emitir» y «Editar líneas», a 0 px en la fila del albarán.** Desde `94e52bcb3` (5-ago-2026, SCRUM-304): la lista pasó a tabla y se perdió la
+  caja que los separaba (8 px desde SCRUM-14, 12-jul). Vuelven a ir en una caja a 8 px (`spacing.sm`), también cuando el segundo baja de renglón.
+
+Medido en navegador a 390, 768 y 1280, con ratón y con teclado, antes y ahora, con respuestas simuladas. Sin textos nuevos.
+
+Mutaciones: catálogo → tests/scrum1535f-foco-al-abrir-y-botones-separados.test.mjs

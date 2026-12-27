@@ -117,6 +117,7 @@ import { merchantProfileUpdateSchema, sinLogoHeredadoIntacto } from './core/vali
 import { barridoDemo } from './modules/system/domain/barridoDemo';
 import { isDemoMerchant, motivoSiiSinEmision } from './modules/invoicing/domain/emission.service'; // motivoSiiSinEmision: SCRUM-1717
 import { getMerchantProfile, updateMerchantProfile, SlugError, SerieError } from './modules/system/merchantAdmin';
+import { quitarAutorizacionDeLaFicha, quitarAutorizacionSiApagado } from './modules/system/merchantAdmin'; // SCRUM-2198n
 import { TerritorioError } from './modules/system/merchantAdmin'; // J3: SCRUM-1536d
 import { PaisError } from './modules/system/merchantAdmin'; // J3: SCRUM-1536g
 // SCRUM-313 (D2): el arranque de serie usa las piezas puras de A4 y la vista previa que
@@ -779,6 +780,7 @@ app.get('/admin/merchant', async (req, res, next) => {
       const { id, name, legalName, trade, defaultCurrency, logoUrl, whatsappPhone, country, clausulasPresupuesto, brandColor, brandAccentColor, timezone } = merchant;
       return res.json({ id, name, legalName, trade, defaultCurrency, logoUrl, whatsappPhone, country, clausulasPresupuesto, brandColor, brandAccentColor, timezone });
     }
+    quitarAutorizacionDeLaFicha(merchant); // SCRUM-2198n
     // A14.1: estado EFECTIVO del flag del perfil público (merchant > env > default)
     // para que Configuración pinte "activa/aún no activa" sin duplicar la lógica.
     const publicProfileEnabled = isFlagEnabled('PUBLIC_PROFILE_ENABLED', {
@@ -835,7 +837,7 @@ app.put('/admin/merchant/recomendacion', requireRole('admin'), async (req, res, 
   } catch (err) { return next(err); }
 });
 
-app.put('/admin/merchant', requireRole('admin'), async (req, res, next) => {
+app.put('/admin/merchant', requireRole('admin'), quitarAutorizacionSiApagado, async (req, res, next) => {
   try {
     let parsed = merchantProfileUpdateSchema.safeParse(req.body);
     // SCRUM-1231: un logo heredado que el formulario devuelve SIN TOCAR no tumba el guardado.

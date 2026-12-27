@@ -4160,6 +4160,10 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 /* SCRUM-1832: «¿Cuándo lo has cobrado?» a 44 px de toque (AB6) en las fichas del trabajo y del presupuesto. */
 .job-doc-row__aviso input[data-fecha-de-cobro],
 .invoice-item input[data-fecha-de-cobro] { display: block; min-height: 44px; margin-top: 4px; }
+/* SCRUM-2195f: las facturas de la ficha del presupuesto, separadas entre sí, y su etiqueta del número (md y xs de DESIGN.md).
+   Solo donde salen las etiquetas: la lista del operario no cambia. */
+.facturas-con-etiqueta .invoice-item + .invoice-item { margin-top: 16px; }
+.facturas-con-etiqueta .invoice-item strong { margin-right: 4px; }
 
 /* ── SCRUM-1898b (a): el alta CORTA del operario (gastosDelTrabajo.js) — foto, concepto, importe.
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
@@ -4434,6 +4438,8 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
    las dos formas.
    ════════════════════════════════════════════════════════════ */
 .jobdet-alb-estado { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* SCRUM-1535f · «Emitir» y «Editar líneas», a 8 px (`spacing.sm`), también si bajan de renglón. */
+.jobdet-alb-juntos { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── El «?» dentro de la cabecera del modal — SCRUM-416 ────────────────────────
    La ayuda vive DENTRO. El FAB global sigue escondiéndose con la modal abierta,
@@ -5740,6 +5746,217 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-tarea-anadir-boton { flex: 0 0 auto; min-height: 44px; }
 .parte-tarea-aviso { margin: 8px 0 0; font-size: 14px; color: var(--danger); }
 /* ══ fin S4 · SCRUM-1940 ══ */
+/* ══ S4 · SCRUM-2198 · LA LISTA DE COMPROBACIÓN DEL PARTE (`parteLista.js`) ══
+   La tarjeta de los demás pasos. Cada punto: el texto y, debajo, lo que se pulsa con el pulgar. La barra con lo que
+   falta va pegada abajo mientras la lista está en pantalla y deja libre la esquina del botón de ayuda. */
+.parte-lista {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 16px 0;
+  margin: 0 0 16px;
+}
+.parte-lista-titulo { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
+.parte-lista-instalacion { margin: 4px 0 0; font-size: 14px; color: var(--body); overflow-wrap: anywhere; }
+.parte-lista > .parte-plegable { border-top-color: var(--neutral-200); }
+.parte-lista > .parte-plegable:first-of-type { margin-top: 12px; }
+.parte-lista .parte-plegable-titulo { flex: 0 1 auto; min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.parte-lista .parte-plegable-resumen { flex: 1 0 auto; color: var(--body); font-variant-numeric: tabular-nums; }
+.parte-lista-comun { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--body); overflow-wrap: anywhere; }
+.parte-lista-puntos,
+.parte-lista-fotos,
+.parte-lista-piezas-puestas { list-style: none; margin: 0; padding: 0; }
+/* Lo que se trae a la vista no queda debajo de la barra ni de la cabecera fija. */
+.parte-lista-punto { padding: 12px 0; scroll-margin-block: 96px; }
+.parte-lista-punto + .parte-lista-punto,
+.parte-lista-puntos + .parte-lista-puntos { border-top: 1px solid var(--neutral-200); }
+.parte-lista-texto { font-size: 15px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.parte-lista-controles { display: flex; gap: 8px; margin-top: 8px; }
+.parte-lista-opciones { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.parte-lista-opcion { position: relative; display: flex; }
+.parte-lista-opcion input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.parte-lista-opcion span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--neutral-100);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.parte-lista-opcion input:hover:not(:checked) + span { background: var(--neutral-200); }
+.parte-lista-opcion input:focus-visible + span,
+.parte-lista-mas:focus-visible,
+.parte-lista-accion:focus-visible,
+.parte-lista-siguiente:focus-visible { outline: none; box-shadow: var(--ring); }
+/* Marcado: tinte, contorno y un signo. El color no es el único aviso. */
+.parte-lista-opcion input:checked + span { background: var(--neutral-200); border-color: var(--neutral-600); }
+.parte-lista-opcion[data-resultado="bien"] input:checked + span { background: var(--brand-tint); border-color: var(--brand-tint-ink); color: var(--brand-tint-ink); }
+.parte-lista-opcion[data-resultado="mal"] input:checked + span { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
+.parte-lista-opcion[data-resultado="bien"] input:checked + span::before { content: "✓" / ""; }
+.parte-lista-opcion[data-resultado="mal"] input:checked + span::before { content: "✕" / ""; }
+.parte-lista-opcion[data-resultado="no_aplica"] input:checked + span::before { content: "–" / ""; }
+.parte-lista-mas {
+  position: relative;
+  flex: 0 0 64px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--body);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.parte-lista-mas:hover { background: var(--neutral-100); }
+.parte-lista-mas[data-lista-lleva] { background: var(--neutral-100); color: var(--ink); font-weight: 700; text-decoration: none; }
+.parte-lista-detalle { margin-top: 10px; }
+.parte-lista-nota,
+.parte-lista-pieza-nueva :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;              /* 16 evita el zoom automático de iOS al enfocar */
+}
+.parte-lista-nota { display: block; min-height: 72px; resize: vertical; }
+.parte-lista-nota:focus,
+.parte-lista-pieza-nueva :is(input, select):focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); }
+.parte-lista-pista { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--body); }
+.parte-lista-aviso { margin: 8px 0 0; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--danger-ink); }
+.parte-lista-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.parte-lista-accion {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--neutral-100);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.parte-lista-accion:hover:not(:disabled) { background: var(--neutral-200); }
+.parte-lista-accion:disabled { opacity: 0.6; cursor: progress; }
+.parte-lista-fotos { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
+.parte-lista-piezas { border-top: 1px solid var(--neutral-200); padding: 16px 0; }
+.parte-lista-piezas:empty { display: none; }
+.parte-lista-subtitulo { margin: 0 0 8px; font-size: 1rem; font-weight: 600; color: var(--ink); }
+.parte-lista-piezas-puestas { margin-bottom: 12px; }
+.parte-lista-piezas-puestas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.parte-lista-piezas-puestas li > span { min-width: 0; overflow-wrap: anywhere; }
+.parte-lista-de { color: var(--body); font-size: 14px; }
+.parte-lista-pieza-nueva { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 10px; align-items: end; }
+.parte-lista-pieza-de,
+.parte-lista-pieza-nueva > .parte-lista-accion { grid-column: 1 / -1; }
+.parte-lista-barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 -16px;
+  padding: 10px 84px calc(10px + env(safe-area-inset-bottom)) 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--neutral-200);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.parte-lista-barra .parte-lista-aviso { flex: 1 1 100%; margin: 0; }
+.parte-lista-faltan { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.parte-lista > .parte-lista-faltan { padding: 12px 0 16px; border-top: 1px solid var(--neutral-200); }
+.parte-lista-siguiente {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--neutral-200);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.parte-lista-siguiente:hover { background: var(--neutral-300); }
+/* Firmado: lo mismo, sin nada que pulsar. */
+.parte-lista-punto-fijo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 9px 0; }
+.parte-lista-punto-fijo .parte-lista-texto { flex: 1 1 60%; min-width: 0; }
+.parte-lista-dicho { flex: none; font-size: 14px; font-weight: 700; color: var(--ink); }
+.parte-lista-dicho[data-resultado="bien"] { color: var(--brand-tint-ink); }
+.parte-lista-dicho[data-resultado="mal"] { color: var(--danger-ink); }
+.parte-lista-nota-fija { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.45; color: var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.parte-lista-punto-fijo .parte-lista-fotos { flex: 1 1 100%; }
+/* Otro móvil contestó lo mismo de otra forma: las dos respuestas, y se pulsa la que vale. */
+.parte-lista-choque { grid-column: 1 / -1; }
+.parte-lista-elecciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
+.parte-lista-elegir {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--neutral-600);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.parte-lista-elegir:hover { background: var(--neutral-100); }
+/* SCRUM-2198r · lo escrito en el parte que chocó, y lo que no llegó antes de que se firmara. */
+.parte-escrito-choque { margin-top: 8px; }
+[data-parte-campo][readonly], .parte-linea-unds[readonly], .parte-linea-desc[readonly] { background: var(--neutral-100); color: var(--muted); }
+.parte-ahora:disabled, .parte-quitar-linea:disabled { opacity: .5; cursor: not-allowed; }
+.parte-escrito-choque > .parte-lista-aviso b { display: block; color: var(--ink); }
+.parte-escrito-choque .parte-lista-de { flex-basis: 100%; }
+.parte-escrito-choque .parte-lista-nota-fija { min-width: 0; overflow-wrap: anywhere; }
+.parte-sin-subir { margin: 12px 0 0; }
+.parte-sin-subir dl { margin: 8px 0 12px; }
+.parte-sin-subir dt { font-size: 13px; }
+.parte-sin-subir dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.parte-lista-choque > p:focus { outline: none; }
+.parte-lista-choque > p:focus-visible { border-radius: var(--r-md); box-shadow: var(--ring); }
+.parte-lista-elegir:focus-visible { outline: none; box-shadow: var(--ring); }
+@media (min-width: 560px) {
+  .parte-lista { padding: 20px 20px 0; }
+  .parte-lista-barra { margin: 0 -20px; padding-left: 20px; }
+}
+@media (min-width: 768px) {
+  /* Con sitio, el punto y sus botones van en un renglón. */
+  .parte-lista-punto:not(.parte-lista-punto-fijo) { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 0 20px; align-items: center; }
+  .parte-lista-controles { margin-top: 0; }
+  .parte-lista-detalle { grid-column: 1 / -1; }
+  .parte-lista-pieza-nueva { grid-template-columns: minmax(0, 2fr) 104px minmax(0, 1.5fr) auto; }
+  .parte-lista-pieza-de,
+  .parte-lista-pieza-nueva > .parte-lista-accion { grid-column: auto; }
+}
+/* Desde aquí la esquina del botón de ayuda es de la lateral. */
+@media (min-width: 1200px) { .parte-lista-barra { padding-right: 20px; } }
+/* ══ fin S4 · SCRUM-2198 ══ */
 /* ══ S4 · SCRUM-915b · «+ NUEVO PRESUPUESTO» EN EL PARTE FIRMADO ══
    El mismo botón secundario del inventario, con el hueco y el ancho de su vecino «Volver al trabajo»
    (`pintarVolverAlTrabajo`): se leen como dos salidas de la misma familia. Va como clase y no como
@@ -7449,6 +7666,40 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-section > .table-scroll :is(th, td):last-child { padding-right: 20px; }
   .detail-page--trabajo .detail-section > .table-scroll :is(td.cell-id, td.cell-date, td.cell-status) { white-space: nowrap; word-break: normal; }
 }
+/* SCRUM-1535e · con el rail al lado, la tarjeta mide unos 340-450 px aunque la ventana sea de tableta, y la tabla necesita unos 620: la
+   pregunta de la factura, el aviso de «solo para administradores» y los botones quedaban fuera, corriendo la tabla de lado. Manda el
+   ancho de la TARJETA (`@container`, como en la lista de albaranes): si no caben las columnas, las mismas filas apiladas del móvil. */
+@media (min-width: 641px) {
+  .detail-page--trabajo .detail-section > .table-scroll:has(> .table--cards-mobile) { container: tabla-del-trabajo / inline-size; }
+}
+/* Justo por encima (1280), «Facturado en parte» no cabía por 37 px: se los da el hueco entre columnas. */
+@container tabla-del-trabajo (max-width: 664px) {
+  .detail-page--trabajo .table-scroll > .table--cards-mobile :is(th, td) { padding-inline: 9px; }
+}
+@container tabla-del-trabajo (max-width: 624px) {
+  .detail-page--trabajo .table-scroll > .table--cards-mobile { display: block; min-width: 0; }
+  .detail-page--trabajo .table--cards-mobile thead { display: none; }
+  .detail-page--trabajo .table--cards-mobile tbody { display: block; }
+  .detail-page--trabajo .table--cards-mobile tbody tr {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 20px; border-top: 1px solid var(--neutral-100);
+    grid-template-areas: "id id" "date status" "actions actions";
+  }
+  .detail-page--trabajo .table--cards-mobile tbody tr:first-child { border-top: 0; padding-top: 4px; }
+  .detail-page--trabajo .table--cards-mobile tbody tr:last-child { padding-bottom: 0; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td:nth-child(n) { display: block; min-width: 0; padding: 0; border: 0; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td:is(.col-hide-mobile, :empty) { display: none; }
+  .detail-page--trabajo .table--cards-mobile td.cell-id { grid-area: id; font-size: 12px; color: var(--muted); }
+  .detail-page--trabajo .table--cards-mobile td.cell-date { grid-area: date; align-self: center; font-size: 12px; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td.cell-date { min-width: max-content; }
+  .detail-page--trabajo .table--cards-mobile td.cell-status { grid-area: status; justify-self: end; }
+  .detail-page--trabajo .detail-section > .table-scroll tr > td.jobdet-alb-estado { display: flex; justify-content: flex-end; }
+  .detail-page--trabajo .table--cards-mobile td.cell-actions { grid-area: actions; margin-top: 8px; }
+  .detail-page--trabajo .table--cards-mobile td.cell-actions :is(button, a) { min-height: 44px; }
+  .detail-page--trabajo .table--cards-mobile tbody tr:has([data-parte-emision-confirmar]:not([hidden]), [data-parte-cambiado]) {
+    grid-template-areas: "id id" "date date" "status status" "actions actions";
+  }
+  .detail-page--trabajo .table--cards-mobile td.cell-status:has([data-parte-emision-confirmar]:not([hidden]), [data-parte-cambiado]) { justify-self: stretch; margin-top: 6px; }
+}
 /* A 390 la barra de acciones baja entera debajo del título: empieza a la izquierda, bajo el título, y no
    colgada a la derecha por el `margin-left: auto` del escritorio. */
 @media (max-width: 720px) {
@@ -7490,6 +7741,11 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-cuerpo > .detail-lateral { display: contents; }
   .detail-page--trabajo .detail-lateral > .detail-rail,
   .detail-page--trabajo .detail-lateral > [data-presupuesto-del-trabajo] { order: 1; }
+}
+/* SCRUM-1535e · desde 769 px el menú lateral se queda con 288, y hasta 1000 la ficha tiene menos sitio que a 720, donde ya va en una
+   columna: con el rail al lado, a los partes y albaranes les quedaban 115 px. En una columna también aquí. */
+@media (min-width: 769px) and (max-width: 1000px) {
+  .detail-page--trabajo .detail-cuerpo--con-rail { grid-template-columns: minmax(0, 1fr); }
 }
 /* ══ fin S2 · SCRUM-1768 ══ */
 
@@ -8047,12 +8303,20 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .logo-doc__numero { display: block; font-size: calc(11 * var(--pt)); color: var(--muted); }
 /* SCRUM-1921 · la factura encaja el logo en `fit: [120, 44]`. El resto de la hoja es un SVG de 595,28 × 841,89 pt. */
 .logo-doc__hoja--factura .logo-doc__caja { width: calc(120 * var(--pt)); height: calc(44 * var(--pt)); }
+/* SCRUM-1921 · el tamaño elegido: la caja de cada documento, a escala (`tamanoDelLogo.ts`). */
+.logo-doc__hoja .logo-doc__caja { transform: scale(var(--logo-escala, 1)); transform-origin: left top; }
+.logo-doc__tamano { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 44px; }
+.logo-doc__tamano .logo-doc__leyenda { margin: 0; }
+.logo-doc__tamano button { min-height: 44px; }
+/* `.field input` la pintaría como una caja de texto, con relleno: el botón no llegaría a los extremos. */
+.field .logo-doc__barra { display: block; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--green-700); cursor: pointer; }
 .logo-doc__papel { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); pointer-events: none; }
 .logo-doc__raya { stroke: var(--ink); stroke-width: 1; }
 .logo-doc__gris { fill: var(--muted); }
 .logo-doc__marca { fill: var(--muted); fill-opacity: .16; font-weight: 700; transform: rotate(-35deg); transform-origin: 297.6px 445px; }
 .logo-doc__aviso, .logo-doc__pendiente { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 .logo-doc__pendiente { color: var(--body); font-weight: 600; }
+.logo-doc__aviso--error { color: var(--red-600); }
 
 /* S2 · SCRUM-1905b · LA VISTA PREVIA EDITABLE DEL IMPORTADOR (public/dashboard/js/importadorVistaPrevia.js).
    Tokens de DESIGN.md y nada más. El recuento manda (Tinta, peso 700, cifras tabulares) y se queda

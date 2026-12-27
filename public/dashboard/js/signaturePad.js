@@ -346,32 +346,58 @@
     }
 
     // Canvas nítido en pantallas retina (escala por devicePixelRatio)
-    const cssW = Math.min(470, Math.max(240, window.innerWidth - 80));
+    //
+    // SCRUM-307 (T9) · y si se GIRA el móvil con el pad abierto, el recuadro cabe en la ventana nueva. Sin trazo se
+    // hace de nuevo, con la medida de quien lo abre ahí. Con trazo la imagen NO se toca —ni un píxel, ni su tamaño—:
+    // sólo se enseña más pequeña y entera, así que lo que se manda es lo que se ve.
+    let cssW, cssH;
+    let escala = 1; // cuánto se ha encogido en pantalla: el dedo se pasa a la medida de la imagen dividiendo
+    const anchoQueCabe = () => Math.min(470, Math.max(240, window.innerWidth - 80));
     // SCRUM-1742 · en una ventana BAJA el recuadro cede 40 px al cuerpo: un móvil de 390×844 deja
     // unos 664 útiles con las barras del navegador, y con 190 de recuadro lo de arriba se quedaba
     // en una rendija. El ancho ya variaba con la ventana; ahora también el alto.
-    const cssH = window.innerHeight < 700 ? 150 : 190;
-    const dpr = window.devicePixelRatio || 1;
+    const altoQueToca = () => (window.innerHeight < 700 ? 150 : 190);
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
     canvas.style.cssText =
-      `width:${cssW}px;height:${cssH}px;display:block;background:#fff;border:1px solid var(--border);border-radius:12px;touch-action:none;cursor:crosshair`;
+      'display:block;background:#fff;border:1px solid var(--border);border-radius:12px;touch-action:none;cursor:crosshair';
     pie.appendChild(canvas);
-
     const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#0f1c17';
+
+    function estrenarRecuadro() {
+      cssW = anchoQueCabe();
+      cssH = altoQueToca();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.scale(dpr, dpr);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0f1c17';
+      ensenarRecuadro();
+    }
+    function ensenarRecuadro() {
+      escala = Math.min(1, anchoQueCabe() / cssW);
+      canvas.style.width = `${cssW * escala}px`;
+      canvas.style.height = `${cssH * escala}px`;
+    }
+    estrenarRecuadro();
+
+    // Sólo si cambia el ANCHO: el teclado y la barra del navegador cambian el alto, y ahí el recuadro no se mueve.
+    let anchoDeVentana = window.innerWidth;
+    function alGirar() {
+      if (window.innerWidth === anchoDeVentana) return;
+      anchoDeVentana = window.innerWidth;
+      if (hasInk) ensenarRecuadro(); else estrenarRecuadro();
+    }
+    window.addEventListener('resize', alGirar);
 
     let drawing = false;
     let hasInk = false;
 
     function pos(e) {
       const r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
+      return { x: (e.clientX - r.left) / escala, y: (e.clientY - r.top) / escala };
     }
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -433,8 +459,8 @@
     clearBtn.className = 'btn-ghost btn-sm';
     clearBtn.textContent = 'Borrar';
     clearBtn.addEventListener('click', () => {
-      ctx.clearRect(0, 0, cssW, cssH);
       hasInk = false;
+      estrenarRecuadro(); // en blanco, y a la medida de esta ventana
       syncOk();
     });
 
@@ -484,6 +510,7 @@
     let confirmada = false;
     function close() {
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', alGirar);
       overlay.remove();
       if (cerrado) return;
       cerrado = true;

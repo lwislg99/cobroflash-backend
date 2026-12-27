@@ -15,6 +15,8 @@ import { zonaAlPintar } from '../../../core/zonaAlPintar';
 /** Un plan de REVISIÓN: de una instalación y sin propuesta de presupuesto. Los de antes (MANT-1) no entran. */
 export const SOLO_REVISIONES = { equipmentId: { not: null }, proposeQuote: false } as const;
 export const POR_PAGINA = 200;
+/** SCRUM-2198m · Así empieza la referencia que pone YaQu cuando el Excel no trae ninguna. Es interna: no se enseña. */
+export const REFERENCIA_NUESTRA = 'yaqu:';
 
 const MEDIO_DIA_MS = 12 * 60 * 60 * 1000;
 const dos = (n: number) => String(n).padStart(2, '0');
@@ -46,12 +48,15 @@ export const COLUMNAS_DE_PLAN = {
 type FilaDePlan = Prisma.MaintenancePlanGetPayload<{ select: typeof COLUMNAS_DE_PLAN }>;
 
 /** `limitOn` es el tope contado desde la última; `pastLimit`, que la próxima se pasa de él. Se avisa, no se impide. */
-export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zona: string) {
-  const nextDueOn = diaNaturalEn(nextDueAt, zona);
+export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zona: string, diaDe = diaNaturalEn) {
+  const nextDueOn = diaDe(nextDueAt, zona);
   const ultima = deFecha(lastDoneOn);
   const limitOn = ultima && plan.maxIntervalMonths ? sumarMeses(ultima, plan.maxIntervalMonths) : null;
   return { ...plan, lastDoneOn: ultima, nextDueOn, limitOn, pastLimit: limitOn !== null && nextDueOn > limitOn };
 }
+
+/** Sin completar y sin archivar. */
+export const VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null } as const;
 
 /**
  * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
@@ -59,10 +64,18 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
  */
 export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId: number, planes: number[]) {
   const trabajos = await db.job.findMany({
-    where: { merchantId, maintenancePlanId: { in: planes }, maintenanceCompletedOn: null, archivedAt: null },
+    where: { merchantId, maintenancePlanId: { in: planes }, ...VISITA_ABIERTA },
     orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
   });
   return new Map(trabajos.map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
+}
+
+/** Cada plan como sale en una lista: con su instalación y la visita que tenga abierta. Lo usan la agenda y el buscador. */
+export async function revisionesParaFuera(merchantId: number, planes: FilaDePlan[], zona: string) {
+  // El plan guarda solo el número de la instalación (sin clave ajena): sus nombres se buscan aparte.
+  const instalaciones = new Map((await instalacionesConNombres({ merchantId, id: { in: planes.map((p) => p.equipmentId as number) } })).map((i) => [i.id, i]));
+  const visitas = await visitasAbiertas(prisma, merchantId, planes.map((p) => p.id));
+  return new Map(planes.map((p) => [p.id, { ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, installation: instalaciones.get(p.equipmentId as number) ?? null }]));
 }
 
 /**
@@ -90,14 +103,8 @@ export async function agendaDeRevisiones(merchantId: number, ahora: Date, pagina
     lista({ lt: desdeHoy }), lista({ gte: desdeHoy, lt: mesQueViene }), lista({ gte: mesQueViene }),
   ]);
 
-  // El plan guarda solo el número de la instalación (sin clave ajena): sus nombres se buscan aparte.
-  const ids = [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.equipmentId as number));
-  const instalaciones = new Map((await instalacionesConNombres({ merchantId, id: { in: ids } })).map((i) => [i.id, i]));
-  const visitas = await visitasAbiertas(prisma, merchantId, [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.id)));
-  const paraFuera = ({ total, planes }: typeof vencidas) => ({
-    total,
-    revisiones: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, installation: instalaciones.get(p.equipmentId as number) ?? null })),
-  });
+  const revision = await revisionesParaFuera(merchantId, [vencidas, esteMes, proximas].flatMap((l) => l.planes), zona);
+  const paraFuera = ({ total, planes }: typeof vencidas) => ({ total, revisiones: planes.flatMap((p) => revision.get(p.id) ?? []) });
   return { hoy, porPagina: POR_PAGINA, vencidas: paraFuera(vencidas), esteMes: paraFuera(esteMes), proximas: paraFuera(proximas) };
 }
 
@@ -120,6 +127,7 @@ export async function instalacionesConNombres(
   });
   return filas.map(({ customer, ...f }) => ({
     ...f,
+    externalRef: f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? null : f.externalRef,
     installedOn: deFecha(f.installedOn),
     warrantyUntil: deFecha(f.warrantyUntil),
     customerName: customer.name,

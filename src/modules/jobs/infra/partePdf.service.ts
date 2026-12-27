@@ -19,12 +19,15 @@
 // No se guarda en disco: se genera en cada petición (un parte firmado no cambia, y así no hay copia vieja
 // que servir si el disco efímero de Railway se vacía).
 import PDFDocument from 'pdfkit';
+import { CAJA_DEL_LOGO, pintarLogoElegido } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { exigirImagenLegible, firmaLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import { formatNumeroEs } from '../../../core/utils/utils';
 import { ALBARAN_ROTULOS } from '../domain/albaranFirmante';
 import type { FirmaParaVer, FirmasParaVer } from '../domain/firmasDelParte';
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
+import type { ListaDelParte } from '../domain/listaComprobacion'; // SCRUM-2198k
+import { LISTA_PDF_ROTULOS, numerarHojas, pintarLista, pintarResumen, type Lienzo } from './partePdfLista';
 
 // ═══ LOS RÓTULOS DEL PAPEL ═══════════════════════════════════════════════════════════════════════════
 // Cada uno con SU firma en su línea (regla 39). Los NUEVOS son los cinco de SCRUM-1952, firmados por el
@@ -78,6 +81,8 @@ export const PARTE_PDF_ROTULOS = {
     mantenimiento: 'Mantenimiento',
     instalacion: 'Instalación',
   } as Record<string, string>,
+
+  lista: LISTA_PDF_ROTULOS, // SCRUM-2198k
 } as const;
 
 export interface LineaDelPapel { bloque: string; unds: number | null; descripcion: string }
@@ -85,14 +90,14 @@ export interface TramoDelPapel {
   dia: string; inicioHora: string | null; finHora: string | null; duracionMin: number | null;
   origen: string; corriendo: boolean; minutos?: number | null;
 }
-export interface FotoDelPapel { data: Buffer | Uint8Array | null; mime: string | null; texto: string | null; createdAt: Date | string }
+export interface FotoDelPapel { id?: number; data: Buffer | Uint8Array | null; mime: string | null; texto: string | null; createdAt: Date | string }
 
 export interface PartePdfParams {
   numero: string;
   fecha: Date | string;
   /** La zona del negocio (`zonaDelMerchant`): las fechas del papel son las de SU día. */
   zona: string;
-  emisor: { nombre: string | null; nif: string | null; direccion: string | null; telefono: string | null; logoUrl: string | null };
+  emisor: { nombre: string | null; nif: string | null; direccion: string | null; telefono: string | null; logoUrl: string | null; logoTamano?: number };
   cliente: { nombre: string | null; nif: string | null };
   obra: string | null;
   referencia: string | null;
@@ -110,6 +115,8 @@ export interface PartePdfParams {
   fotos: FotoDelPapel[];
   firmas: FirmasParaVer;
   contenidoHash: string | null;
+  /** SCRUM-2198k · la lista de comprobación que se firmó. Sin ella, el papel es el de siempre, byte a byte. */
+  lista?: ListaDelParte | null;
 }
 
 /**
@@ -171,7 +178,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   const BRAND = '#16a34a';
 
   const logoBuf = await loadLogoBuffer(p.emisor.logoUrl);
-  const doc = new PDFDocument({ size: 'A4', margin: 50 });
+  const doc = new PDFDocument({ size: 'A4', margin: 50, bufferPages: !!p.lista });
   const trozos: Buffer[] = [];
   doc.on('data', (t: Buffer) => trozos.push(t));
   const acabado = new Promise<Buffer>((ok, mal) => {
@@ -213,13 +220,16 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
 
   // ── Cabecera: logo a la izquierda, título a la derecha (patrón del albarán) ──────────────────
   const hY = doc.y;
-  if (logoBuf) {
+  // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, p.emisor.logoTamano, CAJA_DEL_LOGO.documento, M, hY);
+  if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
   }
-  doc.fontSize(16).font('Helvetica-Bold').fillColor(INK).text(R.titulo, M, hY, { width: W, align: 'right' });
+  const wTexto = M + W - deLogo.xTexto;
+  doc.fontSize(16).font('Helvetica-Bold').fillColor(INK).text(R.titulo, deLogo.xTexto, hY, { width: wTexto, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
-    .text(rellenar(R.subtitulo, { numero: p.numero, fecha: fmtDia(p.fecha) }), { width: W, align: 'right' });
-  doc.y = Math.max(doc.y, hY + (logoBuf ? 46 : 0));
+    .text(rellenar(R.subtitulo, { numero: p.numero, fecha: fmtDia(p.fecha) }), { width: wTexto, align: 'right' });
+  doc.y = Math.max(doc.y, hY + deLogo.hueco);
   doc.x = M;
   doc.moveDown(1);
 
@@ -243,6 +253,15 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   rotuloYValor(`${R.salida}: `, oSinApuntar(p.salida));
   rotuloYValor(`${R.desplazamiento}: `, p.desplazamientos === null || p.desplazamientos === undefined ? R.sinApuntar : String(p.desplazamientos));
   rotuloYValor(`${R.kilometros}: `, p.kilometros === null || p.kilometros === undefined ? R.sinApuntar : formatNumeroEs(p.kilometros));
+
+  // ── La lista de comprobación (SCRUM-2198k): es lo que se vino a hacer, así que va antes que las líneas ──
+  const fotos = p.fotos.filter((f) => f && f.data && (f.data as any).length);
+  const lienzo: Lienzo = {
+    doc, margen: M, ancho: W, abajo, tituloDeSeccion, rotuloYValor, rellenar, fecha: fmtDiaISO,
+    color: { tinta: INK, texto: BODY, suave: MUTED, borde: BORDER, fondo: BG },
+    rotulos: { cantidad: R.cantidad, descripcion: R.descripcion, vacio: R.sinLineasCerrado },
+  };
+  if (p.lista) pintarLista(p.lista, new Map(fotos.flatMap((f, i) => (f.id === undefined ? [] : [[f.id, i + 1] as const]))), lienzo);
 
   // ── Las líneas, por bloque y en el orden del papel: mano de obra y después materiales ────────
   const colUnds = 70;
@@ -300,7 +319,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
 
   // ── Las fotos, en miniatura (SCRUM-1938) ─────────────────────────────────────────────────────
   // pdfkit lee JPEG y PNG; una foto que no sabe abrir (WebP) o sin bytes se salta sin tumbar el papel.
-  const fotos = p.fotos.filter((f) => f && f.data && (f.data as any).length);
+  // Con lista van numeradas, que es como las nombra cada punto; y la que no se puede abrir deja su hueco dicho.
   if (fotos.length) {
     tituloDeSeccion(R.fotos);
     const lado = 110;
@@ -309,7 +328,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
     let col = 0;
     let yFila = doc.y;
     let altoFila = 0;
-    for (const f of fotos) {
+    for (const [i, f] of fotos.entries()) {
       if (col === 0) {
         if (yFila + lado + 30 > abajo()) { doc.addPage(); yFila = doc.y; }
         altoFila = 0;
@@ -321,9 +340,13 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
         doc.image(Buffer.from(f.data as any), x, yFila, { fit: [lado, lado], align: 'center', valign: 'center' });
         puesta = true;
       } catch { /* formato que pdfkit no lee */ }
+      if (!puesta && p.lista) {
+        doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(R.lista.fotoIlegible, x + 8, yFila + lado / 2 - 8, { width: lado - 16, align: 'center' });
+        puesta = true;
+      }
       if (puesta) {
         doc.rect(x, yFila, lado, lado).strokeColor(BORDER).lineWidth(0.5).stroke();
-        const pie = [f.texto && String(f.texto).trim() ? String(f.texto).trim() : null, fmtDia(f.createdAt)].filter(Boolean).join(' · ');
+        const pie = [p.lista ? rellenar(R.lista.foto, { n: String(i + 1) }) : null, f.texto && String(f.texto).trim() ? String(f.texto).trim() : null, fmtDia(f.createdAt)].filter(Boolean).join(' · ');
         doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(pie, x, yFila + lado + 3, { width: lado });
         altoFila = Math.max(altoFila, doc.y - yFila);
         col++;
@@ -407,7 +430,10 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   const altoBloque = altoTitulo + altoCeldas + altoHuella + altoPie + 16;
   // Salta entero si no cabe… salvo que ya esté arriba del todo: un bloque que no cabe ni en una página
   // limpia no ganaría nada con otra en blanco delante.
+  const hojaDeAntes = doc.page;
   if (doc.y + altoBloque > abajo() && doc.y > doc.page.margins.top) doc.addPage();
+  // SCRUM-2198k · solas en su hoja no dirían qué se firma: van con el resumen de la lista.
+  if (p.lista && doc.page !== hojaDeAntes) pintarResumen(p.lista, lienzo);
 
   tituloDeSeccion(R.firmasTitulo);
   const yFirmas = doc.y;
@@ -426,6 +452,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   doc.moveDown(1);
   doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(R.pie, M, doc.y, { width: W, align: 'center' });
 
+  if (p.lista) numerarHojas(rellenar(R.subtitulo, { numero: p.numero, fecha: fmtDia(p.fecha) }), p.lista, lienzo);
   doc.end();
   return acabado;
 }

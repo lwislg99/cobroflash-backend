@@ -158,6 +158,7 @@ const SHELL = [
   '/dashboard/js/mantenimientosView.js', // SCRUM-2198
   '/dashboard/js/parteTecnicos.js', // SCRUM-2146 · «Técnicos» del parte, elegidos del equipo
   '/dashboard/js/parteVisita.js', // SCRUM-1697 · «Visita n de m» de la cabecera del parte
+  '/dashboard/js/parteLista.js', // SCRUM-2198 · la lista de comprobación del parte
   '/dashboard/js/parteFotos.js', // SCRUM-1938 · fotos del parte y pestaña Fotos del trabajo
   '/dashboard/js/resistenciaAlmacen.js',
   // SCRUM-918 · lo usa `app.js` justo cuando NO hay red: si hubiera que ir a buscarlo, no estaría.

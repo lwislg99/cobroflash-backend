@@ -3,6 +3,7 @@
 // transiciones borrador→emitido→firmado, validación del shape de lineas (condición 4
 // del OK del fundador), serialización y regeneración del PDF bajo demanda (el disco
 // de Railway es efímero — mismo patrón que ensureInvoicePdf).
+import { tamanoDelLogoEnDocumento } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { ZONA_POR_DEFECTO, mesNaturalEn } from '../../../core/zonaDelMerchant'; // SCRUM-643
 import path from 'path';
 import fs from 'fs';
@@ -11,10 +12,11 @@ import { prisma } from '../../../core/db/prisma';
 import { albaranesDir } from '../../../core/storage/dirs';
 import { generateAlbaranPdf } from '../infra/albaranPdf.service';
 import { papelConIva, type IvaDeUnTipo } from './albaranIva'; // SCRUM-1668b
+import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444l
 // SCRUM-438 (v:3): UN solo sitio declara de dónde sale cada uno de los cinco campos, y LANZA ante
 // una versión desconocida. Sustituye la rama por defecto de `obraSegunVersion`.
 import { contenidoSegunVersion, type ContenidoCongelado } from './albaranContenidoFuentes';
-import { referenciaPresupuesto } from './albaranPrecios'; // SCRUM-607 (ALB-02)
+import { referenciaPresupuesto, papelConRevision } from './albaranPrecios'; // SCRUM-607 (ALB-02)
 import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1650c (cliente del PDF sin firmar)
 
 export const ALBARAN_ESTADOS = ['borrador', 'emitido', 'firmado'] as const;
@@ -355,6 +357,8 @@ export interface FirmaEvidencia {
   contenidoCongelado?: ContenidoCongelado;
   /** SCRUM-1668b · el papel de esta firma lleva la línea de IVA. Fuera del hash; ausente = sin ella. */
   papelConIva?: boolean;
+  /** SCRUM-1444l · el pie de esta firma dice la revisión del presupuesto. Fuera del hash; ausente = sin ella. */
+  papelConRevision?: boolean;
 }
 
 /**
@@ -741,6 +745,7 @@ export async function buildFirmaEvidencia(params: {
     // necesita que otra fila siga estando y siga bloqueada.
     contenidoCongelado,
     papelConIva: true, // SCRUM-1668b · ver `papelConIva` en `albaranIva.ts`
+    papelConRevision: true, // SCRUM-1444l · ver `papelConRevision` en `albaranPrecios.ts`
   };
 }
 
@@ -823,7 +828,7 @@ export async function ensureAlbaranPdf(
       where: { id: albaran.merchantId },
       // SCRUM-1445: `timezone`, para que el papel imprima sus fechas en el día del negocio.
       // SCRUM-2187: `country`, para que uno de España sin zona guardada las vea en la de Madrid.
-      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, whatsappPhone: true, timezone: true, country: true },
+      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, whatsappPhone: true, timezone: true, country: true },
     }),
     prisma.job.findUnique({ where: { id: albaran.jobId } }),
   ]);
@@ -849,7 +854,7 @@ export async function ensureAlbaranPdf(
   const quoteOrigen = job?.quoteId
     ? await prisma.quote.findFirst({
         where: { id: job.quoteId, merchantId: albaran.merchantId },
-        select: { id: true, quoteNumber: true },
+        select: { id: true, quoteNumber: true, revision: true },
       })
     : null;
 
@@ -871,7 +876,9 @@ export async function ensureAlbaranPdf(
     // es correcto: el sello no los nombra, así que no puede contradecir al papel. Queda declarado
     // en `docs/master/SCRUM-452.md`. ⚠️ `logoUrl` no tiene arreglo posible por esta vía ni en un
     // v:4: congelar la URL no congela la imagen que hay detrás de ella.
-    merchant: merchant ?? { address: null, logoUrl: null, whatsappPhone: null, timezone: null, country: null },
+    merchant: merchant
+      ? { ...merchant, logoTamano: tamanoDelLogoEnDocumento(merchant, albaran.firmadoAt) } // SCRUM-1921
+      : { address: null, logoUrl: null, whatsappPhone: null, timezone: null, country: null },
     customer: { taxId: customer?.taxId ?? null },
     // ── SCRUM-300 + SCRUM-438 · EL PDF IMPRIME LO QUE SE SELLÓ, Y AHORA SON LOS CINCO ────────
     //
@@ -928,7 +935,10 @@ export async function ensureAlbaranPdf(
     ocultarPreciosEnDocumento: sinPrecios || albaran.ocultarPreciosEnDocumento === true, // SCRUM-1744
     ...(sinPrecios ? { nombreDeArchivo: fileName } : {}),
     presupuestoRef: referenciaPresupuesto(
-      quoteOrigen ? { id: quoteOrigen.id, number: quoteOrigen.quoteNumber ?? quoteOrigen.id } : null,
+      quoteOrigen ? {
+        id: quoteOrigen.id, number: quoteOrigen.quoteNumber ?? quoteOrigen.id,
+        numeroDelPapel: papelConRevision(albaran) ? numeroQueImprimeElPapel(quoteOrigen) : null, // SCRUM-1444l
+      } : null,
     ),
     signatureData: albaran.signatureUrl,
     firmadoAt: albaran.firmadoAt,

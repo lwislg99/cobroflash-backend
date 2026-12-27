@@ -115,6 +115,18 @@ const CLAVES_LOCALES = [
       + 'profesional tras una recarga, no para que lo lea quien coja el móvil después de cerrar sesión.',
   },
   {
+    // SCRUM-2198 · lo contestado en la lista de comprobación que aún no ha subido (`parteLista.js`).
+    patron: /^yaqu_parte_lista_/, almacen: 'localStorage', purga: true,
+    motivo: 'SE PURGA: dice qué se encontró mal en la instalación de un cliente. Está aquí hasta que suba, para '
+      + 'quien la está revisando, no para quien coja el móvil después de cerrar sesión.',
+  },
+  {
+    // SCRUM-2198r · lo escrito en un parte que aún no ha subido (`parteDetailView.js`).
+    patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,
+    motivo: 'SE PURGA: son las notas, la dirección de la obra y lo que se hizo en casa de un cliente. Está aquí hasta '
+      + 'que suba, para quien lo escribió, no para quien coja el móvil después de cerrar sesión.',
+  },
+  {
     patron: /^yaqu_sesion_sin_cobertura$/, almacen: 'localStorage', purga: true,
     motivo: 'SCRUM-918 · SE PURGA: es la copia de la última respuesta de /admin/me —nombre, negocio, '
       + 'rol— para poder arrancar la app SIN RED. Tras cerrar sesión no debe arrancar nada: quien '
@@ -543,13 +555,13 @@ const COPIAS_COMO_MUCHO = 20;
 const CAMPOS_DE_LA_COPIA = [
   'id', 'jobId', 'clienteNombre', 'numero', 'fecha', 'obra', 'referencia', 'entrada', 'salida',
   'desplazamientos', 'kilometros', 'tecnicos', 'tipo', 'notas', 'estado', 'firmoElCliente', 'firmoElTecnico',
-  'firmadoPorNombre', 'firmadoTecnicoNombre', 'puedeEditarContenido', 'queHayQueHacer', 'queHayQueHacerPropio',
+  'firmadoPorNombre', 'firmadoTecnicoNombre', 'puedeEditarContenido', 'queHayQueHacer', 'queHayQueHacerPropio', 'checklist',
   'visitaN', 'visitaM', 'tiempo', 'huella',
 ];
 /** Lo que un guardado puede cambiar. Su respuesta no trae todo lo demás: el nombre del cliente llega vacío. */
 const CAMPOS_QUE_SE_GUARDAN = [
   'obra', 'referencia', 'entrada', 'salida', 'desplazamientos', 'kilometros', 'tecnicos', 'tipo', 'notas', 'lineas',
-  'queHayQueHacerPropio', 'tiempo', 'huella',
+  'queHayQueHacerPropio', 'checklist', 'tiempo', 'huella',
 ];
 const CAMPOS_DE_UNA_LINEA = ['id', 'bloque', 'unds', 'descripcion', 'datosNoRespaldados'];
 
@@ -773,6 +785,7 @@ function purgarClavesDe(nombreAlmacen, almacen) {
 async function purgarDatosLocales() {
   const resultado = { estado: GUARDADO, almacenes: [], partes: [], caches: [], claves: [], motivo: undefined };
 
+  copiasCerradas = true;
   // SCRUM-457 · Las teclas del navegador van PRIMERO, y son síncronas: no pueden quedarse a medias
   // porque IndexedDB no esté disponible. Que Safari en privado no dé almacén no puede ser el motivo
   // por el que el borrador de un cliente se quede en el móvil.
@@ -806,9 +819,8 @@ async function purgarDatosLocales() {
   });
   // SCRUM-307 (T5) · la cola de firmas se vacía SIN plazo: cerrar sesión no sigue hasta que consta.
   const enAlmacen = await conElAlmacen(vaciar([ALBARANES_PRECARGADOS, FIRMAS_PENDIENTES]));
-  // SCRUM-307 · y las copias de los partes. Primero se cierra la puerta: lo que ya estuviera escribiéndose
+  // SCRUM-307 · y las copias de los partes. La puerta se cerró arriba: lo que ya estuviera escribiéndose
   // acaba antes de este vaciado, y lo que llegue después no entra.
-  copiasCerradas = true;
   const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), PLAZO_RED_MS);
 
   resultado.almacenes = enAlmacen.vaciados || [];
@@ -946,6 +958,8 @@ window.olvidarRechazoDeFirma = olvidarRechazoDeFirma;
 window.guardarAlbaranPrecargado = guardarAlbaranPrecargado;
 window.leerAlbaranesPrecargados = leerAlbaranesPrecargados;
 // SCRUM-307 (T3) · las copias de los partes
+window.cuentaDeEsteMovil = cuentaDeEsteMovil; // SCRUM-2198r
+window.sesionCerradaEnEsteMovil = () => copiasCerradas; // SCRUM-2198r · un reintento a medias no puede volver a escribir
 window.guardarCopiaDeParte = guardarCopiaDeParte;
 window.apuntarEnLaCopia = apuntarEnLaCopia;
 window.leerCopiaDeParte = leerCopiaDeParte;

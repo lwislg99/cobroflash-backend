@@ -4,7 +4,7 @@
 // SCRUM-2198f: instalaciones, detectores, planes de revisión y lo que vence.
 // Todo tras flag MAINTENANCE_ENABLED (merchant opt-in, OFF): sin flag → 404.
 import { cabeEnColumnaInt, INT_COLUMNA_MAX } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
-import { Router, type RequestHandler, type Response } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../core/db/prisma';
@@ -14,12 +14,19 @@ import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems } from '../../../job
 import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-2198f
 import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
 import {
-  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, SOLO_REVISIONES, sumarMeses,
+  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
+import { buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
+import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
+import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
+import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
+import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
+import { loteValido } from '../../../system/domain/borradoEnBloque';
 import { requireRole } from '../../../../core/http/authMiddleware'; // A12.4 (S1: default admin-only)
 
 const router = Router();
@@ -255,6 +262,8 @@ const noVale = (motivo: string, donde: string) => new Rechazo(400, { error: 'val
 function contestarFallo(res: Response, ruta: string, err: unknown) {
   if (err instanceof Rechazo) return res.status(err.status).json(err.cuerpo);
   console.error(`[${ruta}]`, err);
+  // Se acabaron los 5 s de la transacción (o de esperar turno): la base lo ha deshecho todo y se puede volver a intentar.
+  if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });
   return res.status(500).json({ error: 'internal_error' });
 }
 function leer<T>(esquema: z.ZodType<T>, bruto: unknown): T {
@@ -285,7 +294,37 @@ const elementoSchema = equipoCreateSchema.extend({ location: textoOpcional });
 const instalacionSchema = elementoSchema.extend({ customerId: idSchema, customerSiteId: idSchema.nullable().optional(), contractRef: textoOpcional });
 const editarInstalacionSchema = instalacionSchema.omit({ customerId: true }).extend({ parentId: idSchema.nullable() }).partial()
   .refine((b) => Object.keys(b).length > 0, { message: 'nada_que_cambiar' });
-const listarSchema = z.strictObject({ customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), pagina: paginaSchema });
+
+// SCRUM-2198o · los filtros. Esquema cerrado: uno desconocido o mal escrito es un 400, nunca la lista entera en silencio.
+// Los valores van separados por comas, cada uno codificado aparte. `poblaciones=` vacío no es «sin filtro»: es «los que no tienen población».
+const numeros = (minimo: number) => z.string().regex(/^\d{1,10}(,\d{1,10})*$/).transform((s) => s.split(',').map(Number))
+  .refine((ids) => ids.every((id) => id >= minimo && id <= INT_COLUMNA_MAX)).transform((ids) => ids.map(String)).optional();
+const deEstos = (codigos: readonly string[]) => z.string().transform((s) => s.split(',')).refine((v) => v.every((c) => codigos.includes(c))).optional();
+const textos = z.array(z.string().max(200));
+const escrito = z.string().trim().max(200).transform(sinTildes).optional(); // vacío no filtra: es la caja recién borrada
+const comunes = { clientes: numeros(1), clienteTexto: escrito, poblaciones: textos.optional(), poblacionTexto: escrito, q: escrito, pagina: paginaSchema };
+const instalacionesSchema = z.strictObject({ ...comunes, customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), tipos: textos.refine((v) => v.every((t) => t.trim())).optional() });
+const buscarSchema = z.strictObject({
+  ...comunes, estado: deEstos(ESTADO), listas: numeros(1), listaTexto: escrito, tecnicos: numeros(0), tecnicoTexto: escrito, desde: dia.optional(), hasta: dia.optional(),
+  visita: z.enum(VISITA).transform((v) => [v]).optional(), orden: z.enum(ORDEN).default('vence'),
+}).refine((f) => !f.desde || !f.hasta || f.desde <= f.hasta, { path: ['desde'] });
+/**
+ * Los filtros tal como vienen. Los de texto se separan ANTES de descodificar: en `poblaciones=Palmas%2C%20Las,Getafe`
+ * la primera coma es del nombre y la segunda separa, y en `req.query` ya no se distinguen. Repetido o ilegible no
+ * es una lista, y el esquema lo rechaza.
+ */
+function filtrosDe(req: Request): Record<string, unknown> {
+  const filtros: Record<string, unknown> = { ...req.query };
+  const partes = (req.originalUrl.split('?')[1] ?? '').split('&');
+  for (const clave of ['poblaciones', 'tipos']) {
+    if (filtros[clave] === undefined) continue;
+    const suyas = partes.filter((p) => p.startsWith(`${clave}=`));
+    try {
+      filtros[clave] = suyas.length === 1 && suyas[0].slice(clave.length + 1).split(',').map((v) => decodeURIComponent(v.replace(/\+/g, ' ')));
+    } catch { filtros[clave] = null; } // «%E9» suelto
+  }
+  return filtros;
+}
 
 const fechaODejar = (v: string | null | undefined) => (v ? aFecha(v) : v);
 const columnasDeEquipo = <T extends { installedOn?: string | null; warrantyUntil?: string | null }>(datos: T) =>
@@ -311,22 +350,10 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
   return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null })) };
 }
 
-// GET /admin/maintenance/instalaciones — las de la empresa, o las de un cliente
+// GET /admin/maintenance/instalaciones — las de la empresa, con sus filtros
 router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const { customerId, pagina } = leer(listarSchema, req.query);
-    const where = { merchantId: req.merchantId, parentId: null, ...(customerId && { customerId }) };
-    const [total, instalaciones] = await Promise.all([
-      prisma.equipment.count({ where }),
-      instalacionesConNombres(where, { take: POR_PAGINA, skip: (pagina - 1) * POR_PAGINA }),
-    ]);
-    const cuantos = await prisma.equipment.groupBy({
-      by: ['parentId'], where: { merchantId: req.merchantId, parentId: { in: instalaciones.map((i) => i.id) } }, _count: { _all: true },
-    });
-    return res.json({
-      total, porPagina: POR_PAGINA,
-      instalaciones: instalaciones.map((i) => ({ ...i, elementCount: cuantos.find((c) => c.parentId === i.id)?._count._all ?? 0 })),
-    });
+    return res.json(await listaDeInstalaciones(req.merchantId, leer(instalacionesSchema, filtrosDe(req))));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
 });
 
@@ -530,6 +557,95 @@ router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (re
     const { pagina } = leer(z.strictObject({ pagina: paginaSchema }), req.query);
     return res.json(await agendaDeRevisiones(req.merchantId, new Date(), pagina));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones', err); }
+});
+
+// ── SCRUM-2198m · TRAER INSTALACIONES DE UN EXCEL ────────────────────────────────────────────────────
+//
+// El contrato de los otros importadores: el fichero va en base64, «analizar» no escribe y «ejecutar» exige la huella del
+// fichero que se vio. No avisa a nadie.
+
+/**
+ * Lo que cabe con margen en los 5 s de la transacción, medido: la mitad de filas que los otros importadores, porque cada una
+ * escribe su instalación, su revisión y sus detectores. Y una celda puede traer cien («100 PIR»), así que también se cuentan.
+ */
+const FILAS_MAX = 2500, DETECTORES_MAX = 15_000;
+const demasiadas = (error: 'demasiadas_filas' | 'demasiados_detectores', max: number) => new Rechazo(400, { error, details: { max } });
+const mesesSiNoDiceSchema = z.object({ mesesSiNoDice: meses.nullable().default(null) });
+
+async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
+  const { mesesSiNoDice } = leer(mesesSiNoDiceSchema, req.body ?? {});
+  const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
+  if (p.ok ? p.tabla.filas.length > FILAS_MAX : p.error === 'demasiadas_filas') throw demasiadas('demasiadas_filas', FILAS_MAX);
+  if (!p.ok) throw new Rechazo(p.status, { error: p.error });
+  const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
+  if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
+  const zona = await zonaDeLaEmpresa(req.merchantId);
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice } };
+}
+function loteDeLaRuta(bruto: unknown): string {
+  if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });
+  return bruto;
+}
+
+// POST /admin/maintenance/import/analizar — la vista previa. No escribe nada
+router.post('/import/analizar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { huella, tabla, plan, ctx } = await prepararInstalaciones(req, 'analizar');
+    const { instalaciones: _dentro, ...cotejado } = await cotejar(prisma, req.merchantId, plan, ctx);
+    return res.json({ huella, codificacion: tabla.codificacion, origen: plan.origen, hoja: plan.hoja, mapeo: plan.mapeo, columnas: plan.columnas, ...cotejado });
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/analizar', err); }
+});
+
+// POST /admin/maintenance/import/ejecutar — las crea, todas o ninguna
+router.post('/import/ejecutar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { huella, plan, ctx } = await prepararInstalaciones(req, 'ejecutar');
+    const merchantId = req.merchantId;
+    const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx));
+    if ('faltanListas' in r) throw new Rechazo(409, { error: 'faltan_listas', details: { claves: r.faltanListas } });
+    recordAudit({
+      merchantId, teamMemberId: req.teamMemberId ?? null, action: 'importacion_ejecutada', entityType: 'equipment',
+      meta: { huella, ...r.recuento, lote: r.lote }, // cifras, nunca filas: ahí hay datos de clientes
+    });
+    return res.json(r);
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/ejecutar', err); }
+});
+
+// GET /admin/maintenance/import/lotes — los que quedan (50 como mucho), del más nuevo al más viejo: para deshacer otro día
+router.get('/import/lotes', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json({ lotes: await lotesDeImportacion(prisma, req.merchantId) });
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/import/lotes', err); }
+});
+
+// GET /admin/maintenance/import/lote/:lote/previa — qué se quitaría y qué no
+router.get('/import/lote/:lote/previa', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const previa = await previaDeDeshacer(prisma, req.merchantId, loteDeLaRuta(req.params.lote));
+    if (!previa) throw noEncontrado();
+    return res.json(paraDeshacer(previa));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/import/lote/:lote/previa', err); }
+});
+
+// POST /admin/maintenance/import/lote/:lote/deshacer — quita lo del lote que nadie ha usado
+router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const lote = loteDeLaRuta(req.params.lote);
+    const hecho = await conCerrojo(req.merchantId, (tx: Prisma.TransactionClient) => deshacer(tx, req.merchantId, lote));
+    if (!hecho) throw noEncontrado();
+    return res.json(paraDeshacer(hecho));
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/lote/:lote/deshacer', err); }
+});
+
+const paraDeshacer = ({ seQuitan, seQuedan }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
+  seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan,
+});
+
+// GET /admin/maintenance/revisiones/buscar — SCRUM-2198o: lo que vence y lo pausado en una lista, con sus filtros
+router.get('/revisiones/buscar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await buscarRevisiones(req.merchantId, new Date(), leer(buscarSchema, filtrosDe(req))));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones/buscar', err); }
 });
 
 function serialize(p: {

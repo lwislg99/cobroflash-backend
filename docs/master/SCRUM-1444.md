@@ -422,3 +422,84 @@ La consulta de aprobar no traía `revision`: se añade. La del paquete ya traía
 `invoicesAdmin.routes.ts` cambian esa fila y su import, nada más. Los textos no cambian.
 
 **No hecho:** no se ha visto en yaqu.app.
+
+## SCRUM-1444l — La respuesta al profesional tras «Aprobar y enviar» un mantenimiento
+
+**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:20:07Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el sitio que quedó «sin asignar» en c.24872, con la misma regla del número.
+
+Mutaciones: catálogo → `tests/scrum1444l-numero-con-revision-en-mantenimiento.test.mjs`
+
+`maintenance.service.ts` contesta por WhatsApp (texto libre, no plantilla) al **profesional** que pulsa el botón. Decía
+`quoteNumber ?? id`; ahora usa `numeroQueImprimeElPapel`, como el mensaje que recibe el cliente en ese mismo envío.
+
+| presupuesto | antes | ahora |
+|---|---|---|
+| revisión 1 del 12 | `#12` | `#12.1` |
+| sin revisión | `#12` | `#12`, el mensaje entero igual |
+| sin número | `#991` (el id) | igual |
+
+**Hoy ese caso no se da por el camino normal, leído en el código:** el botón lleva el id del borrador que acaba de crear
+el ciclo, que nace con revisión 0, y una revisión es otra fila con otro id. El cambio deja la regla en un solo sitio; no
+corrige un mensaje que alguien esté recibiendo mal.
+
+**No hecho:** no se ha enviado nada ni se ha visto en yaqu.app.
+
+### SCRUM-1444l, segunda parte · El pie del PDF del albarán
+
+Mutaciones: catálogo → `tests/scrum1444l-albaran-con-la-revision.test.mjs`
+
+El pie decía «Presupuesto nº 12» aunque el trabajo saliera de la revisión 12.1. Ahora dice «Presupuesto nº 12.1», con
+`numeroQueImprimeElPapel`. Lo lee el cliente. El rótulo no cambia y `referenciaPresupuesto` sigue aceptando lo de antes: el
+número ya escrito viaja en un campo aparte.
+
+**Un albarán ya firmado sale como se firmó.** El PDF se guarda en disco, pero se regenera cuando falta (cada despliegue), así
+que cambiar la plantilla sin más habría cambiado papeles firmados. Mismo mecanismo que 1668b: la firma guarda
+`papelConRevision: true` en su sobre, fuera del hash; sin la marca, el pie sale sin la revisión. Nunca se rellena a posteriori.
+El número del presupuesto no entra en la huella, ni antes ni ahora.
+
+| albarán | pie antes | ahora |
+|---|---|---|
+| sin firmar, revisión 1 del 12 | `12` | `12.1` |
+| firmado antes de este cambio, revisión 1 del 12 | `12` | `12` |
+| firmado después, revisión 1 del 12 | `12` | `12.1` |
+| sin revisión, sin número o sin presupuesto | el de siempre | igual |
+
+Comparado con main a reloj fijo, siete papeles: los seis que no deben cambiar salen iguales byte a byte y en imagen; el séptimo
+es el sin firmar de la revisión. Límite: un papel sin firmar que ya se entregó decía «12» y, si se vuelve a sacar, dirá «12.1».
+
+**No hecho:** no se ha visto en yaqu.app.
+## SCRUM-1444m — un presupuesto con versión más reciente no se le manda al cliente
+
+**Medido contra:** `origin/main` = `7cd5e4466cddf267972a1e75feac3abea0cf29bf` · 2026-12-27T11:09:12Z
+
+**Skill UI:** cargada (`yaqu-premium-ui`). Un solo cambio de pantalla: una condición, sin estilos ni textos.
+
+Desde SCRUM-1302 el enlace de una versión sustituida ya no deja aceptar, pero se podía seguir mandando por cuatro
+puertas. Las cuatro se vieron en rojo antes del arreglo, con la base doblada y el envío simulado.
+
+| Puerta, con una versión sustituida | Antes | Ahora |
+|---|---|---|
+| Botón antiguo del mantenimiento | sale la vieja y el plan avanza | no sale nada; «Ese borrador ya no existe (¿lo gestionaste desde el panel?).» |
+| WhatsApp del panel | sale la vieja, y un borrador pasa a enviado | 409 `quote_has_newer_version`, sin escribir nada |
+| Correo del panel | sale la vieja, y un borrador pasa a enviado | 409 `quote_has_newer_version`, sin escribir nada |
+| Recordatorio automático | se recuerda la vieja | ni se recuerda ni se marca, y no quita sitio a las demás |
+| Ficha, tras ese rechazo por WhatsApp | ofrecía copiar o mandar la vieja y le creaba la llave | dice el motivo y no ofrece nada más |
+
+La vigente se envía y se reenvía igual. Una aceptada o rechazada también se puede reenviar, como ya permite su página.
+El mismo número de otro año no cuenta como versión nueva.
+
+La pregunta es una sola, `estaSustituido`, en `versionMasReciente.ts`, y se hace antes de crear la llave o de escribir.
+El texto es el que ya había (`quoteHasNewer`). No se usa la segunda frase de `mensajeDeVersionMasReciente` porque le
+habla al cliente («Abre el enlace de la versión nueva que te haya enviado…») y aquí lee el profesional.
+
+A9: sin fallo que generalice — es lo que quedaba de SCRUM-1302: el enlace ya no dejaba aceptar la sustituida, pero se seguía mandando.
+
+No se crea ningún envío, solo se quitan. Sin cambios de esquema.
+
+Mutaciones: catálogo → `tests/scrum1444m-version-sustituida-no-se-envia.test.mjs` (7, las 7 caen).
+
+**No hecho:** no se ha visto en yaqu.app. El bot (`botFlow.service.ts`, presupuestos enviados con «Ver y firmar») y el
+«Acepto» por texto (`whatsappIncoming.routes.ts`) no miran la versión: leído, no probado, y sin tocar porque son de J2.
+Las rutas `/enlace` y `/enlace-copiado` tampoco la miran.

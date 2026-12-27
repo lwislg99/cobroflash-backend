@@ -756,3 +756,72 @@ A9: comprobación → `tests/scrum1762y2-doble-clic-rapido.test.mjs`
 - **Después:** 0 caídas de 15 a solas y 0 de 6 con ocho procesos a tope. Las 33 mutaciones de los dos catálogos siguen cayendo.
 
 Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ah · El operario ve el importe del presupuesto, no su estado de cobro
+
+**Medido contra:** `origin/main` = `1556d647f500be27b95d90bfee05cecf8df869f2` · 2026-12-27T08:48:10Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ah-presupuesto-sin-estado-de-cobro.test.mjs`
+
+Decisión de producto del orquestador, por la delegación de firma y en línea con SCRUM-1707 (c.21547 y c.21556). En la ficha del
+presupuesto, el operario leía «Te falta por cobrar» o «Cobrado», «Cobrado X de Y», el paso «Cobrada» con su fecha y «Ver cobro pendiente».
+Ahora lee «Total» y su importe, cuatro pasos y «Ver factura» («Ver justificante» en un J- antiguo). La pregunta es la de la ficha del
+trabajo, `veEstadoDeCobro`: un rol que no se conoce tampoco lo ve. El administrador, igual que en `main`. Ningún texto nuevo.
+
+- **El dato sigue viajando:** el servidor manda al operario el estado y la fecha de cobro de cada factura. Aquí solo no se pintan.
+- **Queda a la vista, y no es de este tramo:** «Marcar como pagada», con su fecha, sale solo en las facturas sin cobrar; y «Generar 2ª
+  factura» como siguiente paso sale solo si la primera está cobrada. Los dos dicen por descarte si se ha cobrado.
+
+Mirado en navegador con respuestas simuladas, a 390 y 1280, con los dos roles, antes y ahora, en cinco situaciones de cobro.
+
+Mutaciones: catálogo → tests/scrum1762ah-presupuesto-sin-estado-de-cobro.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ai · Al enviar un presupuesto desde su ficha, el aviso se ve
+
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:34:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ai-aviso-de-envio-a-la-vista.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada y la ficha bajada. «Se ve» es dentro de la ventana y sin nada encima.
+
+| Al enviar o reenviar | Antes | Ahora |
+|---|---|---|
+| Sale bien, por WhatsApp o por correo | no llegaba a verse: 0 s | aviso flotante de la casa, 3 s, con la ficha ya repintada |
+| Falla (rechazo, error del servidor o sin red) | el aviso salía arriba, fuera de la vista | se trae a la vista, y con él sus opciones |
+| Falla y ya se veía | se veía | igual, sin mover la página |
+| Falla WhatsApp y el correo de esas opciones contesta que hay versión nueva | seguía «Copiar enlace» de la vieja | se van las opciones y queda el motivo |
+
+El acierto usa `showToast`, como los envíos de la ficha del trabajo. El fallo usa `irAlAviso`, que ya estaba en esta ficha. La caja
+de avisos pasa a anunciarse al lector de pantalla: `alert` si es un fallo, `status` si no. Mismos textos y las mismas peticiones.
+
+**No hecho:** al reenviar con la ficha bajada, el repintado sigue dejando la página arriba, como en `main`. Los avisos de «Marcar como
+pagada» y de aprobar usan todavía la caja sin traerla a la vista. No probado con un lector de pantalla real.
+
+Mutaciones: catálogo → tests/scrum1762ai-aviso-de-envio-a-la-vista.test.mjs
+
+## 27-dic-2026 · SCRUM-1762aj · En la ficha del presupuesto, el aviso se trae a la vista
+
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:34:50Z, más SCRUM-1762ai (`59371fc8f`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762aj-avisos-de-la-ficha-a-la-vista.test.mjs`
+
+Lo que quedaba tras SCRUM-1762ai. Medido en Chromium a 390 y 1280, con la red simulada y la ficha bajada hasta lo que se pulsa.
+
+| Fallo | Antes | Ahora |
+|---|---|---|
+| Desarchivar · aprobar · guardar el responsable · marcar como pagada (rechazo y sin red) | no se ve | se ve |
+| Archivar · eliminar (rechazo con motivo y error) | se veía | se ve; pasan por el mismo camino |
+| Aceptar o rechazar · generar factura | ya se veía | sin tocar |
+
+| Acierto | Antes | Ahora |
+|---|---|---|
+| «Plantilla … guardada» | no se ve | se ve |
+| «Presupuesto desarchivado.», con el botón pegado a la cabecera | no se ve | se ve |
+| «Presupuesto desarchivado.», con el botón 28 px más abajo · «Presupuesto archivado.» | se veía | se ve |
+
+Los nueve sitios llaman a `avisarALaVista`, que ya existía. Mismos textos, condiciones y peticiones.
+
+**No hecho:** aprobar, marcar como pagada y aceptar o rechazar repintan la ficha sin decir nada al salir bien: no tienen texto. No visto
+en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762aj-avisos-de-la-ficha-a-la-vista.test.mjs

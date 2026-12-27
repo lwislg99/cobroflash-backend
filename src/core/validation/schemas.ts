@@ -1,5 +1,6 @@
 // src/core/validation/schemas.ts
 import { z } from 'zod';
+import { LOGO_TAMANO } from '../documentos/tamanoDelLogo'; // SCRUM-1921
 import { logoLegible } from '../imagenes/imagenLegible'; // SCRUM-2196
 import { validarNifEspanol } from './nifEspanol'; // SCRUM-575 (CONT-02)
 import { invalidTipoIva, invalidPrefijoSerie } from './fiscalInput'; // SCRUM-217
@@ -488,6 +489,7 @@ export const merchantProfileUpdateSchema = z.object({
   logoUrl: z.string().regex(/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/).max(1_500_000)
     .refine(logoLegible) // SCRUM-2196: el que no se puede leer no entra
     .nullable().optional(),
+  logoTamano: z.number().int().min(LOGO_TAMANO.minimo).max(LOGO_TAMANO.maximo).optional(), // SCRUM-1921
   whatsappPhone: z.string().min(6).max(20).optional(),
   // C1-4: móvil para Bizum manual (default en UI: whatsappPhone)
   bizumPhone: z.string().min(6).max(20).nullable().optional(),
@@ -507,6 +509,12 @@ export const merchantProfileUpdateSchema = z.object({
   notifyEmailOnQuoteAccepted: z.boolean().optional(),
   notifyEmailWeeklyDigest:    z.boolean().optional(),
   tecnicosPuedenPasarTrabajos: z.boolean().optional(), // SCRUM-2008 (D4-B)
+  // SCRUM-2198n · el nº de autorización que ESCRIBE la empresa. No hay un formato único que exigir, y YaQu no comprueba
+  // que valga: solo que quepa en su renglón del parte. Una línea, con alguna letra o cifra. Vacío = quitarlo.
+  licenseNumber: z.string().trim().max(40)
+    .refine((v) => v === '' || (/[\p{L}\p{N}]/u.test(v) && !/[\p{C}\p{Zl}\p{Zp}]/u.test(v)), { message: 'license_number_invalido' })
+    .transform((v) => v || null)
+    .nullable().optional(),
   // Enterprise
   brandColor:        z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   brandAccentColor:  z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
