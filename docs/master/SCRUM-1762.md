@@ -1007,9 +1007,9 @@ importe. Medido en Chromium con las pantallas de yaqu.app, un trabajo simulado y
 | Ficha del trabajo, rótulo de 52 letras | 360 · 390 · 430 | de 12 a 882 px: cortado | entero, 3 líneas, 83 px de alto |
 | Ficha del trabajo, el mismo, móvil echado | 844 | cortado | entero, 2 líneas |
 | Ficha del presupuesto, rótulo de 52 letras | 360 · 390 · 430 | entero | igual |
-| Ficha del presupuesto, rótulo de 46 letras sin espacios | 360 · 390 · 430 | el texto se salía del botón | entero |
+| Ficha del presupuesto, rótulo de 47 letras sin espacios | 360 · 390 · 430 | el texto se salía del botón | entero |
 
-A 1280, doce capturas (las dos fichas y la lista) son idénticas byte a byte. La lista de Trabajos no lleva este rótulo: ahí dice siempre
+A 1280, once capturas de 2600 px de alto (las dos fichas y la lista) son idénticas byte a byte. La lista de Trabajos no lleva este rótulo: ahí dice siempre
 «Cobrar el resto (importe)», y cabe. En Inicio no hay ningún botón de cobro.
 
 **Un efecto:** entre 769 y 1000 px el botón de una línea pasa de 36 a 38 px de alto.
