@@ -76,6 +76,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 const base = { tramo: null, estado: 'borrador', escrito: null };
 inyectarBase({
   'parteTrabajo.findFirst': () => ({ id: 1939, merchantId: MERCHANT, jobId: null, numero: 'PT', fecha: '2026-12-04T08:00:00.000Z', lineas: [], tecnicos: [], estado: base.estado }),
+  // SCRUM-1762aw: las rutas del tiempo y las fotos cogen el parte antes de escribir.
+  'parteTrabajo.updateMany': ({ where }) => ({ count: where.id === 1939 && where.merchantId === MERCHANT && where.estado === base.estado ? 1 : 0 }),
   'parteTrabajo.findMany': [],
   'merchant.findUnique': () => ({ timezone: 'Europe/Madrid' }),
   'parteTramo.findMany': () => [base.tramo],

@@ -1399,6 +1399,12 @@
 - **El firmado que se pierde en un despliegue** se rehacía con el logo, la dirección, el teléfono y la zona horaria de la empresa y el NIF del cliente de HOY. Arreglado en SCRUM-1762aq: se guarda en el volumen. Falta verlo en yaqu.app.
 - **Queda PENDIENTE:** el PDF del parte firmado, que se rehace en cada descarga con los datos de hoy.
 
+### [x] SCRUM-1762aw (hallazgo) · Una foto o un tiempo podían entrar en un parte recién firmado
+- **Síntoma (MEDIDO el 27-dic-2026 con las rutas reales contra un Postgres desechable):** si la firma llegaba mientras se guardaba, se subía, cambiaba o quitaba una foto, y se apuntaba, empezaba, paraba, corregía o quitaba un tiempo, con el parte ya firmado. Las notas, las horas, los técnicos y la lista no lo sufrían, y el dictado no escribe nada.
+- **Causa:** las fotos y el tiempo van en otras tablas. `src/modules/jobs/app/routes/partes.routes.ts` miraba que el parte estuviera en borrador y escribía después, sin impedir la firma entre medias. Solo lo impedía el tiempo con clave de envío (SCRUM-2198u).
+- **Arreglo (SCRUM-1762aw):** los nueve escriben con el parte cogido (`conElParteAbierto`). Quien pierde el cruce recibe el 409 y la frase de siempre, y no queda nada escrito. Falta verlo en yaqu.app.
+- **Queda PENDIENTE:** firmar con un tiempo en marcha que la pantalla no conoce. Sin mirar: si algún parte firmado tiene ya algo añadido después.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

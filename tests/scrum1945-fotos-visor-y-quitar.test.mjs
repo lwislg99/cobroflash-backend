@@ -34,8 +34,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El candado del DELETE desaparece: un parte firmado perdería sus fotos.
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: "    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });\n    const fotoId = Number(req.params.fotoId);\n    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });\n    const r = await prisma.attachment.deleteMany({",
-    a: "    const fotoId = Number(req.params.fotoId);\n    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });\n    const r = await prisma.attachment.deleteMany({",
+    de: "    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });\n    const fotoId = Number(req.params.fotoId);\n    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });\n    const r = await conElParteAbierto(req, parte, (prisma) => prisma.attachment.deleteMany({",
+    a: "    const fotoId = Number(req.params.fotoId);\n    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });\n    const r = await conElParteAbierto(req, parte, (prisma) => prisma.attachment.deleteMany({",
     cae: 'el DELETE de una foto cierra con 409 si el parte no es borrador',
   },
   {
