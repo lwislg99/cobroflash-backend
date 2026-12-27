@@ -14,7 +14,7 @@ La que ya está en YaQu lleva encima este rótulo — SCRUM-2198 comentario 2515
 
 > Guardado en YaQu
 
-Los mismos dos rótulos salen en `parteDetailView.js` cuando chocan un campo, una línea o un punto de «Qué hay que hacer» (2198r).
+Los mismos dos rótulos salen en `parteDetailView.js` cuando choca un campo o una línea (2198r); en el parte ya firmado, el segundo va sobre lo que no llegó a guardarse.
 
 ## 2 · El tope de fotos de un parte con lista
 
