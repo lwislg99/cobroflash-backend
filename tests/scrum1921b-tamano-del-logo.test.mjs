@@ -268,7 +268,12 @@ test('SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa s
     assert.deepEqual([fila.logoTamano, tamanos()], [100, []]);
     // Con un documento en medio, sea cual sea, la elección se queda.
     let van = [];
-    for (const [tabla, t] of [['invoice', 150], ['quote', 140], ['albaran', 130], ['parteTrabajo', 120]]) {
+    for (const [tabla, t] of [
+      ['invoice', 150],
+      ['quote', 140],
+      ['albaran', 130],
+      ['parteTrabajo', 120],
+    ]) {
       await elegir(9921, t); cerrados[tabla].push(new Date()); van.push(t);
       await elegir(9921, 70); await elegir(9921, 80);
       assert.deepEqual(tamanos(), [...van, 80], `🔴 con un documento de ${tabla} en medio, se pierde el tamaño que llevaba`);
