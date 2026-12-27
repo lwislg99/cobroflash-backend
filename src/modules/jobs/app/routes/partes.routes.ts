@@ -1225,7 +1225,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
         firmadoTecnicoAt,
         firmadoTecnicoNombre: nombre.nombre,
-        ...(dni !== null && { firmadoTecnicoDni: dni }),
+        firmadoTecnicoDni: dni ?? undefined, // sin DNI, la columna no se escribe
         signatureTecnicoUrl: signatureData,
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
@@ -1757,10 +1757,10 @@ router.post('/:id/tramos', async (req: any, res) => {
     } else {
       try {
         await prisma.$transaction(async (tx) => {
-          // Cerrado para quien firme hasta que esto acabe: lo que sube tarde no puede colarse en un parte recién firmado.
-          const [ahora] = await tx.$queryRaw<{ estado: string }[]>`SELECT estado FROM partes_trabajo WHERE id = ${parte.id} AND merchant_id = ${req.merchantId} FOR SHARE`;
-          const sigue = puedeEditarContenido(ahora?.estado as EstadoParte);
-          if (!sigue.ok) throw new ParteFirmadoError(sigue.motivo ?? '');
+          // Cerrado para quien firme hasta que esto acabe: lo que sube tarde no puede colarse en un parte recién firmado. Como
+          // `reclamarParteParaAlbaran`: si otro tiene la fila, espera y vuelve a mirar el `where`; escribe `updatedAt` con el valor que tenía.
+          const sigue = await tx.parteTrabajo.updateMany({ where: { id: parte.id, merchantId: req.merchantId, estado: parte.estado }, data: { updatedAt: parte.updatedAt } });
+          if (sigue.count !== 1) throw new ParteFirmadoError(puedeEditarContenido('firmado').motivo ?? '');
           await tx.parteTramo.create({ data: { ...data, claveEnvio } });
         });
       } catch (e: any) {

@@ -21,7 +21,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'const esElMismo = ya.parteId === parteId && ', a: 'const esElMismo = ', cae: 'SCRUM-2198u U4' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '(diaPedido ?? suDia) === suDia && ', a: '', cae: 'SCRUM-2198u U4' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'leido.data.minutos === ya.minutos', a: 'true', cae: 'SCRUM-2198u U4' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'if (!sigue.ok) throw', a: 'if (false as boolean) throw', cae: 'SCRUM-2198u U4' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'if (sigue.count !== 1) throw', a: 'if (false as boolean) throw', cae: 'SCRUM-2198u U4' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "      ...(diaPedido !== null && { dia: new Date(`${dia}T00:00:00Z`) }),\n", a: '      dia: new Date(`${dia}T00:00:00Z`),\n', cae: 'SCRUM-2198u U3' },
   { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: 'if (p.esElDueno && p.teamMemberId === null)', a: 'if (p.esElDueno)', cae: 'SCRUM-2198u U5' },
   { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: '!p.soloElMismo && seLlaman.length === 1', a: 'seLlaman.length === 1', cae: 'SCRUM-2198u U5' },
@@ -34,7 +34,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const A = 7, B = 8, APAGADA = 9, ANA = 21, LUIS = 22, DNI = '12345678Z', DE_ANA = '87654321X';
 const PARTES = '../dist/modules/jobs/app/routes/partes.routes.js', EQUIPO = '../dist/modules/team/app/routes/team.routes.js';
-let T, creados, apuntes, estadoAlEscribir;
+let T, creados, apuntes, cierres, estadoAlEscribir;
 const casa = (f, where) => Object.entries(where).every(([k, v]) => (v && typeof v === 'object' ? f[k] !== v.not : f[k] === v));
 const respuestas = {
   'parteTrabajo.findFirst': ({ where }) => T.parte.find((p) => casa(p, where)) ?? null,
@@ -47,7 +47,7 @@ const respuestas = {
   'parteTramo.findFirst': ({ where }) => T.tramo.find((t) => casa(t, where)) ?? null,
   'parteTramo.create': ({ data }) => { creados.push(data); const t = { id: 100 + creados.length, inicio: null, fin: null, minutos: null, dia: null, claveEnvio: null, createdAt: new Date(), ...data }; t.updatedAt = t.createdAt; T.tramo.push(t); return t; },
   'auditLog.create': ({ data }) => { apuntes.push(data); return { id: 1 }; },
-  $queryRaw: () => [{ estado: estadoAlEscribir ?? T.parte[0].estado }],
+  'parteTrabajo.updateMany': ({ where, data }) => { cierres.push([where, data]); return { count: T.parte.some((p) => casa({ ...p, estado: estadoAlEscribir ?? p.estado }, where)) ? 1 : 0 }; },
 };
 inyectarBase(respuestas, [PARTES, EQUIPO]);
 const { default: partes } = moduloDeDist(PARTES), { default: equipo } = moduloDeDist(EQUIPO);
@@ -67,8 +67,8 @@ const apuntar = (body, id = 1) => pedir(partes, 'post', '/:id/tramos', { params:
 const diaEnMadrid = (hace) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(Date.now() - hace * 86_400_000));
 
 test.beforeEach(() => {
-  creados = []; apuntes = []; estadoAlEscribir = null;
-  const parte = (id) => ({ id, merchantId: A, jobId: null, customerId: null, estado: 'borrador', lineas: [] });
+  creados = []; apuntes = []; cierres = []; estadoAlEscribir = null;
+  const parte = (id) => ({ id, merchantId: A, jobId: null, customerId: null, estado: 'borrador', lineas: [], updatedAt: new Date('2026-12-01T08:00:00Z') });
   const empresa = (id, flags) => ({ id, country: 'ES', timezone: 'Europe/Madrid', flags, ownerIdentityDoc: null });
   T = {
     parte: [parte(1), parte(2)], tramo: [],
@@ -117,6 +117,7 @@ test('SCRUM-2198u U4 · un envío repetido no se apunta dos veces; la clave en o
   // La misma clave en otra empresa no estorba.
   T.tramo.push({ id: 5, merchantId: B, parteId: 9, claveEnvio: envio.claveEnvio, inicio: null, fin: null, minutos: 1, dia: null, origen: 'manual', createdAt: new Date() });
   assert.equal((await apuntar(envio)).status, 201);
+  assert.deepEqual(cierres, [[{ id: 1, merchantId: A, estado: 'borrador' }, { updatedAt: T.parte[0].updatedAt }]], 'cierra el parte sin cambiarle nada');
   const repetida = await apuntar(envio);
   assert.deepEqual([repetida.status, repetida.data.tiempo.tramos.map((t) => t.dia), creados.length], [201, [dia], 1]);
   for (const [cuerpo, id] of [[{ ...envio, minutos: 31 }], [{ ...envio, dia: diaEnMadrid(2) }], [{ dia, claveEnvio: envio.claveEnvio, de: '09:00', a: '09:30' }], [{ ...envio, minutos: 'x' }], [envio, 2]]) {

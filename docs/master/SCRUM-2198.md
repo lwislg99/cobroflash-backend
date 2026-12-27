@@ -992,6 +992,7 @@ Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (S
   era un 500. Lo demás se guarda como siempre.
 - **Con el parte bloqueado más de 5 s**, el envío con clave contesta 503 `tiempo_agotado`: no se ha escrito nada y se puede repetir con la misma clave.
 - **Uno nuevo en un parte firmado** se niega (409 `parte_locked`), también si la firma entra justo entonces: el envío con clave espera a la firma.
+  Cierra la fila como `reclamarParteParaAlbaran`, con una escritura de Prisma que no le cambia nada: `scrum1488` no admite SQL en crudo sobre los partes.
 
 **Sitios de una importación**
 
