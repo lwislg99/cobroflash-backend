@@ -1384,6 +1384,9 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       invList.innerHTML = '<p class="pfic-nota">No hay facturas generadas.</p>';
       return;
     }
+    // SCRUM-2195f · solo el administrador ve qué ha sido de cada factura; el operario, su lista de siempre (SCRUM-1707).
+    const conEtiquetas = window.appUserRole === 'admin';
+    if (conEtiquetas) invList.className = 'facturas-con-etiqueta';
     invoices.forEach((inv) => {
       const div = document.createElement('div');
       div.className = 'invoice-item';
@@ -1395,9 +1398,12 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       const yaNoSeDebe = inv.status === 'pending' && inv.vale === false;
       const estado = yaNoSeDebe ? { label: 'Rectificada', pillClass: 'status-pill-draft' } // APROBADO por el orquestador por delegación, 27-dic-2026 (SCRUM-2195 c.25152).
         : window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
-      const pillEstado = ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>`;
+      // La rectificativa nace `paid` y nadie la ha cobrado: su rótulo, el de la ficha del trabajo, y sin estado.
+      const esRectificativa = conEtiquetas && tipoDeFactura(inv) === 'rectificativa';
+      const rotulo = esRectificativa ? `${escHtml(jobDetDocLabel(inv))} ` : '';
+      const etiqueta = conEtiquetas && !esRectificativa ? ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>` : '';
       resumen.innerHTML =
-        `<strong>${escHtml(inv.number)}</strong>${pillEstado}<br>` +
+        `<strong>${rotulo}${escHtml(inv.number)}</strong>${etiqueta}<br>` +
         `Total: <span class="amount-muted">${fmtQuoteMoney(inv.total, inv.currency || cur)}</span><br>` +
         `Creada: ${inv.createdAt ? new Date(inv.createdAt).toLocaleString('es-ES') : '—'}`;
       div.appendChild(resumen);

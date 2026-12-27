@@ -102,11 +102,11 @@ el error capturado. No cambian la transacción, el sellado, la numeración, la r
 
 ## SCRUM-2195f · la ficha del presupuesto no cobra ni da por viva una factura sin efecto
 
-**Rama:** `scrum-2195f-presupuesto-factura-sin-efecto` · 27-dic-2026 · solo pantalla (`quotesDetailView.js` y dos reglas en `styles.css`, lista «Facturas»)
+**Rama:** `scrum-2195f-presupuesto-factura-sin-efecto` · 27-dic-2026 · pantalla (`quotesDetailView.js` y dos reglas en `styles.css`, lista «Facturas») y un campo de lectura
 **Permiso:** el ampliado del fundador, 24-dic-2026 (00:47:20Z, uuid `202e5a87-264d-48ec-8226-1a091c8b3010`).
 **Skill UI:** cargada (`yaqu-premium-ui`; 0 tokens nuevos). **Texto nuevo:** uno, «Rectificada», firmado en SCRUM-2195 c.25152.
 A9: sin fallo que generalice — dos defectos de una misma lista, vistos en yaqu.app.
-Mutaciones: catálogo → `tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs` (6, cada una tumba la suya).
+Mutaciones: catálogo → `tests/scrum2195f-presupuesto-factura-sin-efecto.test.mjs` (8) y `tests/scrum2195f-tipo-de-factura-por-rol.test.mjs` (2).
 
 - **D1.** «Marcar como pagada», con su método y su fecha, ya no sale en una pendiente rectificada por el importe entero: el servidor la
   rechaza (409). Lo dice el servidor con `vale`, que es lo que llega a esta ficha; para una pendiente es el mismo criterio que
@@ -116,9 +116,12 @@ Mutaciones: catálogo → `tests/scrum2195f-presupuesto-factura-sin-efecto.test.
 - **La rectificada entera sin cobrar dice «Rectificada»**, en la etiqueta neutra. Es un rótulo: el estado guardado no cambia. La ficha del
   trabajo y la de la factura siguen diciendo «PENDIENTE»: no se tocan aquí.
 - **Las filas van separadas** 16 px entre sí y la etiqueta 8 px del número (pasos «md» y «sm» de `DESIGN.md`).
-- 🟠 **Queda pendiente: la rectificativa sigue diciendo «PAGADA».** Tiene firmado el rótulo «Rectificativa» (c.25152), pero el servidor no
-  manda aquí el tipo de la factura, y el total negativo no la distingue: con un plan de 50,4 + 50,4 + 0,4 % (la suma se comprueba
-  redondeando cada tramo, así que pasa), el último tramo de 1.210 € sale en −9,68 € y es una factura normal.
+- **La rectificativa dice «Rectificativa»**, sin estado, con las funciones de la ficha del trabajo (`tipoDeFactura`, `jobDetDocLabel`). Para
+  eso `GET /admin/quotes/:id` manda el `type` de cada factura. No se mira el total negativo: un plan que suma más del 100 % puede dar una
+  factura normal en negativo.
+- **El operario se queda como estaba** (regla de SCRUM-1707, decidido por el orquestador el 27-dic-2026): ni etiquetas ni separación en su
+  lista, y `type` no le llega. Su respuesta es la de `main` byte a byte, y su lista también salvo D1. La página pública del cliente no usa
+  esta lectura.
 
 **Comprobado** en un navegador local con respuestas simuladas, a 390 y 1280: viva, pagada, anulada, rectificada entera sin cobrar, cobrada y
 rectificada, rectificada en parte, la rectificativa y un plan de tres tramos con el del medio anulado. **No hecho:** prueba en yaqu.app.
