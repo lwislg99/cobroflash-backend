@@ -5,51 +5,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parsearReglas } from './_censo-anillo-foco.mjs';
 import { cargarDashboard, hojasDelDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-const HOJA = 'public/dashboard/css/styles.css';
-const REGLA = '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }';
-const T1 = 'SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px';
-const T2 = 'SCRUM-1762at ② · en el ordenador, el botón de cobrar queda como estaba';
-const T3 = 'SCRUM-1762at ③ · en el móvil, «Generar siguiente tramo» parte también un rótulo sin espacios; en el ordenador, como estaba';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: HOJA, de: REGLA, a: REGLA.replace(' white-space: normal;', ''), cae: T1 },
-  { fichero: HOJA, de: REGLA, a: REGLA.replace(' max-width: 100%;', ''), cae: T1 },
-  { fichero: HOJA, de: REGLA, a: REGLA.replace(' overflow-wrap: anywhere;', ''), cae: T1 },
-  { fichero: HOJA, de: REGLA, a: REGLA.replace('[data-accion="cta"]', '[data-accion="cobrar"]'), cae: T1 },
-  { fichero: HOJA, de: `@media (max-width: 1000px) {\n  ${REGLA}`, a: `@media (max-width: 380px) {\n  ${REGLA}`, cae: T1 },
-  { fichero: HOJA, de: `@media (max-width: 1000px) {\n  ${REGLA}`, a: `@media (min-width: 1px) {\n  ${REGLA}`, cae: T2 },
-  { fichero: HOJA, de: '  .presupuesto-ficha .btn-primary { overflow-wrap: anywhere; }\n', a: '', cae: T3 },
-  { fichero: HOJA, de: '.presupuesto-ficha .btn-primary { white-space: normal; max-width: 100%; }', a: '.presupuesto-ficha .btn-primary { max-width: 100%; }', cae: T3 },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }', cae: 'SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', cae: 'SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; line-height: 1.2; }', cae: 'SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '.detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cobrar"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', cae: 'SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px' },
+  { fichero: 'public/dashboard/css/styles.css', de: '@media (max-width: 1000px) {\n  .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '@media (max-width: 380px) {\n  .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', cae: 'SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px' },
+  { fichero: 'public/dashboard/css/styles.css', de: '@media (max-width: 1000px) {\n  .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '@media (min-width: 1px) {\n  .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', cae: 'SCRUM-1762at ② · en el ordenador, el botón de cobrar queda como estaba' },
+  { fichero: 'public/dashboard/css/styles.css', de: '  .presupuesto-ficha .btn-primary { overflow-wrap: anywhere; }\n', a: '', cae: 'SCRUM-1762at ③ · en el móvil, «Generar siguiente tramo» parte también un rótulo sin espacios; en el ordenador, como estaba' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.presupuesto-ficha .btn-primary { white-space: normal; max-width: 100%; }', a: '.presupuesto-ficha .btn-primary { max-width: 100%; }', cae: 'SCRUM-1762at ③ · en el móvil, «Generar siguiente tramo» parte también un rótulo sin espacios; en el ordenador, como estaba' },
 ];
 
 // ── Las hojas del panel, como las resuelve un navegador para UN nodo ────────────────────────────────────────────────────────────────
-/** `[{ media: [condición…], selector, declaraciones: [[propiedad, valor]…] }]`, en el orden en que mandan. */
-function reglas() {
-  const out = [];
-  for (const f of hojasDelDashboard(RAIZ)) {
-    const css = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const media = [];
-    let i = 0;
-    while (i < css.length) {
-      const abre = css.indexOf('{', i); const cierra = css.indexOf('}', i);
-      if (cierra === -1) break;
-      if (abre === -1 || cierra < abre) { media.pop(); i = cierra + 1; continue; }
-      const cabeza = css.slice(i, abre).split(';').pop().trim();
-      if (cabeza.startsWith('@') && !/^@(font-face|page)/.test(cabeza)) { media.push(cabeza); i = abre + 1; continue; }
-      const fin = css.indexOf('}', abre);
-      const declaraciones = css.slice(abre + 1, fin).split(';').map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]).filter(([p]) => p);
-      for (const selector of cabeza.split(/,(?![^()]*\))/)) out.push({ media: [...media], selector: selector.trim(), declaraciones });
-      i = fin + 1;
-    }
-  }
-  assert.ok(out.length > 1000, `🔴 CIEGO: sólo leo ${out.length} reglas en las hojas del panel`);
-  return out;
-}
+const LAS_REGLAS = hojasDelDashboard(RAIZ).flatMap((f) => parsearReglas(fs.readFileSync(f, 'utf8')));
+assert.ok(LAS_REGLAS.length > 1000, `🔴 CIEGO: sólo leo ${LAS_REGLAS.length} reglas en las hojas del panel`);
 /** Sólo anchos: lo demás (impresión, movimiento, puntero) no decide aquí y se da por no cumplido. */
-const cumple = (media, ancho) => media.every((m) => /^@media/.test(m) && [...m.matchAll(/\(([^)]*)\)/g)].every(([, c]) => {
+const cumple = (media, ancho) => media.every((m) => [...m.matchAll(/\(([^)]*)\)/g)].every(([, c]) => {
   const x = /^(min|max)-width:\s*([\d.]+)px$/.exec(c.trim());
   return !!x && (x[1] === 'min' ? ancho >= +x[2] : ancho <= +x[2]);
 }));
@@ -82,16 +58,17 @@ const peso = (s) => (s.match(/#[\w-]+/g) || []).length * 1e4 + (s.match(/\.[\w-]
 function estilo(n, ancho) {
   const gana = {};
   for (const r of LAS_REGLAS) {
-    if (!cumple(r.media, ancho) || !casa(n, r.selector)) continue;
-    for (const [p, crudo] of r.declaraciones) {
-      const fuerza = peso(r.selector) + (/!important/.test(crudo) ? 1e8 : 0);
+    if (!cumple(r.medias, ancho)) continue;
+    const pesos = r.selectores.filter((s) => casa(n, s)).map(peso);
+    if (!pesos.length) continue;
+    for (const [p, crudo] of r.decls) {
+      const fuerza = Math.max(...pesos) + (/!important/.test(crudo) ? 1e8 : 0);
       if (!gana[p] || fuerza >= gana[p].fuerza) gana[p] = { valor: crudo.replace(/\s*!important/, ''), fuerza };
     }
   }
   const v = (p) => (gana[p] ? gana[p].valor : null);
   return { parte: v('white-space'), sinEspacios: v('overflow-wrap'), tope: v('max-width'), alto: v('min-height'), letra: v('font-size'), linea: v('line-height') };
 }
-const LAS_REGLAS = reglas();
 
 // ── Las dos fichas ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const TRAMO = { label: 'Señal para reservar los materiales y empezar la obra', amount: 12345.67, currency: 'EUR' };
@@ -116,7 +93,7 @@ async function boton(vista, id, dato, re) {
   return x;
 }
 
-test(T1, async () => {
+test('SCRUM-1762at ① · en el móvil, el botón de cobrar de la ficha del trabajo parte en líneas y no baja de 44 px', async () => {
   const x = await boton('renderJobDetailView', 42, TRABAJO, /Cobrar siguiente tramo/);
   for (const ancho of [360, 390, 430]) {
     assert.deepEqual(estilo(x, ancho), { parte: 'normal', sinEspacios: 'anywhere', tope: '100%', alto: '44px', letra: '18.66px', linea: '1.2' }, `🔴 a ${ancho} px el importe vuelve a salirse`);
@@ -125,12 +102,12 @@ test(T1, async () => {
   assert.equal(estilo(x, 844).parte, 'normal', '🔴 con el móvil echado el importe vuelve a salirse');
 });
 
-test(T2, async () => {
+test('SCRUM-1762at ② · en el ordenador, el botón de cobrar queda como estaba', async () => {
   const x = await boton('renderJobDetailView', 42, TRABAJO, /Cobrar siguiente tramo/);
   assert.deepEqual(estilo(x, 1280), { parte: 'nowrap', sinEspacios: null, tope: null, alto: '36px', letra: '18.66px', linea: '1' }, '🔴 a 1280 el botón ha cambiado');
 });
 
-test(T3, async () => {
+test('SCRUM-1762at ③ · en el móvil, «Generar siguiente tramo» parte también un rótulo sin espacios; en el ordenador, como estaba', async () => {
   const x = await boton('renderQuoteDetailView', 7, PRESUPUESTO, /Generar siguiente tramo/);
   for (const ancho of [360, 390, 430]) {
     assert.deepEqual(estilo(x, ancho), { parte: 'normal', sinEspacios: 'anywhere', tope: '100%', alto: '44px', letra: '18.66px', linea: '1' }, `🔴 a ${ancho} px`);
