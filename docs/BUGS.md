@@ -1381,6 +1381,11 @@
 - **Arreglo (SCRUM-2201b):** el oyente de `public/dashboard/js/api.js` apunta lo que se escribe seguido y, al llegar el otro separador, sabe que lo de antes eran miles. Falta verlo en yaqu.app.
 - **Queda PENDIENTE:** «1.234» y «1.234.567» sin decimales tienen dos lecturas o no traen señal, y siguen como estaban.
 
+### [x] SCRUM-2201d (hallazgo) · La consola interna mandaba 1250 por «12,50» con el navegador en inglés
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, con el envío cortado):** en «Crear presupuesto rápido» de `public/admin.html`, «12,50» viajaba como 1250 y un IVA de «5,2» como 52 %. Un IVA que no era un número viajaba como 0.
+- **Causa:** la misma de SCRUM-2201; esta página no carga `api.js`.
+- **Arreglo (SCRUM-2201d):** las dos casillas son de texto y la página lee el número. Lo que no se entiende no se envía. Falta verlo en yaqu.app.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
