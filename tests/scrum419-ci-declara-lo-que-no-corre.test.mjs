@@ -620,6 +620,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // EMITE facturas. Lo autoriza la frase de Luis del 27-dic-2026 15:04:50Z (docs/master/SCRUM-1986.md, 1986m). Los 18 en
   // memoria corren siempre en scrum1986m-factura-y-plazos.
   'scrum1986m-factura-y-plazos-postgres.test.mjs': 10,
+  // SCRUM-1986n: la aceptación del cliente y los plazos de cobro, por sus rutas. Banco por lo mismo: la espera la hace
+  // Postgres. Sólo el desechable (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Lo autoriza la frase de Luis del
+  // 27-dic-2026 20:50:43Z (docs/master/SCRUM-1986.md, 1986n). Los 12 en memoria corren siempre en scrum1986n-plazos-al-aceptar.
+  'scrum1986n-plazos-al-aceptar-postgres.test.mjs': 4,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

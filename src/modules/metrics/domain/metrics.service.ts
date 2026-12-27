@@ -216,17 +216,17 @@ function monthRange(offset = 0) {
  * consulta ni un importe agregado. Si mañana se añade un KPI a la portada del admin, aquí no
  * aparece solo.
  *
- *   · los tres RECUENTOS de los globos del menú (solicitudes, presupuestos esperando, facturas
- *     pendientes): son recuentos de listas que el operario ya puede abrir (S1: «ver sí»);
+ *   · los RECUENTOS de los globos del menú (solicitudes y presupuestos esperando): son recuentos de
+ *     listas que el operario ya puede abrir (S1: «ver sí»). El de facturas pendientes, ya no: abajo;
  *   · la actividad reciente: los últimos presupuestos, con importe. SCRUM-1555: los que el que
  *     pregunta puede ver (`recorte`, de `wherePresupuestosVisibles`; `null` = admin, todo el
  *     negocio). Es la decisión de la TARDE del 1-oct-2026, «autor o asignado», que en la tabla
  *     «Qué VE el Técnico en Inicio» de la Parte S1 del máster sustituye a la de la mañana
  *     (SCRUM-1337, «la ve»). Los mismos que ya ve en su pantalla de Presupuestos (SCRUM-1403).
  *   · SCRUM-2138: el recuento de FACTURAS cuenta lo que enseña la lista que abre el globo
- *     (`listInvoicesAdmin`): sin justificantes y con el recorte de quien pregunta
- *     (`recorteFacturas`, de `whereFacturasVisibles`; `null` = ve todo el negocio). Sin valor por
- *     defecto a propósito: quien llame tiene que decir de quién es la cifra.
+ *     (`listInvoicesAdmin`): sin justificantes. SCRUM-1762as (fundador, 27-dic-2026): cuántas están
+ *     sin cobrar es estado de cobro; con `sinCobro` (el operario) ni se cuenta ni sale. Sin valor
+ *     por defecto a propósito: quien llame tiene que decir para quién es.
  *   · SCRUM-2140: y el de PRESUPUESTOS, lo que enseña la suya (`listQuotesAdmin`): sin los archivados y
  *     con el mismo `recorte` que la actividad reciente.
  *   ⚠️ El otro RECUENTO (solicitudes) NO se recorta: ninguna decisión lo nombra (SCRUM-1555 c.19622).
@@ -235,16 +235,14 @@ function monthRange(offset = 0) {
 export async function getInicioOperario(
   merchantId: number,
   recorte: Prisma.QuoteWhereInput | null,
-  recorteFacturas: Prisma.InvoiceWhereInput | null,
+  sinCobro: boolean,
 ) {
-  const rectificadas = await originalesRectificadas([merchantId]);
   const [pendingCount, quotesAwaiting, pendingRequests, recentQuotes] = await Promise.all([
-    prisma.invoice.count({
+    sinCobro ? undefined : prisma.invoice.count({
       where: {
         merchantId, status: 'pending',
-        type: { not: 'JUST' }, // los del globo del Técnico
-        id: { notIn: rectificadas },
-        ...(recorteFacturas ? { AND: [recorteFacturas] } : {}),
+        type: { not: 'JUST' }, // la lista de Facturas no los enseña
+        id: { notIn: await originalesRectificadas([merchantId]) },
       },
     }),
     prisma.quote.count({
@@ -263,7 +261,7 @@ export async function getInicioOperario(
   ]);
 
   return {
-    pendingCount,
+    ...(sinCobro ? {} : { pendingCount }),
     quotesAwaiting,
     pendingRequests,
     recentActivity: recentQuotes.map((q) => ({

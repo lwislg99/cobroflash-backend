@@ -992,6 +992,43 @@ emite ningún documento: leído en el servidor.
 en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762an-envios-sin-doble-clic.test.mjs
+
+## 27-dic-2026 · SCRUM-1762as · El operario tampoco ve el cobro por otros sitios
+
+**Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:08:28Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762as-operario-sin-cobro.test.mjs`
+
+Decisión del fundador: «sí, quita a los operarios esos cuatro sitios donde aún se ve el precio o el cobro, cambia las pruebas que lo
+exigen, y súbelo» (2026-12-27T20:50:53.918Z, uuid b60c5955-c707-46a2-8058-1b04dba8cc46; tarjeta `operario-otras-vias-precio-27dic`).
+Son los que SCRUM-1762am dejó a la espera, arriba.
+
+| Dónde | Al operario le llegaba | Ahora |
+|---|---|---|
+| Menú Facturas | cuántas tiene sin cobrar | sin número |
+| `GET /admin/invoices?status=` | solo las pagadas, o solo las que se deben | todas las suyas, pida lo que pida |
+| Enlace del portal | si todo lo del cliente era suyo | además, si el cliente no tiene ninguna factura |
+| Historial del cliente | «Pago recibido», importe distinto, disputa, valoración tras el pago y recordatorio de cobro no entregado | nada de eso |
+| Lista de presupuestos | cómo se cobró, y «Pagado» en un borrador con el cobro hecho | ni lo uno ni lo otro, y sin la columna «Método» |
+| Ficha del presupuesto | el cobro, y el importe y el estado de cada factura | número, fecha, qué documento es, si está anulada y si sigue valiendo |
+
+Sigue viendo el precio de sus presupuestos, con sus plazos. Del historial le quedan la factura y el presupuesto enviados, sin importe. El
+siguiente paso de un presupuesto facturado es abrir la factura. Un rol que no se conoce recibe lo mismo que él.
+
+El recordatorio de cobro se reconoce por su título: comparte tipo de evento con el del presupuesto, que sí le llega.
+
+**Lo que sigue diciendo algo:** en la ficha del presupuesto viaja qué plazos están ya facturados, no si están cobrados. Un enlace del
+portal que se dio antes sigue abriendo: es del cliente y no caduca. El botón «🔗 Portal» se queda en la ficha del cliente: si el servidor
+se lo niega dice «Error al obtener el portal: », como ya hacía con los clientes de otros; ahora pasa en más.
+
+El administrador recibe lo mismo: 58 respuestas comparadas byte a byte con las de `main` sobre la misma base (de los PDF, solo que
+salen), y 22 pantallas (once, a 390 y 1280) con el mismo HTML.
+
+Cambian, solo en lo que exigía lo contrario: `scrum1317`, `scrum1390e`, `scrum1403`, `scrum1762am`, `scrum2138`, `scrum2140`,
+`scrum2150` y `scrum2195f`. Cada una comprueba también que el administrador lo recibe. El censo
+`_censo-origen-factura` pierde la fila del recuento que ya no mira de quién es la factura.
+
+Mutaciones: catálogo → tests/scrum1762as-operario-sin-cobro.test.mjs y tests/scrum1762as-factura-en-el-presupuesto.test.mjs
 ## 27-dic-2026 · SCRUM-1762at · El importe del botón de cobrar, entero en el móvil
 
 **Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:30:38Z
