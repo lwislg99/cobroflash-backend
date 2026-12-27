@@ -41,6 +41,7 @@
 // líneas duplicadas son el precio de que romperlo sea IMPOSIBLE en vez de estar vigilado.
 // **Una versión cerrada no se refactoriza.**
 import crypto from 'crypto';
+import type { ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
 
 /** La versión del contenido sellado que se escribe HOY. Nace en 1. */
 // 🔴 SCRUM-653 · 1 → 2. Lo que cambia es QUÉ SE SELLA, y el motivo está en
@@ -48,6 +49,14 @@ import crypto from 'crypto';
 // del documento dependiera de QUIÉN FIRMA PRIMERO. La v:1 se conserva entera e intacta — un parte
 // ya sellado con ella se sigue verificando con ella.
 export const PARTE_CONTENIDO_VERSION_ACTUAL = 2;
+
+/**
+ * SCRUM-2198g · la versión con la que se sella ESTE parte: la 3 si lleva lista de comprobación, y si no la de siempre.
+ * No es «la nueva para todos»: un parte sin lista tiene que dar, byte a byte, la huella que daba.
+ */
+export function versionDeContenido(parte: { checklist?: unknown }): number {
+  return parte.checklist == null ? PARTE_CONTENIDO_VERSION_ACTUAL : 3;
+}
 
 /**
  * LOS DOS BLOQUES, cerrados.
@@ -228,6 +237,8 @@ export interface ParteContenidoParams {
   notas: string | null;
   firmadoPorNombre: string | null;
   firmadoPorCalidad: string | null;
+  /** SCRUM-2198g · la lista de comprobación de una revisión. Sin ella no hay versión 3. */
+  checklist?: ListaDelParte | null;
 }
 
 /**
@@ -244,6 +255,35 @@ function lineasCanonicasParte(lineas: LineaParte[]) {
     unds: l.unds,
     descripcion: l.descripcion,
   }));
+}
+
+/**
+ * SCRUM-2198g · LA LISTA, EN SU FORMA CANÓNICA. Clave a clave y no el objeto tal cual: Postgres devuelve las claves
+ * de un JSONB en otro orden, y la huella de un parte intacto saldría distinta al leerlo.
+ */
+function listaCanonicaParte(c: ListaDelParte) {
+  const equipo = (e: ListaDelParte['elementos'][number]) => ({ id: e.id, nombre: e.nombre, ubicacion: e.ubicacion });
+  return {
+    lista: {
+      id: c.lista.id,
+      nombre: c.lista.nombre,
+      version: c.lista.version,
+      norma: c.lista.norma,
+      fechaNorma: c.lista.fechaNorma,
+      items: c.lista.items.map((p) => ({ id: p.id, seccion: p.seccion, texto: p.texto, ambito: p.ambito })),
+    },
+    instalacion: c.instalacion && equipo(c.instalacion),
+    elementos: c.elementos.map(equipo),
+    casillas: c.casillas.map((k) => ({ puntoId: k.puntoId, elementoId: k.elementoId })),
+    respuestas: c.respuestas.map((r) => ({
+      puntoId: r.puntoId,
+      elementoId: r.elementoId,
+      resultado: r.resultado,
+      nota: r.nota,
+      fotos: r.fotos.map((f) => ({ id: f.id, sha256: f.sha256 })),
+    })),
+    piezas: c.piezas.map((p) => ({ elementoId: p.elementoId, descripcion: p.descripcion, cantidad: p.cantidad })),
+  };
 }
 
 /**
@@ -321,13 +361,35 @@ function contenidoCanonicoParte(params: ParteContenidoParams, version: number): 
     };
   }
 
+  // v:3 · SCRUM-2198g · la v:2 más la lista de comprobación, que también se firma: cambiar un «mal» por un «bien»
+  // después tiene que notarse. Escrita entera, como las otras. Sin lista no es una versión 3 y cae en el error de abajo.
+  if (version === 3 && params.checklist) {
+    return {
+      v: 3,
+      numero: params.numero,
+      fecha,
+      cliente: params.cliente ?? null,
+      obra: params.obra ?? null,
+      referencia: params.referencia ?? null,
+      entrada: params.entrada ?? null,
+      salida: params.salida ?? null,
+      desplazamientos: params.desplazamientos ?? null,
+      kilometros: params.kilometros ?? null,
+      tecnicos: Array.isArray(params.tecnicos) ? [...params.tecnicos] : [],
+      tipo: params.tipo ?? null,
+      lineas: lineasCanonicasParte(params.lineas),
+      notas: params.notas ?? null,
+      checklist: listaCanonicaParte(params.checklist),
+    };
+  }
+
   throw new Error(`parteTrabajo: versión de contenido desconocida (${version}). No se adivina.`);
 }
 
 /** La huella del CONTENIDO del parte. Sin precios: ver la cabecera. */
 export function computeParteContentHash(
   params: ParteContenidoParams,
-  version: number = PARTE_CONTENIDO_VERSION_ACTUAL,
+  version: number = versionDeContenido(params),
 ): string {
   return crypto.createHash('sha256')
     .update(JSON.stringify(contenidoCanonicoParte(params, version)), 'utf8')
@@ -389,6 +451,8 @@ const CAMPOS_CONTENIDO = [
   'desplazamientos', 'kilometros', 'tecnicos', 'lineas',
   // SCRUM-1940 · los «qué hay que hacer» propios del parte: firmado = solo lectura, como el resto.
   'queHayQueHacerPropio',
+  // SCRUM-2198g · lo contestado en la lista de comprobación: también se firma.
+  'checklist',
 ] as const;
 
 /** Los precios viajan en SU PROPIA clave, no mezclados en `lineas`: así «mixta» no es opinable. */

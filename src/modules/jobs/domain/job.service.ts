@@ -10,6 +10,9 @@ import { facturasPorSuDocumento } from './facturasPorSuDocumento'; // SCRUM-2016
 import { facturasDeAlbaran, trabajosDeLaFacturaDeAlbaran } from './facturasDeAlbaran'; // SCRUM-2016 p.3
 import { trabajosDeLaSoltada } from './soltarLoFacturado'; // SCRUM-2195
 import { recordAudit } from '../../system/audit.service';
+import { diaNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant'; // SCRUM-2198g
+import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-2198g
+import { faltaEnLaRevision, listaDelParte, type ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
 
 export const JOB_STATES = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'] as const;
 export type JobState = (typeof JOB_STATES)[number];
@@ -93,6 +96,59 @@ export async function empezarTrabajoAlAbrirParte(
     data: { scheduledAt: args.alta },
   });
   return true;
+}
+
+/** Meses de calendario desde un día. Si el mes de llegada no lo tiene, su último día: 31-ene + 1 = 28-feb. */
+function sumarMeses(dia: string, meses: number): string {
+  const [y, m, d] = dia.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(y, m + meses, 0));
+  ultimo.setUTCDate(Math.min(d, ultimo.getUTCDate()));
+  return ultimo.toISOString().slice(0, 10);
+}
+
+/**
+ * SCRUM-2198g · EL TÉCNICO FIRMA UN PARTE CON LISTA: se guarda su firma y, si entre todas las visitas firmadas no
+ * queda nada sin contestar, se apunta la revisión como hecha y se calcula la próxima. Todo o nada.
+ *
+ * 🔴 El cerrojo del trabajo va ANTES de firmar. Dos visitas del mismo trabajo firmadas a la vez no se ven la una a la
+ * otra: sin él, cada una diría «aún falta lo de la otra» y la revisión no se completaría nunca.
+ *
+ * Firmar no la termina: si el local estaba cerrado, el parte queda firmado y la revisión sigue pendiente. No cambia el
+ * estado del trabajo, ni crea presupuestos ni facturas, ni manda nada.
+ */
+export async function firmarYCompletarRevision<T>(
+  tx: Prisma.TransactionClient,
+  visita: { merchantId: number; jobId: number; lista: ListaDelParte; firmadoEl: Date },
+  firmar: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  const { merchantId, jobId, lista, firmadoEl } = visita;
+  await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "jobs" WHERE "id" = ${jobId} AND "merchant_id" = ${merchantId} FOR NO KEY UPDATE`);
+  const firmado = await firmar(tx);
+
+  const visitas = await tx.parteTrabajo.findMany({
+    where: { merchantId, jobId, firmadoTecnicoAt: { not: null } }, select: { checklist: true },
+  });
+  if (faltaEnLaRevision(lista, visitas.flatMap((v) => listaDelParte(v)?.respuestas ?? [])).length > 0) return firmado;
+
+  const merchant = await tx.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } });
+  const zona = zonaAlPintar(merchant);
+  const dia = diaNaturalEn(firmadoEl, zona);
+  const suTrabajo = { id: jobId, merchantId };
+  const { count } = await tx.job.updateMany({
+    where: { ...suTrabajo, maintenanceCompletedOn: null }, data: { maintenanceCompletedOn: new Date(dia) },
+  });
+  if (count === 0) return firmado; // ya estaba completa: su próxima fecha ya se calculó
+
+  const job = await tx.job.findFirst({ where: suTrabajo, select: { maintenancePlanId: true } });
+  const plan = job?.maintenancePlanId == null ? null : await tx.maintenancePlan.findFirst({
+    where: { id: job.maintenancePlanId, merchantId }, select: { id: true, intervalMonths: true },
+  });
+  if (plan) {
+    // Al mediodía de ese día: sigue siendo el mismo día aunque la empresa cambie luego de zona.
+    const proxima = new Date(inicioDelDiaEn(sumarMeses(dia, plan.intervalMonths), zona).getTime() + 12 * 60 * 60 * 1000);
+    await tx.maintenancePlan.updateMany({ where: { id: plan.id, merchantId }, data: { lastDoneOn: new Date(dia), nextDueAt: proxima } });
+  }
+  return firmado;
 }
 
 /**

@@ -52,7 +52,7 @@ import {
   puedeFirmarTecnico,
   firmasCompletas,
   lineasSinValorar, // SCRUM-1908 (antes, local de este fichero)
-  PARTE_CONTENIDO_VERSION_ACTUAL,
+  versionDeContenido, // SCRUM-2198g
   type BloqueParte,
   type EstadoParte,
   type LineaParte,
@@ -61,7 +61,8 @@ import {
 import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; // SCRUM-1674
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
-import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
+import { empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
+import { contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto } from '../../domain/listaComprobacion'; // SCRUM-2198g
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
@@ -372,6 +373,7 @@ function paramsDeSello(parte: any, lineas: LineaParte[]) {
     notas: parte.notas ?? null,
     firmadoPorNombre: parte.firmadoPorNombre ?? null,
     firmadoPorCalidad: parte.firmadoPorCalidad ?? null,
+    checklist: listaDelParte(parte), // SCRUM-2198g
   };
 }
 
@@ -391,12 +393,20 @@ function paramsDeSello(parte: any, lineas: LineaParte[]) {
 // Sin huella —una pestaña de antes, o una firma que ya esperaba en un móvil— se firma como siempre.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 function huellaDelParte(parte: any): string {
-  return computeParteContentHash(paramsDeSello(parte, Array.isArray(parte.lineas) ? parte.lineas : []), PARTE_CONTENIDO_VERSION_ACTUAL);
+  return computeParteContentHash(paramsDeSello(parte, Array.isArray(parte.lineas) ? parte.lineas : []), versionDeContenido(parte));
 }
 
 /** La que manda quien firma, o `null` si no manda ninguna. Lo que no sea un texto no casará con nada. */
 function huellaQueSeVio(huella: unknown): string | null {
   return huella === undefined || huella === null ? null : String(huella);
+}
+
+/**
+ * SCRUM-2198g · un parte con lista se comprueba SIEMPRE dentro de la transacción, aunque quien firma no mande huella: la
+ * lista se guarda a cada toque, y un guardado colado entre leer y firmar dejaría un sello que no es el de lo guardado.
+ */
+function huellaParaFirmar(parte: any, vista: string | null): string | null {
+  return vista ?? (listaDelParte(parte) ? huellaDelParte(parte) : null);
 }
 
 /** El parte ya no es el que se vio: lo cambió alguien entre leerlo y firmarlo. */
@@ -564,6 +574,7 @@ router.post('/', async (req: any, res) => {
     //   · si el trabajo no tiene obra, el parte nace SIN obra: no se busca otra con que rellenar.
     let obraDelTrabajo: string | null = null;
     let tipoDelTrabajo: TipoParte | null = null;
+    let revision: Parameters<typeof listaParaLaVisita>[2] | null = null; // SCRUM-2198g
     let estadoAntes: string | null = null; // SCRUM-2046: en qué estado estaba el trabajo al abrir el parte
     if (jobId !== null) {
       // Tenancy también para el trabajo del que cuelga: un parte no puede nacer colgado de un
@@ -580,6 +591,7 @@ router.post('/', async (req: any, res) => {
       }
       customerId = job.customerId ?? null;
       estadoAntes = job.status;
+      revision = job;
       obraDelTrabajo = (job.direccion ?? '').trim() || null;
       tipoDelTrabajo = tipoParteDesdeIntervencion(job.tipoIntervencion);
     }
@@ -640,6 +652,9 @@ router.post('/', async (req: any, res) => {
       if (jobId !== null) {
         empezado = await empezarTrabajoAlAbrirParte(tx, { jobId, merchantId: req.merchantId!, alta: fecha });
       }
+      // SCRUM-2198g · si el trabajo es una revisión, el parte nace con su copia de la lista: entera en la primera
+      // visita y, después, solo lo que quedó sin contestar.
+      const checklist = revision && await listaParaLaVisita(tx, req.merchantId!, revision);
       const creado = await tx.parteTrabajo.create({
         data: {
           merchantId: req.merchantId,
@@ -652,6 +667,7 @@ router.post('/', async (req: any, res) => {
           lineas: [],
           tecnicos: tecnicosDelTrabajo,
           estado: 'borrador',
+          ...(checklist ? { checklist: checklist as object } : {}),
         },
       });
       return { creado, empezado };
@@ -668,7 +684,7 @@ router.post('/', async (req: any, res) => {
         meta: { antes: estadoAntes, despues: 'en_curso' },
       });
     }
-    return res.status(201).json(serializeParteParaElTecnico(creado));
+    return res.status(201).json({ ...serializeParteParaElTecnico(creado), ...listaParaVer(creado) });
   } catch (err: any) {
     // SCRUM-2013 · el trabajo se borró mientras esperábamos su cerrojo: el mismo «no existe» de arriba.
     if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'job_not_found' });
@@ -769,7 +785,7 @@ router.get('/:id', async (req: any, res) => {
         return null;
       });
     const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
-    return res.json({ ...serializeParteParaElTecnico(conAlbaran), huella: huellaDelParte(found.parte), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...listaParaVer(found.parte), huella: huellaDelParte(found.parte), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -905,7 +921,8 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     //
     // La regla vive en el dominio (`permisoDeCampos`) y aquí solo se aplica. Y si un campo lo
     // impide, **no se aplica NADA**: se rechaza entera, diciendo qué campo la tumbó.
-    const pedidos = Object.keys(req.body ?? {});
+    // SCRUM-2198g · en un parte sin lista, `checklist` es un campo que no existe y se ignora, como cualquier otro.
+    const pedidos = Object.keys(req.body ?? {}).filter((c) => c !== 'checklist' || listaDelParte(parte));
     const permiso = permisoDeCampos(parte.estado as EstadoParte, pedidos, parte.invoiceId);
     if (!permiso.ok) {
       return res.status(409).json({
@@ -966,6 +983,12 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
       const puntos = leerQueHayQueHacerPropio(req.body.queHayQueHacerPropio);
       if (!puntos.ok) return res.status(400).json({ error: puntos.error, message: puntos.message });
       data.queHayQueHacerPropio = puntos.puntos;
+    }
+    // SCRUM-2198g · lo contestado en la lista de comprobación, entero. Código y sitio del fallo, sin frase.
+    if (pedidos.includes('checklist')) {
+      const lista = await contestarLista(prisma, parte, req.body.checklist);
+      if (!lista.ok) return res.status(400).json({ error: lista.error, donde: lista.donde });
+      data.checklist = lista.valor;
     }
     if (req.body?.lineas !== undefined) {
       const v = validarLineasDelTecnico(req.body.lineas);
@@ -1037,7 +1060,7 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
       data.lineas = conPrecio;
     }
 
-    if (Object.keys(data).length === 0) return res.json(serializeParteParaElTecnico(parte));
+    if (Object.keys(data).length === 0) return res.json({ ...serializeParteParaElTecnico(parte), ...listaParaVer(parte) });
 
     // SCRUM-307 (T2) · se escribe SÓLO si el parte sigue en el estado en que se leyó: un guardado que
     // empezó con el parte en borrador no puede acabar escribiendo sobre uno que acaban de firmar. Si no
@@ -1066,8 +1089,8 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     // elige él.
     return res.json(
       seesAllJobs(req.userRole)
-        ? { ...serializeParteParaLaOficina(visto), ...datosDeAlbaran(visto), ...huellas } // SCRUM-1695
-        : { ...serializeParteParaElTecnico(updated), ...huellas },
+        ? { ...serializeParteParaLaOficina(visto), ...datosDeAlbaran(visto), ...listaParaVer(visto), ...huellas } // SCRUM-1695
+        : { ...serializeParteParaElTecnico(updated), ...listaParaVer(updated), ...huellas },
     );
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id]', err?.message || err);
@@ -1153,36 +1176,42 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     // huella es la misma. Recalcularla no la cambiaría, pero reescribirla haría pensar que sí.
     const contenidoHash = parte.contenidoHash
       ? parte.contenidoHash
-      : computeParteContentHash(paramsDeSello(parte, lineas), PARTE_CONTENIDO_VERSION_ACTUAL);
+      : computeParteContentHash(paramsDeSello(parte, lineas), versionDeContenido(parte));
 
     // SCRUM-1302s: la firma se escribe SÓLO si la ranura sigue VACÍA, como se leyó. Con
     // `where: { id }`, dos peticiones a la vez (el reintento de la firma, o la cola sin cobertura al
     // volver la red) leían las dos la ranura vacía y escribían las dos: quedaba el SEGUNDO trazo y el
     // primero recibía un 200 de una firma que ya no estaba. Medido el 14-oct-2026. Mismo patrón que
     // la firma del albarán en obra (SCRUM-1302k).
+    const firmadoTecnicoAt = new Date();
+    // SCRUM-2198g · si lleva la lista de una revisión, con la firma se mira si queda completa.
+    const lista = listaDelParte(parte);
+    const conSuRevision = (db: any, firmar: (tx: any) => Promise<any>): Promise<any> => (lista
+      ? firmarYCompletarRevision(db, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt }, firmar)
+      : firmar(db));
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db) => conSuRevision(db, (tx) => tx.parteTrabajo.update({
       where: { id: parte.id, firmadoTecnicoAt: null },
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
         // primero, el estado pasa a `firmado` aquí y el cliente firma después sobre su ranura.
         // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
-        firmadoTecnicoAt: new Date(),
+        firmadoTecnicoAt,
         firmadoTecnicoNombre: nombre.nombre,
         signatureTecnicoUrl: signatureData,
         contenidoHash,
-        contenidoVersion: parte.contenidoVersion ?? PARTE_CONTENIDO_VERSION_ACTUAL,
+        contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
       },
-    }));
+    })));
     } catch (e: any) {
       if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarTecnico);
       return res.status(r.code).json(r.body);
     }
-    return res.json(serializeParteParaElTecnico(updated));
+    return res.json({ ...serializeParteParaElTecnico(updated), ...listaParaVer(updated) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/firmar-tecnico]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1252,12 +1281,12 @@ router.post('/:id/firmar', async (req: any, res) => {
     // volver a calcularla no puede cambiarla —pero escribirla otra vez haría pensar que sí—.
     const contenidoHash = parte.contenidoHash
       ? parte.contenidoHash
-      : computeParteContentHash(paramsDeSello(parte, lineas), PARTE_CONTENIDO_VERSION_ACTUAL);
+      : computeParteContentHash(paramsDeSello(parte, lineas), versionDeContenido(parte));
 
     // SCRUM-1302s: la ranura del cliente, leída vacía, va en el `where` (ver `/firmar-tecnico`).
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db) => db.parteTrabajo.update({
       where: { id: parte.id, firmadoAt: null },
       data: {
         // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
@@ -1269,7 +1298,7 @@ router.post('/:id/firmar', async (req: any, res) => {
         // se firmó y quién dijo ser, y no la firma. Defecto de la fase C, arreglado aquí.
         signatureUrl: signatureData,
         contenidoHash,
-        contenidoVersion: parte.contenidoVersion ?? PARTE_CONTENIDO_VERSION_ACTUAL,
+        contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
       },
     }));
     } catch (e: any) {
@@ -1278,7 +1307,7 @@ router.post('/:id/firmar', async (req: any, res) => {
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);
       return res.status(r.code).json(r.body);
     }
-    return res.json(serializeParteParaElTecnico(updated));
+    return res.json({ ...serializeParteParaElTecnico(updated), ...listaParaVer(updated) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/firmar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1448,6 +1477,8 @@ router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const fotoId = Number(req.params.fotoId);
     if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    // SCRUM-2198g · la lista no puede acabar firmada apuntando a una foto que ya no está: primero se quita del punto.
+    if (usaLaFoto(parte, fotoId)) return res.status(409).json({ error: 'foto_en_la_lista' });
     const r = await prisma.attachment.deleteMany({
       where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
     });
