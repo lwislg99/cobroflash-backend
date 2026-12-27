@@ -32,6 +32,7 @@ import { numeroVisibleDelPresupuesto } from '../../../quotes/domain/revision'; /
 import { primeroConTramoPendiente } from '../../domain/presupuestosDelTrabajo';
 import { tramosDelPlan, SELECT_FACTURA_DEL_PLAN } from '../../../quotes/domain/facturasQueValen'; // SCRUM-2195
 import { rectificadasEntre, tramoQueToca } from '../../../quotes/domain/facturasQueValen.repo';
+import { exigirPlazosVigentes, sonPlazosCambiados } from '../../../quotes/domain/plazosVigentes.repo'; // SCRUM-1986m
 import { facturasSoltadas } from '../../domain/soltarLoFacturado';
 import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTrabajo'; // SCRUM-1355, SCRUM-1365
 // SCRUM-651 (T2): el nucleo del Trabajo sin presupuesto, puro y probado sin base.
@@ -2239,6 +2240,7 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
       // `return null` sin haber escrito una fila, así que no hay número que deshacer — y
       // deshacer es lo que crea el hueco en la serie que hay que justificar ante Hacienda.
       await tomarCerrojoDeSerie(tx, quote.merchantId);
+      await exigirPlazosVigentes(tx, quote, plan); // SCRUM-1986m
       const emitidasAhora = await tramoQueToca(tx, quote, await tx.invoice.count({
         where: { quoteId: quote.id, merchantId: quote.merchantId }, // regla 2: scoped
       }), rectificadas); // SCRUM-2195
@@ -2337,6 +2339,8 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
         : { sent: false, error: waReason, message: SEND_FAILURE_MESSAGES[waReason] },
     });
   } catch (err: any) {
+    // SCRUM-1986m · el mismo código que `/:id/facturar`. Sin `message`: cada pantalla pone su frase de siempre.
+    if (sonPlazosCambiados(err)) return res.status(409).json({ error: 'trabajo_cambiado' });
     console.error('[POST /admin/jobs/:id/collect-rest]', err?.message || err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,

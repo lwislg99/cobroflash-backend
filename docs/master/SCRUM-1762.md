@@ -914,3 +914,81 @@ pedirlo. Sin cambios en la empresa ni en el cliente, el texto sale igual. Con ca
 **No hecho:** prueba en yaqu.app. Si el PDF falla a medio escribir, su resto se queda en el disco hasta el siguiente despliegue.
 
 Mutaciones: catálogo → tests/scrum1762ap-pdf-del-albaran-al-dia.test.mjs
+
+## 27-dic-2026 · SCRUM-1762am · El operario ve sus facturas sin precio y sin PDF
+
+**Medido contra:** `origin/main` = `a86fe1b20a41c92a700facfdd3ff2a7d789ea5bb` · 2026-12-27T19:26:52Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762am-facturas-sin-precio.test.mjs`
+
+Decisión del fundador (27-dic-2026, SCRUM-1656; propuesta en SCRUM-1762 c.25191). La lista de lo que sale es cerrada
+(`facturaParaElRol.ts`): una columna nueva de la factura nace tapada, y un rol que no se conoce recibe lo mismo que el operario.
+
+| Dónde | Al operario le llegaba | Le llega ahora |
+|---|---|---|
+| Lista de facturas | la fila entera, con importe y estado | número, fecha, cliente, qué documento es y si está anulada |
+| Ficha | todo, con el QR, el enlace de cobro y el presupuesto | eso, los conceptos con su cantidad y quién la lleva |
+| Ficha del cliente y buscador | importe, estado y PDF | número, fecha, qué documento es y si está anulada |
+| PDF | se bajaba | 403 |
+
+**Rectificativas, justificantes y anuladas.** Llegaban con los conceptos de la original y «Emitida»: parecían otro trabajo. El servidor manda
+`documento` (rectificativa, justificante o factura) y `anulada`, sí o no; nunca `status`, que diría también si está cobrada. En
+pantalla, los rótulos de siempre: «RECTIFICATIVA», «JUSTIFICANTE» y «ANULADA». No se dice de qué factura es la rectificativa. Al
+administrador no le llega ninguna de las dos claves.
+A9: comprobación → `tests/scrum1762am-rectificativas-y-anuladas.test.mjs`
+
+Las líneas con las que YaQu resta dinero («Descuento global», «Menos anticipo facturado F-1 (2026-12-01)») no salen. Se reconocen por el
+texto y por el signo, que en una rectificativa va al revés: la misma frase escrita a mano sumando, o un «Menos anticipo facturado» sin
+número y fecha, se ve. **Límite:** un «Descuento global» escrito a mano y restando es idéntico al de YaQu y no sale; distinguirlo pediría
+marcar la línea al emitir. Tampoco sale «Rectificación de la factura X», la única línea de la rectificativa de una factura sin líneas.
+
+En pantalla desaparecen las columnas, los botones y las casillas que ya no puede usar; no queda ningún «0,00 €».
+
+Abre también las facturas de los presupuestos que tiene asignados y de sus revisiones, por la misma puerta que ya le abría el
+presupuesto. Eso no le da el enlace del portal de ningún cliente más: el portal enseña los importes.
+
+El administrador recibe lo mismo: 52 respuestas comparadas byte a byte con las de `main` sobre la misma base (de los ocho PDF, solo
+que salen), y 16 pantallas (ocho, a 390 y 1280) con el mismo HTML.
+
+Cambian `scrum1397` (su factura ya no suma y su PDF contesta 403) y `scrum1403` (sus sumas pasan de 100 a 0).
+
+**No hecho, a la espera de decisión:** la factura dentro de la ficha del presupuesto sigue llevando importe y estado; `?status=` sigue
+filtrando por estado de cobro; el globo del menú dice cuántas están pendientes; el historial del cliente dice «Pago recibido»; la lista
+de presupuestos trae cómo se cobró; el portal de un cliente cuyas facturas ya eran suyas se le sigue dando. Un importe escrito a mano en
+un concepto se lee.
+
+**Facturas › Pendientes.** El operario veía la pestaña con su cifra y, al abrirla, «No se han podido cargar los pendientes de facturar»
+(pasaba en `main`: le falta el importe). Ahí solo se factura, y él no puede: se quedan fuera la pestaña, su cifra y la petición. La
+pestaña no tiene dirección propia, así que `#invoices` guardada abre la lista. El servidor no cambia.
+A9: comprobación → `tests/scrum1762am-facturas-pendientes.test.mjs`
+
+Mutaciones: catálogo → tests/scrum1762am-facturas-sin-precio.test.mjs y tests/scrum1762am-facturas-pendientes.test.mjs y tests/scrum1762am-rectificativas-y-anuladas.test.mjs
+## 27-dic-2026 · SCRUM-1762an · Los envíos, una vez y con el aviso a la vista
+
+**Medido contra:** `origin/main` = `f4e2a9e366ccd0db3e73fd40709bf6e040d42a79` · 2026-12-27T18:30:17Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762an-envios-sin-doble-clic.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada, antes y después: con ratón; a 390, también con toque; a 1280, con Enter repetido.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Doble clic o doble toque en «Enviar por correo» (ficha de la factura a 390; ventana del presupuesto recién creado, a 390 y 1280) | el correo salía sin leer a quién iba | se abre la pregunta y espera |
+| Doble clic al abrir o al contestar la pregunta de un envío: factura, presupuesto, trabajo y parte | el segundo podía pulsar el botón que quedaba debajo, o abrir otra pregunta | no hace nada |
+| Trabajo: repetir «Recordar pago» o «Marcar como PAGADA» con la primera en marcha | dos peticiones | una; el botón está bloqueado hasta que contesta, y se suelta si falla |
+| Fallo en la ficha del trabajo, bajada, a 390 | no se ve | se ve y se anuncia como alerta |
+| Fallo de «Consolidar» | sale detrás de la ventana | se lee dentro de la ventana |
+| Fallo de la factura suelta, a 390 | no se ve | se ve |
+
+Con las piezas de Productos (`tragarClicRepetido`, `ocuparBoton`), sin copiarlas. Ninguna petición, texto ni aviso del navegador cambia. Con
+Enter repetido, y en el foco, que va a «Cancelar», nada cambia. Escape no cerraba la pregunta y sigue sin cerrarla. «Marcar como PAGADA» no
+emite ningún documento: leído en el servidor.
+
+**Un efecto a propósito:** quien pulse «Enviar» en el mismo sitio antes de 0,6 segundos de abrirse la pregunta tiene que volver a pulsar.
+
+**No tocado:** las preguntas que hacen algo más que enviar, y los botones de facturar, emitir y cobrar. Medidos: hacen lo mismo que antes.
+
+**No hecho:** la ficha y la lista de facturas, que son de otro puesto. No probado en un móvil ni con un lector de pantalla reales, ni visto
+en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762an-envios-sin-doble-clic.test.mjs
