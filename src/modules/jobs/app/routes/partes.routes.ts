@@ -24,7 +24,7 @@
 //
 // La pantalla de la oficina —la que sí valora— es otra ruta y otro ticket. Cuando llegue, tendrá
 // que pedir los precios explícitamente, y eso se verá en su diff.
-import { tamanoDelLogoEnDocumento } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { logoConTope, tamanoDelLogoEnDocumento } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
 import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; // SCRUM-1488
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
@@ -835,6 +835,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
       telefono: merchant?.whatsappPhone ?? null,
       logoUrl: merchant?.logoUrl ?? null,
       logoTamano: tamanoDelLogoEnDocumento(merchant, parte.firmadoAt), // SCRUM-1921
+      logoConTope: logoConTope(parte.firmadoAt), // SCRUM-1921d
     },
     cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
     obra: parte.obra ?? null,
