@@ -181,13 +181,13 @@ export function itemsDeFabrica(plantilla: PlantillaDeFabrica): PuntoDeLista[] {
 // ── VALIDACIÓN CERRADA ─────────────────────────────────────────────────────────────────────────────
 // Devuelve un código y dónde está el fallo, sin frase: qué lee la persona lo decide quien pinta.
 
-export const PUNTOS_MAX = 100;
-export const SECCION_MAX = 40;
-export const TEXTO_PUNTO_MAX = 160;
-export const NOTA_MAX = 500;
-export const PIEZAS_MAX = 100;
-export const PIEZA_MAX = 160;
-export const CANTIDAD_MAX = 9999;
+const PUNTOS_MAX = 100;
+const SECCION_MAX = 40;
+const TEXTO_PUNTO_MAX = 160;
+const NOTA_MAX = 500;
+const PIEZAS_MAX = 100;
+const PIEZA_MAX = 160;
+const CANTIDAD_MAX = 9999;
 
 export type Validado<T> = { ok: true; valor: T } | { ok: false; error: string; donde: string };
 const mal = (error: string, donde: string) => ({ ok: false, error, donde }) as const;
@@ -228,7 +228,7 @@ export function validarItems(bruto: unknown): Validado<PuntoDeLista[]> {
   return { ok: true, valor };
 }
 
-export const RESULTADOS_DE_PUNTO = ['bien', 'mal', 'no_aplica'] as const;
+const RESULTADOS_DE_PUNTO = ['bien', 'mal', 'no_aplica'] as const;
 export type ResultadoPunto = (typeof RESULTADOS_DE_PUNTO)[number];
 /** Dónde se contesta: un punto, y el elemento si se repite por cada uno. `null` = la instalación. */
 export type Casilla = { puntoId: string; elementoId: number | null };
@@ -245,7 +245,7 @@ const claveDe = (c: Casilla) => `${c.puntoId}/${c.elementoId ?? ''}`;
  * elementos apuntados se contesta UNA vez para toda ella: si no diera casilla, la lista saldría completa sin que
  * nadie hubiera probado un solo detector.
  */
-export function casillasDe(items: readonly PuntoDeLista[], elementos: readonly number[]): Casilla[] {
+function casillasDe(items: readonly PuntoDeLista[], elementos: readonly number[]): Casilla[] {
   const ids = [...new Set(elementos)];
   return items.flatMap((p): Casilla[] =>
     p.ambito === 'elemento' && ids.length > 0

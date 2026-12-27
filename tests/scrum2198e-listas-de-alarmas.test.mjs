@@ -4,8 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PLANTILLAS_DE_ALARMA, itemsDeFabrica, validarItems, validarContestada, casillasDe, sinContestar, estaCompleta,
-  TEXTO_PUNTO_MAX, NOTA_MAX, PUNTOS_MAX,
+  PLANTILLAS_DE_ALARMA, itemsDeFabrica, validarItems, validarContestada, sinContestar, estaCompleta,
 } from '../dist/modules/jobs/domain/listasDeAlarmas.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -82,20 +81,20 @@ test('SCRUM-2198e ④ · `items` es una forma cerrada', () => {
   assert.equal(error(validarItems([null])), 'forma_no_valida');
   assert.equal(con({ id: 'Con Espacios' }), 'id_no_valido');
   assert.equal(con({ seccion: '  ' }), 'seccion_no_valida');
-  assert.equal(con({ texto: 'x'.repeat(TEXTO_PUNTO_MAX + 1) }), 'texto_no_valido');
-  assert.equal(con({ texto: 'x'.repeat(TEXTO_PUNTO_MAX) }), 'ok');
+  assert.equal(con({ texto: 'x'.repeat(160 + 1) }), 'texto_no_valido');
+  assert.equal(con({ texto: 'x'.repeat(160) }), 'ok');
   assert.equal(con({ ambito: 'cliente' }), 'ambito_no_valido');
   assert.equal(error(validarItems([punto('a'), punto('a')])), 'id_repetido');
-  for (const b of [[], null, {}, Array.from({ length: PUNTOS_MAX + 1 }, (_, i) => punto(`p${i}`))]) {
+  for (const b of [[], null, {}, Array.from({ length: 100 + 1 }, (_, i) => punto(`p${i}`))]) {
     assert.equal(error(validarItems(b)), 'items_no_validos');
   }
 });
 
 test('SCRUM-2198e ⑤ · el punto por elemento se repite en cada uno, y sin elementos se contesta una vez', () => {
-  assert.deepEqual(casillasDe(ITEMS, [7, 8, 7]), [
+  assert.deepEqual(sinContestar(ITEMS, [7, 8, 7], []), [
     { puntoId: 'a', elementoId: null }, { puntoId: 'b', elementoId: 7 }, { puntoId: 'b', elementoId: 8 },
   ]);
-  assert.deepEqual(casillasDe(ITEMS, []), [{ puntoId: 'a', elementoId: null }, { puntoId: 'b', elementoId: null }]);
+  assert.deepEqual(sinContestar(ITEMS, [], []), [{ puntoId: 'a', elementoId: null }, { puntoId: 'b', elementoId: null }]);
   assert.equal(estaCompleta(ITEMS, [], [resp('a')]), false, '🔴 completa sin haber probado un detector');
 });
 
@@ -108,7 +107,7 @@ test('SCRUM-2198e ⑥ · solo se contesta lo que está en la lista, y una vez', 
   assert.equal(error(contestada([resp('a'), resp('a', null, 'mal')])), 'casilla_repetida');
   assert.equal(error(contestada([resp('a', null, 'regular')])), 'resultado_no_valido');
   assert.equal(error(contestada([resp('a', null, 'bien', { firmado: true })])), 'forma_no_valida');
-  assert.equal(error(contestada([resp('a', null, 'bien', { nota: 'x'.repeat(NOTA_MAX + 1) })])), 'nota_no_valida');
+  assert.equal(error(contestada([resp('a', null, 'bien', { nota: 'x'.repeat(500 + 1) })])), 'nota_no_valida');
   for (const fotos of [[{ id: 1, sha256: 'corto' }], [{ id: 0, sha256: SHA }], [{ id: 1, sha256: SHA }, { id: 1, sha256: SHA }], null]) {
     assert.equal(error(contestada([resp('a', null, 'bien', { fotos })])), 'fotos_no_validas');
   }
