@@ -30,7 +30,6 @@ export const MUTACIONES_CON_BASE = [
 ];
 
 const cargar = () => import('../dist/core/db/prisma.js');
-const SIN_BANCO = { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' };
 let prisma; let srv;
 before(async () => {
   if (!URL_BANCO) return;
@@ -101,7 +100,7 @@ async function conRevision(fn, { flags = { MAINTENANCE_ENABLED: true } } = {}) {
 }
 const PENDIENTE = { hecha: null, ultima: null, proxima: '2026-01-15T12:00:00.000Z', trabajo: 'en_curso' };
 
-test('local cerrado: firmado y sigue pendiente; la segunda visita trae solo lo que falta, y al firmarla se completa', SIN_BANCO, () => conRevision(async (c) => {
+test('local cerrado: firmado y sigue pendiente; la segunda visita trae solo lo que falta, y al firmarla se completa', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p1 = await c.abrir();
   assert.deepEqual([p1.checklist.nombre, p1.checklist.version, p1.checklist.fechaNorma, p1.checklist.instalacion.nombre], ['Trimestral', 1, '2020-09-09', 'Alarma']);
   assert.equal(p1.checklist.casillas.length, 4);
@@ -141,7 +140,7 @@ test('local cerrado: firmado y sigue pendiente; la segunda visita trae solo lo q
   assert.equal('checklist' in await c.abrir(), false, 'completa: un parte más de ese trabajo no vuelve a traer la lista');
 }));
 
-test('dos visitas firmadas a la vez, media lista cada una: se completa, y una sola vez', SIN_BANCO, () => conRevision(async (c) => {
+test('dos visitas firmadas a la vez, media lista cada una: se completa, y una sola vez', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const [a, b, tarde] = [await c.abrir(), await c.abrir(), await c.abrir()];
   const todas = a.checklist.casillas;
   await c.guardar(a.id, { lineas: LINEAS, checklist: responder(todas.slice(0, 2)) });
@@ -162,7 +161,7 @@ test('dos visitas firmadas a la vez, media lista cada una: se completa, y una so
   assert.equal((await c.estado()).proxima, '2027-05-01T12:00:00.000Z', '🔴 la próxima se ha calculado dos veces');
 }));
 
-test('el mismo parte firmado dos veces a la vez: una firma, una revisión hecha', SIN_BANCO, () => conRevision(async (c) => {
+test('el mismo parte firmado dos veces a la vez: una firma, una revisión hecha', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p = await c.abrir();
   await c.guardar(p.id, { lineas: LINEAS, checklist: responder(p.checklist.casillas) });
   const { huella } = await c.ver(p.id);
@@ -171,7 +170,7 @@ test('el mismo parte firmado dos veces a la vez: una firma, una revisión hecha'
   assert.equal((await c.estado()).hecha, hoyEnMadrid());
 }));
 
-test('las fotos de un punto: solo las de ese parte, con su huella dentro de lo firmado, y no se quitan por debajo', SIN_BANCO, () => conRevision(async (c) => {
+test('las fotos de un punto: solo las de ese parte, con su huella dentro de lo firmado, y no se quitan por debajo', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const [p, otro] = [await c.abrir(), await c.abrir()];
   const bytes = png();
   const subir = async (id) => (await bien(pedir(c.m.id, 'POST', `/${id}/fotos`, { mime: 'image/png', data: bytes.toString('base64') }), 201)).attachmentId;
@@ -198,7 +197,7 @@ test('las fotos de un punto: solo las de ese parte, con su huella dentro de lo f
   assert.notEqual(huella(fila), fila.contenidoHash, '🔴 una respuesta firmada se puede cambiar sin que se note');
 }));
 
-test('un plan de otra empresa no da lista ni se toca, y con el interruptor apagado el parte nace sin ella', SIN_BANCO, () => conRevision(async (c) => {
+test('un plan de otra empresa no da lista ni se toca, y con el interruptor apagado el parte nace sin ella', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   await conRevision(async (otra) => {
     await prisma.job.update({ where: { id: otra.job.id }, data: { maintenancePlanId: c.plan.id } });
     assert.equal('checklist' in await otra.abrir(), false, '🔴 ha copiado la lista de otra empresa');
