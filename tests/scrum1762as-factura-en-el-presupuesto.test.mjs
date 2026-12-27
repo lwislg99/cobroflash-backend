@@ -10,7 +10,7 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "(inv.total === undefined ? '' : `Total:", a: "(false ? '' : `Total:", cae: 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (invSinCobroCta) {', a: 'if (false) {', cae: 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: '</strong>${etiqueta}${distintivos}<br>', a: '</strong>${etiqueta}<br>', cae: 'SCRUM-1762as · 🔴 la rectificativa y la anulada se distinguen también en la tarjeta del presupuesto' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: '</span>` : distintivos;', a: '</span>` : \'\';', cae: 'SCRUM-1762as · 🔴 la rectificativa y la anulada se distinguen también en la tarjeta del presupuesto' },
 ];
 
 const DIA = '2026-09-20T10:00:00.000Z';

@@ -1430,11 +1430,11 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       // La rectificativa nace `paid` y nadie la ha cobrado: su rótulo, el de la ficha del trabajo, y sin estado.
       const esRectificativa = conEtiquetas && tipoDeFactura(inv) === 'rectificativa';
       const rotulo = esRectificativa ? `${escHtml(jobDetDocLabel(inv))} ` : '';
-      const etiqueta = conEtiquetas && !esRectificativa ? ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>` : '';
       // SCRUM-1762as · y al operario, si es una rectificativa o está anulada (al administrador no le llega: sale vacío).
       const distintivos = window.distintivosDeFactura(inv).map((d) => ` <span class="status-pill ${d.pillClass}">${escHtml(d.label)}</span>`).join('');
+      const etiqueta = conEtiquetas && !esRectificativa ? ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>` : distintivos;
       resumen.innerHTML =
-        `<strong>${rotulo}${escHtml(inv.number)}</strong>${etiqueta}${distintivos}<br>` +
+        `<strong>${rotulo}${escHtml(inv.number)}</strong>${etiqueta}<br>` +
         // SCRUM-1762as · sin importe del servidor (el operario) la línea no se pinta: ausente no es cero.
         (inv.total === undefined ? '' : `Total: <span class="amount-muted">${fmtQuoteMoney(inv.total, inv.currency || cur)}</span><br>`) +
         `Creada: ${inv.createdAt ? new Date(inv.createdAt).toLocaleString('es-ES') : '—'}`;
