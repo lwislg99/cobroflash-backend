@@ -131,7 +131,11 @@ export function resolveBillingPlan(
 /**
  * SCRUM-27: valida un plan de tramos personalizado (lo que llega del editor).
  * Reglas: array con ≥1 tramo, cada `label` no vacío, cada `percentage > 0`, y la suma
- * de porcentajes == 100% EXACTA (comparada en enteros: `Σ round(percentage*100) === 100`).
+ * de porcentajes == 100% EXACTA.
+ * SCRUM-1986j: se suma LO QUE SE ESCRIBIÓ. Antes se redondeaba cada tramo al entero y luego se sumaba, y eso
+ * fallaba en los dos sentidos: valían planes que no sumaban 100 y no valía 33,33 + 33,33 + 33,34. El margen es
+ * solo el ruido de la coma flotante (0,1 + 0,2). La pantalla usa el mismo (`planTramosEstado`, api.js).
+ * Solo juzga lo que se GUARDA: un plan ya guardado se lee y se factura sin pasar por aquí.
  * Devuelve `{ ok: true }` o `{ ok: false, error }` con mensaje es-ES digno (sin stacktrace).
  */
 export function validateCustomBillingPlan(
@@ -140,7 +144,7 @@ export function validateCustomBillingPlan(
   if (!Array.isArray(plan) || plan.length === 0) {
     return { ok: false, error: 'El plan de cobro debe tener al menos un tramo.' };
   }
-  let sumCents = 0;
+  let suma = 0; // fracción: 1 = 100 %
   for (const s of plan as any[]) {
     const label = typeof s?.label === 'string' ? s.label.trim() : '';
     if (!label) return { ok: false, error: 'Cada tramo necesita una etiqueta (p. ej. "Anticipo").' };
@@ -148,9 +152,9 @@ export function validateCustomBillingPlan(
     if (!Number.isFinite(pct) || pct <= 0) {
       return { ok: false, error: `El tramo "${label}" debe tener un porcentaje mayor que 0.` };
     }
-    sumCents += Math.round(pct * 100);
+    suma += pct;
   }
-  if (sumCents !== 100) {
+  if (Math.abs(suma - 1) > 1e-9) {
     return { ok: false, error: 'Los tramos deben sumar exactamente el 100 %.' };
   }
   return { ok: true };
