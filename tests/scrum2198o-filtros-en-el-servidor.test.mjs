@@ -140,7 +140,10 @@ test('SCRUM-2198o O1 · todo es de la empresa: ni filas, ni nombres, ni poblacio
   T.jobAssignee.push({ jobId: 72, teamMemberId: 54 });
   T.job.push({ ...T.job[1], id: 79, merchantId: B, maintenancePlanId: 44 });
   const r = await rev();
-  assert.ok(!/de B|Ciudad B/.test(JSON.stringify(r)), '🔴 sale algo de otra empresa');
+  const suyos = ['De B', 'Lista de B', 'Sitio de B'];
+  const suyo = JSON.stringify(await rev('', { de: B }));
+  assert.deepEqual(suyos.filter((t) => suyo.includes(t)), suyos, 'CONTROL: a B sí le salen');
+  assert.deepEqual([...suyos, 'Técnico de B', 'Ciudad B'].filter((t) => JSON.stringify(r).includes(t)), [], '🔴 sale algo de otra empresa');
   assert.deepEqual(corto(r.opciones.visita), { sin: 2, con: 2 }, '🔴 cuenta la visita de otra empresa');
   for (const ruta of ['/revisiones/buscar', '/instalaciones']) {
     for (const rol of ['admin', 'tecnico']) assert.deepEqual(await pedir(`${ruta}?nada=1`, { de: APAGADA, rol }), { status: 404, cuerpo: { error: 'not_found' } }, `${ruta} apagado, ${rol}`);
@@ -238,7 +241,13 @@ test('SCRUM-2198o O8 · cada revisión en su estado, y las vencidas incluyen a l
   assert.deepEqual(Object.fromEntries(r.revisiones.map((x) => [x.id, x.estado])), {
     1: 'vencida', 2: 'a_punto', 3: 'a_punto', 4: 'mas_adelante', 5: 'en_pausa', 6: 'pasa_del_maximo', 7: 'vencida', 8: 'pasa_del_maximo', 9: 'mas_adelante',
   });
-  assert.deepEqual(corto(r.opciones.estado), { pasa_del_maximo: 2, vencida: 4, a_punto: 2, mas_adelante: 2, en_pausa: 1 });
+  assert.deepEqual(corto(r.opciones.estado), {
+    pasa_del_maximo: 2,
+    vencida: 4,
+    a_punto: 2,
+    mas_adelante: 2,
+    en_pausa: 1,
+  });
   assert.deepEqual([ids(await el10({ estado: ['vencida'] })), ids(await el10({ estado: ['pasa_del_maximo'] })), (await el10()).total], [[6, 7, 1, 8], [6, 8], 8]);
 });
 
