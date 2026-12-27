@@ -38,14 +38,18 @@
    * @param documento   el documento ya cargado; se lee su `.tags`
    * @param endpoint    la ruta que guarda, ya resuelta por quien llama
    *                    (`/admin/quotes/<id>/tags` o `/admin/invoices/<id>/tags`)
+   * @param opciones    `{ soloLectura: true }` para quien el servidor no deja guardarlas (SCRUM-1762al): se
+   *                    leen, sin campo; y sin ninguna no hay bloque
    *
    * Devuelve la sección, para que quien llame pueda colocarla si lo necesita.
    */
-  function montarEtiquetasDelDocumento(contenedor, documento, endpoint) {
+  function montarEtiquetasDelDocumento(contenedor, documento, endpoint, opciones) {
     var FC = window.filtroClientes;
     // Sin la pieza de decisión esto no puede pintar nada coherente. Se sale sin tocar la pantalla
     // en vez de pintar medio bloque: `index.html` la carga antes, y un test vigila ese orden.
     if (!contenedor || !FC || !endpoint) return null;
+    var soloLectura = !!(opciones && opciones.soloLectura);
+    if (soloLectura && !FC.tagsDe(documento).length) return null;
 
     var sec = document.createElement('div');
     sec.className = 'detail-section';
@@ -75,6 +79,7 @@
       caja.hidden = lista.length === 0;
     }
     pintarChips(FC.tagsDe(documento));
+    if (soloLectura) return sec;
 
     var campo = document.createElement('input');
     campo.type = 'text';
