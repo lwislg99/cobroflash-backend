@@ -10,7 +10,7 @@ import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCR
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
-import { CAJA_DEL_LOGO, pintarLogoElegido } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { CAJA_DEL_LOGO, TOPE_DEL_LOGO, pintarLogoElegido } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { exigirImagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { albaranesDir } from '../../../core/storage/dirs';
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
@@ -57,6 +57,7 @@ export async function generateAlbaranPdf(params: {
     address?: string | null;
     logoUrl?: string | null;
     logoTamano?: number; // SCRUM-1921 · % del de siempre; ausente = 100
+    logoConTope?: boolean; // SCRUM-1921d · ausente = como antes del tope
     whatsappPhone?: string | null;
     // SCRUM-1445 · la zona del negocio, para imprimir sus fechas en SU día. Mismo cajón: el sello
     // no la nombra. Ausente: Madrid si `country` es `ES` (SCRUM-2187) y, si no, `ZONA_POR_DEFECTO` (UTC).
@@ -178,19 +179,23 @@ export async function generateAlbaranPdf(params: {
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
   // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
-  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY);
+  const titulo = 'ALBARÁN / PARTE DE TRABAJO';
+  const lineaNumero = `Albarán ${params.numero} · Versión ${params.version}`;
+  // SCRUM-67: fecha de EMISIÓN del documento y fecha de ENTREGA/EJECUCIÓN por separado
+  // (esta última es la que cuenta para el mes natural de la recapitulativa, SCRUM-17).
+  const lineaFechas = `Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${fmtInstante(params.fecha)}`;
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY,
+    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.albaran, cabecera: [[16, titulo], [11, lineaNumero], [11, lineaFechas]] });
   if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
   }
   const wTexto = M + W - deLogo.xTexto;
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
-    .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
+    .text(titulo, M, hY, { width: W, align: 'right' });
   doc.x = deLogo.xTexto; // SCRUM-1921 · el título cabe siempre; las dos líneas de abajo pueden ser largas
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
-    .text(`Albarán ${params.numero} · Versión ${params.version}`, { width: wTexto, align: 'right' })
-    // SCRUM-67: fecha de EMISIÓN del documento y fecha de ENTREGA/EJECUCIÓN por separado
-    // (esta última es la que cuenta para el mes natural de la recapitulativa, SCRUM-17).
-    .text(`Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${fmtInstante(params.fecha)}`, { width: wTexto, align: 'right' });
+    .text(lineaNumero, { width: wTexto, align: 'right' })
+    .text(lineaFechas, { width: wTexto, align: 'right' });
   doc.fillColor('#000');
   doc.x = M;
   doc.y = Math.max(doc.y, hY + deLogo.hueco);
