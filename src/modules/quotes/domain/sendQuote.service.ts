@@ -13,12 +13,14 @@ import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/c
 import { BASE_URL } from '../../../core/config/env';
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
 import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444h
+import { estaSustituido, rechazoDelEnvioSustituido, type ERROR_VERSION_NO_VIGENTE } from './versionMasReciente'; // SCRUM-1444m
 import { metaDeEntrega } from './entregaPorEnlace'; // SCRUM-1297
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 export type SendQuoteResult =
   | { ok: true; sent: true; to: string; quoteId: number }
+  | { ok: false; sent: false; reason: typeof ERROR_VERSION_NO_VIGENTE; rechazo: ReturnType<typeof rechazoDelEnvioSustituido> } // SCRUM-1444m
   | { ok: false; sent: false; reason:
         | 'not_found' | 'customer_missing_phone' | 'invalid_phone_format'
         | 'pending_approval' | 'demo_safe_numbers' | 'wa_opt_out'
@@ -54,6 +56,11 @@ export async function sendQuoteWhatsAppToCustomer(
   }
   if (quote.status === 'pending_approval') {
     return { ok: false, sent: false, reason: 'pending_approval' };
+  }
+  // SCRUM-1444m · con una versión más reciente no se manda. Aquí, antes de la llave y de la puerta de envíos: sin rastro.
+  if (await estaSustituido(quote, quote.merchant)) {
+    const rechazo = rechazoDelEnvioSustituido(quote.merchant);
+    return { ok: false, sent: false, reason: rechazo.error, rechazo };
   }
   const to = canalDeWhatsApp(quote.customer);
   if (!to) {

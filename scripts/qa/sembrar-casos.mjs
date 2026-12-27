@@ -79,7 +79,7 @@ import {
 export const MARCA_ACEPTADO = '[QA-1367-ACEPTADO]';
 export const MARCA_PLAN = '[QA-1367-PLAN]';
 /**
- * En FRACCIÓN y sumando 1: `validateCustomBillingPlan` exige `Σ round(percentage*100) === 100`.
+ * En FRACCIÓN y sumando 1: `validateCustomBillingPlan` exige que sumen 1 (el 100 %).
  * El borrador de este fichero los llevaba en porcentaje (40 y 60) y el servidor los habría
  * rechazado con un 400; lo cazó el test al pasar el plan por el validador de verdad (2-oct-2026).
  */

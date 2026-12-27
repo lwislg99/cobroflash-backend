@@ -72,14 +72,28 @@ export function sePuedeCambiarOcultarPrecios(estado: unknown): boolean {
  * `null` cuando el Trabajo no vino de un presupuesto (`Job.quoteId` es nullable): entonces no se
  * imprime la línea, en vez de imprimir un rótulo con un hueco al lado.
  */
-export function referenciaPresupuesto(quote: { id?: unknown; number?: unknown } | null | undefined): string | null {
+export function referenciaPresupuesto(
+  // SCRUM-1444l · `numeroDelPapel`: el número ya escrito, con su revisión («12.1»). Sin él, el de siempre.
+  quote: { id?: unknown; number?: unknown; numeroDelPapel?: string | null } | null | undefined,
+): string | null {
   if (!quote) return null;
   // La MISMA forma que ya usan `jobs.routes.ts:275` y `albaranes.routes.ts:689` (número con caída
   // al id): dos formas del mismo dato acaban divergiendo y el pro ve dos números para un
   // presupuesto.
   const n = Number.isFinite(quote.number as number) ? quote.number : quote.id;
   if (!Number.isFinite(n as number)) return null;
-  return `${ROTULO_PRESUPUESTO_ORIGEN} ${n}`;
+  return `${ROTULO_PRESUPUESTO_ORIGEN} ${quote.numeroDelPapel ?? n}`;
+}
+
+/**
+ * SCRUM-1444l · ¿el pie de este papel dice la revisión del presupuesto? La misma regla que `papelConIva`
+ * (`albaranIva.ts`): el PDF se REGENERA cuando falta en disco, así que uno firmado sólo la dice si su sobre
+ * trae la marca (la pone `buildFirmaEvidencia`, fuera del hash). Los firmados antes salen como salían. NUNCA
+ * se rellena a posteriori.
+ */
+export function papelConRevision(a: { estado?: string | null; firmadoAt?: Date | null; evidenciaFirma?: unknown }): boolean {
+  const firmado = a.estado === 'firmado' || a.firmadoAt != null || a.evidenciaFirma != null;
+  return !firmado || (a.evidenciaFirma as { papelConRevision?: unknown } | null | undefined)?.papelConRevision === true;
 }
 
 /**

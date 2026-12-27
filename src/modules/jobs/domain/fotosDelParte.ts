@@ -24,6 +24,11 @@ export const FOTO_MAX_BYTES_PARTE = 5 * 1024 * 1024;
 /** El de `FOTOS_MAX_POR_ALBARAN`. */
 export const FOTOS_MAX_POR_PARTE = 10;
 /**
+ * SCRUM-2198p · El de un parte con lista de comprobación: una revisión de treinta detectores no cabe en diez. Medido con
+ * el techo del móvil (450 KB por foto): 30 son un PDF de unos 13 MB. Cada punto sigue admitiendo diez.
+ */
+export const FOTOS_MAX_CON_LISTA = 30;
+/**
  * Tope del pie de foto. Es una línea («Antes», «Después», «Cuadro eléctrico»), no un informe. El
  * campo de la pantalla lleva el mismo `maxlength`, así que el 400 sólo lo ve quien llama a mano: por
  * eso viaja sin `message` (un texto nuevo sería microcopy sin firma).
@@ -39,6 +44,7 @@ export const MENSAJES_FOTOS_DEL_PARTE = {
   // LITERAL, no con `${FOTOS_MAX_POR_PARTE}`: lo firmado es la frase entera, y el guard de SCRUM-514 la busca
   // tal cual. Que el número case con el tope lo fija `tests/scrum1938-fotos-del-parte.test.mjs`.
   tope: 'Máximo 10 fotos por parte.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
+  topeConLista: 'Máximo 30 fotos por parte.', // APROBADO por el orquestador por delegación del fundador, SCRUM-2198 comentario 25139
   demasiadoGrande: 'Cada foto puede ocupar como máximo 5 MB.', // reutiliza el literal del albarán (albaranes.routes.ts)
   formato: 'Formatos permitidos: JPEG, PNG o WebP.', // reutiliza el literal del albarán (albaranes.routes.ts)
   vacia: 'Falta el contenido de la foto (base64).', // reutiliza el literal del albarán (albaranes.routes.ts)

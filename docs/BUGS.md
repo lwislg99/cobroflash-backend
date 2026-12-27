@@ -1369,6 +1369,28 @@
 - **Causa:** `Albaran.lineas` es `jsonb` y Postgres devuelve las claves de cada línea en su propio orden; `compararAlta` (`albaranIdempotencia.ts`, SCRUM-358) comparaba el JSON tal cual.
 - **Arreglo (SCRUM-1695):** `compararAlta` ordena las claves de cada línea antes de comparar. Falta verlo en yaqu.app.
 
+### [x] SCRUM-2201 (hallazgo) · Con el navegador en inglés, «12,50» se guardaba como 1250 sin avisar
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, guardando en una base desechable):** con el navegador en inglés, las casillas `type="number"` pierden la coma al teclear y al pegar. «12,50» se guardó como 1250 en el importe de un gasto, el precio de un producto, el de una línea de parte y la cantidad y el precio de un presupuesto; «5,5» entra como 55. En español entra bien.
+- **Causa:** el navegador filtra la coma según SU idioma, antes de que la pantalla la vea. `navigator.language` no lo delata: puede decir «es» con el navegador en inglés.
+- **Arreglo (SCRUM-2201):** un solo oyente en `public/dashboard/js/api.js` mete la coma como punto donde el navegador se la come, y al pegar mira el número entero. Ninguna casilla ni prueba cambiada. Falta verlo en yaqu.app.
+- **Queda PENDIENTE:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`), que es camino de factura y espera el sí de Luis; y `public/admin.html`, que no carga `api.js`. Sin mirar: si alguna cuenta tiene ya importes mal guardados.
+
+### [x] SCRUM-2201e (hallazgo) · Reemplazar un valor y teclear «1.234,56» muy deprisa daba a veces 1,23456
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, sin pausa entre teclas):** tras Ctrl+A o al llegar con Tab, fallaba entre el 13 % y el 40 % de las veces. A 30 ms por tecla, nunca.
+- **Causa:** Chrome entrega el aviso `select` después de la primera cifra, y borraba el apunte de SCRUM-2201b.
+- **Arreglo (SCRUM-2201e):** se compara la hora del aviso con la de la primera cifra. Falta verlo en yaqu.app.
+
+### [x] SCRUM-2201b (hallazgo) · «1.234,56» tecleado se guardaba como 1,23, también en español
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, guardando en una base desechable):** teclear «1.234,56» en el importe de un gasto o en el precio de un producto guardaba 1,23, con el navegador en español y en inglés.
+- **Causa:** la casilla `type="number"` toma el primer punto como decimal y tira la coma que viene después.
+- **Arreglo (SCRUM-2201b):** el oyente de `public/dashboard/js/api.js` apunta lo que se escribe seguido y, al llegar el otro separador, sabe que lo de antes eran miles. Falta verlo en yaqu.app.
+- **Queda PENDIENTE:** «1.234» y «1.234.567» sin decimales tienen dos lecturas o no traen señal, y siguen como estaban.
+
+### [x] SCRUM-2201d (hallazgo) · La consola interna mandaba 1250 por «12,50» con el navegador en inglés
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, con el envío cortado):** en «Crear presupuesto rápido» de `public/admin.html`, «12,50» viajaba como 1250 y un IVA de «5,2» como 52 %. Un IVA que no era un número viajaba como 0.
+- **Causa:** la misma de SCRUM-2201; esta página no carga `api.js`.
+- **Arreglo (SCRUM-2201d):** las dos casillas son de texto y la página lee el número. Lo que no se entiende no se envía. Falta verlo en yaqu.app.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
