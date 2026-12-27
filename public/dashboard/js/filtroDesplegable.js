@@ -4,6 +4,7 @@
 //  · `filtroDesplegable`: opciones con casilla, varias a la vez. Con `escrito`, lo que se teclea ya filtra (sin marcar nada)
 //    y las opciones que coinciden salen debajo; al salir, el texto se queda puesto. Marcar una sustituye al texto.
 //  · `filtroDeFechas`: desde y hasta, uno o los dos, con atajos.
+//  · Con `unico` se elige UNA (SCRUM-2198q): se escribe para encontrarla, se cierra al elegir y no hay cifras ni ×.
 //  · `hojaInferior`: la hoja que sube desde abajo en el móvil.
 // En el móvil, los de elegir y las fechas abren la hoja; en los de escribir las sugerencias se abren en su sitio, porque lo
 // que se quiere ver mientras se escribe es la lista de debajo.
@@ -65,7 +66,7 @@
   }
 
   /** El recuadro, su × y dónde se abre lo suyo. `alQuitar()` vacía el filtro; `alCerrar()`, si hace falta recoger algo. */
-  function recuadro({ clave, rotulo, seEscribe, alQuitar, alCerrar, rotuloDeVer, desmarcar }) {
+  function recuadro({ clave, rotulo, seEscribe, sinQuitar, alQuitar, alCerrar, rotuloDeVer, desmarcar }) {
     const id = 'filtro-' + clave;
     const nodo = createElement('div', 'filtro');
     const nombre = createElement('label', 'filtro__rotulo', rotulo);
@@ -93,8 +94,8 @@
       marcarPuesto(puesto);
     }
     function marcarPuesto(puesto) {
-      nodo.classList.toggle('filtro--puesto', puesto);
-      quitar.hidden = !puesto;
+      nodo.classList.toggle('filtro--puesto', puesto && !sinQuitar);
+      quitar.hidden = !puesto || Boolean(sinQuitar);
       if (abierto && abierto.hoja) { abierto.ver.textContent = rotuloDeVer(); abierto.limpiar.hidden = !puesto; }
     }
     function fuera(e) { if (!nodo.contains(e.target) && !abierto.panel.contains(e.target)) cerrar(); }
@@ -150,14 +151,15 @@
    * `elegidos` es un Map valor → nombre. `escrito` ({ texto }): se escribe en él, y lo tecleado es un filtro; sin él, solo
    * se elige. `alCambiar()` se llama con cada cambio; `rotuloDeVer()` da el texto del botón de la hoja.
    */
-  function filtroDesplegable({ clave, rotulo, escrito, elegidos, alCambiar, rotuloDeVer }) {
+  function filtroDesplegable({ clave, rotulo, escrito: suyo, unico, elegidos, alCambiar, rotuloDeVer }) {
+    const escrito = unico ? { texto: '' } : suyo; // en el de una sola, lo tecleado busca y no se queda
     const seEscribe = Boolean(escrito);
     let opciones = [];
     let lista = null; // { filas, nada, activa }
     let espera = 0;
 
     const r = recuadro({
-      clave, rotulo, seEscribe, rotuloDeVer, desmarcar: TEXTOS.desmarcar,
+      clave, rotulo, seEscribe, sinQuitar: unico, rotuloDeVer, desmarcar: TEXTOS.desmarcar,
       alQuitar() { limpiar(); refrescar(); alCambiar(); },
       alCerrar() {
         lista = null;
@@ -202,6 +204,14 @@
     }
     function marcar(f) {
       clearTimeout(espera);
+      if (unico) {
+        elegidos.clear();
+        elegidos.set(f.o.valor, f.o.nombre);
+        r.cerrar();
+        if (window.matchMedia('(pointer: coarse)').matches) campo.blur(); // que el teclado no tape lo siguiente
+        alCambiar();
+        return;
+      }
       if (elegidos.has(f.o.valor)) elegidos.delete(f.o.valor); else elegidos.set(f.o.valor, f.o.nombre);
       // Lo marcado sustituye a lo escrito. Se deja seleccionado: lo siguiente que se teclee lo pisa y las filas no saltan.
       if (seEscribe) { escrito.texto = ''; campo.select(); }
@@ -223,7 +233,8 @@
       else if (e.key === 'ArrowUp') { e.preventDefault(); activar(filas[i <= 0 ? filas.length - 1 : i - 1]); }
       else if (e.key === 'Enter' || (e.key === ' ' && !seEscribe)) {
         e.preventDefault();
-        if (lista.activa) marcar(lista.activa); else if (seEscribe) { escribir(true); r.cerrar(); } // Intro: con lo escrito basta
+        if (unico) { const f = lista.activa || (campo.value.trim() && filas[0]); if (f) marcar(f); else if (!campo.value.trim()) r.cerrar(); }
+        else if (lista.activa) marcar(lista.activa); else if (seEscribe) { escribir(true); r.cerrar(); } // Intro: con lo escrito basta
       }
     }
     function escribir(ya) {
@@ -232,6 +243,7 @@
       lista.nada.hidden = aLaVista().length > 0;
       if (lista.activa && lista.activa.fila.hidden) activar(null);
       // Con algo marcado, escribir solo busca otra que añadir: lo que se ve abajo es lo marcado.
+      if (unico) return;
       if (elegidos.size) return;
       clearTimeout(espera);
       const aplicar = () => {
@@ -248,23 +260,23 @@
         const ahora = opciones.find((x) => x.valor === f.o.valor);
         const n = ahora ? ahora.n : 0;
         const puesta = elegidos.has(f.o.valor);
-        f.n.textContent = String(n);
+        f.n.textContent = unico ? '' : String(n);
         f.fila.setAttribute('aria-selected', String(puesta));
-        f.fila.classList.toggle('filtro__opcion--cero', !n && !puesta);
+        f.fila.classList.toggle('filtro__opcion--cero', !unico && !n && !puesta);
       });
       pintar();
     }
 
     function abrir() {
       if (lista) return;
-      const caja = createElement('div', 'filtro__lista');
+      const caja = createElement('div', 'filtro__lista' + (unico ? ' filtro__lista--unica' : ''));
       caja.id = campo.id + '-lista';
       caja.setAttribute('role', 'listbox');
-      caja.setAttribute('aria-multiselectable', 'true');
+      if (!unico) caja.setAttribute('aria-multiselectable', 'true');
       caja.setAttribute('aria-label', rotulo);
       // Los puestos, primero. El orden no se mueve mientras está abierta: las casillas saltarían debajo del dedo.
-      const orden = !seEscribe ? opciones
-        : [...elegidos].map(([valor, suyo]) => ({ valor, nombre: suyo })).concat(opciones.filter((o) => !elegidos.has(o.valor)));
+      const orden = !seEscribe || unico ? opciones
+        : [...elegidos].map(([valor, nombre]) => ({ valor, nombre })).concat(opciones.filter((o) => !elegidos.has(o.valor)));
       const filas = orden.map((o, i) => {
         const fila = createElement('div', 'filtro__opcion');
         fila.id = `${campo.id}-${i}`;
