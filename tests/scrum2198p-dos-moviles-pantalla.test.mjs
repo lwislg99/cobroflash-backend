@@ -26,6 +26,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteLista.js', de: '!!r && !r.choque && !!r.resultado', a: '!!r && !!r.resultado', cae: '③ el mismo punto' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'eran.indexOf(id) === -1 && hay.fotos.indexOf(id) === -1', a: 'false', cae: '③ elegir no quita' },
   { fichero: 'public/dashboard/js/parteLista.js', de: "en.hasAttribute('data-lista-nota')) { alSalir = k; return; }", a: 'false) { return; }', cae: '③ escribiendo la nota' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'm.vista.sigueEnPantalla() && await', a: 'await', cae: '⑨ si ya se ha ido' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'cuerpo.huella = huellaDeLoQueSeEnsena;', a: 'cuerpo.huella = parte.huella;', cae: '⑨ con el pad abierto' },
 ];
 
 const lc = moduloDeDist('../dist/modules/jobs/domain/listaComprobacion.js');
@@ -52,8 +54,10 @@ function servidor(respuestas = [], piezas = []) {
   };
   const ver = () => copia({ ...parte, fotos: s.fotos, huella: `h${s.n}`, ...lc.listaParaVer({ checklist: s.checklist }) });
   const db = { attachment: { findMany: async ({ where }) => (where.id ? where.id.in : [1, 2, 3]).map((id) => ({ id, data: Buffer.from('x') })) } };
+  s.firmar = () => Object.assign(parte, { estado: 'firmado', puedeEditarContenido: { ok: false, motivo: 'firmado' } });
   s.dicho = () => Object.fromEntries(s.checklist.respuestas.map((r) => [r.puntoId, [r.resultado, r.nota]]));
   s.pedir = (movil) => async (ruta, op = {}) => {
+    if (movil.firmadoEnOtroSitio && op.method === 'PATCH') { movil.alCaer(); throw Object.assign(new Error('x'), { status: 409, code: 'parte_locked', data: {} }); }
     if (movil.sinRed) throw Object.assign(new Error('red'), { sinRed: true });
     if ((op.method || 'GET') === 'GET') return /fotos$/.test(ruta) ? copia(s.fotos) : ver();
     const cuerpo = JSON.parse(op.body);
@@ -85,7 +89,7 @@ async function abrir(s, movil = {}) {
   b.ctx.setInterval = (f, ms) => { relojes.push({ f, ms }); return relojes.length; };
   const c = b.mk('div');
   b.ctx.document.body.appendChild(c);
-  const opciones = { apiRequest: s.pedir(movil), abrirPad: () => {}, firmar: async () => ({}) };
+  const opciones = { apiRequest: s.pedir(movil), abrirPad: (p) => { movil.pad = p; }, firmar: async (_id, cuerpo) => { movil.firmado = cuerpo; return {}; } };
   await b.ctx.renderParteDetailView(c, 7, opciones);
   await esperar();
   const fila = (k) => con(c, 'data-lista-casilla', `${k}/`)[0];
@@ -306,4 +310,30 @@ test('2198p ⑧ el choque tiene sus clases, y lo que escribió otra persona no s
   assert.deepEqual(clases.filter((k) => !tiene(k)), []);
   assert.equal(todos(b.fila('red')).filter((n) => n.tagName === 'IMG').length, 0);
   assert.deepEqual(con(b.fila('red'), 'data-lista-elegir').map((n) => attr(n, 'aria-describedby')), con(b.fila('red'), 'role', 'alert').flatMap((n) => [n._id || attr(n, 'id'), n._id || attr(n, 'id')]));
+});
+
+test('2198p ⑨ con el pad abierto la lista sube sola: se firma con la huella de lo que se enseñó', async () => {
+  const s = servidor([punto('bateria', 'bien')]);
+  const m = await abrir(s);
+  m.movil.sinRed = true;
+  await m.marcar('red', 'mal');
+  con(m.c, 'data-parte-firmar-tecnico')[0].click();
+  await esperar();
+  assert.ok(m.movil.pad, 'CONTROL: el pad se abre');
+  const ensenada = `h${s.n}`;
+  await m.volver();
+  assert.notEqual(`h${s.n}`, ensenada, 'CONTROL: el «mal» ha subido con el pad abierto');
+  await m.movil.pad.onConfirm('data:image/png;base64,eA==', {}).catch(() => {});
+  assert.equal(m.movil.firmado.huella, ensenada, '🔴 se firma un «mal» que el pad no enseñó');
+});
+
+test('2198p ⑨ si ya se ha ido a otra pantalla, el parte no se le pinta encima', async () => {
+  const s = servidor();
+  const m = await abrir(s);
+  m.movil.firmadoEnOtroSitio = true;
+  m.movil.alCaer = () => { s.firmar(); m.c.innerHTML = '<p data-otra-pantalla="1">Inicio</p>'; };
+  m.marcarYa('red', 'bien');
+  await esperar();
+  assert.deepEqual([con(m.c, 'data-otra-pantalla').length, con(m.c, 'data-parte-lista').length], [1, 0]);
+  assert.equal(enElMovil(m).cambios['red/'].resultado, 'bien', 'y lo suyo espera a que lo vuelva a abrir');
 });

@@ -674,6 +674,9 @@ Texto: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista). 
   no a un botón, para que la barra espaciadora no elija sola.
 - **Una copia del móvil anterior a esto** no dice lo que había. Si en YaQu no hay nada en ese punto, o hay lo mismo, sube. Si hay otra cosa, se
   pregunta. De sus piezas solo se añaden: no quita ninguna.
+- **Con el pad de firma abierto** la lista puede subir sola al volver la red. Se firma con la huella de lo que se enseñó: si ha cambiado, el
+  servidor dice que no y se vuelve a enseñar.
+- **Si el parte se firmó en otro sitio** y aquí ya se está en otra pantalla, no se pinta encima.
 
 Medido en Chromium con dos móviles a la vez a 390, 768 y 1280: sin desbordes, las dos respuestas de 46 px o más, y todo con el teclado. Un parte
 sin lista da el mismo HTML y la misma foto que `f1765c3c`.
@@ -683,6 +686,8 @@ sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 - 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
 - 🟠 Si un guardado llegó y su respuesta se perdió, y luego se cambia de idea, el móvil pregunta entre lo suyo de antes y lo de ahora. No puede
   saber que aquello era suyo, y callarlo pisaría a quien contestó lo mismo.
+- 🟠 Firmar no espera a una foto de un punto que se está subiendo, ni avisa si luego no entra.
+- 🟠 «Salir» no pregunta por lo de la lista que no ha subido: se borra con lo demás del móvil. Haría falta un texto.
 - 🟠 Lo que hace el otro se ve al guardar o al volver a abrir, no en el momento.
 - 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
 - La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.

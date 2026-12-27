@@ -2854,6 +2854,8 @@
     var descartada = false;
     // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola.
     var documento = { tipo: cual.tipo, id: parte.id };
+    // SCRUM-2198p · la de AHORA: con el pad abierto la lista puede subir sola al volver la red, y eso no se ha enseñado.
+    var huellaDeLoQueSeEnsena = parte.huella;
     abrirPad({
       documento: documento,
       title: esTecnico ? TEXTOS.firmarTecnico : TEXTOS.tituloFirma,
@@ -2896,7 +2898,7 @@
           ? { signatureData: dataUri, firmadoTecnicoNombre: (declaracion && declaracion.firmadoPorNombre) || '' }
           : Object.assign({ signatureData: dataUri }, declaracion || {});
         // SCRUM-307 (T2) · la huella de lo que se está enseñando. Un servidor de antes no la manda.
-        if (typeof parte.huella === 'string') cuerpo.huella = parte.huella;
+        if (typeof huellaDeLoQueSeEnsena === 'string') cuerpo.huella = huellaDeLoQueSeEnsena;
         // El error SUBE (SCRUM-404): el pad no cierra hasta que esto resuelve, así que un fallo
         // deja el trazo en pantalla y se reintenta sin pedirle al cliente que firme otra vez.
         var r;

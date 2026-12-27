@@ -590,7 +590,7 @@
           avisar('');
           return;
         }
-        if (codigo === 'parte_locked' && await o.releer()) return; // repintado: allí se dice que esto no entró
+        if (codigo === 'parte_locked' && m.vista.sigueEnPantalla() && await o.releer()) return; // repintado: allí se dice que esto no entró
         if (codigo === 'fotos_no_validas' && !segundaVez) {
           var soltadas = false;
           try { soltadas = await soltarFotosQueNoEstan(); } catch (_e) { /* no se pudo mirar: se dice abajo */ }
@@ -794,7 +794,7 @@
       d.addEventListener('toggle', function () { m.secciones[secciones[i].nombre] = d.open; });
     });
 
-    m.vista = { parte: parte, alGuardar: o.alGuardar, loQueSeVe: loQueSeVe, ponerAlDia: ponerAlDia };
+    m.vista = { parte: parte, alGuardar: o.alGuardar, loQueSeVe: loQueSeVe, ponerAlDia: ponerAlDia, sigueEnPantalla: sigueEnPantalla };
     // Lo que quedó sin subir la última vez que se abrió este parte.
     guardarLaLista();
     return {
