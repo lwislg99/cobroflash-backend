@@ -311,8 +311,12 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198f-postgres.test.mjs': 1,
   // SCRUM-2198h: el cerrojo que deja un solo trabajo con dos toques a la vez; en memoria no hay cerrojo.
   'scrum2198h-postgres.test.mjs': 1,
+  // SCRUM-2198m: dos importaciones a la vez, un fallo a mitad y un tiempo agotado que se deshacen enteros, y el fichero más grande; en memoria no hay cerrojo ni vuelta atrás.
+  'scrum2198m-postgres.test.mjs': 6,
   // SCRUM-2198o: el buscador contra las consultas de verdad; en memoria el `where` lo evalúa el doble.
   'scrum2198o-postgres.test.mjs': 1,
+  // SCRUM-2198n: el DNI de un técnico no sale por ninguna lectura de la aplicación; quien omite la columna es el motor.
+  'scrum2198n-postgres.test.mjs': 2,
   // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
   'scrum2198g-revision-postgres.test.mjs': 5,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
