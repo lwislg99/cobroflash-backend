@@ -1248,7 +1248,7 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (com
 ## 2198z · Lo que quedaba de lo escrito sin cobertura
 
 **Puesto:** S4 · **Rama:** `scrum-2198z-lo-que-quedaba-sin-cobertura` · 27-dic-2026
-**Medido contra:** `origin/main` = `f95124d3c9904a2acbd086540e6e590c096b5c2f` · 2026-12-27T22:24:43Z
+**Medido contra:** `origin/main` = `2332799cbf79a8670c0019f209172542773c9077` · 2026-12-27T23:24:10Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
