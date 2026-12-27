@@ -82,13 +82,19 @@ export const TIPOS_CON_IMPORTE_EN_EL_DETALLE: readonly string[] = Object.freeze(
   'payment_received', 'invoice_issued', 'quote_sent', 'dispute_created', 'payment_anomaly',
 ]);
 
+/** SCRUM-1762am · los que dicen si una factura está cobrada: a quien no ve el cobro no le llegan. */
+function hablaDelCobro(e: { type: string; title?: string | null }): boolean {
+  const deCobro = ['payment_received', 'payment_anomaly', 'dispute_created', 'feedback'].includes(e.type);
+  return deCobro || (e.type === 'wa_send_failed' && String(e.title ?? '').includes('Recordatorio de cobro'));
+}
+
 /**
  * SCRUM-1403b · los eventos de esos tipos SIN su detalle, para quien no ve el dinero del negocio
  * (decisión del fundador, SCRUM-1403 c.20375: «mandárselos sin el texto del detalle»). El título
  * se queda: dice que hubo un pago, una factura, un envío o una disputa, y ninguno lleva importe.
  */
-export function eventosSinImporte<T extends { type: string; detail?: string | null }>(eventos: T[]): T[] {
-  return eventos.map((e) => (TIPOS_CON_IMPORTE_EN_EL_DETALLE.includes(e.type) ? { ...e, detail: null } : e));
+export function eventosSinImporte<T extends { type: string; title?: string | null; detail?: string | null }>(eventos: T[]): T[] {
+  return eventos.filter((e) => !hablaDelCobro(e)).map((e) => (TIPOS_CON_IMPORTE_EN_EL_DETALLE.includes(e.type) ? { ...e, detail: null } : e));
 }
 
 /**
