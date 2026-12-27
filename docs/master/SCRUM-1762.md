@@ -1085,3 +1085,22 @@ quien pregunta desde «Cobrar el resto» o «Emitir», y `confirmarEnvio` se que
 la pantalla y se vuelve. No probado en un móvil real ni visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762ao-facturar-y-cobrar-una-vez.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ax · El segundo botón de facturar del presupuesto
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T22:39:55Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs`
+
+La ficha del presupuesto tiene dos botones para la misma factura: el de «Siguiente paso» pulsa el de la sección Facturas. Con la factura
+enviándose, el de abajo decía «Generando…» y el de arriba seguía encendido, aunque no mandaba nada.
+
+Ahora los dos se ven bloqueados con «Generando…», también si se sale de la ficha y se vuelve, y los dos se sueltan si falla. Solo cambia lo
+que se ve: la petición, y cuándo sale, son las de antes. Sin textos nuevos. Medido en Chromium a 390 y 1280, con la red simulada.
+
+**El aviso de fallo al facturar, a 390, ya se veía** (SCRUM-1215q). Estaba apuntado como pendiente porque se midió con la página aún
+moviéndose hacia él; con la página quieta queda a la vista a 390 y a 1280. No se ha tocado.
+
+**No hecho:** no visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs
