@@ -67,7 +67,7 @@ const TEXTOS_FACTURA_DEL_TRABAJO = Object.freeze({
   seCruzo: 'Algo de lo elegido se ha facturado mientras tanto. Vuelve a cargar la lista.', // R21 · APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23292)
   // SCRUM-1986i · un parte de los elegidos ya no es el que se cargó (409 `trabajo_cambiado`): registro en
   // docs/microcopy/2026-12-27-SCRUM-1986-trabajo-cambiado.md.
-  haCambiado: 'El trabajo acaba de cambiar. Míralo de nuevo antes de continuar.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1656 comentario PENDIENTE)
+  haCambiado: 'El trabajo acaba de cambiar. Míralo de nuevo antes de continuar.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1656 comentario 25114)
   vacio: 'Este trabajo no tiene partes firmados ni gastos por facturar.', // R23f · APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23292)
   // SCRUM-2040 a · 409 `cliente_distinto_del_trabajo`. APROBADO por el orquestador por delegación del
   // fundador el 15-dic-2026 (SCRUM-2040 comentario 23636). Lo pinta el aviso de siempre del editor.

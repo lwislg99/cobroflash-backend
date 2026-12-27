@@ -1,6 +1,6 @@
 # El trabajo cambia con su factura a medias
 
-**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — SCRUM-1656 comentario PENDIENTE.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — SCRUM-1656 comentario 25114.
 
 Se pinta en la tira «Del trabajo…» del editor que abre «Factura del trabajo» (`public/dashboard/js/presupuestoDelTrabajo.js`),
 cuando el servidor no emite porque un parte de los elegidos ya no es el que se cargó (`trabajo_cambiado`). Se sale con
