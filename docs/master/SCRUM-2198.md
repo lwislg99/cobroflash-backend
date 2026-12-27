@@ -623,7 +623,7 @@ Las consultas no crecen con las filas, y no se ha añadido ninguna columna ni í
 ## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión
 
 **Puesto:** S1 el servidor, S4 la pantalla · **Rama:** `scrum-2198p-pantalla` · 27-dic-2026
-**Medido contra:** `origin/main` = `9c7d4ee982ab56f2ca15d737484da9dbe136b1be` · 2026-12-27T06:34:48Z
+**Medido contra:** `origin/main` = `9c7d4ee982ab56f2ca15d737484da9dbe136b1be` · 2026-12-27T06:35:33Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
