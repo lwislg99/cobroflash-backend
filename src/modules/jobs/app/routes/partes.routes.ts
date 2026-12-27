@@ -1073,9 +1073,10 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     // SCRUM-1535b · y sólo si sigue con la factura que se leyó (ninguna): facturar no cambia el estado.
     // SCRUM-2198p · y, si toca la lista, sólo si sigue siendo la que se leyó: el otro móvil pudo guardar entre medias.
     const laMismaLista = data.checklist === undefined ? {} : { checklist: { equals: parte.checklist as Prisma.InputJsonValue } };
+    const escribir = (a: Prisma.ParteTrabajoUpdateArgs) => prisma.parteTrabajo.update({ ...a, where: { ...a.where, ...laMismaLista } });
     let updated;
     try {
-      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, ...laMismaLista, estado: parte.estado, invoiceId: parte.invoiceId }, data });
+      updated = await escribir({ where: { id: parte.id, estado: parte.estado, invoiceId: parte.invoiceId }, data });
     } catch (e: any) {
       if (e?.code !== 'P2025' || intento >= REINTENTOS_DEL_GUARDADO) throw e;
       return editarParte(req, res, _next, intento + 1);

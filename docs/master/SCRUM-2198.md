@@ -469,7 +469,7 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 ## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión (servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198p-lista-sin-pisarse` · 27-dic-2026
-**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:01:11Z
+**Medido contra:** `origin/main` = `44522189bb9dab96c19f25cd6d122f73207a29fb` · 2026-12-27T05:03:23Z
 A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
 
@@ -493,14 +493,15 @@ El guardado mandaba la lista entera y el último borraba lo del otro. Ahora `PAT
 
 ### Treinta fotos
 
-Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB, y con ese techo:
+Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB; se midió con
+fotos de 606 KB, peores que eso, y con la lista ya en el PDF (2198k):
 
 | Medido con Postgres local, el servidor y el cliente en el mismo proceso | 10 fotos | 30 fotos |
 |---|---|---|
-| PDF del parte | 4,4 MB · +54 MB de memoria | 13,2 MB · +121 MB |
-| Tres PDF a la vez | — | +178 MB en total |
-| PDF con capturas de pantalla PNG con transparencia | 1,4 MB · +192 MB · 4,6 s | 4,2 MB · +311 MB · 6,8 s |
-| Subir una más | +16 MB | +16 MB |
+| PDF del parte | 5,8 MB · +66 MB de memoria · 0,9 s | 17,3 MB · +131 MB · 1,7 s |
+| Tres PDF a la vez | — | +198 MB en total |
+| PDF con capturas de pantalla PNG con transparencia | 1,2 MB · +151 MB · 1,1 s | 3,6 MB · +343 MB · 3,0 s |
+| Subir una más | — | +23 MB |
 
 Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
 
