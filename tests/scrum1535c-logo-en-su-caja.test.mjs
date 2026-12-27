@@ -18,7 +18,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 const ANTEPASADOS = ['view-container', 'logo-doc', 'logo-doc__marco', 'logo-doc__hoja', 'logo-doc__hoja--factura', 'logo-doc__caja'];
 
 test('SCRUM-1535c ⑩ · el logo de la hoja mide lo que su caja: ancho y alto al 100 %, encajado sin deformar', () => {
-  const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.logo-doc__img' }).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.logo-doc__img' });
   const gana = {};
   let vistas = 0;
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].forEach(([, selectores, cuerpo], orden) => {
