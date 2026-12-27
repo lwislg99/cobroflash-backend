@@ -46,9 +46,9 @@ model Merchant {
   /// desde SCRUM-14: al cambiar de año natural el contador vuelve a 1 y el formato lleva el año.
   quoteSeriesYear            Int?      @map("quote_series_year")
   logoUrl                    String?   @map("logo_url")
-  // SCRUM-1921 · el tamaño del logo en los documentos: `pequeno` | `normal` | `grande`. NULL = normal, como
-  // siempre. `logoTamanoDesde` es cuándo se eligió: lo emitido o firmado antes se pinta en normal (regla 29).
-  logoTamano                 String?   @map("logo_tamano")
+  // SCRUM-1921 · el tamaño del logo en los documentos, en % del de siempre (70 a 150). NULL = 100, como siempre.
+  // `logoTamanoDesde` es cuándo se eligió: lo emitido o firmado antes se pinta al 100 (regla 29).
+  logoTamano                 Int?      @map("logo_tamano")
   logoTamanoDesde            DateTime? @map("logo_tamano_desde")
   whatsappPhone              String?   @map("whatsapp_phone")
   // SCRUM-441 (E2) · el programa del asesor. SON DOS Y NO UNA: con solo la respuesta, `null`

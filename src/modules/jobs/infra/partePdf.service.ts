@@ -19,7 +19,7 @@
 // No se guarda en disco: se genera en cada petición (un parte firmado no cambia, y así no hay copia vieja
 // que servir si el disco efímero de Railway se vacía).
 import PDFDocument from 'pdfkit';
-import { pintarLogoElegido, type TamanoDelLogo } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { CAJA_DEL_LOGO, pintarLogoElegido } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { exigirImagenLegible, firmaLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import { formatNumeroEs } from '../../../core/utils/utils';
@@ -93,7 +93,7 @@ export interface PartePdfParams {
   fecha: Date | string;
   /** La zona del negocio (`zonaDelMerchant`): las fechas del papel son las de SU día. */
   zona: string;
-  emisor: { nombre: string | null; nif: string | null; direccion: string | null; telefono: string | null; logoUrl: string | null; logoTamano?: TamanoDelLogo };
+  emisor: { nombre: string | null; nif: string | null; direccion: string | null; telefono: string | null; logoUrl: string | null; logoTamano?: number };
   cliente: { nombre: string | null; nif: string | null };
   obra: string | null;
   referencia: string | null;
@@ -214,8 +214,8 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
 
   // ── Cabecera: logo a la izquierda, título a la derecha (patrón del albarán) ──────────────────
   const hY = doc.y;
-  // SCRUM-1921 · pequeño o grande lo pinta esta línea; en «normal», la de siempre.
-  const deLogo = pintarLogoElegido(doc, logoBuf, p.emisor.logoTamano, M, hY);
+  // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, p.emisor.logoTamano, CAJA_DEL_LOGO.documento, M, hY);
   if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
   }

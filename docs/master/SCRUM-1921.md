@@ -44,44 +44,54 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 ---
 
-# Tramo 2 · Pequeño, Normal o Grande (preparado: la base de datos NO está cambiada)
+# Tramo 2 · Una barra para el tamaño del logo (preparado: la base de datos NO está cambiada)
 
-**Medido contra:** `origin/main` = `a53ee69ce7912ca0e6b01d53a3b4bb472e81bfb5` · 2026-12-26T23:03:09Z
+**Medido contra:** `origin/main` = `@@SHA@@` · @@FECHA@@
 
-**Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, con las pestañas de la casa y sin tokens nuevos.
+**Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin tokens nuevos. La barra es el primer `type="range"` del
+panel: control nativo, con `accent-color: var(--brand)` como las casillas.
 
 **Permiso:** el fundador, 26-dic-2026 18:55:47Z, ventana del orquestador, uuid `bb6e126c-7432-47fd-a156-242c94e8142c`:
 «sí, prepara el tamaño del logo en tres medidas, también en la factura, y enséñame el cambio de la base de datos antes de
-aplicarlo». Es permiso para PREPARAR. No se mergea sin su sí a la base y sin las dos casillas puestas en las tres bases.
+aplicarlo». El 27-dic, en el panel (SCRUM-1921 comentario 25104), pidió una barra en vez de tres medidas: «no se podria en
+vez de elegir estandares poder en el visor elegir tu el tamaño con un slider mas grande o mas pequeño». Es permiso para
+PREPARAR. No se mergea sin su sí a la base y sin las dos casillas puestas en las tres bases.
 
 ## Lo que hace
 
-- Tres botones en Ajustes › Marca; la hoja de ejemplo cambia al momento y el tamaño viaja con «Guardar cambios».
-- Vale para presupuesto, factura, albarán y parte. Caja máxima, sin deformar: pequeño 76 × 28 pt, grande 180 × 70 pt.
-  «Normal» conserva la línea de cada documento (110 × 40; la factura, 120 × 44).
+- Una barra en Ajustes › Marca, del 70 al 150 % del tamaño de siempre, de 5 en 5. La hoja de ejemplo cambia mientras se arrastra.
+- Se guarda sola al soltar, medio segundo después, y una vez; con las flechas, al parar. Los guardados van de uno en uno
+  y manda lo último. Si falla, se dice y la barra vuelve a lo guardado. «Guardar cambios» no manda el tamaño.
+- Vale para presupuesto, factura, albarán y parte, sin deformar. El porcentaje es sobre la caja de cada documento
+  (110 × 40 pt; la factura, 120 × 44). Al 100 pinta la línea de siempre de cada documento.
 - El logo no tapa datos: si es alto, lo de debajo baja; si una línea de la derecha es larga, se parte.
+
+**Por qué 70 y 150.** Caben entre los extremos que se midieron con los tres tamaños (76 × 28 y 180 × 70 pt) en los
+cuatro documentos: al 150 la factura llega justo a 180 pt de ancho. Los otros tres llegan a 165.
 
 ## La factura no necesita columna
 
 Al emitir se guarda su PDF y no se vuelve a generar (SCRUM-665e y SCRUM-2117). Las dos casillas van en el negocio:
-`logo_tamano` y `logo_tamano_desde`. Lo emitido o firmado antes de esa fecha sale en Normal, también una factura
-antigua cuyo PDF aún no se hubiera guardado (regla 29).
+`logo_tamano` (entero; vacío = 100) y `logo_tamano_desde`. Lo emitido o firmado antes de esa fecha sale al 100, también
+una factura antigua cuyo PDF aún no se hubiera guardado (regla 29).
 
 No se toca numeración, huella, registros de VeriFactu ni datos fiscales. Sí se toca `generateInvoicePdf` (dónde va el
 logo y cuánto baja lo de debajo), y por eso caen a propósito las pruebas que vigilan esa función.
 
 ## Medido
 
-- «Normal» = main: 24 PDF (4 documentos × sin logo y 5 formas de logo), con el reloj parado, idénticos byte a byte.
-- 3 tamaños × 5 logos (larguísimo, ancho, cuadrado, altísimo y diminuto) × 4 documentos: ni tapa, ni deforma, ni falta texto.
+- 100 = main: 24 PDF (4 documentos × sin logo y 5 formas de logo), con el reloj parado, idénticos byte a byte.
+- Los 17 pasos de la barra × 5 logos (larguísimo, ancho, cuadrado, altísimo y diminuto) × 4 documentos: ni tapa, ni
+  deforma, ni falta texto, y crece en cada paso.
 - En un Postgres local desechable, con el esquema de main y el cambio encima: los datos de antes no cambian, y factura,
-  presupuesto, albarán y parte cerrados antes salen en Normal y los de después en Grande. Al cambiar luego a Pequeño, la
+  presupuesto, albarán y parte cerrados antes salen al 100 y los de después al 150. Al cambiar luego a 70, la
   factura emitida conserva PDF, huella y fila.
+- En navegador, a 390 con el dedo y a 1280 con el ratón: un arrastre guarda una vez, cuatro flechas guardan una vez.
 
 ## Límites
 
-- Un presupuesto o un parte firmado NO guarda su PDF: si se firmó en Grande y luego se elige Pequeño, pasa a verse en
-  Normal. Con el logo ya pasa hoy: si se cambia la imagen, cambia también en los firmados.
+- Un presupuesto o un parte firmado NO recuerda su tamaño: si se firmó al 150 y luego se elige 70, pasa a verse al
+  100. Con el logo ya pasa hoy: si se cambia la imagen, cambia también en los firmados.
 - El PDF de un albarán que ya está en disco no se rehace sólo por cambiar el tamaño.
 
 Mutaciones: catálogo → `tests/scrum1921b-tamano-del-logo.test.mjs`

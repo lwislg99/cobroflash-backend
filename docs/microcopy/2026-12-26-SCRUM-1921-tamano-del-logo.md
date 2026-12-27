@@ -1,20 +1,18 @@
 # El tamaño del logo (Ajustes › Marca)
 
-**Pendiente de firma.** Propuesta para que la firme el orquestador por la delegación permanente (SCRUM-1921).
+Una barra encima de la hoja de ejemplo, en `public/dashboard/js/settingsView.js` (`TEXTOS_HOJA`). Sólo se ve si hay
+logo. Sustituye a los tres botones «Pequeño», «Normal» y «Grande», que ya no salen.
 
-Tres botones encima de la hoja de ejemplo, en `public/dashboard/js/settingsView.js` (`TEXTOS_HOJA`). Sólo se ven si
-hay logo.
-
-## Textos nuevos
-
-T1 · encima de los tres botones:
+T1 · el nombre de la barra. **Aprobado por el orquestador por delegación del fundador** — SCRUM-1921 comentario 25101:
 
 > Tamaño del logo
 
-T2 · los tres botones:
+T2 · **Pendiente de firma.** El botón que sale al mover la barra y la devuelve al tamaño de siempre:
 
-> Pequeño
+> Volver al tamaño normal
 
-> Normal
+T3 y T4 · bajo la barra, al guardar y si falla. No son textos nuevos: Ajustes ya los usa, tal cual.
 
-> Grande
+> ✓ Guardado.
+
+> No se pudo guardar. Inténtalo de nuevo.

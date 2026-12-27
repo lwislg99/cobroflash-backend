@@ -18,7 +18,7 @@ import { clausulasParaDocumento } from '../../../quotes/domain/clausulas';
 import { numeroConRevision } from '../../../quotes/domain/revision';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1470 · 1470c
 import { exigirImagenLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
-import { pintarLogoElegido, type TamanoDelLogo } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { CAJA_DEL_LOGO, pintarLogoElegido } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { pintarHojaDeFotos, type FotoDelPdf } from './hojaDeFotos'; // SCRUM-1999: solo el presupuesto
 import { selloTemporal } from '../../domain/selloTemporal'; // SCRUM-1726 · pieza 1
 // SCRUM-602 (DOC-12) · el resolvedor de los tres modos y el rótulo, del dominio: la maqueta no decide.
@@ -244,7 +244,7 @@ export type ParamsPdfPresupuesto = {
     address?: string | null;
     whatsappPhone?: string | null;
     logoUrl?: string | null;
-    logoTamano?: TamanoDelLogo; // SCRUM-1921 · ausente = normal
+    logoTamano?: number; // SCRUM-1921 · % del de siempre; ausente = 100
   };
   customer: {
     name: string | null;
@@ -404,7 +404,7 @@ export async function generateInvoicePdf(params: {
   invoiceId: number;
   merchantId: number;
   // A2.4: datos del emisor completos (teléfono/email opcionales)
-  merchant: { name: string; legalName?: string | null; taxId?: string | null; address?: string | null; logoUrl?: string | null; logoTamano?: TamanoDelLogo; phone?: string | null; email?: string | null };
+  merchant: { name: string; legalName?: string | null; taxId?: string | null; address?: string | null; logoUrl?: string | null; logoTamano?: number; phone?: string | null; email?: string | null };
   // SCRUM-577 (CONT-04) · `legalName` ENTRA AQUÍ, y hasta hoy no estaba.
   //
   // 🔴 Medido antes de tocar: este tipo NO lo llevaba, así que **la factura sólo podía imprimir
@@ -519,7 +519,7 @@ export async function generateInvoicePdf(params: {
   const headerY = doc.y;
 
   // Logo a la izquierda (si existe). SCRUM-1921: si se eligió otro tamaño, lo pinta la línea de abajo.
-  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, M, headerY);
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.factura, M, headerY);
   if (logoBuf && deLogo.enNormal) {
     try {
       exigirImagenLegible(logoBuf);
@@ -1013,8 +1013,8 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   const W = doc.page.width - M * 2;
   const hY = doc.y;
 
-  // SCRUM-1921 · pequeño o grande lo pinta esta línea; en «normal», la de siempre.
-  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, M, hY);
+  // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY);
   if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
     catch { /* logo inválido */ }

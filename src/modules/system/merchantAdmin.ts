@@ -4,7 +4,7 @@ import { isDemoMerchant } from '../invoicing/domain/emission.service'; // SCRUM-
 // no aqui: aqui solo se lee la base y se lanza el error.
 import { bloqueoCambioDeSerie, numerosDeLaSerie, anioDeLaSerie } from '../../core/validation/fiscalInput';
 import { prisma } from '../../core/db/prisma';
-import { leerTamanoDelLogo, type TamanoDelLogo } from '../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { leerTamanoDelLogo } from '../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { normalizarClausulasParaGuardar } from '../quotes/domain/clausulas';
 import { TEXTO_FORAL_EN_AJUSTES } from '../auth/domain/territorioDeAlta'; // SCRUM-1536d
 
@@ -20,7 +20,7 @@ export type MerchantProfileInput = {
   defaultCurrency?: string;
   invoiceSeriesPrefix?: string;
   logoUrl?: string | null;
-  logoTamano?: TamanoDelLogo; // SCRUM-1921
+  logoTamano?: number; // SCRUM-1921
   whatsappPhone?: string | null;
   googleReviewUrl?: string | null;
   country?: string;
@@ -285,8 +285,8 @@ export async function updateMerchantProfile(
     }
   }
 
-  // SCRUM-1921 · el tamaño del logo se guarda con SU fecha, y sólo si cambia: el formulario lo manda siempre, y
-  // mover la fecha en cada guardado devolvería a «normal» lo emitido desde la elección de verdad.
+  // SCRUM-1921 · el tamaño del logo se guarda con SU fecha, y sólo si cambia: mover la
+  // fecha al guardar otra vez lo mismo devolvería al 100 lo emitido desde la elección de verdad.
   if (data.logoTamano !== undefined) {
     const actual = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { logoTamano: true } });
     if (leerTamanoDelLogo(actual?.logoTamano) === data.logoTamano) delete data.logoTamano;

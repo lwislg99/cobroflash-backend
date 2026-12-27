@@ -1,9 +1,9 @@
-// SCRUM-1921 (parte 2) · EL TAMAÑO DEL LOGO: Pequeño, Normal o Grande, en los cuatro documentos.
+// SCRUM-1921 (parte 2) · EL TAMAÑO DEL LOGO: una barra del 70 al 150 % del de siempre, en los cuatro documentos.
 //
 // Se generan los PDF de verdad y se escucha dónde coloca pdfkit cada cosa (`_posiciones-del-pdf.mjs`):
-// «Normal» es lo de siempre, el logo nunca tapa un dato aunque sea larguísimo o altísimo, y la hoja de
-// Ajustes enseña lo mismo que saldrá. Y la factura: lo emitido no cambia aunque luego se elija otro tamaño
-// (regla 29), con `ensureInvoicePdf` entero, el generador de verdad y una base de mentira.
+// 100 es lo de siempre, el logo nunca tapa un dato aunque sea larguísimo o altísimo —en TODOS los pasos de la
+// barra— y la hoja de Ajustes enseña lo mismo que saldrá. Y la factura: lo emitido no cambia aunque luego se
+// elija otro tamaño (regla 29), con `ensureInvoicePdf` entero, el generador de verdad y una base de mentira.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ process.on('exit', () => { try { fs.rmSync(DISCO, { recursive: true, force: true
 process.env.RAILWAY_VOLUME_MOUNT_PATH = DISCO;
 const require = createRequire(import.meta.url);
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { CAJA_DEL_LOGO, TAMANOS_DEL_LOGO, tamanoDelLogoEnDocumento } = require('../dist/core/documentos/tamanoDelLogo.js');
+const { CAJA_DEL_LOGO, LOGO_TAMANO, tamanoDelLogoEnDocumento } = require('../dist/core/documentos/tamanoDelLogo.js');
 const { generateQuotePdf, generateInvoicePdf } = require('../dist/modules/invoicing/infra/pdf/pdf.service.js');
 const { generateAlbaranPdf } = require('../dist/modules/jobs/infra/albaranPdf.service.js');
 const { generatePartePdf } = require('../dist/modules/jobs/infra/partePdf.service.js');
@@ -33,14 +33,22 @@ const { updateMerchantProfile } = require('../dist/modules/system/merchantAdmin.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'Math.max(HUECO_DEL_LOGO, img.height * k + AIRE)', a: 'HUECO_DEL_LOGO', cae: 'SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + img.width * k + SEPARACION', a: 'xTexto: x', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: "desde && desde.getTime() <= cerradoEl.getTime() ? elegido : 'normal'", a: 'elegido', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: "desde && desde.getTime() <= cerradoEl.getTime() ? elegido : LOGO_TAMANO.normal", a: 'elegido', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la que ya tiene PDF no cambia nunca' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '    exigirImagenLegible(logo); // SCRUM-2196\n', a: '', cae: 'SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí' },
   { fichero: 'src/modules/jobs/infra/albaranPdf.service.ts', de: '  doc.x = deLogo.xTexto; //', a: '  //', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
-  { fichero: 'src/lib/invoicing.ts', de: ', logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt)', a: '', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca' },
+  { fichero: 'src/lib/invoicing.ts', de: ', logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt)', a: '', cae: 'SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la que ya tiene PDF no cambia nunca' },
   { fichero: 'src/modules/system/merchantAdmin.ts', de: 'if (leerTamanoDelLogo(actual?.logoTamano) === data.logoTamano) delete data.logoTamano;', a: 'if (!actual) delete data.logoTamano;', cae: 'SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño cambia' },
-  { fichero: 'public/dashboard/js/settingsView.js', de: 'const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 70] };', a: 'const LOGO_CAJAS = { pequeno: [76, 28], grande: [180, 60] };', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
-  { fichero: 'public/dashboard/css/styles.css', de: '.logo-doc__caja.logo-doc__caja { width: calc(180 * var(--pt)); height: calc(70 * var(--pt)); }', a: '.logo-doc__caja.logo-doc__caja { width: calc(110 * var(--pt)); height: calc(40 * var(--pt)); }', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
-  { fichero: 'public/dashboard/js/settingsView.js', de: '        logoTamano: logoTamano, // SCRUM-1921\n', a: '', cae: 'SCRUM-1921b · 🔴 el tamaño elegido se ve al momento, avisa de que falta guardar y viaja al guardar' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'v <= LOGO_TAMANO.maximo ? v', a: 'v ? v', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
+  { fichero: 'src/core/validation/schemas.ts', de: '.max(LOGO_TAMANO.maximo)', a: '', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
+  { fichero: 'src/modules/invoicing/infra/pdf/pdf.service.ts', de: 'CAJA_DEL_LOGO.factura, M', a: 'CAJA_DEL_LOGO.documento, M', cae: 'SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'factura: [120, 44] };', a: 'factura: [110, 40] };', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: '      logoDocHoja.style.setProperty("--logo-escala", String(logoTamano / 100));\n', a: '', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
+  { fichero: 'public/dashboard/css/styles.css', de: 'transform: scale(var(--logo-escala, 1)); transform-origin: left top;', a: 'transform-origin: left top;', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'logoTamanoReloj = setTimeout(guardarTamano, LOGO_PAUSA_MS);', a: 'guardarTamano();', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'if (logoTamanoGuardando || logoTamanoPedido === logoTamanoGuardado) return;', a: 'if (logoTamanoPedido === logoTamanoGuardado) return;', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: '} while (logoTamanoPedido !== t);', a: '} while (false);', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: '          if (logoTamano === t) ponerTamano(logoTamanoGuardado);\n', a: '', cae: 'SCRUM-1921b · 🔴 si guardar falla, se dice y la barra vuelve a lo guardado' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: '          if (logoTamanoPedido !== t) continue;\n', a: '', cae: 'SCRUM-1921b · 🔴 si guardar falla, se dice y la barra vuelve a lo guardado' },
 ];
 
 const espera = () => new Promise((r) => setTimeout(r, 5));
@@ -77,17 +85,19 @@ async function pintar(tipo, extra) {
   assert.ok(r.textos.length > 8, `🔴 CIEGO: del PDF de ${tipo} sólo leo ${r.textos.length} textos`);
   return r;
 }
+const PASOS = Array.from({ length: (LOGO_TAMANO.maximo - LOGO_TAMANO.minimo) / LOGO_TAMANO.paso + 1 }, (_, i) => LOGO_TAMANO.minimo + i * LOGO_TAMANO.paso);
+const cajaDe = (tipo) => CAJA_DEL_LOGO[tipo === 'factura' ? 'factura' : 'documento'];
 const LOGOS = { 'muy ancho': [1200, 60], ancho: [900, 300], cuadrado: [500, 500], 'muy alto': [60, 900], pequeño: [40, 20] };
 const palabras = (r) => r.textos.map((t) => t.texto).join(' ').replace(/\d{9,}/g, '#').split(/\s+/).join(' ');
 
-test('SCRUM-1921b · «Normal» es lo de siempre: sin dato y con «normal» sale el mismo papel', async () => {
+test('SCRUM-1921b · 100 es lo de siempre: sin dato y con 100 sale el mismo papel', async () => {
   const cajas = { presupuesto: [110, 40], factura: [120, 44], albaran: [110, 40], parte: [110, 40] };
   for (const tipo of Object.keys(DOCUMENTOS)) for (const [w, h] of Object.values(LOGOS)) {
     const logoUrl = pngLiso(w, h);
     const sin = await pintar(tipo, { logoUrl });
-    const con = await pintar(tipo, { logoUrl, logoTamano: 'normal' });
+    const con = await pintar(tipo, { logoUrl, logoTamano: 100 });
     const papel = (r) => [r.imagenes, r.rayas, r.textos.map((t) => [t.texto.replace(/\d{9,}/g, '#'), /\d{9,}/.test(t.texto) ? 0 : t.x, t.base, t.cuerpo])];
-    assert.deepEqual(papel(con), papel(sin), `🔴 ${tipo}: «normal» mueve algo`);
+    assert.deepEqual(papel(con), papel(sin), `🔴 ${tipo}: 100 mueve algo`);
     const k = Math.min(cajas[tipo][0] / w, cajas[tipo][1] / h);
     assert.ok(Math.abs(sin.imagenes[0].ancho - w * k) < 0.01, `🔴 ${tipo}: el logo normal ya no cabe en ${cajas[tipo]}`);
   }
@@ -97,47 +107,47 @@ test('SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningú
   for (const tipo of Object.keys(DOCUMENTOS)) for (const [nombre, [w, h]] of Object.entries(LOGOS)) {
     const logoUrl = pngLiso(w, h);
     const normal = await pintar(tipo, { logoUrl });
-    for (const tamano of TAMANOS_DEL_LOGO) {
+    assert.equal(PASOS.length, 17, '🔴 CIEGO: no recorro todos los pasos de la barra');
+    let anterior = 0;
+    for (const tamano of PASOS) {
       const que = `${tipo}, logo ${nombre}, ${tamano}`;
-      const r = tamano === 'normal' ? normal : await pintar(tipo, { logoUrl, logoTamano: tamano });
+      const r = tamano === 100 ? normal : await pintar(tipo, { logoUrl, logoTamano: tamano });
       const [i] = r.imagenes;
       assert.ok(i, `🔴 ${que}: no sale el logo`);
       assert.ok(Math.abs(i.ancho / i.alto - w / h) < 0.01, `🔴 ${que}: deformado`);
-      if (tamano !== 'normal') {
-        const [cw, ch] = CAJA_DEL_LOGO[tamano];
-        const k = Math.min(cw / w, ch / h);
-        assert.ok(Math.abs(i.ancho - w * k) < 0.01, `🔴 ${que}: mide ${i.ancho} pt y tocaban ${w * k}`);
-      }
+      const k = Math.min(cajaDe(tipo)[0] / w, cajaDe(tipo)[1] / h) * tamano / 100;
+      assert.ok(Math.abs(i.ancho - w * k) < 0.01, `🔴 ${que}: mide ${i.ancho} pt y tocaban ${w * k}`);
+      assert.ok(i.ancho > anterior, `🔴 ${que}: no crece al mover la barra`);
+      assert.ok(i.ancho <= 180.01 && i.alto <= 70.01, `🔴 ${que}: pasa de los 180 × 70 pt medidos`);
+      anterior = i.ancho;
       for (const t of r.textos.filter((x) => x.pagina === i.pagina)) {
         const pisa = t.x < i.x + i.ancho && t.x + t.ancho > i.x && t.arriba < i.y + i.alto && t.abajo > i.y;
         assert.ok(!pisa, `🔴 ${que}: el logo tapa «${t.texto}»`);
         assert.ok(t.x >= 49.9 && t.x + t.ancho <= 595.28 - 49.9 + 16, `🔴 ${que}: «${t.texto}» se sale del papel`);
       }
-      assert.equal(palabras(r), palabras(normal), `🔴 ${que}: ya no dice lo mismo que en normal`);
+      assert.equal(palabras(r), palabras(normal), `🔴 ${que}: ya no dice lo mismo que al 100`);
       // Lo de debajo de la cabecera sigue pegado al margen izquierdo.
       const emisor = r.textos.find((t) => /Tu empresa/.test(t.texto));
       assert.equal(emisor.x, normal.textos.find((t) => /Tu empresa/.test(t.texto)).x, `🔴 ${que}: el emisor se ha corrido a la derecha`);
     }
-    const alto = async (t) => (await pintar(tipo, { logoUrl, logoTamano: t })).imagenes[0].alto;
-    assert.ok(await alto('pequeno') < normal.imagenes[0].alto && normal.imagenes[0].alto < await alto('grande'), `🔴 ${tipo}, ${nombre}: no van de menor a mayor`);
   }
 });
 
 test('SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo', async () => {
   const validez = 'Válido hasta el 30 de septiembre de 2026, salvo que cambie el precio del material';
   const r = await posicionesAlPintar(() => generateQuotePdf({
-    quoteId: ++n, quoteNumber: 1, merchant: { ...NEGOCIO, logoUrl: pngLiso(900, 300), logoTamano: 'grande' }, customer: { name: 'Cliente de ejemplo' },
+    quoteId: ++n, quoteNumber: 1, merchant: { ...NEGOCIO, logoUrl: pngLiso(900, 300), logoTamano: 150 }, customer: { name: 'Cliente de ejemplo' },
     currency: 'EUR', total: '181.50', lines: LINEAS, country: 'ES', validez,
   }));
   assert.ok(palabras(r).includes(validez), '🔴 la línea larga no sale entera');
-  const largo = await pintar('albaran', { logoUrl: pngLiso(900, 300), logoTamano: 'grande', numeroLargo: 'ALB-2026-0001-REFORMA-DEL-LOCAL-DE-LA-PLAZA-MAYOR-NUMERO-CUATRO' });
+  const largo = await pintar('albaran', { logoUrl: pngLiso(900, 300), logoTamano: 150, numeroLargo: 'ALB-2026-0001-REFORMA-DEL-LOCAL-DE-LA-PLAZA-MAYOR-NUMERO-CUATRO' });
   for (const { imagenes: [i], textos } of [r, largo]) for (const t of textos) assert.ok(!(t.x < i.x + i.ancho && t.arriba < i.y + i.alto && t.abajo > i.y), `🔴 «${t.texto}» se mete debajo del logo`);
 });
 
 test('SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí', async () => {
   const { imagenes } = await import('./_imagenes-de-prueba.mjs');
   for (const mala of Object.values(imagenes.ilegibles)) for (const tipo of Object.keys(DOCUMENTOS)) {
-    const r = await pintar(tipo, { logoUrl: `data:image/png;base64,${mala.toString('base64')}`, logoTamano: 'grande' });
+    const r = await pintar(tipo, { logoUrl: `data:image/png;base64,${mala.toString('base64')}`, logoTamano: 150 });
     assert.equal(r.imagenes.length, 0, `🔴 ${tipo}: se intenta pintar un logo ilegible`);
   }
 });
@@ -145,20 +155,21 @@ test('SCRUM-1921b · un logo que no se puede leer no sale, y el papel sí', asyn
 test('SCRUM-1921b · sin logo, el tamaño no cambia el papel', async () => {
   for (const tipo of Object.keys(DOCUMENTOS)) {
     const base = (r) => r.textos.map((t) => t.base);
-    assert.deepEqual(base(await pintar(tipo, { logoUrl: null, logoTamano: 'grande' })), base(await pintar(tipo, { logoUrl: null })), `🔴 ${tipo}`);
+    assert.deepEqual(base(await pintar(tipo, { logoUrl: null, logoTamano: 150 })), base(await pintar(tipo, { logoUrl: null })), `🔴 ${tipo}`);
   }
 });
 
 test('SCRUM-1921b · con qué tamaño se pinta cada documento', () => {
-  const elegido = { logoTamano: 'grande', logoTamanoDesde: new Date('2026-12-10T10:00:00Z') };
-  assert.equal(tamanoDelLogoEnDocumento(elegido, null), 'grande', 'abierto: lo elegido hoy');
-  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('2026-12-09T10:00:00Z')), 'normal', 'cerrado antes de elegir');
-  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('2026-12-11T10:00:00Z')), 'grande', 'cerrado después');
-  assert.equal(tamanoDelLogoEnDocumento({ logoTamano: 'grande', logoTamanoDesde: null }, AT), 'normal', 'sin fecha no se sabe: normal');
-  for (const v of [undefined, null, '', 'enorme']) assert.equal(tamanoDelLogoEnDocumento({ logoTamano: v }, null), 'normal');
-  assert.equal(tamanoDelLogoEnDocumento(null, null), 'normal');
-  assert.equal(merchantProfileUpdateSchema.safeParse({ logoTamano: 'grande' }).data?.logoTamano, 'grande', '🔴 el servidor tira el tamaño');
-  assert.equal(merchantProfileUpdateSchema.safeParse({ logoTamano: 'enorme' }).success, false, '🔴 entra un tamaño que no existe');
+  const elegido = { logoTamano: 150, logoTamanoDesde: new Date('2026-12-10T10:00:00Z') };
+  assert.equal(tamanoDelLogoEnDocumento(elegido, null), 150, 'abierto: lo elegido hoy');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('2026-12-09T10:00:00Z')), 100, 'cerrado antes de elegir');
+  assert.equal(tamanoDelLogoEnDocumento(elegido, new Date('2026-12-11T10:00:00Z')), 150, 'cerrado después');
+  assert.equal(tamanoDelLogoEnDocumento({ logoTamano: 150, logoTamanoDesde: null }, AT), 100, 'sin fecha no se sabe: 100');
+  for (const v of [undefined, null, '', 'grande', '150', 0, 69, 151, 1000, 120.5, NaN]) assert.equal(tamanoDelLogoEnDocumento({ logoTamano: v }, null), 100);
+  assert.equal(tamanoDelLogoEnDocumento(null, null), 100);
+  const entra = (v) => merchantProfileUpdateSchema.safeParse({ logoTamano: v });
+  for (const v of [70, 100, 115, 150]) assert.equal(entra(v).data?.logoTamano, v, '🔴 el servidor tira el tamaño');
+  for (const v of [69, 151, 120.5, '120', null, -100]) assert.equal(entra(v).success, false, `🔴 entra un tamaño que no vale: ${v}`);
 });
 
 /** Una base de mentira con UNA factura. Comercio no español: el portón deja salir el papel sin VeriFactu. */
@@ -177,19 +188,19 @@ function baseConFactura(negocio, createdAt) {
   };
 }
 
-test('SCRUM-1921b · 🔴 la factura emitida antes de elegir sale en Normal, y la que ya tiene PDF no cambia nunca', async () => {
-  const negocio = { ...NEGOCIO, id: 7, country: 'PT', timezone: 'Europe/Lisbon', logoUrl: pngLiso(900, 300), logoTamano: 'grande', logoTamanoDesde: new Date('2026-12-10T10:00:00Z') };
+test('SCRUM-1921b · 🔴 la factura emitida antes de elegir sale al 100, y la que ya tiene PDF no cambia nunca', async () => {
+  const negocio = { ...NEGOCIO, id: 7, country: 'PT', timezone: 'Europe/Lisbon', logoUrl: pngLiso(900, 300), logoTamano: 150, logoTamanoDesde: new Date('2026-12-10T10:00:00Z') };
   const emitir = async (base) => {
     let salida;
     const r = await posicionesAlPintar(async () => { salida = await ensureInvoicePdf(base.fila.id, base); });
     return { logo: r.imagenes[0], bytes: fs.readFileSync(salida.diskPath) };
   };
   const antes = await emitir(baseConFactura(negocio, new Date('2026-12-09T10:00:00Z')));
-  assert.equal(antes.logo.alto.toFixed(1), '40.0', '🔴 emitida antes de elegir: tenía que salir en normal (120 × 40 pt)');
+  assert.equal(antes.logo.alto.toFixed(1), '40.0', '🔴 emitida antes de elegir: tenía que salir al 100 (120 × 40 pt)');
   const base = baseConFactura(negocio, new Date('2026-12-11T10:00:00Z'));
   const despues = await emitir(base);
-  assert.equal(despues.logo.alto.toFixed(1), '60.0', '🔴 emitida después de elegir: tenía que salir en grande (180 × 60 pt)');
-  Object.assign(negocio, { logoTamano: 'pequeno', logoTamanoDesde: new Date('2026-12-12T10:00:00Z') });
+  assert.equal(despues.logo.alto.toFixed(1), '60.0', '🔴 emitida después de elegir: tenía que salir al 150 (180 × 60 pt)');
+  Object.assign(negocio, { logoTamano: 70, logoTamanoDesde: new Date('2026-12-12T10:00:00Z') });
   const otraVez = await emitir(base);
   assert.equal(otraVez.logo, undefined, '🔴 se ha vuelto a pintar una factura que ya tenía su PDF');
   assert.ok(otraVez.bytes.equals(despues.bytes), '🔴 el PDF de una factura emitida ha cambiado');
@@ -201,14 +212,14 @@ test('SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño 
   Object.defineProperty(prisma.merchant, 'findUnique', { value: async () => ({ ...fila }), configurable: true, writable: true });
   Object.defineProperty(prisma.merchant, 'update', { value: async (a) => ({ ...Object.assign(fila, a.data) }), configurable: true, writable: true });
   try {
-    await updateMerchantProfile(9921, { logoTamano: 'normal' });
+    await updateMerchantProfile(9921, { logoTamano: 100 });
     assert.deepEqual([fila.logoTamano, fila.logoTamanoDesde], [null, null], '🔴 guardar sin tocar el tamaño escribe algo');
-    await updateMerchantProfile(9921, { logoTamano: 'grande' });
-    assert.equal(fila.logoTamano, 'grande');
+    await updateMerchantProfile(9921, { logoTamano: 150 });
+    assert.equal(fila.logoTamano, 150);
     assert.ok(fila.logoTamanoDesde instanceof Date, '🔴 no se guarda cuándo se eligió');
     const primera = fila.logoTamanoDesde;
     await espera();
-    await updateMerchantProfile(9921, { logoTamano: 'grande' });
+    await updateMerchantProfile(9921, { logoTamano: 150 });
     assert.equal(fila.logoTamanoDesde, primera, '🔴 guardar otra vez lo mismo mueve la fecha');
   } finally {
     Object.defineProperty(prisma.merchant, 'findUnique', { value: antes.findUnique, configurable: true, writable: true });
@@ -216,75 +227,127 @@ test('SCRUM-1921b · 🔴 la fecha de la elección sólo se mueve si el tamaño 
   }
 });
 
-async function montar(negocio) {
+/** `guardar(cuerpo)` hace de servidor cuando se guarda: lo que devuelva o lance es lo que ve la pantalla. */
+async function montar(negocio, guardar = () => ({})) {
   const mandado = [];
   const banco = cargarDashboard(RAIZ, {
     datos: (url, o) => {
-      if (o && o.method && o.method !== 'GET') mandado.push(JSON.parse(o.body));
+      if (o && o.method && o.method !== 'GET') { const cuerpo = JSON.parse(o.body); mandado.push(cuerpo); return guardar(cuerpo); }
       return /\/admin\/(merchant|me)\b/.test(String(url)) ? { country: 'ES', name: 'Taller Ruiz', ...negocio } : [];
     },
   });
   banco.ctx.window.appDocumentoSuelto = 'factura';
   const r = await pintarVista(banco, 'renderSettingsView');
   assert.equal(r.error, null, `🔴 SUELO: Ajustes no monta (${r.error && r.error.message})`);
-  for (let i = 0; i < 5; i++) await espera();
   const nodos = () => todos(r.contenedor);
   const clase = (c) => nodos().find((x) => String((x.getAttribute && x.getAttribute('class')) || x.className || '').split(/\s+/).includes(c));
-  const botones = (atributo) => nodos().filter((x) => x.tagName === 'BUTTON' && x.getAttribute(atributo));
-  const elegido = (atributo) => botones(atributo).filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.getAttribute(atributo)).join();
-  const elegir = (atributo, valor) => {
-    const b = botones(atributo).find((x) => x.getAttribute(atributo) === valor);
-    assert.ok(b, `🔴 CIEGO: no hay botón ${valor} en ${atributo}`);
-    b.disparar('click');
-    assert.equal(elegido(atributo), valor, '🔴 no queda marcado lo que se pulsa');
-  };
-  return { banco, mandado, nodos, clase, botones, elegido, elegir };
+  const v = { banco, mandado, nodos, clase, escala: null };
+  // El banco no guarda variables de CSS: se escucha la que pone la hoja.
+  clase('logo-doc__hoja').style.setProperty = (k, x) => { if (k === '--logo-escala') v.escala = Number(x); };
+  nodos().find((x) => x.tagName === 'BUTTON' && x.getAttribute('data-hoja') === 'presupuesto').disparar('click'); // que la repita
+  for (let i = 0; i < 5; i++) await espera();
+  v.barra = nodos().find((x) => x.tagName === 'INPUT' && x.type === 'range');
+  assert.ok(v.barra, '🔴 no hay barra del tamaño');
+  v.volver = nodos().find((x) => x.getAttribute && x.getAttribute('data-logo') === 'volver');
+  v.estado = () => v.barra.parentNode.children.find((x) => x.getAttribute('role') === 'status').textContent;
+  v.arrastrar = (t) => { v.barra.value = String(t); v.barra.disparar('input'); };
+  v.soltar = (t) => { v.arrastrar(t); v.barra.disparar('change'); };
+  v.pausa = () => new Promise((ok) => setTimeout(ok, 620));
+  return v;
 }
+const FICHA = { legalName: 'Ruiz SL', taxId: 'B00000000', address: 'Calle de Ejemplo, 1', whatsappPhone: '34000000001', logoUrl: pngLiso(300, 100) };
 
 test('SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF', async () => {
   const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
+  assert.match(css, /\.logo-doc__hoja \.logo-doc__caja \{ transform: scale\(var\(--logo-escala, 1\)\); transform-origin: left top; \}/, '🔴 la caja del logo no sigue a la barra');
   for (const [w, h] of Object.values(LOGOS)) {
     const logoUrl = pngLiso(w, h);
     const v = await montar({ logoUrl });
     Object.assign(v.clase('logo-doc__img'), { naturalWidth: w, naturalHeight: h });
-    for (const tamano of ['pequeno', 'grande']) {
-      const m = new RegExp(`\\.logo-doc__hoja--${tamano} [^{]*\\{ width: calc\\((\\d+) \\* var\\(--pt\\)\\); height: calc\\((\\d+) \\*`).exec(css);
-      assert.deepEqual(m && [Number(m[1]), Number(m[2])], [...CAJA_DEL_LOGO[tamano]], `🔴 la caja de «${tamano}» en pantalla no es la del PDF`);
-      v.elegir('data-tamano', tamano);
-      assert.ok(v.clase(`logo-doc__hoja--${tamano}`), `🔴 la hoja no coge el tamaño ${tamano}`);
+    for (const tamano of [70, 85, 100, 115, 130, 150]) {
+      v.arrastrar(tamano);
+      assert.equal(v.escala, tamano / 100, `🔴 la hoja no coge el ${tamano}`);
       for (const tipo of ['presupuesto', 'factura']) {
-        v.elegir('data-hoja', tipo);
+        v.nodos().find((x) => x.tagName === 'BUTTON' && x.getAttribute('data-hoja') === tipo).disparar('click');
         const pdf = await posicionesAlPintar(() => (tipo === 'presupuesto'
           ? generateQuotePdf({ quoteId: ++n, quoteNumber: 1, merchant: { ...NEGOCIO, logoUrl, logoTamano: tamano }, customer: { name: 'Cliente de ejemplo' }, currency: 'EUR', total: '181.50', lines: LINEAS, country: 'ES' })
           : DOCUMENTOS.factura({ logoUrl, logoTamano: tamano })));
-        const bajoDelPdf = (t) => pdf.textos.find((x) => x.texto === t)?.base;
         for (const t of ['Emisor: Tu empresa', 'Cliente: Cliente de ejemplo', 'Material de ejemplo']) {
-          const enPantalla = v.nodos().find((x) => x.getAttribute && x.getAttribute('font-size') && x.textContent === t);
-          assert.ok(Math.abs(Number(enPantalla.getAttribute('y')) - bajoDelPdf(t)) <= 1, `🔴 ${tipo} ${tamano} ${w}×${h}: «${t}» en ${enPantalla.getAttribute('y')} y el PDF en ${bajoDelPdf(t)}`);
+          const enPantalla = Number(v.nodos().find((x) => x.getAttribute && x.getAttribute('font-size') && x.textContent === t).getAttribute('y'));
+          const enPdf = pdf.textos.find((x) => x.texto === t)?.base;
+          assert.ok(Math.abs(enPantalla - enPdf) <= 1, `🔴 ${tipo} al ${tamano}, ${w}×${h}: «${t}» en ${enPantalla} y el PDF en ${enPdf}`);
         }
       }
     }
   }
 });
 
-test('SCRUM-1921b · 🔴 el tamaño elegido se ve al momento, avisa de que falta guardar y viaja al guardar', async () => {
-  const v = await montar({
-    legalName: 'Ruiz SL', taxId: 'B00000000', address: 'Calle de Ejemplo, 1', whatsappPhone: '34000000001', logoUrl: pngLiso(300, 100), logoTamano: 'grande',
-  });
-  assert.equal(v.elegido('data-tamano'), 'grande', '🔴 no marca el tamaño guardado');
-  assert.equal(v.clase('logo-doc__pendiente').hidden, true);
-  v.elegir('data-tamano', 'pequeno');
-  assert.ok(v.clase('logo-doc__hoja--pequeno') && !v.clase('logo-doc__hoja--grande'), '🔴 la hoja no cambia al momento');
-  assert.equal(v.clase('logo-doc__pendiente').hidden, false, '🔴 no avisa de que falta guardar');
-  const form = v.nodos().find((x) => x.tagName === 'FORM');
-  form.disparar('submit');
-  for (let i = 0; i < 10; i++) await espera();
-  assert.equal(v.mandado.find((m) => 'logoUrl' in m)?.logoTamano, 'pequeno', '🔴 el tamaño elegido no se manda al guardar');
-  assert.equal(v.clase('logo-doc__pendiente').hidden, true, '🔴 guardado y sigue diciendo que falta guardar');
+test('SCRUM-1921b · 🔴 la barra: con nombre, los límites del servidor, y sale lo guardado', async () => {
+  const v = await montar({ ...FICHA, logoTamano: 130 });
+  assert.deepEqual([v.barra.min, v.barra.max, v.barra.step].map(Number), [LOGO_TAMANO.minimo, LOGO_TAMANO.maximo, LOGO_TAMANO.paso], '🔴 la barra no tiene los límites del servidor');
+  const rotulo = v.nodos().find((x) => x.tagName === 'LABEL' && (x.htmlFor || x.getAttribute('for')) === v.barra.id);
+  assert.equal(rotulo?.textContent, 'Tamaño del logo', '🔴 la barra no tiene nombre');
+  assert.deepEqual([v.barra.value, v.barra.getAttribute('aria-valuetext'), v.escala], ['130', '130 %', 1.3], '🔴 no sale lo guardado');
+  assert.equal(v.volver.hidden, false);
+  const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
+  assert.match(css, /\.logo-doc__barra \{[^}]*height: 44px/, '🔴 la barra no da 44 px de toque');
+  const deHoy = await montar(FICHA);
+  assert.deepEqual([deHoy.barra.value, deHoy.escala, deHoy.volver.hidden], ['100', 1, true], '🔴 sin dato no sale el de siempre');
 });
 
-test('SCRUM-1921b · sin logo no se pregunta el tamaño', async () => {
-  const v = await montar({ logoUrl: null });
-  const grupo = v.botones('data-tamano')[0].parentNode.parentNode;
-  assert.equal(grupo.hidden, true, '🔴 pregunta el tamaño de un logo que no hay');
+test('SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último', async () => {
+  const pendientes = [];
+  const v = await montar({ ...FICHA, logoTamano: 100 }, () => new Promise((ok) => pendientes.push(ok)));
+  for (const t of [105, 110, 115, 120]) v.arrastrar(t);
+  assert.equal(v.escala, 1.2, '🔴 la hoja no sigue a la barra');
+  await v.pausa();
+  assert.deepEqual(v.mandado, [], '🔴 guarda sin soltar');
+  for (const t of [125, 130, 135]) v.soltar(t); // con las flechas del teclado, cada pulsación suelta
+  await v.pausa();
+  assert.deepEqual(v.mandado, [{ logoTamano: 135 }], '🔴 no se guarda UNA vez, o viaja algo más que el tamaño');
+  // Se mueve dos veces mientras el primero no ha contestado: no se cruzan, y el último manda.
+  v.soltar(80); await v.pausa();
+  v.soltar(90); await v.pausa();
+  assert.equal(v.mandado.length, 1, '🔴 dos guardados a la vez');
+  pendientes[0]({}); await espera(); await espera();
+  assert.deepEqual(v.mandado.slice(1), [{ logoTamano: 90 }], '🔴 no se guarda lo último');
+  assert.equal(v.estado(), '', '🔴 dice «Guardado» con otro guardado en marcha');
+  pendientes[1]({}); await espera(); await espera();
+  assert.equal(v.estado(), '✓ Guardado.');
+  assert.equal(v.barra.value, '90');
+  // Volver al tamaño normal: sin esperar.
+  v.volver.disparar('click'); await espera();
+  assert.deepEqual(v.mandado.slice(2), [{ logoTamano: 100 }]);
+  assert.deepEqual([v.barra.value, v.escala, v.volver.hidden], ['100', 1, true]);
+  pendientes[2]({}); await espera();
+  // Salir de la barra antes de la pausa no pierde lo elegido.
+  v.soltar(110); v.barra.disparar('blur'); await espera();
+  assert.deepEqual(v.mandado.slice(3), [{ logoTamano: 110 }], '🔴 al salir de la barra se pierde lo elegido');
+});
+
+test('SCRUM-1921b · 🔴 si guardar falla, se dice y la barra vuelve a lo guardado', async () => {
+  const fallan = [];
+  const v = await montar({ ...FICHA, logoTamano: 120 }, () => new Promise((_, mal) => fallan.push(() => mal(new Error('sin red')))));
+  v.soltar(140); await v.pausa();
+  assert.equal(fallan.length, 1, '🔴 CIEGO: no se ha intentado guardar');
+  fallan[0](); await espera(); await espera();
+  assert.equal(v.estado(), 'No se pudo guardar. Inténtalo de nuevo.', '🔴 falla y no lo dice');
+  assert.deepEqual([v.barra.value, v.escala], ['120', 1.2], '🔴 la barra se queda en lo que no se guardó');
+  // Falla uno viejo con otro ya pedido: se intenta el nuevo, no se vuelve atrás.
+  v.soltar(140); await v.pausa(); v.soltar(75); await v.pausa();
+  fallan[1](); await espera(); await espera();
+  assert.deepEqual(v.mandado.at(-1), { logoTamano: 75 }, '🔴 el fallo de uno viejo se come lo último');
+  assert.equal(v.barra.value, '75');
+});
+
+test('SCRUM-1921b · 🔴 «Guardar cambios» no toca el tamaño, y sin logo no hay barra', async () => {
+  const v = await montar({ ...FICHA, logoTamano: 120 });
+  v.nodos().find((x) => x.tagName === 'FORM').disparar('submit');
+  for (let i = 0; i < 10; i++) await espera();
+  const cuerpo = v.mandado.find((m) => 'logoUrl' in m);
+  assert.ok(cuerpo, '🔴 CIEGO: el formulario no se ha mandado');
+  assert.equal('logoTamano' in cuerpo, false, '🔴 dos caminos guardan el tamaño: se pueden cruzar');
+  assert.equal(v.barra.parentNode.hidden, false);
+  const sin = await montar({ logoUrl: null });
+  assert.equal(sin.barra.parentNode.hidden, true, '🔴 pregunta el tamaño de un logo que no hay');
 });
