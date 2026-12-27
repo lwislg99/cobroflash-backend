@@ -554,3 +554,30 @@ La de T6 la autorizó aparte Luis, en la ventana (2026-12-26T19:27:23Z, uuid 5b6
 En `scrum1354` y `scrum358-drenado` solo sube un dato de entrada, `PLAZO_RED_MS` de 60 a 2000: el almacén recibe la quinta parte, y 12 ms no bastan con la máquina cargada. Medido: abriendo la base hasta 150 ms más tarde, 2000 es el valor más bajo que acierta siempre (6 de 6; con 1000 ya falla). Con la máquina cargada, los dos ficheros caen 3 veces en 32 pasadas con 60 y ninguna en 32 con 2000. Ninguna comprobación cambia.
 
 Límite de T6 que sigue: un «Reintentar» que no recibe respuesta nunca se queda en «Guardando…» hasta que se pulse «Cancelar».
+
+## 20 · T9 · Al girar el móvil, el recuadro de firma del panel cabe entero (27-dic-2026)
+
+**Medido contra:** `origin/main` = `1556d647f500be27b95d90bfee05cecf8df869f2` · 2026-12-27T08:48:10Z
+**Skill UI:** cargada (`yaqu-premium-ui`). Solo lógica del lienzo: ni estilos ni textos nuevos.
+A9: comprobación → `tests/scrum307t9-pad-del-panel-al-girar.test.mjs`
+Mutaciones: catálogo → `tests/scrum307t9-pad-del-panel-al-girar.test.mjs`
+
+El recuadro del parte (cliente y técnico) y del albarán se medía al abrirse y ya no cambiaba. Medido en Chromium, en los tres sitios:
+
+| Se abre y se gira | Antes | Ahora |
+|---|---|---|
+| 844×390 → 390×844, firmado | 470×150: se ve el 83 % y la tarjeta se desplaza de lado | 310×99, entero |
+| 640×360 → 320×568, firmado | 470×150: se ve el 68 % | 240×77, entero |
+| Lo mismo, sin firmar | igual de cortado | 310×190 y 240×150: como si se abriera ahí |
+| 390×844 → 844×390, firmado | 310×190, cabe | igual |
+
+- **Con la firma hecha, la imagen no se toca:** ni un píxel ni su tamaño. Solo se enseña más pequeña, y lo que se manda es esa imagen.
+- **Si se sigue firmando tras girar,** el trazo sale bajo el dedo. Al volver a la posición de antes, el recuadro recupera su tamaño.
+- **«Borrar»** lo deja en blanco y a la medida de esa ventana.
+- **El teclado y la barra del navegador** solo cambian el alto, y ahí el recuadro no se mueve.
+
+Se parece a T8 (páginas del cliente) en que los píxeles ya dibujados no cambian, y se diferencia en que aquí la imagen tampoco crece: así no pasa nunca de la medida que ya podía tener.
+
+Lo que NO cambia: el servidor, la huella, el formato, la cola sin red ni los textos.
+
+Límites: Chromium emulado, no un móvil físico ni Safari. Con la firma hecha en apaisado, en vertical el recuadro queda bajo (99 px a 390, 77 a 320) hasta que se pulse «Borrar». Lo que se añada ahí sale con el mismo grosor en la imagen, y más fino en la pantalla.
