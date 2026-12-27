@@ -438,7 +438,8 @@ test('2198z ⑪ dos cuentas en el mismo móvil: ninguna ve, sube, pisa ni borra 
 test('2198z ⑪ lo caducado de otra cuenta se quita, y sin saber quién es no se toca lo de nadie', async () => {
   const s = servidor(); const cuadro = (f) => nodo(f, 'data-dictado-texto');
   const suya = (dias) => ({ yaqu_parte_dictado_7: JSON.stringify({ texto: 'De otra', cuenta: '1:9:tecnico', guardadoEn: Date.now() - dias * 24 * 3600 * 1000 }) });
-  const f = await abrir(s, suya(8));
+  const lista = JSON.stringify({ cambios: {}, piezas: [], cuenta: '1:9:tecnico', guardadoEn: Date.now() - 8 * 24 * 3600 * 1000 });
+  const f = await abrir(servidor({ checklist: LISTA() }), { ...suya(8), yaqu_parte_lista_7: lista });
   assert.deepEqual(Object.keys(f.teclas), []);
   const g = await abrir(s, suya(1), null);
   await g.teclear(cuadro(g), 'x');
