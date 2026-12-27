@@ -27,7 +27,13 @@ export const outboxDir = path.join(process.cwd(), 'storage', 'outbox');
 // el estático general (app.ts) aunque no hubiera un mount /albaranes dedicado. Se sirven
 // SOLO por GET /admin/albaranes/:id/pdf (auth + tenancy), leyendo de aquí con sendFile.
 export const albaranesDir = path.join(process.cwd(), 'storage', 'albaranes');
+// SCRUM-1762aq: el FIRMADO se guarda en el volumen, en su propia carpeta; `albaranesDir` queda para los de un solo uso.
+// Sin volumen, la de siempre.
+export const albaranesFirmadosDir = process.env.RAILWAY_VOLUME_MOUNT_PATH
+  ? path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, 'albaranes')
+  : albaranesDir;
 
 fs.mkdirSync(invoicesDir, { recursive: true });
 fs.mkdirSync(outboxDir, { recursive: true });
 fs.mkdirSync(albaranesDir, { recursive: true });
+// `albaranesFirmadosDir` NO se crea aquí: lo hace quien guarda (`albaranFirmadoGuardado.ts`). Si falla, no tumba el arranque.

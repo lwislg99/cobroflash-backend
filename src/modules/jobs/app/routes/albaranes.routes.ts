@@ -11,7 +11,6 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { zonaDelMerchant, diaExiste } from '../../../../core/zonaDelMerchant'; // SCRUM-643 · SCRUM-749
 import { Router } from 'express';
 import path from 'path'; // SCRUM-822 · `root` de `res.sendFile`
-import fs from 'node:fs'; // SCRUM-1762ap
 import { finished } from 'node:stream'; // SCRUM-1762ap
 import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
@@ -31,6 +30,7 @@ import {
   contarLineasDePresupuesto, // SCRUM-367
   type AlbaranModoValoracion,
 } from '../../domain/albaran.service';
+import { soltarPdfDeUnSoloUso } from '../../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
 import { allocateAlbaranNumber, AlbaranSerieSinAnioError } from '../../domain/albaranNumber.service'; // SCRUM-302: dentro de la tx
 import { siguienteNumeroDeAlbaran } from '../../domain/albaranSerie'; // SCRUM-1184: vista previa del número
 import { datosDuplicado } from '../../domain/albaranDuplicado'; // SCRUM-302: qué viaja al duplicado
@@ -1182,9 +1182,10 @@ router.post('/:id/firmar', async (req, res) => {
     }
     // Regenerar el PDF YA con el bloque de firma (force). Si el PDF falla, la firma
     // queda registrada igualmente (el GET /pdf lo regenerará bajo demanda).
-    await ensureAlbaranPdf(albaran.id, true).catch((e) =>
+    const pdf = await ensureAlbaranPdf(albaran.id, true).catch((e) =>
       console.error('[albaranes] PDF tras firmar:', e?.message || e),
     );
+    await soltarPdfDeUnSoloUso(pdf); // SCRUM-1762aq: si no se pudo guardar, no se deja suelto
     return res.json(albaranParaElRol(serializeAlbaran({ ...updated, pdfUrl: `/admin/albaranes/${updated.id}/pdf` }), req.userRole)); // SCRUM-1707
   } catch (err: any) {
     console.error('[POST /admin/albaranes/:id/firmar]', err?.message || err);
@@ -1201,8 +1202,8 @@ router.get('/:id/pdf', async (req, res) => {
     // SCRUM-1744 · el operario baja el papel SIN precios (Q2 de c.21547): la pantalla ya se los
     // escondía y este botón se los daba.
     const { diskPath, numero, deUnSoloUso } = await ensureAlbaranPdf(albaran.id, false, { sinPrecios: pdfDelAlbaranSinPrecios(req.userRole) });
-    // SCRUM-1762ap · el sin firmar y el del operario se hacen para esta petición: servidos, se borran.
-    if (deUnSoloUso) finished(res, () => { fs.rm(diskPath, { force: true }, () => {}); });
+    // SCRUM-1762ap · el sin firmar y el del operario se hacen para esta petición: servidos, se borran. Y el firmado que no se pudo guardar.
+    if (deUnSoloUso) finished(res, () => { void soltarPdfDeUnSoloUso({ diskPath, deUnSoloUso }); });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${numero}.pdf"`);
     // SCRUM-822 · `root` obligatorio: sin él `send` aplica su regla de dotfiles a la ruta

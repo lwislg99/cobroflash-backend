@@ -30,6 +30,7 @@ import {
   puedeFirmarEstaVersion,
   resolverCalidadFirmante,
 } from '../../domain/albaranFirmante';
+import { soltarPdfDeUnSoloUso } from '../../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
 import { sendAlbaranFirmadoWhatsApp } from '../../domain/albaranWhatsApp.service';
 import { requestIp } from '../../../system/audit.service';
 import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-2102b
@@ -383,7 +384,8 @@ router.post('/:token/firmar', firmaLimiter, async (req: Request, res: Response) 
       // El mismo texto, ya aprobado, que la puerta de arriba: literal y con su `message` (SCRUM-275).
       return res.status(409).json({ error: 'invalid_transition', message: 'Este parte de trabajo no se puede firmar ahora.' });
     }
-    await ensureAlbaranPdf(albaran.id, true).catch((e) => console.error('[albaranPublic] PDF tras firmar:', e?.message || e));
+    const pdf = await ensureAlbaranPdf(albaran.id, true).catch((e) => console.error('[albaranPublic] PDF tras firmar:', e?.message || e));
+    await soltarPdfDeUnSoloUso(pdf); // SCRUM-1762aq: si no se pudo guardar, no se deja suelto
 
     // AUTO-ENVÍO de la copia firmada (SCRUM-49): best-effort, fire-and-forget. La firma NUNCA
     // falla por el envío; si el tope 3/día (J6) corta, la copia queda en la plataforma y el pro
