@@ -70,3 +70,8 @@ En `parteDetailView.js`, junto al rótulo de entrada, salida, desplazamientos y 
 estaba firmado (`estadoFirma.js`, SCRUM-356), y se lee de allí.
 
 > Solo en este móvil
+
+## 9 · Más filas en la caja de un parte ya firmado (2198z)
+
+La caja «El parte ya está firmado. Esto que escribiste no se ha guardado», sin cambios, enseña también lo dictado y el punto sin
+añadir. Sin texto nuevo: cada fila lleva el rótulo que ya tiene su casilla, «Cuéntalo con tu voz» y «Qué hay que hacer».

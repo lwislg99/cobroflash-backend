@@ -1214,11 +1214,41 @@ Cierra el límite que dejó 2198u. La acción de auditoría `tramo_quitado` est�
 | Qué se guarda, y que lo que no está no deja rastro | Q1, y contra Postgres |
 | Repetido, no vuelve; en otro parte, 409; solo mira su empresa | Q2, y contra Postgres |
 | Quitado mientras se vuelve a apuntar | contra Postgres |
+## 2198y · Crear los sitios que faltan al traer instalaciones (mitad pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198y-crear-sitios-al-importar` · 27-dic-2026
+**Medido contra:** `origin/main` = `29724331f8aa967a562ccde63d8b3fb09fc915ff` · 2026-12-27T20:01:19Z, con 2198q, 2198u y 2198x ya dentro
+A9: sin fallo que generalice — es una opción nueva.
+Mutaciones: catálogo → `tests/scrum2198q-pantalla-importar-instalaciones.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable`
+
+En «Revisar», si alguna fila trae un sitio que no está en la ficha del cliente, sale una casilla para crearlos (`crearSitios`, 2198u). Sin marcar de entrada.
+
+- **Marcarla o desmarcarla vuelve a comprobar el archivo**: la fila dice qué sitio nace, arriba se cuenta cuántos, y «Crear» manda lo mismo que se ha visto.
+- Si no se puede volver a comprobar, la casilla se queda como estaba. Otro archivo empieza sin marcar.
+- **«Deshacer» dice cuántos sitios se quitan**, antes y después.
+- La visita toma la dirección solo del sitio de la instalación; sin sitio sale vacía (`maintenance.routes.ts`, `POST /planes/:id/visitas`). Es lo que dice el texto 205.
+
+### Límites
+
+- 🟠 Al deshacer no se dice qué sitios se quedan ni por qué: el servidor solo da los que se quitan.
+- 🟠 Si el Excel trae el nombre del sitio sin dirección, el sitio se crea sin ella y la visita tampoco la lleva.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (comentario 25203; el 203 y el 204, comentario 25231).
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Solo se crean si se marca, y se crea lo que se ve; deshacer los quita | la primera prueba «SCRUM-2198y» |
+| Respuesta cortada: también se dicen | la segunda |
+| Sin red al marcar, y otro archivo | la tercera |
+| El selector de archivos ofrece exactamente lo que lee el servidor, con un archivo de verdad de cada clase | la prueba «el selector ofrece exactamente…», de 2198q |
+| 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
 
 ## 2198z · Lo que quedaba de lo escrito sin cobertura
 
 **Puesto:** S4 · **Rama:** `scrum-2198z-lo-que-quedaba-sin-cobertura` · 27-dic-2026
-**Medido contra:** `origin/main` = `29724331f8aa967a562ccde63d8b3fb09fc915ff` · 2026-12-27T20:30:05Z
+**Medido contra:** `origin/main` = `f95124d3c9904a2acbd086540e6e590c096b5c2f` · 2026-12-27T22:24:43Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
@@ -1267,33 +1297,3 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
 - 🟠 **«Salir» borra también lo de otra cuenta**, como en main. Es el borrado del cierre de sesión (SCRUM-455, art. 32 RGPD): dejarlo pide decisión del fundador.
 - 🟠 De la lista de comprobación, al firmar otro, se dice que lo último no se ha guardado, pero no qué era. Como en main.
 - 🟠 Con lo de otra cuenta guardado y sin saber aún quién ha entrado, lo dictado no se copia al móvil.
-## 2198y · Crear los sitios que faltan al traer instalaciones (mitad pantalla)
-
-**Puesto:** S2 · **Rama:** `scrum-2198y-crear-sitios-al-importar` · 27-dic-2026
-**Medido contra:** `origin/main` = `29724331f8aa967a562ccde63d8b3fb09fc915ff` · 2026-12-27T20:01:19Z, con 2198q, 2198u y 2198x ya dentro
-A9: sin fallo que generalice — es una opción nueva.
-Mutaciones: catálogo → `tests/scrum2198q-pantalla-importar-instalaciones.test.mjs`
-**Skill UI:** `yaqu-premium-ui`, con `impeccable`
-
-En «Revisar», si alguna fila trae un sitio que no está en la ficha del cliente, sale una casilla para crearlos (`crearSitios`, 2198u). Sin marcar de entrada.
-
-- **Marcarla o desmarcarla vuelve a comprobar el archivo**: la fila dice qué sitio nace, arriba se cuenta cuántos, y «Crear» manda lo mismo que se ha visto.
-- Si no se puede volver a comprobar, la casilla se queda como estaba. Otro archivo empieza sin marcar.
-- **«Deshacer» dice cuántos sitios se quitan**, antes y después.
-- La visita toma la dirección solo del sitio de la instalación; sin sitio sale vacía (`maintenance.routes.ts`, `POST /planes/:id/visitas`). Es lo que dice el texto 205.
-
-### Límites
-
-- 🟠 Al deshacer no se dice qué sitios se quedan ni por qué: el servidor solo da los que se quitan.
-- 🟠 Si el Excel trae el nombre del sitio sin dirección, el sitio se crea sin ella y la visita tampoco la lleva.
-
-Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (comentario 25203; el 203 y el 204, comentario 25231).
-
-| Aceptación | Dónde se ve |
-|---|---|
-| Solo se crean si se marca, y se crea lo que se ve; deshacer los quita | la primera prueba «SCRUM-2198y» |
-| Respuesta cortada: también se dicen | la segunda |
-| Sin red al marcar, y otro archivo | la tercera |
-| El selector de archivos ofrece exactamente lo que lee el servidor, con un archivo de verdad de cada clase | la prueba «el selector ofrece exactamente…», de 2198q |
-| 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
-| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
