@@ -1086,3 +1086,115 @@ byte. A 360, 390 y 430, también.
 principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
 
 Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
+
+## 27-dic-2026 · SCRUM-1762au · El atajo «Pendientes de cobro» del Inicio, solo para el administrador
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T22:43:13Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762au-inicio-del-operario.test.mjs`
+
+Al operario le abría Facturas, que desde SCRUM-1762as ya no le dice cuáles se deben. Se le quita. Ninguna prueba se lo exigía.
+
+| Atajo del Inicio | A dónde lleva | Operario |
+|---|---|---|
+| Nuevo presupuesto | el presupuesto rápido | sí |
+| Añadir cliente | Clientes | sí |
+| Pendientes de cobro | Facturas | ya no |
+
+A 1280 los dos que quedan ocupan la fila entera; a 390, uno debajo del otro, como antes. La hoja de estilos ya lo preveía (SCRUM-1701).
+El Inicio del administrador da el mismo HTML que en `main`, a los dos anchos.
+
+**Queda, sin tocar:** en «Te esperan en WhatsApp», que los dos ven, un cliente puede salir como «estaba mirando sus pagos pendientes».
+
+Mutaciones: catálogo → tests/scrum1762au-inicio-del-operario.test.mjs
+## 27-dic-2026 · SCRUM-1762ao · Facturar, emitir y cobrar, un envío cada vez
+
+**Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:05:51Z
+**Skill UI:** cargada
+**Permiso de Luis**, en la ventana del coordinador: «sí, bloquea los botones de facturar, emitir y cobrar mientras se envían, que Bizum no se confirme con un doble clic, cambia esas dos pruebas y súbelo» (2026-12-27T20:48:35.075Z, uuid 3cd44e17-bc1b-458a-8ca5-f3983a63d939; contesta a la tarjeta `doble-clic-facturar-27dic`).
+A9: comprobación → `tests/scrum1762ao-facturar-y-cobrar-una-vez.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada, antes y después: con ratón, con toque a 390 y con Enter.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Bizum, en el trabajo y en la factura | un doble clic podía contestar a «¿Has recibido…?» | la pregunta espera; se confirma con dos pulsaciones separadas |
+| «Cobrar el resto», en la lista y en la ficha; emitir un albarán, en su ficha y en la del trabajo | si la pantalla se repintaba antes de la respuesta, el botón nacía encendido | un envío cada vez: nace bloqueado, también en la otra pantalla |
+| «Facturar con el presupuesto» y «Facturar lo entregado», también mientras se guarda el NIF; «Consolidar»; la factura del presupuesto | el botón no estaba bloqueado todo el rato | un envío cada vez, de la primera pulsación a la respuesta |
+| Todos ellos, si falla, si se cancela o si la ficha se recarga sola (SCRUM-1986m) | igual | el botón se suelta |
+| Factura suelta | el botón ya se bloqueaba | además, el segundo clic no pulsa la pantalla que llega |
+
+`ponerEnMarcha` y `seguirEnMarcha` (`confirmarEnvio.js`) recuerdan lo que está en marcha. Lo demás, con las piezas de Productos. Una
+pulsación normal manda la misma petición, con el mismo cuerpo. Ni un texto nuevo, y nada del servidor.
+
+**No ha hecho falta** cambiar `scrum1840` ni `scrum1233r`, aunque el permiso las cubría, ni ninguna otra prueba: el segundo clic lo para
+quien pregunta desde «Cobrar el resto» o «Emitir», y `confirmarEnvio` se queda, por defecto, como estaba.
+
+**Un efecto a propósito:** quien conteste en el mismo sitio antes de 0,6 segundos de abrirse la pregunta tiene que volver a pulsar.
+
+**No hecho:** lo que se recuerda vive en la pestaña abierta. La factura del parte y la suelta se bloquean al pulsar, pero no si se sale de
+la pantalla y se vuelve. No probado en un móvil real ni visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762ao-facturar-y-cobrar-una-vez.test.mjs
+
+## 27-dic-2026 · SCRUM-1762aq · El albarán firmado se conserva como se firmó
+
+**Medido contra:** `origin/main` = `a86fe1b20a41c92a700facfdd3ff2a7d789ea5bb` · 2026-12-27T19:56:24Z
+A9: comprobación → `tests/scrum1762aq-albaran-firmado-fijo.test.mjs`
+
+El PDF firmado vivía en el disco del servidor, que se vacía en cada despliegue, y se rehacía con los datos de la empresa de ese día. Ahora se
+guarda en el volumen, en su carpeta `albaranes`, y se sirve siempre ese. Decisión de producto del orquestador; no se congelan más datos en la base.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Despliegue y empresa cambiada (nombre, NIF, dirección, logo, zona) | otro papel | el mismo, byte a byte, en la descarga y en el WhatsApp |
+| Perdido antes de este cambio | se rehace en cada despliegue | se rehace una vez y queda fijo; el log lo apunta si pasó más de una hora desde la firma |
+| Volumen lleno o carpeta en la que no se puede escribir | — | se firma, se descarga y se manda igual; el papel no se guarda y el log lo dice |
+| Había un papel de otro albarán con el mismo número (la demo los repite) | se servía el de otro | se reconoce por la hora: el guardado solo vale si es posterior a la firma y a la creación del albarán |
+| Sin firmar y el del operario | de un solo uso | igual; no pasan por el volumen |
+
+Se hace en el disco del servidor, se copia al volumen con otro nombre y se renombra. En el log, solo ids. Sin volumen, la carpeta es la de siempre.
+Tamaño medido: 11 KB sin logo, unos 160 KB con uno de 150 KB y 1,4 MB con logo y firma cerca de su máximo. El espacio es el mismo de las facturas.
+
+En `scrum1762ap` cambia una mutación de su catálogo, no una comprobación: la de antes ya no se notaba, y su caso está ahora en `scrum1762aq`.
+
+**Límites**
+- La baja de una empresa no borra estos PDF: «Lo firmado y lo facturado se queda como está» (decisión del fundador, tarjeta borrar-datos-2172).
+- **Sin decidir** (SCRUM-2172): cuánto tiempo se conservan y la supresión de un cliente final, cuyo NIF sigue en el papel aunque se tape su ficha.
+- La copia de seguridad diaria es de la base (`scripts/respaldo-programado.mjs`): **no incluye el volumen**. Si se pierde, el papel se rehace.
+- Los firmados anteriores se rehacen con los datos del día en que se pidan por primera vez. La fecha de creación que lleva el PDF los distingue.
+- Los partes firmados tienen el mismo problema y no se tocan aquí. No probado en yaqu.app ni en el volumen de Railway.
+
+Mutaciones: catálogo → tests/scrum1762aq-albaran-firmado-fijo.test.mjs
+
+## 28-dic-2026 · SCRUM-1762aw · Con el parte firmado no entra ninguna foto ni tiempo
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:02:35Z
+A9: comprobación → `tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs`
+
+Las fotos y el tiempo van en otras tablas: mirar que el parte esté en borrador no impedía que lo firmaran antes de escribir. Ahora se escribe
+con el parte cogido, como ya hacía el tiempo con clave de envío (SCRUM-2198u): quien firma espera, y si ya se ha firmado no se escribe nada.
+
+Medido con las rutas reales contra un Postgres desechable:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Se firma mientras se sube, cambia o quita una foto, o se apunta, empieza, para, corrige o quita un tiempo | se escribía en el parte firmado | 409 `parte_locked` con su frase de siempre y nada escrito |
+| Tiempo con clave de envío, notas, horas, técnicos y lista | 409 | igual |
+| Dictado | no escribe en el parte | igual, sin tocar |
+| El cambio va delante y tarda | se firmaba sin esperarlo | la firma espera y entra después |
+| 60 partes con las dos firmas, los nueve cambios y facturar a la vez | 1 escrito tras la firma | ninguno; 60 firmas de cada, 60 facturas, 0 bloqueos mutuos, la petición más lenta 0,2 s |
+
+El parte se coge siempre lo primero y detrás va lo suyo; facturar y firmar no cogen fotos ni tiempos. No se toca ninguna ruta de emisión. Si otro
+tiene el parte cogido más de lo que espera la base, 503 `tiempo_agotado` sin escribir nada: el código que ya tenía el tiempo a mano.
+
+**En el móvil** no cambia nada: un paro sin cobertura que recibe el 409 se da por no válido, y se avisa si la ficha está abierta; con un 503 se vuelve a intentar.
+
+En cinco pruebas (`scrum1939`, `scrum2187`, `scrum2187d`, `scrum2198p`, `scrum307t4`) la base de mentira aprende a coger el parte; ninguna
+comprobación cambia. En `scrum1945` y `scrum2198u-postgres` se pone al día el texto de una mutación de su catálogo.
+
+**Límites**
+- Se puede firmar con un tiempo en marcha que la pantalla no conoce, por ejemplo empezado en otro móvil. Propuesta entregada, sin construir.
+- La prueba del repositorio es con la base de mentira; la de Postgres se hizo aparte y no está en la tanda. No probado en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs

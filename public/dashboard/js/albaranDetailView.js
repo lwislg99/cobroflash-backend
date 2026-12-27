@@ -745,11 +745,14 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // Solo la usa «Emitir»: su botón es el que se bloquea.
   const post = (ruta, body) => unEnvioCadaVez(acts.querySelector('[data-accion="btnEmitir"]'), ultimoClic, async () => {
     setStatus('info', TEXTO_PROCESANDO);
+    const fin = ponerEnMarcha('emitir:' + alb.id); // SCRUM-1762ao
     try {
       await apiRequest(`/admin/albaranes/${alb.id}${ruta}`, {
         method: 'POST', body: body ? JSON.stringify(body) : undefined,
       });
+      fin(true);
     } catch (e) {
+      fin(false);
       // SCRUM-1983 · el 409 `albaran_sin_lineas` llega SIN `message` (#3117) y aquí se pintaba
       // «API 409…». El texto firmado (SCRUM-1673 c.21707) vive en `albaranAccion.js`, como en la
       // ficha del Trabajo: el mismo error dice lo mismo en las dos superficies que emiten.
@@ -882,32 +885,45 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
      * bien: es la mitad de la información y callarla dejaría al profesional creyendo que ha
      * facturado todo lo que hizo.
      */
-    btnConvertirFactura: () => mk('btnConvertirFactura', async () => {
-      setStatus('info', ESTADO_CONVIRTIENDO);
-      let d;
-      try {
-        d = await apiRequest(`/admin/albaranes/${alb.id}/convertir-en-factura`, { method: 'POST' });
-      } catch (e) {
-        // Los motivos del 409 son diagnóstico y vienen en claro: se enseñan tal cual porque
-        // «no se pudo» sin decir por qué obliga a adivinar si falta el presupuesto o las líneas.
-        const motivos = e?.data?.motivos;
-        setStatus('error', Array.isArray(motivos) && motivos.length
-          ? motivos.join(' · ')
-          : mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
-        return;
-      }
-      // SCRUM-379 · el refresco va FUERA del `try` de la escritura, y por `refrescar` —nunca por
-      // `recargar()` a pelo—. Aquí pesa más que en ningún otro sitio de esta pantalla: LA FACTURA
-      // YA ESTÁ EMITIDA y no se puede borrar (regla 29). Si el rechazo del refresco se fuera como
-      // promesa sin gestionar, el profesional no leería nada, la pantalla no cambiaría y lo
-      // natural sería que repitiese — emitiendo una segunda factura que tampoco se puede deshacer.
-      await refrescar();
-      // El aviso de lo que quedó fuera va DESPUÉS del refresco, que pinta su propio estado: antes,
-      // lo borraría, y el profesional se quedaría creyendo que facturó todo lo que hizo.
-      if (Array.isArray(d?.paraAdicional) && d.paraAdicional.length) {
-        setStatus('info', TEXTO_PROCESANDO);
-      }
-    }),
+    btnConvertirFactura: () => {
+      const convertirEnFactura = async () => {
+        setStatus('info', ESTADO_CONVIRTIENDO);
+        const fin = ponerEnMarcha('convertir:' + alb.id);
+        let d;
+        try {
+          d = await apiRequest(`/admin/albaranes/${alb.id}/convertir-en-factura`, { method: 'POST' });
+          fin(true);
+        } catch (e) {
+          fin(false);
+          // Los motivos del 409 son diagnóstico y vienen en claro: se enseñan tal cual porque
+          // «no se pudo» sin decir por qué obliga a adivinar si falta el presupuesto o las líneas.
+          const motivos = e?.data?.motivos;
+          setStatus('error', Array.isArray(motivos) && motivos.length
+            ? motivos.join(' · ')
+            : mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
+          return false;
+        }
+        // SCRUM-379 · el refresco va FUERA del `try` de la escritura, y por `refrescar` —nunca por
+        // `recargar()` a pelo—. Aquí pesa más que en ningún otro sitio de esta pantalla: LA FACTURA
+        // YA ESTÁ EMITIDA y no se puede borrar (regla 29). Si el rechazo del refresco se fuera como
+        // promesa sin gestionar, el profesional no leería nada, la pantalla no cambiaría y lo
+        // natural sería que repitiese — emitiendo una segunda factura que tampoco se puede deshacer.
+        await refrescar();
+        // El aviso de lo que quedó fuera va DESPUÉS del refresco, que pinta su propio estado: antes,
+        // lo borraría, y el profesional se quedaría creyendo que facturó todo lo que hizo.
+        if (Array.isArray(d?.paraAdicional) && d.paraAdicional.length) {
+          setStatus('info', TEXTO_PROCESANDO);
+        }
+        return true;
+      };
+      const boton = mk('btnConvertirFactura', async (ev) => {
+        let hecha = false;
+        await unEnvioCadaVez(boton, ev, async () => { hecha = await convertirEnFactura(); });
+        if (hecha) boton.disabled = true; // SCRUM-1762ao · hecha y sin poder repintar: no se ofrece otra vez
+      });
+      seguirEnMarcha('convertir:' + alb.id, boton, boton.textContent);
+      return boton;
+    },
     // FIRMAR ES DE VERDAD AQUÍ. El rótulo aprobado dice «aquí mismo» y tiene que ser cierto: un
     // botón que promete firmar y te manda a otra pantalla a buscar otro botón es peor que no
     // tenerlo. El componente de firma ya es global (`signaturePad.js`), así que esto es la MISMA
@@ -1215,6 +1231,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // SCRUM-786 (AB6): «Emitir» es irreversible (regla 29) — objetivo táctil de 44px, solo este
     // botón del carrusel, sin tocar el resto de acciones ni `.btn-sm` en general.
     if (accion.id === 'btnEmitir') b.classList.add('accion-irreversible-btn-44');
+    if (accion.id === 'btnEmitir') seguirEnMarcha('emitir:' + alb.id, b, b.textContent); // SCRUM-1762ao · la ficha se ha vuelto a pintar
     // SCRUM-786d · re-medido el 19-oct (ESTADO-DEL-PRODUCTO.md, tras el cambio a rejilla de 1206e):
     // «Descargar PDF» y «Editar líneas» siguen a 30 px. Mismo opt-in de SCRUM-962/1172
     // (`job-toolbar-btn-44`), sin tocar `.btn-sm` global ni `styles.css` (es de S2).

@@ -6354,6 +6354,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       );
 
       submitBtn.disabled = true;
+      tragarElRepetidoDelEnvio(); // SCRUM-1762ao · al emitir se cambia de pantalla
       const antes = submitBtn.textContent;
       submitBtn.textContent = "Emitiendo…"; // SCRUM-289b, texto aprobado de este mismo flujo
       try {

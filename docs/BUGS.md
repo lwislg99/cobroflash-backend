@@ -1396,7 +1396,14 @@
 - **Síntoma (MEDIDO el 27-dic-2026 con las rutas reales de `dist/` y la base doblada, leyendo el texto del PDF):** bajar el PDF, cambiar una línea y volver a bajarlo devolvía la línea vieja. Igual con la dirección y el logo de la empresa. El operario, que baja el papel sin precios, no lo sufría.
 - **Causa:** `ensureAlbaranPdf` (`src/modules/jobs/domain/albaran.service.ts`) servía el fichero guardado si existía, y nadie lo invalidaba al editar. Además se escribía sobre el fichero definitivo: otra petición podía leerlo a medias. Y si al firmar fallaba el PDF, quedaba en su sitio el de antes de firmar, que es el que adjunta el WhatsApp.
 - **Arreglo (SCRUM-1762ap):** solo se guarda el firmado, y aparece con su nombre cuando ya está entero. Sin firmar se hace en cada petición, en un fichero propio que se borra al servirlo. Falta verlo en yaqu.app.
-- **Queda PENDIENTE (decisión aparte):** el firmado que se pierde en un despliegue se rehace con el logo, la dirección, el teléfono y la zona horaria de la empresa y el NIF del cliente de HOY. Medido en `docs/master/SCRUM-1762.md`.
+- **El firmado que se pierde en un despliegue** se rehacía con el logo, la dirección, el teléfono y la zona horaria de la empresa y el NIF del cliente de HOY. Arreglado en SCRUM-1762aq: se guarda en el volumen. Falta verlo en yaqu.app.
+- **Queda PENDIENTE:** el PDF del parte firmado, que se rehace en cada descarga con los datos de hoy.
+
+### [x] SCRUM-1762aw (hallazgo) · Una foto o un tiempo podían entrar en un parte recién firmado
+- **Síntoma (MEDIDO el 27-dic-2026 con las rutas reales contra un Postgres desechable):** si la firma llegaba mientras se guardaba, se subía, cambiaba o quitaba una foto, y se apuntaba, empezaba, paraba, corregía o quitaba un tiempo, con el parte ya firmado. Las notas, las horas, los técnicos y la lista no lo sufrían, y el dictado no escribe nada.
+- **Causa:** las fotos y el tiempo van en otras tablas. `src/modules/jobs/app/routes/partes.routes.ts` miraba que el parte estuviera en borrador y escribía después, sin impedir la firma entre medias. Solo lo impedía el tiempo con clave de envío (SCRUM-2198u).
+- **Arreglo (SCRUM-1762aw):** los nueve escriben con el parte cogido (`conElParteAbierto`). Quien pierde el cruce recibe el 409 y la frase de siempre, y no queda nada escrito. Falta verlo en yaqu.app.
+- **Queda PENDIENTE:** firmar con un tiempo en marcha que la pantalla no conoce. Sin mirar: si algún parte firmado tiene ya algo añadido después.
 
 ---
 

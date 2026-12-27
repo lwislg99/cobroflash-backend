@@ -63,6 +63,8 @@ inyectarBase({
     id: 2187, merchantId: MERCHANT, jobId: null, customerId: null, numero: 'PT-2026-2187', fecha: new Date('2026-07-14T08:00:00Z'), obra: null, referencia: null, entrada: null, salida: null,
     desplazamientos: null, kilometros: null, tecnicos: [], tipo: null, lineas: [], notas: null, estado: banco.estado, invoiceId: null, firmadoAt: null, firmadoTecnicoAt: null, contenidoHash: null, contenidoVersion: null,
   }),
+  // SCRUM-1762aw: las rutas del tiempo y las fotos cogen el parte antes de escribir.
+  'parteTrabajo.updateMany': ({ where }) => ({ count: where.id === 2187 && where.merchantId === MERCHANT && where.estado === banco.estado ? 1 : 0 }),
   'parteTrabajo.findMany': [],
   'parteTramo.findMany': ({ select }) => banco.tramos.map((t) => conSelect(t, select)),
   'parteTramo.findFirst': ({ where, select }) => { const t = banco.tramos.find((x) => (where.id ? x.id === where.id : x.fin === null && x.inicio)); return t ? conSelect(t, select) : null; },
