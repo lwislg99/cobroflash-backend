@@ -246,20 +246,18 @@ router.patch('/:id', actualizarClienteHandler);
  * enlace. Eso no lo cierra esta pregunta (SCRUM-1390.md, tramo 1390e).
  */
 async function puedeLlevarseElPortal(req: Request, customerId: number): Promise<boolean> {
-  const quien = { ...quienPideDe(req), paraElPortal: true }; // SCRUM-1762am
+  const quien = quienPideDe(req);
   const recortePresupuestos = await wherePresupuestosVisibles(quien);
-  const recorteFacturas = await whereFacturasVisibles(quien);
-  if (recortePresupuestos === null && recorteFacturas === null) return true;
-  const soloSusPresupuestos = recortePresupuestos ? [recortePresupuestos] : undefined;
-  const soloSusFacturas = recorteFacturas ? [recorteFacturas] : undefined;
+  if (recortePresupuestos === null) return true;
+  const soloSusPresupuestos = [recortePresupuestos];
   // `where` LITERALES (los censos de tenencia y de origen leen el filtro del texto).
-  const [presupuestos, suyos, facturas, suyas] = await Promise.all([
+  const [presupuestos, suyos, facturas] = await Promise.all([
     prisma.quote.count({ where: { customerId, merchantId: req.merchantId } }),
     prisma.quote.count({ where: { customerId, merchantId: req.merchantId, AND: soloSusPresupuestos } }),
     prisma.invoice.count({ where: { customerId, merchantId: req.merchantId } }),
-    prisma.invoice.count({ where: { customerId, merchantId: req.merchantId, AND: soloSusFacturas } }),
   ]);
-  return presupuestos === suyos && facturas === suyas;
+  // SCRUM-1762as · el portal enseña importe, cobro y PDF de cada factura: con una, aunque sea suya, no se le da.
+  return presupuestos === suyos && facturas === 0;
 }
 
 // GET /admin/customers/:id/portal-url — genera token si no existe, devuelve URL del portal

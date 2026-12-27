@@ -165,7 +165,8 @@ test('SCRUM-2140 · control: los otros globos no cambian, ni los del administrad
   const home = await pedir(ADMIN, '/admin/metrics/home');
   assert.deepEqual([home.pendingCount, home.quotesAwaiting, home.pendingRequests], [6, 6, 1], '🔴 ha cambiado un globo del administrador');
   const inicio = await pedir(tecnico(BLAS), '/admin/metrics/inicio');
-  assert.deepEqual([inicio.pendingCount, inicio.pendingRequests], [6, 1]);
+  assert.deepEqual(['pendingCount' in inicio, inicio.pendingRequests], [false, 1]); // SCRUM-1762as · el de Facturas ya no le llega
+  assert.equal((await pedir(ADMIN, '/admin/metrics/inicio')).pendingCount, 6);
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [

@@ -7,6 +7,9 @@
 // filas, y se comparan entre sí. No se compara con un número escrito a mano nada más: si mañana la lista
 // cambia de criterio y el globo no, cae aquí. Sin base: la de prueba evalúa el `where` entero y LANZA con
 // lo que no sepa evaluar, porque un doble que ignora media condición mide otra cosa (SCRUM-1315).
+//
+// SCRUM-1762as (fundador, 27-dic-2026) · cuántas facturas están sin cobrar es estado de cobro: el Técnico se
+// queda sin ese globo y sin poder filtrar su lista por él. Lo de arriba se mide con quien sí lo recibe.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -122,25 +125,27 @@ const tecnico = (teamMemberId) => ({ rol: 'tecnico', teamMemberId });
 const ADMIN = { rol: 'admin', teamMemberId: null };
 const idsDeSuLista = async (quien) => (await pedir(quien, '/admin/invoices?status=pending')).map((f) => f.id).sort();
 
-test('SCRUM-2138 · 🔴 al Técnico sin facturas suyas el globo le dice 0, como su lista', async () => {
+test('SCRUM-2138 · 🔴 al Técnico sin facturas suyas no le llega el globo de Facturas; al administrador, sí', async () => {
   assert.deepEqual(await idsDeSuLista(tecnico(BLAS)), [], '🔴 CIEGO: su lista no sale vacía; no es el caso medido');
-  const { pendingCount } = await pedir(tecnico(BLAS), '/admin/metrics/inicio');
-  assert.equal(pendingCount, 0, `🔴 el globo le dice ${pendingCount} y su lista está vacía: cuenta las del negocio`);
+  assert.equal('pendingCount' in await pedir(tecnico(BLAS), '/admin/metrics/inicio'), false, '🔴 al Técnico le viaja cuántas facturas están sin cobrar');
+  assert.equal((await pedir(ADMIN, '/admin/metrics/inicio')).pendingCount, 6, '🔴 al administrador le falta su globo');
 });
 
-test('SCRUM-2138 · el globo del Técnico cuenta sus facturas pendientes, por los tres caminos, y ninguna más', async () => {
-  const lista = await idsDeSuLista(tecnico(ANA));
-  assert.deepEqual(lista, [1, 2, 3], '🔴 CIEGO: su lista no enseña las tres suyas; el doble no evalúa el recorte');
-  const { pendingCount } = await pedir(tecnico(ANA), '/admin/metrics/inicio');
-  assert.equal(pendingCount, lista.length, '🔴 el globo no cuenta lo mismo que la lista que abre');
+test('SCRUM-2138 · 🔴 al Técnico con facturas suyas tampoco, ni puede filtrarlas por pendientes; el administrador, las dos cosas', async () => {
+  // La 7 es suya y está cobrada: con el filtro puesto le sale igual, así que no le dice cuáles se deben.
+  assert.deepEqual(await idsDeSuLista(tecnico(ANA)), [1, 2, 3, 7], '🔴 la lista le separa las cobradas de las que se deben');
+  assert.equal('pendingCount' in await pedir(tecnico(ANA), '/admin/metrics/inicio'), false, '🔴 al Técnico le viaja cuántas facturas están sin cobrar');
+  const lista = await idsDeSuLista(ADMIN);
+  assert.deepEqual(lista, [1, 2, 3, 4, 5, 6], '🔴 al administrador no se le filtra la lista');
+  assert.equal((await pedir(ADMIN, '/admin/metrics/inicio')).pendingCount, lista.length, '🔴 el globo no cuenta lo mismo que la lista que abre');
 });
 
-test('SCRUM-2138 · un justificante pendiente suyo no entra en el globo del Técnico: su lista no lo enseña', async () => {
+test('SCRUM-2138 · un justificante pendiente no entra en el globo: la lista no lo enseña', async () => {
   const justificantes = FACTURAS.filter((f) => f.type === 'JUST' && f.quote?.teamMemberId === ANA && f.status === 'pending');
   assert.equal(justificantes.length, 1, '🔴 CIEGO: no hay justificante pendiente suyo que contar');
-  assert.ok(!(await idsDeSuLista(tecnico(ANA))).includes(justificantes[0].id));
-  const { pendingCount } = await pedir(tecnico(ANA), '/admin/metrics/inicio');
-  assert.equal(pendingCount, 3, '🔴 el globo cuenta un justificante que la lista no enseña');
+  for (const quien of [tecnico(ANA), ADMIN]) assert.ok(!(await idsDeSuLista(quien)).includes(justificantes[0].id));
+  assert.equal('pendingCount' in await pedir(tecnico(ANA), '/admin/metrics/inicio'), false);
+  assert.equal((await pedir(ADMIN, '/admin/metrics/inicio')).pendingCount, 6, '🔴 el globo cuenta un justificante que la lista no enseña');
 });
 
 test('SCRUM-2138 · control: los globos del administrador siguen contando todo el negocio, y los otros dos del Técnico no cambian', async () => {
@@ -156,20 +161,20 @@ test('SCRUM-2138 · control: los globos del administrador siguen contando todo e
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/metrics/app/routes/metrics.routes.ts',
-    de: 'await whereFacturasVisibles(quien),',
-    a: 'null,',
-    cae: 'SCRUM-2138 · 🔴 al Técnico sin facturas suyas el globo le dice 0, como su lista',
+    de: '!veEconomiaDelNegocio(req.userRole),',
+    a: 'false,',
+    cae: 'SCRUM-2138 · 🔴 al Técnico sin facturas suyas no le llega el globo de Facturas; al administrador, sí',
+  },
+  {
+    fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
+    de: 'req.query.status && veEconomiaDelNegocio(req.userRole)',
+    a: 'req.query.status',
+    cae: 'SCRUM-2138 · 🔴 al Técnico con facturas suyas tampoco, ni puede filtrarlas por pendientes; el administrador, las dos cosas',
   },
   {
     fichero: 'src/modules/metrics/domain/metrics.service.ts',
-    de: '...(recorteFacturas ? { AND: [recorteFacturas] } : {}),',
+    de: "type: { not: 'JUST' }, // la lista de Facturas no los enseña",
     a: '',
-    cae: 'SCRUM-2138 · el globo del Técnico cuenta sus facturas pendientes, por los tres caminos, y ninguna más',
-  },
-  {
-    fichero: 'src/modules/metrics/domain/metrics.service.ts',
-    de: "type: { not: 'JUST' }, // los del globo del Técnico",
-    a: '',
-    cae: 'SCRUM-2138 · un justificante pendiente suyo no entra en el globo del Técnico: su lista no lo enseña',
+    cae: 'SCRUM-2138 · un justificante pendiente no entra en el globo: la lista no lo enseña',
   },
 ];

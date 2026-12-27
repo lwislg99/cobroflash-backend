@@ -4,6 +4,7 @@ import { Router } from 'express';
 import path from 'path'; // SCRUM-822 · `root` de `res.sendFile`
 // SCRUM-1403 · qué presupuestos ve quien pregunta: la MISMA regla que las facturas (SCRUM-1397).
 import { quienPideDe } from '../../../../core/documentos/accesoALaFactura';
+import { facturaEnUnaFila } from '../../../../core/documentos/facturaParaElRol'; // SCRUM-1762as
 import { wherePresupuestosVisibles, puedeVerElPresupuesto } from '../../../../core/documentos/accesoAlPresupuesto';
 // SCRUM-597 (DOC-07 · P-DOC-3): el coste congelado en la línea es economía del negocio.
 // Quién lo ve se PREGUNTA a la política, no se decide aquí.
@@ -1282,7 +1283,9 @@ router.get('/:id', async (req, res) => {
       console.error('[GET /admin/quotes/:id] enlaceEntregado:', (e as Error)?.message);
     }
     const cuerpo = { ...detail, firmaConTrazo, waDelivery, whatsappEnviado, enlaceEntregado, correoEnviado, ultimoCorreo, asignados, ...(albaranOrigen ? { albaranOrigen } : {}), ...(maintenance ? { maintenance } : {}) };
-    return res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento({ ...cuerpo, invoices: detail.invoices.map(({ type: _tipo, ...f }) => f) } as unknown as Record<string, unknown>)); // SCRUM-2195f
+    // SCRUM-1762as · al operario le llegan qué facturas hay y si siguen valiendo; ni lo que suman ni cómo va su cobro.
+    const { charge: _cobro, ...sinCobro } = cuerpo;
+    return res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento({ ...sinCobro, invoices: detail.invoices.map((f) => ({ ...facturaEnUnaFila(f), vale: f.vale })) } as unknown as Record<string, unknown>));
   } catch (err: any) {
     console.error('[GET /admin/quotes/:id]', err);
     if (err.message === 'quote_not_found') {
