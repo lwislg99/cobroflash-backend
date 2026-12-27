@@ -26,6 +26,7 @@
     fechaPasada: 'Esta fecha pasa del plazo máximo, que es el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     nadaQueVenza: 'Aún no hay revisiones apuntadas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     nadaQueVenzaAyuda: 'Apunta una instalación y di cuándo le toca. Aquí verás lo que vence.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    traer: 'Traer de un Excel', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     irAInstalaciones: 'Ir a Instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     errorVence: 'No se ha podido cargar lo que vence.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
@@ -217,6 +218,11 @@
     caja.appendChild(dentro);
     return caja;
   }
+  function acciones(...botones) {
+    const caja = createElement('div', 'mant-acciones');
+    caja.append(...botones);
+    return caja;
+  }
   /** Quien venía con el teclado sigue donde está lo nuevo, y no al principio de la página. */
   function enfocar(nodo) {
     if (!nodo) return;
@@ -335,6 +341,37 @@
   function apuntarEnHistorial(estado) {
     try { window.history.pushState(estado, '', direccion()); } catch (_e) { /* sin historial se navega igual */ }
   }
+  // ── SCRUM-2198q · Traer instalaciones de un archivo. Cada paso deja rastro en el historial, así que «atrás» en el móvil vuelve
+  //    al paso anterior; y la de ahora no se tira al salir, para que «atrás» la encuentre como estaba. ──────────────────────
+  let traida = null;
+  const traerDelHistorial = () => { const e = window.history && window.history.state; return (e && e.traer) || null; };
+  function pintarTraer(guardado) {
+    turno += 1; // lo que viniera de camino para la lista ya no pinta
+    if (guardado && traida) {
+      if (!traida.nodo.isConnected) raiz.replaceChildren(traida.nodo);
+      if (traida.irA(guardado.paso)) return;
+    }
+    traida = window.traerInstalaciones({
+      guardado,
+      rotuloDeVolver: TEXTOS.volver,
+      apuntar: (traer) => apuntarEnHistorial({ traer }),
+      salir() {
+        pestana = 'instalaciones';
+        apuntarEnHistorial(null);
+        pintarPestanas().then(() => enfocar(raiz.querySelector('[data-mant="traer"]') || raiz.querySelector('[role="tab"]')));
+      },
+    });
+    raiz.replaceChildren(traida.nodo);
+    traida.empezar();
+  }
+  const botonDeTraer = () => boton('traer', createElement('button', 'btn btn-secondary', TEXTOS.traer), () => {
+    if (!puedoIrme()) return;
+    pestana = 'instalaciones';
+    apuntarFiltros();
+    apuntarEnHistorial({ traer: { paso: 1 } });
+    pintarTraer(null);
+  });
+
   function instalacionDelHistorial() {
     const estado = window.history && window.history.state;
     return estado && Number.isInteger(estado.instalacion) ? estado.instalacion : null;
@@ -752,8 +789,8 @@
       ordenes: ORDENES,
       nada: FILTROS.nada,
       error: TEXTOS.errorVence,
-      vacia: () => vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda,
-        boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones'))),
+      vacia: () => vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda, acciones(botonDeTraer(),
+        boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones')))),
       pintarLista(caja, r) {
         const { t, cuerpo } = tabla([['mant-th-cuando', FILTROS.vence], ['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion],
           ['mant-th-revision', FILTROS.revision], ['mant-th-visita', FILTROS.visita], ['mant-th-accion', FILTROS.accion, true]]);
@@ -878,7 +915,7 @@
   function pintarInstalaciones(zona) {
     const hueco = createElement('div', '');
     const lista = createElement('div', '');
-    const nueva = boton('nueva-instalacion', createElement('button', 'btn btn-primary mant-nueva', TEXTOS.nuevaInstalacion), () => {
+    const nueva = boton('nueva-instalacion', createElement('button', 'btn btn-primary', TEXTOS.nuevaInstalacion), () => {
       lista.hidden = true; // un alta con sus campos y, encima, unos filtros con los mismos nombres: se confundirían
       hueco.replaceChildren(formularioDeInstalacion(null, (ficha) => abrirInstalacion(ficha.id), () => {
         hueco.replaceChildren();
@@ -886,6 +923,7 @@
         nueva.focus();
       }));
     });
+    const arriba = acciones(botonDeTraer(), nueva);
     zona.append(hueco, lista);
     return listaConFiltros(lista, {
       clave: 'instalaciones',
@@ -898,8 +936,8 @@
       },
       nada: FILTROS.nadaInstalaciones,
       error: TEXTOS.errorInstalaciones,
-      accion: nueva,
-      vacia: () => vacio(TEXTOS.sinInstalaciones, TEXTOS.sinInstalacionesAyuda, nueva),
+      accion: arriba,
+      vacia: () => vacio(TEXTOS.sinInstalaciones, TEXTOS.sinInstalacionesAyuda, arriba),
       pintarLista(caja, r) {
         const { t, cuerpo } = tabla([['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion], ['', TEXTOS.ubicacion],
           ['mant-th-tipo', TEXTOS.tipo], ['mant-th-aparatos', FILTROS.aparatos]]);
@@ -1538,6 +1576,7 @@
     container.replaceChildren(raiz);
     window.removeEventListener('popstate', alVolver);
     window.addEventListener('popstate', alVolver);
+    if (traerDelHistorial()) return pintarTraer(traerDelHistorial());
     const id = instalacionDelHistorial();
     return id ? pintarFicha(id) : pintarPestanas();
   }
@@ -1548,6 +1587,7 @@
     if (!raiz.isConnected) { window.removeEventListener('popstate', alVolver); return; }
     if (window.location.hash.split('?')[0] !== '#mantenimientos') return;
     hayCambios = () => false;
+    if (traerDelHistorial()) { pintarTraer(traerDelHistorial()); return; }
     const id = instalacionDelHistorial();
     if (id) pintarFicha(id); else pintarPestanas();
   }
