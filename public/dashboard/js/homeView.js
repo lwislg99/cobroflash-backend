@@ -203,7 +203,7 @@ async function renderHomeView(container) {
   // texto nuevo: sólo se quita uno. `null` (no se sabe) no esconde nada, igual que la barra.
   // Se QUITA tras pintar, no con un ternario: el literal no se mueve para el censo de SCRUM-601.
   // Va AQUÍ y no bajo `veNegocio`, donde partía el ancla de la mutación de 1390y (scrum836, #3077).
-  if (window.appModoEmision === 'receipt') document.getElementById("btn-view-pending").remove();
+  if (window.appModoEmision === 'receipt' || !veNegocio) document.getElementById("btn-view-pending").remove(); // SCRUM-1762au: el cobro, solo al administrador
   pintarAvisoSiiSinEmision(container);
   document.getElementById("btn-view-pending")?.addEventListener("click", () => window.renderAppView && renderAppView('invoices'));
   document.getElementById("btn-home-prefs")?.addEventListener("click", openHomePrefsPanel);
