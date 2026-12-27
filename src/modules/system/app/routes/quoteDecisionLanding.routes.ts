@@ -2,7 +2,7 @@ import express, { Router, Request, Response } from 'express';
 import path from 'path'; // SCRUM-822 · `root` de `res.sendFile`
 import fetch from 'node-fetch';
 import { prisma } from '../../../../core/db/prisma';
-import { esc, parseToken, formatMoneyEs, rotuloDeTipo } from '../../../../core/utils/utils';
+import { esc, parseToken, formatMoneyEs, rotuloDeTipo, tipoEnPorcentaje } from '../../../../core/utils/utils';
 import { getLocale } from '../../../../core/i18n/locales';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
 import { isQuoteExpired } from '../../../quotes/domain/expire.service';
@@ -152,7 +152,7 @@ function condicionesDePago(
   for (const tramo of vista.billingPlan) {
     const nombre = vista.hasCustomPlan ? tramo.label : NOMBRE_DE_TRAMO_DE_SERIE[tramo.label];
     if (!nombre) return null;
-    const valor = conOpciones ? `${Math.round(tramo.percent * 100)}%` : money(tramo.amount);
+    const valor = conOpciones ? `${rotuloDeTipo(tipoEnPorcentaje(tramo.percent))}%` : money(tramo.amount);
     partes.push(`${nombre}: ${valor}`);
   }
   return partes.join(' · ');
