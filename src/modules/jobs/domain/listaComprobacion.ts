@@ -96,6 +96,14 @@ export async function listaParaLaVisita(
   return { ...lista, casillas: sinContestar(lista.lista.items, idsDe(lista.elementos), []) };
 }
 
+/** ¿Se contestó algo de esta visita? Entonces el parte dice qué se hizo, aunque no lleve material ni horas. */
+export function algoContestado(parte: { checklist?: unknown }): boolean {
+  const l = listaDelParte(parte);
+  if (!l) return false;
+  const pendientes = sinContestar(l.lista.items, idsDe(l.elementos), l.respuestas);
+  return l.casillas.some((c) => !pendientes.some((p) => misma(p, c)));
+}
+
 /** Lo que ve la pantalla: los puntos y detectores de ESTA visita. Sin lista no añade ninguna clave. */
 export function listaParaVer(parte: { checklist?: unknown }) {
   const l = listaDelParte(parte);

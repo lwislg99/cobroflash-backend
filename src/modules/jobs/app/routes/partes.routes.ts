@@ -62,7 +62,8 @@ import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; /
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
-import { contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
+import { algoContestado, contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
+import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; // SCRUM-2198g
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
@@ -1148,7 +1149,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     }
 
     const lineas: LineaParte[] = Array.isArray(parte.lineas) ? (parte.lineas as any) : [];
-    const sePuede = puedeFirmarse(lineas);
+    const sePuede = puedeFirmarse(lineas, algoContestado(parte));
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
@@ -1187,8 +1188,9 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     // SCRUM-2198g · si lleva la lista de una revisión, con la firma se mira si queda completa. Ahí siempre hay
     // transacción: `huellaParaFirmar` da una huella a todo parte con lista.
     const lista = listaDelParte(parte);
+    const zona = lista ? await zonaDeLaEmpresa(req.merchantId) : '';
     const conSuRevision = (tx: Prisma.TransactionClient, firmar: (tx: Prisma.TransactionClient) => Promise<any>): Promise<any> => (lista
-      ? firmarYCompletarRevision(tx, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt }, firmar)
+      ? firmarYCompletarRevision(tx, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt, zona }, firmar)
       : firmar(tx));
     let updated;
     try {
@@ -1244,7 +1246,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     }
 
     const lineas: LineaParte[] = Array.isArray(parte.lineas) ? (parte.lineas as any) : [];
-    const sePuede = puedeFirmarse(lineas);
+    const sePuede = puedeFirmarse(lineas, algoContestado(parte));
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');

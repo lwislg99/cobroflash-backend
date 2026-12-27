@@ -544,10 +544,12 @@ export function puedeEditarPrecios(
  * papel firmado que no dice qué se hizo. Se comprueban LOS DOS bloques juntos —basta una línea en
  * cualquiera de ellos—, porque una instalación puede ser solo material y una asistencia solo mano
  * de obra.
+ *
+ * SCRUM-2198g · En una revisión, lo hecho también lo dicen los puntos contestados (`algoContestado`): con uno basta.
  */
-export function puedeFirmarse(lineas: LineaParte[]): { ok: boolean; motivo: string | null } {
+export function puedeFirmarse(lineas: LineaParte[], puntosContestados = false): { ok: boolean; motivo: string | null } {
   const cuantas = Array.isArray(lineas) ? lineas.length : 0;
-  if (cuantas === 0) {
+  if (cuantas === 0 && !puntosContestados) {
     return {
       ok: false,
       motivo: 'un parte sin ninguna línea no se puede firmar: no dice qué se hizo',
