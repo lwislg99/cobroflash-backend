@@ -47,8 +47,6 @@ export interface QuienPide {
   merchantId: number;
   userRole: string | null | undefined;
   teamMemberId: number | null | undefined;
-  /** SCRUM-1762am · pregunta por el ENLACE DEL PORTAL del cliente: ver `whereFacturasVisibles`. */
-  paraElPortal?: boolean;
 }
 
 /** SCRUM-1403 · quién pregunta, tal como lo deja `requireAuth` en la petición. */
@@ -78,10 +76,6 @@ export async function trabajosDeLaPersona(quien: QuienPide, persona: number) {
  *
  * 🔴 Sin identidad no hay nada suyo: se casa el conjunto vacío. `{ quote: { teamMemberId: null } }`
  * serían «las facturas de la oficina», justo lo contrario.
- *
- * `quien.paraElPortal`: las que cuentan como suyas para llevarse el ENLACE DEL PORTAL del cliente, que las enseña con su
- * importe. Son las de antes de SCRUM-1762am: poder abrir, sin precio, la de un presupuesto asignado no da el enlace de
- * ningún cliente más.
  */
 export async function whereFacturasVisibles(quien: QuienPide): Promise<Prisma.InvoiceWhereInput | null> {
   if (seesAllJobs(quien.userRole)) return null;
@@ -108,7 +102,7 @@ export async function whereFacturasVisibles(quien: QuienPide): Promise<Prisma.In
   ])];
 
   // SCRUM-1762am · los presupuestos que puede abrir: el criterio es el de su puerta, aquí no se escribe otro.
-  const susPresupuestos = quien.paraElPortal ? [] : await prisma.quote.findMany({
+  const susPresupuestos = await prisma.quote.findMany({
     where: { merchantId: quien.merchantId, AND: [await presupuestosDeLaPersona(quien, persona, trabajos)] }, // regla 2
     select: { id: true },
   });
