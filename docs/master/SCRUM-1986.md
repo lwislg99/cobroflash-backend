@@ -188,3 +188,34 @@ A9: sin fallo que generalice — es el hueco que dejó apuntado `docs/master/SCR
 
 La mitad sin banco es `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs` (4 casos).
 Mutaciones: catálogo → `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs`
+
+## SCRUM-1986g · La factura de un parte sale con lo que el parte dice ahora, o no sale (rama `scrum-1986g-la-factura-relee-el-parte`)
+
+**Medido contra:** `origin/main` = `009038e9ce9ff2b37a1a7e8c2736cdc355f1e9a8` · 2026-12-26T23:39:15Z
+A9: sin fallo que generalice — es lo que dejó abierto el tramo 1535b
+
+**Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 27-dic-2026 (hora de Madrid; uuid c27b0e30-dcbc-4843-9410-cefa7fb4f724): «sí, sube la lista «Sin facturar» y la hoja del logo y cambia ese número de la prueba, y arregla que la factura de un parte no salga con un precio viejo, y súbelo con sus pruebas». La frase llega por el encargo. Aquí cubre solo la factura del parte: no cambia la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida. El fichero es del carril J1; lo avisa el orquestador.
+
+**Qué cambia** en `POST /admin/partes/:id/facturar` (`facturaDesdeParte.ts`):
+
+- Dentro de la transacción se vuelve a mirar el parte. Si cambió algo de lo que va en la factura (cliente, conceptos, cantidades, precios o IVA), 409 `parte_cambiado` y se deshacen la factura y su número. Lo que no va en la factura, como las notas, no la frena.
+- Se mira detrás del enlace del parte con su factura, no antes de pedir número: es el punto desde el que nadie más puede cambiar el parte.
+- Si la espera del número no cabe en el tiempo de la transacción, el 503 `serie_ocupada` de SCRUM-728, con su texto firmado, en vez de `500 internal_error`.
+
+Sin texto nuevo: la pantalla del parte dice ante cualquier rechazo «No hemos podido emitir la factura. Inténtalo otra vez.», que ya estaba firmado.
+
+**Medido en Postgres desechable, por las rutas** (27-dic-2026):
+
+| | con el cambio | CONTROL, sin él |
+|---|---|---|
+| el precio cambia mientras se factura | 20 de 20: 409, ninguna factura; el siguiente intento sale con el precio nuevo | 20 de 20: factura con el precio viejo |
+| guardar y facturar a la vez, sin forzar el orden | 40 de 40 cuadran, o no hay factura | 10 de 40 no cuadran |
+| vence la espera | 3 de 3: 503, ninguna factura; el siguiente intento sale | 3 de 3: 500 |
+| dos partes distintos a la vez | 20 de 20, salen las dos | igual |
+
+La serie queda sin huecos en los dos casos.
+
+**Límite:** `POST /admin/jobs/:id/facturar` (la factura de un trabajo) también lee los partes antes de su transacción y los enlaza sin volver a mirar sus precios. Leído, no ejecutado, y fuera de este permiso.
+
+La mitad sin banco es `tests/scrum1986g-la-factura-relee-el-parte.test.mjs` (13 casos).
+Mutaciones: catálogo → `tests/scrum1986g-la-factura-relee-el-parte.test.mjs`
