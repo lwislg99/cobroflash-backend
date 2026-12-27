@@ -14,9 +14,11 @@ import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems } from '../../../job
 import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-2198f
 import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
 import {
-  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, SOLO_REVISIONES, sumarMeses,
+  aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
+import { claveDeTexto, CUANDO, listaDeInstalaciones, listaDeRevisiones, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
@@ -285,7 +287,19 @@ const elementoSchema = equipoCreateSchema.extend({ location: textoOpcional });
 const instalacionSchema = elementoSchema.extend({ customerId: idSchema, customerSiteId: idSchema.nullable().optional(), contractRef: textoOpcional });
 const editarInstalacionSchema = instalacionSchema.omit({ customerId: true }).extend({ parentId: idSchema.nullable() }).partial()
   .refine((b) => Object.keys(b).length > 0, { message: 'nada_que_cambiar' });
-const listarSchema = z.strictObject({ customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), pagina: paginaSchema });
+
+// SCRUM-2198o · los filtros. Esquema cerrado: uno desconocido o mal escrito es un 400, nunca la lista entera en silencio.
+// Los valores van separados por comas. `poblaciones=` vacío no es «sin filtro»: es «los que no tienen población».
+const numeros = (minimo: number) => z.string().regex(/^\d{1,10}(,\d{1,10})*$/).transform((s) => s.split(',').map(Number))
+  .refine((ids) => ids.every((id) => id >= minimo && id <= INT_COLUMNA_MAX)).transform((ids) => ids.map(String)).optional();
+const deEstos = (codigos: readonly string[]) => z.string().transform((s) => s.split(',')).refine((v) => v.every((c) => codigos.includes(c))).optional();
+const textos = z.string().transform((s) => s.split(',').map(claveDeTexto));
+const comunes = { clientes: numeros(1), poblaciones: textos.optional(), q: z.string().trim().max(200).transform(sinTildes).optional(), pagina: paginaSchema };
+const instalacionesSchema = z.strictObject({ ...comunes, tipos: textos.refine((v) => !v.includes('')).optional() });
+const revisionesSchema = z.strictObject({
+  ...comunes, cuando: deEstos(CUANDO), listas: numeros(1), tecnicos: numeros(0),
+  visita: z.enum(VISITA).transform((v) => [v]).optional(), orden: z.enum(['vence', 'cliente']).default('vence'),
+});
 
 const fechaODejar = (v: string | null | undefined) => (v ? aFecha(v) : v);
 const columnasDeEquipo = <T extends { installedOn?: string | null; warrantyUntil?: string | null }>(datos: T) =>
@@ -311,22 +325,10 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
   return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null })) };
 }
 
-// GET /admin/maintenance/instalaciones — las de la empresa, o las de un cliente
+// GET /admin/maintenance/instalaciones — las de la empresa, con sus filtros
 router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const { customerId, pagina } = leer(listarSchema, req.query);
-    const where = { merchantId: req.merchantId, parentId: null, ...(customerId && { customerId }) };
-    const [total, instalaciones] = await Promise.all([
-      prisma.equipment.count({ where }),
-      instalacionesConNombres(where, { take: POR_PAGINA, skip: (pagina - 1) * POR_PAGINA }),
-    ]);
-    const cuantos = await prisma.equipment.groupBy({
-      by: ['parentId'], where: { merchantId: req.merchantId, parentId: { in: instalaciones.map((i) => i.id) } }, _count: { _all: true },
-    });
-    return res.json({
-      total, porPagina: POR_PAGINA,
-      instalaciones: instalaciones.map((i) => ({ ...i, elementCount: cuantos.find((c) => c.parentId === i.id)?._count._all ?? 0 })),
-    });
+    return res.json(await listaDeInstalaciones(req.merchantId, leer(instalacionesSchema, req.query)));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
 });
 
@@ -524,11 +526,10 @@ router.post('/planes/:id/visitas', soloConMantenimientos, requireRole('admin'), 
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/planes/:id/visitas', err); }
 });
 
-// GET /admin/maintenance/revisiones — vencidas, este mes y próximas
+// GET /admin/maintenance/revisiones — lo que vence y lo pausado, con sus filtros
 router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const { pagina } = leer(z.strictObject({ pagina: paginaSchema }), req.query);
-    return res.json(await agendaDeRevisiones(req.merchantId, new Date(), pagina));
+    return res.json(await listaDeRevisiones(req.merchantId, new Date(), leer(revisionesSchema, req.query)));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones', err); }
 });
 

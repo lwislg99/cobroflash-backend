@@ -1,6 +1,7 @@
 // src/modules/maintenance/domain/agendaRevisiones.ts — SCRUM-2198f
 //
-// QUÉ REVISIÓN VENCE Y CUÁNDO. Las tres listas (vencidas, este mes, próximas) y las cuentas con días.
+// QUÉ DÍA VENCE UNA REVISIÓN, las cuentas con días y qué visita tiene abierta. Las listas y sus filtros, en
+// `filtrosDeMantenimiento.ts`.
 //
 // Una revisión vence un DÍA, y el día es el del calendario de la empresa (en España sin zona guardada, el de Madrid),
 // no el del servidor, que va en UTC. `MaintenancePlan.nextDueAt` es un instante: aquí se guarda el MEDIODÍA de ese día,
@@ -53,52 +54,19 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
   return { ...plan, lastDoneOn: ultima, nextDueOn, limitOn, pastLimit: limitOn !== null && nextDueOn > limitOn };
 }
 
+/** Sin completar y sin archivar. */
+export const VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null } as const;
+
 /**
  * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
  * firmar un parte no completa la revisión (Parte L). Archivarla es decir que no se hizo, y deja crear otra.
  */
 export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId: number, planes: number[]) {
   const trabajos = await db.job.findMany({
-    where: { merchantId, maintenancePlanId: { in: planes }, maintenanceCompletedOn: null, archivedAt: null },
+    where: { merchantId, maintenancePlanId: { in: planes }, ...VISITA_ABIERTA },
     orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
   });
   return new Map(trabajos.map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
-}
-
-/**
- * Las tres listas, sin huecos ni repetidos: vencida es ANTES de hoy; este mes, de hoy al último día; próxima, después.
- * Lo pausado no sale. Cada lista trae su `total`, para que un corte de página no parezca el final.
- */
-export async function agendaDeRevisiones(merchantId: number, ahora: Date, pagina: number) {
-  const zona = await zonaDeLaEmpresa(merchantId);
-  const hoy = diaNaturalEn(ahora, zona);
-  const desdeHoy = inicioDelDiaEn(hoy, zona);
-  const mesQueViene = inicioDelDiaEn(sumarMeses(`${hoy.slice(0, 7)}-01`, 1), zona);
-
-  const lista = async (nextDueAt: Prisma.DateTimeFilter) => {
-    const where = { merchantId, active: true, ...SOLO_REVISIONES, nextDueAt };
-    const [total, planes] = await Promise.all([
-      prisma.maintenancePlan.count({ where }),
-      prisma.maintenancePlan.findMany({
-        where, select: COLUMNAS_DE_PLAN, orderBy: [{ nextDueAt: 'asc' }, { id: 'asc' }],
-        take: POR_PAGINA, skip: (pagina - 1) * POR_PAGINA,
-      }),
-    ]);
-    return { total, planes };
-  };
-  const [vencidas, esteMes, proximas] = await Promise.all([
-    lista({ lt: desdeHoy }), lista({ gte: desdeHoy, lt: mesQueViene }), lista({ gte: mesQueViene }),
-  ]);
-
-  // El plan guarda solo el número de la instalación (sin clave ajena): sus nombres se buscan aparte.
-  const ids = [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.equipmentId as number));
-  const instalaciones = new Map((await instalacionesConNombres({ merchantId, id: { in: ids } })).map((i) => [i.id, i]));
-  const visitas = await visitasAbiertas(prisma, merchantId, [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.id)));
-  const paraFuera = ({ total, planes }: typeof vencidas) => ({
-    total,
-    revisiones: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, installation: instalaciones.get(p.equipmentId as number) ?? null })),
-  });
-  return { hoy, porPagina: POR_PAGINA, vencidas: paraFuera(vencidas), esteMes: paraFuera(esteMes), proximas: paraFuera(proximas) };
 }
 
 const COLUMNAS_DE_EQUIPO = {

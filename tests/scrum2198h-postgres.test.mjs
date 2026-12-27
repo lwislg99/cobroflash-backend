@@ -78,7 +78,7 @@ test('CONTRA POSTGRES: dos toques a la vez crean un solo trabajo, se ve en la ag
         const suLista = await listaParaLaVisita(prisma, a.id, job);
         assert.deepEqual([suLista?.lista.id, suLista?.instalacion?.id], [lista.id, inst.id], '🔴 la visita no trae su lista');
         const agenda = (await pedir(a.id, 'GET', '/revisiones')).cuerpo;
-        assert.deepEqual(agenda.vencidas.revisiones.map((x) => x.openVisit.jobId), [jobId], 'sigue vencida: crear la visita no la hace');
+        assert.deepEqual(agenda.revisiones.map((x) => [x.cuando, x.openVisit.jobId, x.technicians]), [['vencidas', jobId, [{ id: ana.id, name: 'Ana' }]]], 'sigue vencida: crear la visita no la hace');
 
         const suyo = { where: { merchantId: a.id } };
         const nada = { presupuestos: await prisma.quote.count(suyo), whatsapp: await prisma.whatsAppMessage.count(suyo), correos: await prisma.emailMessage.count(suyo), avisos: await prisma.customerEvent.count(suyo) };
