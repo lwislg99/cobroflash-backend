@@ -120,7 +120,7 @@
     // APROBADO · SCRUM-1302 comentario 18288
     noSeGuardoElCambio: 'No se ha podido guardar el cambio — vuelve a intentarlo',
     // SCRUM-2198w · sin red, y solo si ha quedado en este móvil y se reintenta solo.
-    sinConexionSeQuedaAqui: 'Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.', // APROBADO por el fundador el 27-dic-2026 (SCRUM-2198 comentario 25195)
+    sinConexionSeQuedaAqui: 'Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.', // APROBADO por el fundador, docs/microcopy/2026-12-27-SCRUM-2198-dos-moviles.md
     // SCRUM-1491 · Desplazamiento rechazado por la ruta con `desplazamientos_invalido`. «Vuelve a
     // intentarlo» ahí manda a repetir algo que no va a entrar nunca. Dice lo que VALE y no lo que
     // falló. Desde SCRUM-1488 el código tiene UNA causa («no es un número entero»): el número
