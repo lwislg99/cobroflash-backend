@@ -1029,3 +1029,24 @@ Cambian, solo en lo que exigía lo contrario: `scrum1317`, `scrum1390e`, `scrum1
 `_censo-origen-factura` pierde la fila del recuento que ya no mira de quién es la factura.
 
 Mutaciones: catálogo → tests/scrum1762as-operario-sin-cobro.test.mjs y tests/scrum1762as-factura-en-el-presupuesto.test.mjs
+
+## 27-dic-2026 · SCRUM-1762au · El atajo «Pendientes de cobro» del Inicio, solo para el administrador
+
+**Medido contra:** `origin/main` = `f95124d3c9904a2acbd086540e6e590c096b5c2f` · 2026-12-27T22:15:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762au-inicio-del-operario.test.mjs`
+
+Al operario le abría Facturas, que desde SCRUM-1762as ya no le dice cuáles se deben. Se le quita. Ninguna prueba se lo exigía.
+
+| Atajo del Inicio | A dónde lleva | Operario |
+|---|---|---|
+| Nuevo presupuesto | el presupuesto rápido | sí |
+| Añadir cliente | Clientes | sí |
+| Pendientes de cobro | Facturas | ya no |
+
+A 1280 los dos que quedan ocupan la fila entera; a 390, uno debajo del otro, como antes. La hoja de estilos ya lo preveía (SCRUM-1701).
+El Inicio del administrador da el mismo HTML que en `main`, a los dos anchos.
+
+**Queda, sin tocar:** en «Te esperan en WhatsApp», que los dos ven, un cliente puede salir como «estaba mirando sus pagos pendientes».
+
+Mutaciones: catálogo → tests/scrum1762au-inicio-del-operario.test.mjs
