@@ -1044,3 +1044,28 @@ Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (S
 | Deshacer quita solo los sitios de ese lote que nadie usa | contra Postgres |
 | El DNI de quien firma, o ninguno | U5, y contra Postgres |
 | El del dueño: solo administrador, 404 apagado, DNI o NIE | U6, y contra Postgres |
+
+## 2198x · Un tiempo quitado de un parte no vuelve al repetirse su envío (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198x-tramo-quitado` (encima de 2198u) · 27-dic-2026
+**Medido contra:** `origin/main` = `b1187c2a69f6df72574a27d9b6691e291eb94add` · 2026-12-27T17:40:36Z
+A9: comprobación → `tests/scrum2198x-tramo-quitado.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198x-tramo-quitado.test.mjs`
+Mutaciones: con base → `tests/scrum2198x-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Cierra el límite que dejó 2198u. La acción de auditoría `tramo_quitado` está firmada por delegación: SCRUM-2198, comentario 25204.
+
+- **Quitar** un tiempo escribe su rastro en la misma transacción que lo borra: quién, de qué parte y la clave de envío, si llegó con ella. Ni horas ni
+  textos. Si el rastro no entra, no se quita. La respuesta es la de siempre, y vale para todas las empresas.
+- **Repetir el envío de uno quitado**: 201 y el tiempo del parte tal como está, también si ya está firmado. En otro parte, 409 `tramo_clave_repetida`.
+- **La búsqueda** usa el índice por empresa y acción que ya existe. Medido en local con 200.000 filas de una empresa, 5.000 de ellas de lo quitado: 4 ms.
+- **No sale en ninguna pantalla ni descarga**: el historial del trabajo solo lee las filas de `job`, y la descarga de la empresa no lleva la auditoría. No
+  necesita texto.
+- 🟠 Lo que se quitó antes de esto no dejó rastro. No afecta a nadie: ninguna pantalla manda todavía la clave.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Rastro y borrado, los dos o ninguno | contra Postgres |
+| Qué se guarda, y que lo que no está no deja rastro | Q1, y contra Postgres |
+| Repetido, no vuelve; en otro parte, 409; solo mira su empresa | Q2, y contra Postgres |
+| Quitado mientras se vuelve a apuntar | contra Postgres |
