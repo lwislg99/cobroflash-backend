@@ -34,7 +34,7 @@ const espera = () => new Promise((r) => setTimeout(r, 5));
 let nId = 192100000;
 /** El PDF de verdad con los datos inventados de la hoja. */
 async function pdfDe(tipo, logoUrl) {
-  const merchant = { name: 'Tu empresa', legalName: null, taxId: 'B00000000', address: 'Calle de Ejemplo, 1', logoUrl, phone: null, email: null, whatsappPhone: null };
+  const merchant = { name: 'Tu empresa', legalName: null, taxId: 'B00000000', address: 'Calle de Ejemplo, 1', logoUrl, logoConTope: true, phone: null, email: null, whatsappPhone: null };
   const lines = [{ concept: 'Trabajo de ejemplo', qty: 1, price: 100, tax: 0.21 }, { concept: 'Material de ejemplo', qty: 2, price: 25, tax: 0.21 }];
   const comun = { merchant, customer: { name: 'Cliente de ejemplo' }, currency: 'EUR', total: '181.50', lines };
   nId += 1;
@@ -118,11 +118,12 @@ test('SCRUM-1921 · 🔴 el logo ocupa en la hoja lo mismo que en el PDF: ancho,
     return m ? [Number(m[1]), Number(m[2])] : null;
   };
   const cajas = { presupuesto: caja('.logo-doc__caja'), factura: caja('.logo-doc__hoja--factura .logo-doc__caja') };
+  const { anchoDelLogo } = (await montar()).banco.ctx; // SCRUM-1921d · el ancho de la caja lo pone la pantalla (`--logo-ancho`)
   for (const tipo of ['presupuesto', 'factura']) {
     assert.ok(cajas[tipo], `🔴 no hay caja del logo para la hoja de ${tipo}`);
     for (const [w, h] of [[900, 60], [60, 600], [300, 100], [40, 20]]) {
       const [i] = (await pdfDe(tipo, await pngLiso(w, h))).imagenes;
-      const k = Math.min(cajas[tipo][0] / w, cajas[tipo][1] / h); // `object-fit: contain`
+      const k = Math.min(anchoDelLogo(tipo, 100, w, h) / w, cajas[tipo][1] / h); // `object-fit: contain`
       assert.ok(Math.abs(i.ancho - w * k) < 0.01 && Math.abs(i.alto - h * k) < 0.01, `🔴 ${tipo}, logo de ${w}×${h}: el PDF lo pinta a ${i.ancho}×${i.alto} pt y la hoja a ${w * k}×${h * k}`);
       assert.deepEqual([i.x, i.y], [50, 50]);
     }

@@ -18,7 +18,7 @@ import { clausulasParaDocumento } from '../../../quotes/domain/clausulas';
 import { numeroConRevision } from '../../../quotes/domain/revision';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1470 · 1470c
 import { exigirImagenLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
-import { CAJA_DEL_LOGO, pintarLogoElegido } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { CAJA_DEL_LOGO, TOPE_DEL_LOGO, pintarLogoElegido } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { pintarHojaDeFotos, type FotoDelPdf } from './hojaDeFotos'; // SCRUM-1999: solo el presupuesto
 import { selloTemporal } from '../../domain/selloTemporal'; // SCRUM-1726 · pieza 1
 // SCRUM-602 (DOC-12) · el resolvedor de los tres modos y el rótulo, del dominio: la maqueta no decide.
@@ -245,6 +245,7 @@ export type ParamsPdfPresupuesto = {
     whatsappPhone?: string | null;
     logoUrl?: string | null;
     logoTamano?: number; // SCRUM-1921 · % del de siempre; ausente = 100
+    logoConTope?: boolean; // SCRUM-1921d · ausente = como antes del tope
   };
   customer: {
     name: string | null;
@@ -404,7 +405,7 @@ export async function generateInvoicePdf(params: {
   invoiceId: number;
   merchantId: number;
   // A2.4: datos del emisor completos (teléfono/email opcionales)
-  merchant: { name: string; legalName?: string | null; taxId?: string | null; address?: string | null; logoUrl?: string | null; logoTamano?: number; phone?: string | null; email?: string | null };
+  merchant: { name: string; legalName?: string | null; taxId?: string | null; address?: string | null; logoUrl?: string | null; logoTamano?: number; logoConTope?: boolean; phone?: string | null; email?: string | null };
   // SCRUM-577 (CONT-04) · `legalName` ENTRA AQUÍ, y hasta hoy no estaba.
   //
   // 🔴 Medido antes de tocar: este tipo NO lo llevaba, así que **la factura sólo podía imprimir
@@ -518,8 +519,15 @@ export async function generateInvoicePdf(params: {
   // ── 1. CABECERA SUPERIOR ─────────────────────────────────────────────────
   const headerY = doc.y;
 
+  // Título "FACTURA" / "FACTURA RECTIFICATIVA" / "JUSTIFICANTE DE COBRO" + Nº/Ref + Fecha
+  const isRect = params.type === 'R1';
+  const docTitle = isReceipt ? 'JUSTIFICANTE DE COBRO' : isRect ? 'FACTURA RECTIFICATIVA' : 'FACTURA';
+  const docNumero = isReceipt ? `Ref. ${params.number}` : `Nº ${params.number}`;
+  const docFecha = `Fecha: ${dateStr(params.createdAt)}`;
+
   // Logo a la izquierda (si existe). SCRUM-1921: si se eligió otro tamaño, lo pinta la línea de abajo.
-  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.factura, M, headerY);
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.factura, M, headerY,
+    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.factura, cabecera: [[18, docTitle], [11, docNumero], [11, docFecha]] });
   if (logoBuf && deLogo.enNormal) {
     try {
       exigirImagenLegible(logoBuf);
@@ -527,9 +535,6 @@ export async function generateInvoicePdf(params: {
     } catch { /* logo inválido, ignorar */ }
   }
 
-  // Título "FACTURA" / "FACTURA RECTIFICATIVA" / "JUSTIFICANTE DE COBRO" + Nº/Ref + Fecha
-  const isRect = params.type === 'R1';
-  const docTitle = isReceipt ? 'JUSTIFICANTE DE COBRO' : isRect ? 'FACTURA RECTIFICATIVA' : 'FACTURA';
   // SCRUM-623 (enmienda) · una sola vez y desde fuera. Tres sitios de este documento lo usan;
   // tres copias volverían a divergir, y la que divergiera sería la que nadie mira.
   const impuesto = params.taxName || NOMBRE_IMPUESTO_POR_DEFECTO;
@@ -538,8 +543,8 @@ export async function generateInvoicePdf(params: {
     .fillColor(isRect ? '#dc2626' : '#0f172a')
     .text(docTitle, deLogo.xTexto, headerY, { width: M + W - deLogo.xTexto, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor('#64748b')
-    .text(isReceipt ? `Ref. ${params.number}` : `Nº ${params.number}`, { align: 'right' });
-  doc.text(`Fecha: ${dateStr(params.createdAt)}`, { align: 'right' });
+    .text(docNumero, { align: 'right' });
+  doc.text(docFecha, { align: 'right' });
   // SCRUM-1787m · «Vence el» (firmado, c.22325 ①) con el formato y la zona de la «Fecha:», y «Formas
   // de pago» con los literales firmados en c.22345 ① —los de la ficha—, una por cada forma congelada.
   // Sólo si constan: una factura sin ellos sale como salía. Una clave que no esté firmada no se pinta.
@@ -1014,7 +1019,8 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   const hY = doc.y;
 
   // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
-  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY);
+  const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY,
+    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.presupuesto, cabecera: [[18, QUOTE_LABEL], [11, `${QUOTE_LABEL} #${numeroConRevision({ numero: String(params.quoteNumber ?? params.quoteId), revision: params.quoteNumber == null ? 0 : Number(params.revision ?? 0) })}`], [11, params.validez ?? '']] });
   if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
     catch { /* logo inválido */ }
