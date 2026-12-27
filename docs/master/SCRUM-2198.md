@@ -476,12 +476,13 @@ Medido en Chromium con la lista anual y 30 detectores (69 puntos):
 | Nota y foto por punto | ⑦ |
 | Un parte sin lista, igual que antes | ① y la comparación de arriba |
 | Comprobado en yaqu.app y en un móvil de verdad | NO HECHO → el interruptor está apagado |
+
 ---
 
 ## 2198h · «Crear visita»: la revisión pasa a ser un trabajo (mitad servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198h-crear-visita` · 27-dic-2026
-**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:29:27Z
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:25:40Z, con `scrum-2198g-lista-en-el-parte` (`f6139702f`) fusionada
 A9: sin fallo que generalice — es una ruta nueva.
 Mutaciones: catálogo → `tests/scrum2198h-crear-visita.test.mjs`
 Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
