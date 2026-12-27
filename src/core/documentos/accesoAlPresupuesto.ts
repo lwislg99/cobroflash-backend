@@ -43,7 +43,16 @@ export async function wherePresupuestosVisibles(quien: QuienPide): Promise<Prism
   const persona = quien.teamMemberId;
   if (persona == null) return { id: { in: [] } };
 
-  const trabajos = await trabajosDeLaPersona(quien, persona);
+  return presupuestosDeLaPersona(quien, persona, await trabajosDeLaPersona(quien, persona));
+}
+
+/**
+ * Los presupuestos de una persona, con sus Trabajos ya leídos. SCRUM-1762am: la puerta de las facturas pide ESTE mismo
+ * recorte para abrir las que nacen de ellos; así una ficha de presupuesto no enseña una factura que luego no se abre.
+ */
+export async function presupuestosDeLaPersona(
+  quien: QuienPide, persona: number, trabajos: ReadonlyArray<{ id: number; quoteId: number | null }>,
+): Promise<Prisma.QuoteWhereInput> {
   const suyo: Prisma.QuoteWhereInput[] = [
     // AUTOR. Vale desde el borrador, antes de que exista nada más.
     { teamMemberId: persona },

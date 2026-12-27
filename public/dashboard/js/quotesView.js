@@ -127,6 +127,8 @@ function renderQuotesView(container, template, documentoSuelto) {
   alertBox.className = "alert";
   alertBox.style.display = "none";
   leftCard.appendChild(alertBox);
+  // SCRUM-1762an · en la factura suelta el error salía aquí arriba y el botón está al final: a 390 no se veía.
+  if (esDocumentoSuelto) alertBox.llevarALaVista = () => { if (alertBox.scrollIntoView) alertBox.scrollIntoView({ block: "nearest" }); };
 
   // SCRUM-1651 · DUPLICAR UN PRESUPUESTO CON VARIAS OPCIONES COPIA SÓLO UNA, Y AQUÍ SE DICE. Este
   // editor no tiene opciones: de las tres sólo recibe las líneas de la recomendada (`better`), y
@@ -149,6 +151,7 @@ function renderQuotesView(container, template, documentoSuelto) {
     alertBox.className = "alert";
     if (['success', 'error', 'warning', 'info'].includes(type)) alertBox.classList.add(type);
     alertBox.style.display = (type || msg) ? "block" : "none";
+    if (type === "error" && alertBox.llevarALaVista) alertBox.llevarALaVista();
   }
 
 

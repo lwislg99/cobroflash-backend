@@ -174,7 +174,12 @@ export type AuditAction =
   // SCRUM-2198n · el administrador pone, cambia o quita el DNI de un miembro del equipo. `meta: { habia, hay }`, dos
   // booleanos: el DNI no se escribe aquí JAMÁS.
   // APROBADO · SCRUM-1656 comentario 25134
-  | 'dni_tecnico_cambiado';
+  | 'dni_tecnico_cambiado'
+  // SCRUM-2198x · un tiempo quitado de un parte. `entityType: 'parte'` y, en `meta`, solo `{ claveEnvio }` si llegó con ella: ni
+  // horas ni textos. Se escribe DENTRO de la transacción que lo borra (`recordAuditOrThrow` con la `tx`), porque de esta fila
+  // depende que ese envío, si llega otra vez, no lo vuelva a apuntar. La regla 5 se levanta para ESTA acción y ninguna más.
+  // APROBADO · SCRUM-2198 comentario 25204
+  | 'tramo_quitado';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.
