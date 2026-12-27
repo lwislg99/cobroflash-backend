@@ -42,22 +42,36 @@ var T=D.textos||{};
   var canvas=document.getElementById('sig-canvas');if(!canvas)return;
   var wrapper=canvas.parentElement,placeholder=document.getElementById('sig-placeholder');
   var ctx=canvas.getContext('2d');var drawing=false,hasSig=false;
-  function resize(){var r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  // SCRUM-307 T8: al girar el móvil la firma no se recorta. Los píxeles ya dibujados no se tocan; si no
+  // caben en el recuadro nuevo, el lienzo crece por dentro lo justo y se ven más pequeños y enteros.
+  // u = píxeles de imagen por píxel de pantalla · maxX/maxY = hasta dónde llega la tinta, en la imagen.
+  var u=0,dens=1,maxX=0,maxY=0;
+  function resize(){var r=canvas.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    if(!hasSig){dens=window.devicePixelRatio||1;maxX=0;maxY=0;}
+    var k=Math.max(dens,maxX/r.width,maxY/r.height);
+    var w=Math.floor(r.width*k+0.001),h=Math.floor(r.height*k+0.001);
+    if(k===u&&canvas.width===w&&canvas.height===h)return;
+    u=k;
     var prev=ctx.getImageData(0,0,canvas.width,canvas.height);
-    canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.scale(dpr,dpr);ctx.putImageData(prev,0,0);
-    ctx.strokeStyle='#0f1c17';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';}
+    canvas.width=w;canvas.height=h;ctx.scale(u,u);ctx.putImageData(prev,0,0);
+    ctx.strokeStyle='#0f1c17';ctx.lineWidth=2.5*dens/u;ctx.lineCap='round';ctx.lineJoin='round';}
   resize();window.addEventListener('resize',resize);
   function pos(e){var r=canvas.getBoundingClientRect(),s=e.touches?e.touches[0]:e;return{x:s.clientX-r.left,y:s.clientY-r.top};}
-  function start(e){e.preventDefault();drawing=true;var p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
-  function move(e){if(!drawing)return;e.preventDefault();var p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();
+  function marca(p){
+    maxX=Math.max(maxX,Math.min(canvas.width,Math.ceil(p.x*u+2*dens)));
+    maxY=Math.max(maxY,Math.min(canvas.height,Math.ceil(p.y*u+2*dens)));
+  }
+  function start(e){e.preventDefault();drawing=true;var p=pos(e);marca(p);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  function move(e){if(!drawing)return;e.preventDefault();var p=pos(e);marca(p);ctx.lineTo(p.x,p.y);ctx.stroke();
     if(!hasSig){hasSig=true;if(placeholder)placeholder.style.display='none';if(wrapper)wrapper.classList.add('has-sig');}}
   function end(){drawing=false;}
   canvas.addEventListener('mousedown',start);canvas.addEventListener('mousemove',move);canvas.addEventListener('mouseup',end);
   canvas.addEventListener('touchstart',start,{passive:false});canvas.addEventListener('touchmove',move,{passive:false});canvas.addEventListener('touchend',end);
   var limpiar=document.getElementById('sig-clear');
   if(limpiar)limpiar.addEventListener('click',function(){
-    ctx.clearRect(0,0,canvas.width/(window.devicePixelRatio||1),canvas.height/(window.devicePixelRatio||1));
-    hasSig=false;if(placeholder)placeholder.style.display='';if(wrapper)wrapper.classList.remove('has-sig');});
+    ctx.clearRect(0,0,canvas.width/u,canvas.height/u);
+    hasSig=false;resize();if(placeholder)placeholder.style.display='';if(wrapper)wrapper.classList.remove('has-sig');});
   window.getSignatureData=function(){return hasSig?canvas.toDataURL('image/png'):null;};
 })();
 
