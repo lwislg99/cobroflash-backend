@@ -9607,9 +9607,9 @@ button.traer-paso__boton:hover .traer-paso__nombre { text-decoration: underline;
 .traer-caja > .traer-pregunta__texto, .traer-anterior__que > .traer-pregunta__texto { margin-top: 14px; }
 .traer-nota--corta { margin: 2px 0 0; overflow-wrap: anywhere; }
 .traer-respuestas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.traer-respuesta { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--input-border); border-radius: var(--r-sm); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.traer-respuesta { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 16px 6px 12px; border: 1px solid var(--input-border); border-radius: var(--r-sm); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
 .traer-respuesta:hover { border-color: var(--ink); }
-.traer-respuesta input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.traer-respuesta input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
 .traer-respuesta:has(input:checked) { border-color: var(--brand); background: var(--brand-tint); font-weight: 600; }
 .traer-respuesta:has(input:focus-visible) { box-shadow: var(--ring); }
 .traer-respuesta input:focus-visible { outline: none; box-shadow: none; }
