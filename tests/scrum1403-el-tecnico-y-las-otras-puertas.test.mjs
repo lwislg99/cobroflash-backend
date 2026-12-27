@@ -480,6 +480,11 @@ const EVENTOS_SIN_IMPORTE = [
   { type: 'quote_requested', title: 'El cliente solicitó un presupuesto', detail: 'Cambiar el grifo de la cocina' },
 ];
 
+// SCRUM-1762as (fundador, 27-dic-2026) · los que hablan del cobro ya no le llegan al Técnico ni sin el detalle.
+const DEL_COBRO = ['payment_received', 'dispute_created', 'payment_anomaly'];
+const LE_LLEGAN = EVENTOS_CON_IMPORTE.filter((ev) => !DEL_COBRO.includes(ev.type));
+const NO_LE_LLEGAN = EVENTOS_CON_IMPORTE.filter((ev) => DEL_COBRO.includes(ev.type));
+
 /** Monta la ficha 360 de verdad en el banco de vistas, con el cuerpo que dio la RUTA real. */
 async function pintarFicha(cuerpo) {
   const { cargarDashboard, pintarVista, todos } = await import('./_banco-vistas.mjs');
@@ -497,7 +502,7 @@ async function pintarFicha(cuerpo) {
   };
 }
 
-test('SCRUM-1403b · 🔴 los eventos con el importe en el texto le llegan al Técnico SIN el detalle (los 7 sitios), con su título; el resto, enteros; y su ficha no pinta las tarjetas de dinero', { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
+test('SCRUM-1403b · 🔴 los eventos con el importe en el texto le llegan al Técnico SIN el detalle, con su título, y los del cobro no le llegan (los 7 sitios); el resto, enteros; y su ficha no pinta las tarjetas de dinero', { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma } = await import('../dist/core/db/prisma.js');
   const { app } = await import('../dist/app.js');
 
@@ -510,18 +515,20 @@ test('SCRUM-1403b · 🔴 los eventos con el importe en el texto le llegan al T�
     }
     const { port, cerrar } = await montar(app);
     try {
-      const fichaDe = async (teamMemberId) => {
+      const fichaDe = async (teamMemberId, cuantos = EVENTOS_CON_IMPORTE.length + EVENTOS_SIN_IMPORTE.length) => {
         const r = await pedir(port, await sesionDe(prisma, merchant.id, teamMemberId), `/admin/customers/${cli.id}/detail`);
         assert.equal(r.status, 200);
-        assert.equal(r.cuerpo.events.length, EVENTOS_CON_IMPORTE.length + EVENTOS_SIN_IMPORTE.length, 'CIEGO: la ficha no trae los eventos sembrados');
+        assert.equal(r.cuerpo.events.length, cuantos, 'CIEGO: la ficha no trae los eventos que le tocan');
         return r.cuerpo;
       };
       const porTitulo = (cuerpo) => new Map(cuerpo.events.map((ev) => [ev.title, ev]));
 
-      // La Técnica: los 7 sin detalle y con su título intacto; los dos de control, con el suyo.
-      const ana = await fichaDe(e.ana.id);
+      // La Técnica: la factura y el presupuesto enviados, sin detalle y con su título intacto; los del cobro, no
+      // le llegan; los dos de control, con su detalle.
+      const ana = await fichaDe(e.ana.id, LE_LLEGAN.length + EVENTOS_SIN_IMPORTE.length);
       const deAna = porTitulo(ana);
-      for (const ev of EVENTOS_CON_IMPORTE) {
+      for (const ev of NO_LE_LLEGAN) assert.ok(!deAna.has(ev.title), `🔴 a la Técnica le llega el evento de ${ev.sitio} (${ev.type}), que dice cómo va el cobro`);
+      for (const ev of LE_LLEGAN) {
         const llega = deAna.get(ev.title);
         assert.ok(llega, `🔴 a la Técnica no le llega el evento de ${ev.sitio} (${ev.type}) — se le quitó entero, y la decisión es «sin el detalle»`);
         assert.equal(llega.detail ?? null, null, `🔴 a la Técnica le llega el importe de ${ev.sitio} (${ev.type}): «${llega.detail}»`);
@@ -552,7 +559,9 @@ test('SCRUM-1403b · 🔴 los eventos con el importe en el texto le llegan al T�
       for (const r of DE_DINERO) assert.ok(!pAna.tarjetas.includes(r), `🔴 a la Técnica se le pinta la tarjeta «${r}» sin la cifra (${pAna.tarjetas.join(' | ')})`);
       assert.ok(pAna.tarjetas.length > 0, '🔴 a la Técnica no se le pinta ninguna tarjeta: se quitaron también las que no son de dinero');
       assert.doesNotMatch(pAna.texto, /undefined|NaN/, '🔴 la ficha de la Técnica pinta «undefined» o «NaN»');
-      for (const ev of EVENTOS_CON_IMPORTE) assert.ok(pAna.texto.includes(ev.title.replace('⚠️ ', '')), `🔴 la ficha de la Técnica no pinta el título del evento de ${ev.sitio}`);
+      for (const ev of LE_LLEGAN) assert.ok(pAna.texto.includes(ev.title.replace('⚠️ ', '')), `🔴 la ficha de la Técnica no pinta el título del evento de ${ev.sitio}`);
+      for (const ev of NO_LE_LLEGAN) assert.ok(!pAna.texto.includes(ev.title.replace('⚠️ ', '')), `🔴 la ficha de la Técnica pinta el evento de ${ev.sitio}`);
+      for (const ev of NO_LE_LLEGAN) assert.ok(pJefa.texto.includes(ev.title.replace('⚠️ ', '')), `🔴 a la administradora no se le pinta el evento de ${ev.sitio}`);
       for (const ev of EVENTOS_CON_IMPORTE) assert.ok(!pAna.texto.includes(ev.detail), `🔴 la ficha de la Técnica pinta el importe de ${ev.sitio}`);
       for (const ev of EVENTOS_CON_IMPORTE) assert.ok(pJefa.texto.includes(ev.detail), `CIEGO: la ficha de la administradora no pinta el detalle de ${ev.sitio}: el extractor de texto no ve los eventos`);
     } finally {

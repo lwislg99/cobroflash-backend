@@ -160,7 +160,9 @@ test('SCRUM-2150 · 🔴 la portada del Técnico no gana el importe', async () =
   // Los recortes por rol guardan su propia base: se releen, o seguirían con la del caso anterior.
   inyectarBase({}, [TRABAJOS, METRICAS, RUTAS_METRICAS, '../dist/core/documentos/accesoALaFactura.js', '../dist/core/documentos/accesoAlPresupuesto.js']);
   const inicio = await pedir(RUTAS_METRICAS, '/inicio', 'tecnico');
-  assert.deepEqual(Object.keys(inicio).sort(), ['pendingCount', 'pendingRequests', 'quotesAwaiting', 'recentActivity']);
+  assert.deepEqual(Object.keys(inicio).sort(), ['pendingRequests', 'quotesAwaiting', 'recentActivity']);
+  // SCRUM-1762as · cuántas facturas están sin cobrar, solo al administrador.
+  assert.deepEqual(Object.keys(await pedir(RUTAS_METRICAS, '/inicio', 'admin')).sort(), ['pendingCount', 'pendingRequests', 'quotesAwaiting', 'recentActivity']);
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [

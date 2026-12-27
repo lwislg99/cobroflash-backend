@@ -1,7 +1,7 @@
 // tests/scrum2195f-tipo-de-factura-por-rol.test.mjs — SCRUM-2195f, `type` en las facturas de GET /admin/quotes/:id.
 //
 // La ficha del presupuesto lo necesita para decir «Rectificativa». Al operario no le llega: su respuesta es la de siempre
-// (SCRUM-1707, decidido por el orquestador el 27-dic-2026). La app REAL por HTTP, con la base doblada.
+// (SCRUM-1707, decidido por el orquestador el 27-dic-2026) y, desde SCRUM-1762as, sin importe ni cobro. La app REAL por HTTP, con la base doblada.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { montarAppReal, bancoDePrisma, sesionesDe } from './_banco-camino-real.mjs';
@@ -15,9 +15,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts',
-    de: 'invoices: detail.invoices.map(({ type: _tipo, ...f }) => f)',
-    a: 'invoices: detail.invoices',
-    cae: 'SCRUM-2195f · 🔴 al operario no le llega el tipo: sus facturas traen lo de siempre',
+    de: 'invoices: detail.invoices.map((f) => ({ ...facturaEnUnaFila(f), vale: f.vale }))',
+    a: 'invoices: detail.invoices.map(({ type: _tipo, ...f }) => f)',
+    cae: 'SCRUM-2195f · 🔴 al operario no le llega el tipo, ni lo que suma ni cómo va el cobro',
   },
 ];
 
@@ -48,18 +48,21 @@ async function ficha(token) {
   assert.equal(r.json.invoices.length, 2, '🔴 CIEGO: la ficha no trae sus dos facturas');
   return r.json;
 }
-const DE_SIEMPRE = ['id', 'number', 'total', 'currency', 'pdfUrl', 'createdAt', 'status', 'stageLabel', 'vale'];
+const SIN_COBRO = ['id', 'number', 'createdAt', 'documento', 'anulada', 'vale']; // SCRUM-1762as
 
 test('SCRUM-2195f · 🔴 el administrador recibe el tipo de cada factura del presupuesto', async () => {
   assert.deepEqual((await ficha(ses.PROPIETARIO)).invoices.map((f) => f.type), ['F1', 'R1']);
 });
 
-test('SCRUM-2195f · 🔴 al operario no le llega el tipo: sus facturas traen lo de siempre', async () => {
+test('SCRUM-2195f · 🔴 al operario no le llega el tipo, ni lo que suma ni cómo va el cobro', async () => {
   const suya = await ficha(ses.TECNICO);
   assert.equal('costeUnitario' in suya.lines[0], false, '🔴 CIEGO: esta sesión no es la de un operario');
-  for (const f of suya.invoices) assert.deepEqual(Object.keys(f), DE_SIEMPRE);
-  // Todo lo demás, igual que el administrador: solo se quitan el tipo y el coste.
+  for (const f of suya.invoices) assert.deepEqual(Object.keys(f), SIN_COBRO);
+  assert.equal('charge' in suya, false, '🔴 al operario le viaja el cobro del presupuesto');
+  // Todo lo demás, igual que el administrador, que sigue recibiendo el importe, el estado y el cobro.
   const jefe = await ficha(ses.PROPIETARIO);
-  const sinDosCosas = { ...jefe, lines: jefe.lines.map(({ costeUnitario, ...l }) => l), invoices: jefe.invoices.map(({ type, ...f }) => f) };
-  assert.deepEqual(suya, sinDosCosas);
+  assert.deepEqual(jefe.invoices.map((f) => [f.total, f.status]), [['121', 'paid'], ['-20', 'paid']]);
+  const { charge, ...sinCobro } = jefe;
+  assert.notEqual(charge, undefined, '🔴 al administrador le falta el cobro');
+  assert.deepEqual({ ...suya, invoices: null }, { ...sinCobro, lines: jefe.lines.map(({ costeUnitario, ...l }) => l), invoices: null });
 });
