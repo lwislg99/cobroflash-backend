@@ -11,6 +11,8 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { zonaDelMerchant, diaExiste } from '../../../../core/zonaDelMerchant'; // SCRUM-643 · SCRUM-749
 import { Router } from 'express';
 import path from 'path'; // SCRUM-822 · `root` de `res.sendFile`
+import fs from 'node:fs'; // SCRUM-1762ap
+import { finished } from 'node:stream'; // SCRUM-1762ap
 import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
 import { recordAudit, actorDeRequest, requestIp } from '../../../system/audit.service'; // SCRUM-207
@@ -1198,7 +1200,9 @@ router.get('/:id/pdf', async (req, res) => {
     const { albaran } = found;
     // SCRUM-1744 · el operario baja el papel SIN precios (Q2 de c.21547): la pantalla ya se los
     // escondía y este botón se los daba.
-    const { diskPath, numero } = await ensureAlbaranPdf(albaran.id, false, { sinPrecios: pdfDelAlbaranSinPrecios(req.userRole) });
+    const { diskPath, numero, deUnSoloUso } = await ensureAlbaranPdf(albaran.id, false, { sinPrecios: pdfDelAlbaranSinPrecios(req.userRole) });
+    // SCRUM-1762ap · el sin firmar y el del operario se hacen para esta petición: servidos, se borran.
+    if (deUnSoloUso) finished(res, () => { fs.rm(diskPath, { force: true }, () => {}); });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${numero}.pdf"`);
     // SCRUM-822 · `root` obligatorio: sin él `send` aplica su regla de dotfiles a la ruta

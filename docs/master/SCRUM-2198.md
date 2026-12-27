@@ -1222,3 +1222,29 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
   rechazo es de un intermediario.
 - 🟠 «Salir» sí pregunta por un parte que otro ha firmado y que no se ha vuelto a abrir en este móvil: aquí aún no se sabe.
 - 🟠 Al decir que otro ha firmado se pierde una línea nueva a medio escribir, sin cantidad o sin descripción: esa no se guarda en el móvil.
+## 2198x · Un tiempo quitado de un parte no vuelve al repetirse su envío (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198x-tramo-quitado` (encima de 2198u) · 27-dic-2026
+**Medido contra:** `origin/main` = `b1187c2a69f6df72574a27d9b6691e291eb94add` · 2026-12-27T17:40:36Z
+A9: comprobación → `tests/scrum2198x-tramo-quitado.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198x-tramo-quitado.test.mjs`
+Mutaciones: con base → `tests/scrum2198x-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Cierra el límite que dejó 2198u. La acción de auditoría `tramo_quitado` está firmada por delegación: SCRUM-2198, comentario 25204.
+
+- **Quitar** un tiempo escribe su rastro en la misma transacción que lo borra: quién, de qué parte y la clave de envío, si llegó con ella. Ni horas ni
+  textos. Si el rastro no entra, no se quita. La respuesta es la de siempre, y vale para todas las empresas.
+- **Repetir el envío de uno quitado**: 201 y el tiempo del parte tal como está, también si ya está firmado. En otro parte, 409 `tramo_clave_repetida`.
+- **La búsqueda** usa el índice por empresa y acción que ya existe. Medido en local con 200.000 filas de una empresa, 5.000 de ellas de lo quitado: 4 ms.
+- **No sale en ninguna pantalla ni descarga**: el historial del trabajo solo lee las filas de `job`, y la descarga de la empresa no lleva la auditoría. No
+  necesita texto.
+- 🟠 Lo que se quitó antes de esto no dejó rastro. No afecta a nadie: ninguna pantalla manda todavía la clave.
+- 🟠 De 2198u: al apuntar con clave, el parte se cierra escribiendo `updatedAt` con el valor leído antes de la transacción. Si alguien lo edita entre medias, esa
+  fecha vuelve atrás (lo editado, no). Hoy nadie la compara en los partes; quien vaya a usarla tiene que contar con esto.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Rastro y borrado, los dos o ninguno | contra Postgres |
+| Qué se guarda, y que lo que no está no deja rastro | Q1, y contra Postgres |
+| Repetido, no vuelve; en otro parte, 409; solo mira su empresa | Q2, y contra Postgres |
+| Quitado mientras se vuelve a apuntar | contra Postgres |
