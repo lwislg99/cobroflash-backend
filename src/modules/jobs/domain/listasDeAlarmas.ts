@@ -66,7 +66,7 @@ const PUNTOS_ANUAL: readonly PuntoDeFabrica[] = [
     ['cierre-caja', 'Tornillos, bisagras y cerradura de la caja, bien'],
     ['interior-caja', 'Cables y conexiones por dentro, bien'],
   ]),
-  ...tramo('Teclados', anexo2('ACE(s) o teclado(s)'), [
+  ...tramo('Teclados', { tipo: 'norma', cita: 'Orden INT/316/2011, anexo II, apartado de los teclados (ACE)' }, [
     ['problemas-de-uso', 'Los usuarios no tienen problemas al usarla (pregúntales)'],
     ['teclado', 'Pantalla, teclas, luces y zumbador funcionan'],
     ['tamper-teclado', 'El tamper del teclado funciona (grados 2 y 3)'],
