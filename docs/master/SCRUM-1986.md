@@ -188,3 +188,102 @@ A9: sin fallo que generalice — es el hueco que dejó apuntado `docs/master/SCR
 
 La mitad sin banco es `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs` (4 casos).
 Mutaciones: catálogo → `tests/scrum1535b-el-parte-facturado-no-se-edita.test.mjs`
+
+## SCRUM-1986g · La factura de un parte sale con lo que el parte dice ahora, o no sale (rama `scrum-1986g-la-factura-relee-el-parte`)
+
+**Medido contra:** `origin/main` = `009038e9ce9ff2b37a1a7e8c2736cdc355f1e9a8` · 2026-12-26T23:39:15Z
+A9: sin fallo que generalice — es lo que dejó abierto el tramo 1535b
+
+**Permiso (regla 40):** Luis, fundador, escrito en la ventana del orquestador el 27-dic-2026 (hora de Madrid; uuid c27b0e30-dcbc-4843-9410-cefa7fb4f724): «sí, sube la lista «Sin facturar» y la hoja del logo y cambia ese número de la prueba, y arregla que la factura de un parte no salga con un precio viejo, y súbelo con sus pruebas». La frase llega por el encargo. Aquí cubre solo la factura del parte: no cambia la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida. El fichero es del carril J1; lo avisa el orquestador.
+
+**Qué cambia** en `POST /admin/partes/:id/facturar` (`facturaDesdeParte.ts`):
+
+- Dentro de la transacción se vuelve a mirar el parte. Si cambió algo de lo que va en la factura (cliente, conceptos, cantidades, precios o IVA), 409 `parte_cambiado` y se deshacen la factura y su número. Lo que no va en la factura, como las notas, no la frena.
+- Se mira detrás del enlace del parte con su factura, no antes de pedir número: es el punto desde el que nadie más puede cambiar el parte.
+- Si la espera del número no cabe en el tiempo de la transacción, el 503 `serie_ocupada` de SCRUM-728, con su texto firmado, en vez de `500 internal_error`.
+
+Sin texto nuevo: la pantalla del parte dice ante cualquier rechazo «No hemos podido emitir la factura. Inténtalo otra vez.», que ya estaba firmado.
+
+**Medido en Postgres desechable, por las rutas** (27-dic-2026):
+
+| | con el cambio | CONTROL, sin él |
+|---|---|---|
+| el precio cambia mientras se factura | 20 de 20: 409, ninguna factura; el siguiente intento sale con el precio nuevo | 20 de 20: factura con el precio viejo |
+| guardar y facturar a la vez, sin forzar el orden | 40 de 40 cuadran, o no hay factura | 10 de 40 no cuadran |
+| vence la espera | 3 de 3: 503, ninguna factura; el siguiente intento sale | 3 de 3: 500 |
+| dos partes distintos a la vez | 20 de 20, salen las dos | igual |
+
+La serie queda sin huecos en los dos casos.
+
+**Límite:** `POST /admin/jobs/:id/facturar` (la factura de un trabajo) también lee los partes antes de su transacción y los enlaza sin volver a mirar sus precios. Leído, no ejecutado, y fuera de este permiso.
+
+La mitad sin banco es `tests/scrum1986g-la-factura-relee-el-parte.test.mjs` (13 casos).
+Mutaciones: catálogo → `tests/scrum1986g-la-factura-relee-el-parte.test.mjs`
+
+## SCRUM-1986i · La factura de un trabajo sale con lo que sus partes dicen ahora, o no sale (rama `scrum-1986i-la-factura-del-trabajo-relee`)
+
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:32:01Z
+A9: sin fallo que generalice — es el límite que dejó apuntado el tramo 1986g
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado ni estilos nuevos: el aviso es el de la tira que ya existía. También `verifactu` y `yaqu-verifactu-sif`.
+
+**Permiso (regla 40):** Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las 00:12:04.200 UTC (uuid 3ea03526-6976-4af9-a75a-ff8872c6ef69): «sí, apunta la referencia de la instalación en la prueba que falta, y arregla que la factura de un trabajo no salga con un precio viejo, y súbelo todo con sus pruebas». La frase llega por el encargo. Aquí cubre la emisión de la factura de un trabajo y sus pruebas nuevas; la primera mitad es de SCRUM-2198. No cubre cambiar lo que exige una prueba ni subir topes, y no se ha hecho. No cambian la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida. El fichero es del carril J1; lo avisa el orquestador.
+
+**Qué cambia** en `POST /admin/jobs/:id/facturar` (`facturaDelTrabajo.ts`). Los partes se miran en dos momentos, y los dos contestan 409 `trabajo_cambiado`:
+
+- **Mientras se emite.** Detrás del enlace de los partes con la factura se vuelven a leer, como en 1986g. Si cambió algo de lo que va en la factura, se deshacen la factura y su número. Del gasto se mira el concepto, que es lo único suyo que pone el servidor.
+- **Con el editor abierto.** Desde SCRUM-2014 las líneas las trae el editor, hechas con una lectura que puede ser de hace rato, así que mirar solo la transacción no bastaba. El editor manda también `partesVistos`, los partes tal como se los dio `GET …/facturable`. Si ya no son ésos, no se empieza. Las líneas de la factura no se comparan: se siguen cambiando a mano (D1-A). Una pestaña vieja, sin ese campo, emite como hasta ahora.
+
+Si la espera del número no cabe, el 503 `serie_ocupada` de SCRUM-728 en vez de `500 internal_error`.
+
+**La pantalla** decía «No hemos podido emitir la factura. Inténtalo otra vez.» y dejaba reintentar. Ahora la tira dice «El trabajo acaba de cambiar. Míralo de nuevo antes de continuar.» (`docs/microcopy/2026-12-27-SCRUM-1986-trabajo-cambiado.md`), con el foco puesto y «Emitir factura» apagado. «Cambiar lo elegido» vuelve a la lista cargada de nuevo; lo que se hubiera escrito en el editor se pierde, como en el aviso R21. Fotos con respuestas simuladas: `evidencias/SCRUM-1986/1986i-antes-despues-390.png` y `…-1280.png`.
+
+**Medido en Postgres desechable, por las rutas** (27-dic-2026):
+
+| | con el cambio | CONTROL, sin él |
+|---|---|---|
+| un precio cambia mientras se emite, por los dos modos | 40 de 40: 409, ninguna factura; el siguiente intento sale con el precio nuevo | 40 de 40: factura con el precio viejo |
+| un precio cambia con el editor abierto | 20 de 20: 409; el siguiente intento sale con el nuevo | 20 de 20: factura con el precio viejo |
+| guardar y facturar a la vez, sin forzar el orden | 40 de 40 cuadran, o no hay factura | 29 de 40 no cuadran |
+| vence la espera | 3 de 3: 503, ninguna factura | 3 de 3: 500 |
+| dos trabajos a la vez · un trabajo y uno de sus partes | 20 de 20, salen las dos · 20 de 20, sale una | igual |
+
+La serie queda sin huecos en los dos casos. **Cuando nada cambia, la factura es la misma:** una por cada modo, con el IVA mezclado y un precio de tres decimales, y con el sellado encendido y apagado; las filas enteras coinciden con las del control salvo lo que depende del momento (identificadores, fechas, huella y PDF).
+
+**Lo demás que entra en esa factura:**
+
+| | ¿mismo hueco? |
+|---|---|
+| presupuesto aceptado | no: sus líneas no se editan una vez aceptado, y dentro de la transacción ya se mira que siga aceptado y sin facturas |
+| albaranes | no ponen líneas; un parte con albarán no se factura por aquí, y ya se mira dentro (SCRUM-1986) |
+| señales y cobros | no restan ni ponen líneas; un presupuesto con señal va por tramos o ya está facturado, y no se ofrece |
+| gastos | el precio y el IVA los pone el profesional; el concepto, arriba |
+
+**Límite:** el plan de cobro de un presupuesto aceptado sí se puede cambiar, y no se vuelve a mirar dentro de la transacción. No es un precio viejo sino otro cruce, leído y no ejecutado; se cuenta aparte al orquestador.
+
+Pruebas: `tests/scrum1986i-la-factura-del-trabajo-relee.test.mjs` (15 casos) y `tests/scrum1986i-aviso-trabajo-cambiado.test.mjs` (3).
+Mutaciones: catálogo → `tests/scrum1986i-la-factura-del-trabajo-relee.test.mjs` y `tests/scrum1986i-aviso-trabajo-cambiado.test.mjs`
+
+## SCRUM-1986h · Si el parte cambia mientras se emite, la pantalla lo dice y lo enseña (rama `scrum-1986h-aviso-parte-cambiado`)
+
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:59:49Z
+A9: sin fallo que generalice — es la mitad de pantalla del tramo 1986g
+**Skill UI:** cargada (`yaqu-premium-ui`). El aviso es la caja `.alert.warning` de siempre; en la hoja, solo su separación y que parta renglón dentro de la tabla.
+
+**Qué cambia:** con el 409 `parte_cambiado` se cierra la confirmación, se vuelve a leer el parte, se repinta y sale «El parte acaba de cambiar. Míralo de nuevo antes de continuar.» (`docs/microcopy/2026-12-27-SCRUM-1986-parte-cambiado-al-emitir.md`), con el foco puesto. Cualquier otro rechazo sigue igual. No se toca el servidor ni la llamada a `/facturar`.
+
+La pieza es una, `salidaFacturaDelParte`, y vive en tres pantallas. Cada una dice cómo se relee y dónde va el aviso:
+
+| pantalla | el aviso | si no se puede releer |
+|---|---|---|
+| ficha del parte | encima de «+ Nueva factura» | la ficha se queda, con el aviso y sin el botón |
+| fila en la ficha del trabajo | en la fila de ese parte | el «No pudimos cargar el trabajo» de siempre, con el aviso arriba |
+| «Partes por valorar» | encima del parte, con los precios nuevos | el «No se ha podido abrir el parte» de siempre, con su «Reintentar» y el aviso arriba |
+
+El aviso de la firma (`avisarDeLoQueCambio`) no se reutiliza: vive dentro de la ficha y busca qué bloque cambió sin mirar los precios, así que aquí señalaría «Datos del parte». Se conserva su forma: `.alert warning`, `role="alert"` y a la vista, aquí sin animación porque la pantalla acaba de repintarse.
+
+**Límite:** la ficha del parte y la fila no enseñan precios. Si lo que cambió es un precio, donde se ve es en «Partes por valorar».
+
+**Fotos** (banco local, respuestas simuladas, antes y después): `evidencias/SCRUM-1986/1986h-antes-despues-390.png` y `…-1280.png`. En los doce casos el aviso está en pantalla, tiene el foco y no hay desborde.
+
+Pruebas: `tests/scrum1986h-aviso-parte-cambiado.test.mjs` (10 casos).
+Mutaciones: catálogo → `tests/scrum1986h-aviso-parte-cambiado.test.mjs`

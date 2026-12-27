@@ -109,6 +109,9 @@
     // `firmaRechazada` habla de una firma «que quedó pendiente», y aquí no había ninguna.
     // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24901.
     parteCambiadoAlFirmar: 'El parte ha cambiado mientras se firmaba. Revísalo y vuelve a firmar.',
+    // SCRUM-1986h · el servidor no emite porque el parte cambió mientras tanto (`parte_cambiado`).
+    // APROBADO por el orquestador por delegación del fundador, docs/microcopy/2026-12-27-SCRUM-1986-parte-cambiado-al-emitir.md.
+    parteCambiadoAlEmitir: 'El parte acaba de cambiar. Míralo de nuevo antes de continuar.',
     // SCRUM-307 (T3) · arriba de la ficha, cuando lo que se ve es la copia de este móvil y no lo que hay en YaQu.
     // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24906.
     esUnaCopia: 'Esto es una copia guardada en este móvil el {fecha} a las {hora}, sin las fotos. Se pondrá al día cuando vuelva la conexión.',
@@ -1892,6 +1895,9 @@
    * SCRUM-1899 P1 · si al parte sólo le faltan los precios, la salida es «Poner precios»
    * (`salidaValorarDelParte`): así el detalle y la fila la reciben sin tocar a sus llamadores.
    * `o.soloEmitir` la apaga: lo pide «Partes por valorar», que ES la pantalla de poner precios.
+   *
+   * SCRUM-1986h · `o.releerElParte` lo pone cada pantalla: vuelve a leer el parte, se repinta y devuelve el nodo
+   * donde va el aviso de que ha cambiado. Sin nada que devolver (no se pudo leer), el aviso se queda aquí.
    */
   function salidaFacturaDelParte(parte, o) {
     o = o || {};
@@ -1952,6 +1958,16 @@
       confirmar.hidden = true;
       boton.hidden = false;
     });
+    // SCRUM-1986h · lo que se iba a emitir ya no es lo que se está viendo. La confirmación se cierra y el botón NO
+    // vuelve: el que se ofrezca después nace del repintado, con el parte recién leído. Si no se pudo leer, no hay.
+    var elParteHaCambiado = async function () {
+      confirmar.hidden = true;
+      var sitio = null;
+      try {
+        sitio = typeof o.releerElParte === 'function' ? await o.releerElParte() : null;
+      } catch (_e) { /* no se pudo releer: el aviso sale igual, aquí mismo */ }
+      avisarDeQueCambio(sitio || caja);
+    };
     var enVuelo = false;
     emitir.addEventListener('click', async function () {
       // Los dos se apagan ANTES de pedir, y además una bandera: un segundo clic no puede salir mientras
@@ -1965,6 +1981,7 @@
       try {
         d = await pedir('/admin/partes/' + parte.id + '/facturar', { method: 'POST' });
       } catch (e) {
+        if (e && e.code === 'parte_cambiado') { await elParteHaCambiado(); return; }
         avisar(R.errorAlEmitir(), 'error');
         emitir.disabled = false;
         cancelar.disabled = false;
@@ -1979,11 +1996,31 @@
   }
   if (typeof window !== 'undefined') window.parteSalidaFactura = salidaFacturaDelParte;
 
+  /** SCRUM-1986h · el aviso, dentro de `sitio` y arriba, a la vista y con el foco: el botón que lo tenía ya no está. */
+  function avisarDeQueCambio(sitio) {
+    var aviso = document.createElement('div');
+    aviso.className = 'alert warning';
+    aviso.setAttribute('role', 'alert');
+    aviso.setAttribute('tabindex', '-1');
+    aviso.setAttribute('data-parte-cambiado', '1');
+    aviso.textContent = TEXTOS.parteCambiadoAlEmitir;
+    sitio.insertBefore(aviso, sitio.firstChild);
+    aviso.focus({ preventScroll: true });
+    aviso.scrollIntoView({ block: 'center' }); // sin animación: la pantalla acaba de repintarse
+  }
+
   /** En el detalle, la salida va en la lateral, DETRÁS de «+ Nuevo presupuesto». */
   function atarHacerFactura(contenedor, parte, o) {
     if (!contenedor.querySelector) return;
     var lateral = contenedor.querySelector('[data-parte-lateral]');
-    var nodo = lateral && salidaFacturaDelParte(parte, o);
+    // SCRUM-1986h · primero se lee y luego se pinta: si la lectura falla, la ficha no se tapa con un error.
+    var releer = async function () {
+      var fresco = await ((o && o.apiRequest) || window.apiRequest)('/admin/partes/' + parte.id);
+      if (contenedor.querySelector('[data-parte-lateral]') !== lateral) return null; // ya se está en otra pantalla
+      await renderParteDetailView(contenedor, parte.id, o, fresco);
+      return contenedor.querySelector('[data-parte-salida-emision]') || contenedor.querySelector('[data-parte-lateral]');
+    };
+    var nodo = lateral && salidaFacturaDelParte(parte, Object.assign({}, o, { releerElParte: releer }));
     if (!nodo) return;
     nodo.className = 'parte-salida-presupuesto'; // el mismo hueco y ancho que su gemelo (915b)
     lateral.appendChild(nodo);

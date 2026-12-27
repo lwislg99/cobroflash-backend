@@ -28,12 +28,13 @@ import { getEmissionMode } from './emission.service';
 import { calcVatBreakdown } from './vat.service';
 import { sellarTrasEmision, SELLADO_HECHO } from './selladoEstado';
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS } from './lineasFacturables';
+import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from './cerrojoSaturado';
 import { algunAlbaranDelParteFacturado } from '../../jobs/domain/albaranDesdeParte'; // SCRUM-1986
 
 /** Los códigos de error de la ruta (diseño de SCRUM-1780 c.22242), más los dos portones que ya existían. */
 export const ERRORES_FACTURA_DESDE_PARTE = [
   'invalid_id', 'not_found',
-  'parte_no_firmado', 'parte_ya_facturado', 'parte_sin_cliente', 'parte_sin_precio', 'facturacion_no_disponible',
+  'parte_no_firmado', 'parte_ya_facturado', 'parte_cambiado', 'parte_sin_cliente', 'parte_sin_precio', 'facturacion_no_disponible',
   ERROR_SIN_LINEAS, ERROR_TIPO_IVA_NO_EMITIBLE,
 ] as const;
 export type ErrorFacturaDesdeParte = (typeof ERRORES_FACTURA_DESDE_PARTE)[number];
@@ -44,6 +45,8 @@ export type ResultadoFacturarParte =
 
 /** La reclamación del parte dentro de la tx no tocó exactamente una fila: otro lo facturó antes. */
 const YA_FACTURADO_EN_LA_TX = 'parte_ya_facturado_en_la_tx';
+/** El parte ya no es el que se leyó para hacer la factura (SCRUM-1986g). */
+const PARTE_CAMBIADO_EN_LA_TX = 'parte_cambiado_en_la_tx';
 
 interface LineaDelParte {
   descripcion?: unknown;
@@ -71,6 +74,10 @@ export function lineasDelParteParaFactura(lineas: unknown):
     tax: Number(l.tipoIva) / 100,
   }));
 }
+
+/** Lo que del parte llega a la factura: su cliente y sus líneas, ya como líneas de factura. */
+const loQueSeFactura = (p: { customerId: number | null; lineas: unknown }): string =>
+  JSON.stringify([p.customerId, lineasDelParteParaFactura(p.lineas)]);
 
 /** El dominio: tenancy, portones, emisión y enlace en UNA transacción, y el sellado después. */
 export async function facturarParteDeMerchant(args: {
@@ -164,6 +171,12 @@ export async function facturarParteDeMerchant(args: {
       });
       if (enlazado.count !== 1) throw new Error(YA_FACTURADO_EN_LA_TX);
 
+      // SCRUM-1986g · y lo que dice AHORA. Se relee DETRÁS del enlace porque desde ahí la fila es nuestra: un
+      // guardado que entró antes ya se ve, y uno que llegue después encuentra el parte facturado (1535b). Si
+      // cambió algo de lo que va en la factura, la tx deshace esta y su número.
+      const ahora = await tx.parteTrabajo.findFirst({ where: { id: parte.id, merchantId }, select: { customerId: true, lineas: true } });
+      if (!ahora || loQueSeFactura(ahora) !== loQueSeFactura(parte)) throw new Error(PARTE_CAMBIADO_EN_LA_TX);
+
       // 3) SCRUM-1986 · y otra vez su albarán, DESPUÉS de emitir: `emitInvoice` espera a la fila del
       //    contador, así que si el albarán se facturaba a la vez y confirmó antes, aquí ya se ve. La tx
       //    deshace esta factura y su número. Lo contrario, que confirme antes el parte, lo para el albarán:
@@ -174,6 +187,7 @@ export async function facturarParteDeMerchant(args: {
     });
   } catch (e: any) {
     if (e?.message === YA_FACTURADO_EN_LA_TX) return { ok: false, status: 409, error: 'parte_ya_facturado' };
+    if (e?.message === PARTE_CAMBIADO_EN_LA_TX) return { ok: false, status: 409, error: 'parte_cambiado' };
     if (e?.message === 'facturacion_no_disponible') return { ok: false, status: 409, error: 'facturacion_no_disponible' };
     throw e;
   }
@@ -197,6 +211,7 @@ export async function facturarParte(req: any, res: any) {
     if (!r.ok) return res.status(r.status).json({ error: r.error });
     return res.status(201).json({ ok: true, factura: r.factura, veriFactu: r.veriFactu });
   } catch (err: any) {
+    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json(cuerpoCerrojoSaturado());
     console.error('[POST /admin/partes/:id/facturar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
