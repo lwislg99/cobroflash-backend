@@ -25,7 +25,7 @@ A9: sin fallo que generalice — una casilla `type="number"` trata la coma segú
 
 El idioma se le pregunta al navegador con `Intl.NumberFormat()`. `navigator.language` no sirve: con el navegador en inglés y las páginas en español dice «es», y la casilla se come la coma igual.
 
-**Fuera, a propósito:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`) sigue como estaba, a la espera del sí de Luis. Una prueba lo fija sobre la hoja de verdad. *(Quitado en 2201c, abajo.)*
+**Fuera, a propósito:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`) sigue como estaba, a la espera del sí de Luis. Una prueba lo fija sobre la hoja de verdad.
 
 **Los enteros, igual que hoy:** años, horas y minutos, desplazamientos, números de serie y años de oficio.
 
@@ -82,32 +82,6 @@ Mutaciones: catálogo → `tests/scrum2201b-miles-tecleados.test.mjs`
 
 ---
 
-# SCRUM-2201c · La cantidad a facturar de un albarán tampoco pierde la coma
-
-**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:23:03Z
-A9: sin fallo que generalice — se quita la exclusión que 2201 dejó a propósito
-**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
-**Permiso:** Luis, 27-dic-2026 15:04:11Z, uuid 1d618898-a21b-4a4b-8efe-a90e68e8665a: «sí, arregla también la coma y los miles en la cantidad a facturar de un albarán, cambia esa prueba y súbelo». El código que emite la factura no se toca; cambia el número que la pantalla le manda.
-
-**Qué cambia:** se quita de la pieza la excepción de «Facturar lo entregado» (`openFacturarParcialSheet`), y la prueba que la fijaba dice ahora lo contrario.
-
-Hoja de verdad en Chrome, pulsando «Emitir factura» con el envío cortado. Cantidad que viaja:
-
-| se teclea | en inglés, antes | en inglés, ahora | en español, antes | en español, ahora |
-|---|---|---|---|---|
-| 2,5 | 25 | 2,5 | 2,5 | 2,5 |
-| 12,50 | 1250 | 12,5 | 12,5 | 12,5 |
-| 0,125 | 125 | 0,125 | 0,125 | 0,125 |
-| 2.5 | 2,5 | 2,5 | 2,5 | 2,5 |
-| 3 | 3 | 3 | 3 | 3 |
-| 1.234,5 | 1,2345 | 1234,5 | 1,2345 | 1234,5 |
-
-**En español cambia una cosa:** las cantidades con punto de miles y decimales, tecleadas o pegadas. Lo demás viaja igual.
-
-**Límites:** no se ha emitido ninguna factura. El servidor sigue rechazando lo que pase de lo pendiente, así que antes un «2,5» leído como 25 solo se colaba si quedaban 25 o más.
-
-Pruebas: `tests/scrum2201-la-coma-no-se-pierde.test.mjs` (el último caso, al revés que antes).
-Mutaciones: catálogo → `tests/scrum2201-la-coma-no-se-pierde.test.mjs`
 # SCRUM-2201d · La consola interna (`admin.html`) tampoco pierde la coma
 
 **Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:40:52Z
@@ -180,3 +154,66 @@ A 30 y 100 ms, los doce casos aciertan 30 de 30 en cada idioma. Antes solo falla
 
 Pruebas: `tests/scrum2201e-select-tardio.test.mjs` (3 casos).
 Mutaciones: catálogo → `tests/scrum2201e-select-tardio.test.mjs`
+
+---
+
+# SCRUM-2201c · La cantidad a facturar de un albarán tampoco pierde la coma
+
+**Medido contra:** `origin/main` = `a9ecbed9e2680f3e808b70d94ca2199806b0596b` · 2026-12-27T15:18:20Z
+A9: sin fallo que generalice — se quita la exclusión que 2201 dejó a propósito
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
+**Permiso:** Luis, 27-dic-2026 15:04:11Z, uuid 1d618898-a21b-4a4b-8efe-a90e68e8665a: «sí, arregla también la coma y los miles en la cantidad a facturar de un albarán, cambia esa prueba y súbelo». El código que emite la factura no se toca; cambia el número que la pantalla le manda.
+
+**Qué cambia:** se quita de la pieza la excepción de «Facturar lo entregado» (`openFacturarParcialSheet`), y la prueba que la fijaba dice ahora lo contrario. El «Fuera, a propósito» de la primera sección deja de valer.
+
+Hoja de verdad en Chrome, pulsando «Emitir factura» con el envío cortado. Cantidad que viaja:
+
+| se teclea | en inglés, antes | en inglés, ahora | en español, antes | en español, ahora |
+|---|---|---|---|---|
+| 2,5 | 25 | 2,5 | 2,5 | 2,5 |
+| 12,50 | 1250 | 12,5 | 12,5 | 12,5 |
+| 0,125 | 125 | 0,125 | 0,125 | 0,125 |
+| 2.5 | 2,5 | 2,5 | 2,5 | 2,5 |
+| 3 | 3 | 3 | 3 | 3 |
+| 1.234,5 | 1,2345 | 1234,5 | 1,2345 | 1234,5 |
+
+**En español cambia una cosa:** las cantidades con punto de miles y decimales, tecleadas o pegadas. Lo demás viaja igual.
+
+**Límites:** no se ha emitido ninguna factura. El servidor sigue rechazando lo que pase de lo pendiente, así que antes un «2,5» leído como 25 solo se colaba si quedaban 25 o más.
+
+Pruebas: `tests/scrum2201-la-coma-no-se-pierde.test.mjs` (el último caso, al revés que antes).
+Mutaciones: catálogo → `tests/scrum2201-la-coma-no-se-pierde.test.mjs`
+# SCRUM-2201d · La consola interna (`admin.html`) tampoco pierde la coma
+
+**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:40:52Z
+A9: sin fallo que generalice — la misma pérdida de la coma, en la única página que no carga `api.js`
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni estilos ni textos nuevos; las casillas miden lo mismo.
+**Permiso:** el ampliado de Luis (24-dic 00:47:20Z, uuid 202e5a87-264d-48ec-8226-1a091c8b3010). No toca emisión.
+
+**Qué cambia:** el importe y el IVA de «Crear presupuesto rápido» pasan a ser casillas de texto con teclado de decimales, y la página lee el número. No se comparte ningún fichero: cargar `api.js` allí hacía caer pruebas que ya existen.
+
+Página de verdad en Chrome, con el envío cortado. Importe que viaja:
+
+| se teclea | en inglés, antes | en español, antes | ahora, en los dos |
+|---|---|---|---|
+| 12,50 | 1250 | 12,5 | 12,5 |
+| ,5 | 5 | 0,5 | 0,5 |
+| 1.234,56 | no se enviaba | no se enviaba | 1234,56 |
+| 1,234.56 | 1234,56 | no se enviaba | 1234,56 |
+| 1.234 | no se enviaba | no se enviaba | no se envía |
+| 1,234 | 1234 | no se enviaba | no se envía |
+| unos 12 | 12 | 12 | no se envía |
+| 12,5,3 | 1253 | 12,53 | no se envía |
+| IVA 5,2 | 52 % | 5,2 % | 5,2 % |
+| IVA abc | 0 % | 0 % | no se envía |
+
+**Los avisos:** un importe que no se entiende saca el que ya había («El importe debe ser un número mayor que 0.»). Un IVA que no se entiende, o de más de 100, lo para el navegador con su propio mensaje, como ya hacía.
+
+**Límites:**
+
+- Con «1.234» el aviso del importe no explica qué pasa. Uno mejor sería un texto nuevo.
+- Siguen valiendo dos decimales como mucho en el importe y uno en el IVA, igual que antes.
+- Medido en Chrome de escritorio.
+
+Pruebas: `tests/scrum2201d-coma-en-admin.test.mjs` (5 casos).
+Mutaciones: catálogo → `tests/scrum2201d-coma-en-admin.test.mjs`
