@@ -12,6 +12,7 @@ import { prisma } from '../../../core/db/prisma';
 import { isFlagEnabled } from '../../../core/flags';
 import { sendWhatsAppButtons, sendWhatsAppText } from '../../../integrations/whatsapp';
 import { sendQuoteWhatsAppToCustomer } from '../../quotes/domain/sendQuote.service';
+import { estaSustituido } from '../../quotes/domain/versionMasReciente'; // SCRUM-1444m
 import { recordCustomerEvent, existeEventoDePlan } from '../../system/customerEvents.service';
 import { normalizePhone, formatMoneyEs, maskPhone, calcTotal } from '../../../core/utils/utils';
 import { allocateQuoteNumber } from '../../quotes/domain/quoteNumber.service';
@@ -511,7 +512,7 @@ export async function handleMaintenanceButton(
 
   const merchant = await prisma.merchant.findUnique({
     where: { id: plan.merchantId },
-    select: { id: true, country: true, flags: true, whatsappPhone: true },
+    select: { id: true, country: true, flags: true, whatsappPhone: true, timezone: true },
   });
   if (!merchant) return false;
   const proPhone = normalizePhone(merchant.whatsappPhone);
@@ -530,7 +531,8 @@ export async function handleMaintenanceButton(
     sendWhatsAppText({ to: proPhone, text, merchantId: plan.merchantId, exentoDeLaPuerta: 'aviso-al-merchant' }).catch(() => null);
 
   if (action === 'ok') {
-    if (!draft) {
+    // SCRUM-1444m · y uno que ya se revisó en el panel tampoco se manda: el botón lleva el id de la versión vieja.
+    if (!draft || await estaSustituido(draft, merchant)) {
       await replyToPro('Ese borrador ya no existe (¿lo gestionaste desde el panel?).');
       return true;
     }

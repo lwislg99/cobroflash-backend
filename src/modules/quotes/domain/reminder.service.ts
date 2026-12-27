@@ -6,6 +6,7 @@ import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCR
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
 import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444g: el número del aviso es el del papel
 import { sinRecordatorioPorEnlace } from './entregaPorEnlace'; // SCRUM-1297
+import { estaSustituido } from './versionMasReciente'; // SCRUM-1444m
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
 import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
@@ -57,6 +58,8 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
       take: LOTE,
     });
     const porEnlace = await sinRecordatorioPorEnlace(lote, cutoff);
+    // SCRUM-1444m · ni a los que tienen una versión más reciente (van en el mismo saco): su enlace ya no deja aceptar.
+    for (const q of lote) if (await estaSustituido(q, q.merchant)) porEnlace.add(q.id);
     quotes = lote.filter((q) => !porEnlace.has(q.id));
     if (!porEnlace.size || lote.length < LOTE) break;
     fuera.push(...porEnlace);

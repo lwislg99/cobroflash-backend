@@ -19,6 +19,7 @@
 // ═════════════════════════════════════════════════════════════════════════════════════════
 import { prisma } from '../../../core/db/prisma';
 import { whereDelGrupo, anioDeLaSerie } from '../../../core/documentos/grupoDelPresupuesto';
+import { getLocale } from '../../../core/i18n/locales'; // SCRUM-1444m
 
 const ESTADOS_CON_ENLACE_VIVO: readonly string[] = ['draft', 'sent', 'expired'];
 
@@ -52,6 +53,32 @@ export async function tieneVersionMasReciente(
     },
   });
   return masNuevas > 0;
+}
+
+/**
+ * SCRUM-1444m · la misma pregunta, para quien va a ENVIAR. Un presupuesto sustituido no se le manda al cliente: su enlace
+ * ya no deja aceptar. Primero mira si hay alguna revisión mayor con ese número, del año que sea: casi nunca la hay, y así
+ * una fila sin fecha legible no se queda sin enviar por no saber su año. Si la consulta falla, LANZA y no se envía.
+ */
+export async function estaSustituido(
+  q: PresupuestoDelEnlace,
+  merchant?: { timezone?: string | null } | null,
+): Promise<boolean> {
+  if (q.quoteNumber == null) return false;
+  const laMasAlta = await prisma.quote.findFirst({
+    where: { merchantId: q.merchantId, quoteNumber: q.quoteNumber },
+    orderBy: { revision: 'desc' }, select: { revision: true },
+  });
+  if (!laMasAlta || !(laMasAlta.revision > q.revision)) return false;
+  return tieneVersionMasReciente(q, merchant);
+}
+
+/**
+ * SCRUM-1444m · lo que contesta el panel al profesional que intenta enviar uno sustituido. Solo la primera frase (T2): la
+ * segunda, «abre el enlace que te haya enviado {negocio}», le habla al CLIENTE, y aquí {negocio} es quien la lee.
+ */
+export function rechazoDelEnvioSustituido(merchant?: { country?: string | null } | null) {
+  return { ok: false as const, error: ERROR_VERSION_NO_VIGENTE as typeof ERROR_VERSION_NO_VIGENTE, message: getLocale(merchant?.country).quoteHasNewer };
 }
 
 /**
