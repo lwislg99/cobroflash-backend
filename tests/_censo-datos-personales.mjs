@@ -315,6 +315,11 @@ export const NO_PERSONALES = Object.freeze({
   // anonimizan (`CAMPOS_PERSONALES` en anonimizarMerchant.ts) y `modelName` va FUERA con su motivo en
   // scrum497; la clasificación es la de J3 en docs/master/SCRUM-914.md §②.
   'equipment.type': 'la CLASE de aparato (caldera, cuadro eléctrico, alarma): miles iguales, no señala a nadie',
+  // SCRUM-2198 (permiso del fundador, 27-dic-2026): el lote de importación, como `customer.importLote`.
+  'equipment.importLote': 'id del lote de importación (lo genera el sistema): agrupa altas para deshacerlas, no nombra a nadie',
+  // SCRUM-2198 · la lista de comprobación del profesional: para qué instalación vale y en qué norma se basa.
+  'maintenanceChecklist.equipmentType': 'la CLASE de instalación para la que vale la lista (alarma): miles iguales, no señala a nadie',
+  'maintenanceChecklist.standardRef': 'la NORMA en que se basa la lista: un texto legal, no una persona',
   'equipment.brand': 'el FABRICANTE del aparato (Vaillant, Saunier Duval): dato de catálogo, no de una persona',
   // consultoriaSolicitud (SCRUM-2003): el tamaño del equipo es un tramo de lista CERRADA (`1-5`, `6-20`…).
   'consultoriaSolicitud.personas': 'un TRAMO de tamaño de equipo de una lista cerrada («6-20»): miles iguales, no señala a nadie',
