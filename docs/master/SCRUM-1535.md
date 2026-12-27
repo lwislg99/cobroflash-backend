@@ -134,3 +134,17 @@ El aviso conserva la clase `alert` a secas porque `scrum2141` ④ lo busca así;
 Medido en navegador a 390 y 1280, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1535c-aviso-de-ya-facturado.test.mjs
+
+## 27-dic-2026 · SCRUM-1535c · «Leyendo el archivo…» se ve al importar
+
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:53:39Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535c-leyendo-el-archivo.test.mjs`
+
+- Al importar clientes, productos o proveedores, «Leyendo el archivo…» llevaba la clase `alert` sin tono y no se veía: `display: none` a
+  390 y 1280. Ahora sale con el tono informativo que ya existe (`alert info`). El texto no cambia, y si la lectura falla sale el error de
+  siempre.
+
+Medido en navegador, antes y ahora, con respuestas simuladas. Ninguna prueba de `main` cambia.
+
+Mutaciones: catálogo → tests/scrum1535c-leyendo-el-archivo.test.mjs
