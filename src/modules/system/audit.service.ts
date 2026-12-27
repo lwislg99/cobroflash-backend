@@ -172,8 +172,8 @@ export type AuditAction =
   | 'precios_actualizados'
   | 'precios_deshechos'
   // SCRUM-2198n · el administrador pone, cambia o quita el DNI de un miembro del equipo. `meta: { habia, hay }`, dos
-  // booleanos: el DNI no se escribe aquí JAMÁS. Pedida por el orquestador en el encargo de la tarea 12 de SCRUM-2198;
-  // ⚠️ falta apuntar su visto bueno a esta clave en SCRUM-1656 (regla 5).
+  // booleanos: el DNI no se escribe aquí JAMÁS.
+  // APROBADO · SCRUM-1656 comentario 25134
   | 'dni_tecnico_cambiado';
 
 /**
