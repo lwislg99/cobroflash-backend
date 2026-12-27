@@ -3,7 +3,9 @@ import { isDemoMerchant } from '../invoicing/domain/emission.service'; // SCRUM-
 // SCRUM-291 (A4) · la decision de si la serie ya empezo es PURA y vive en validacion fiscal,
 // no aqui: aqui solo se lee la base y se lanza el error.
 import { bloqueoCambioDeSerie, numerosDeLaSerie, anioDeLaSerie } from '../../core/validation/fiscalInput';
+import type { Prisma } from '@prisma/client'; // SCRUM-1921
 import { prisma } from '../../core/db/prisma';
+import { anotarTamanoDelLogo, leerHistorialDelLogo, LOGO_TAMANO } from '../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { normalizarClausulasParaGuardar } from '../quotes/domain/clausulas';
 import { TEXTO_FORAL_EN_AJUSTES } from '../auth/domain/territorioDeAlta'; // SCRUM-1536d
 
@@ -19,6 +21,7 @@ export type MerchantProfileInput = {
   defaultCurrency?: string;
   invoiceSeriesPrefix?: string;
   logoUrl?: string | null;
+  logoTamano?: number; // SCRUM-1921
   whatsappPhone?: string | null;
   googleReviewUrl?: string | null;
   country?: string;
@@ -138,6 +141,7 @@ export async function getMerchantProfile(merchantId: number = DEFAULT_MERCHANT_I
       timezone: true,
       invoiceSeriesPrefix: true,
       logoUrl: true,
+      logoTamano: true, // SCRUM-1921
       whatsappPhone: true,
       bizumPhone: true, // C1-4
       connectStatus: true, // C1-1 (solo lectura; lo gobierna el webhook)
@@ -184,6 +188,31 @@ export async function getMerchantProfile(merchantId: number = DEFAULT_MERCHANT_I
   // El email sale del objeto: lo único que viaja es el veredicto.
   const { email, ...perfil } = merchant as typeof merchant & { email: string | null };
   return { ...perfil, esCuentaDemo: isDemoMerchant({ id: merchant.id, email }) };
+}
+
+/** SCRUM-1921 · ¿se ha emitido o firmado algo desde esa fecha? Decide si una elección del logo la usa alguien. */
+async function algoCerradoDesde(tx: Prisma.TransactionClient, merchantId: number, desde: Date): Promise<boolean> {
+  const select = { id: true };
+  return !!(await tx.invoice.findFirst({ where: { merchantId, createdAt: { gte: desde } }, select })
+    ?? await tx.quote.findFirst({ where: { merchantId, acceptedAt: { gte: desde } }, select })
+    ?? await tx.albaran.findFirst({ where: { merchantId, firmadoAt: { gte: desde } }, select })
+    ?? await tx.parteTrabajo.findFirst({ where: { merchantId, firmadoAt: { gte: desde } }, select }));
+}
+
+/**
+ * SCRUM-1921 · guarda el tamaño del logo y lo apunta en su historial. La primera escritura bloquea la fila: dos
+ * guardados a la vez van uno detrás de otro, y el segundo lee el historial que dejó el primero.
+ */
+async function guardarTamanoDelLogo(merchantId: number, tamano: number): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const fila = await tx.merchant.update({ where: { id: merchantId }, data: { logoTamano: tamano }, select: { logoTamanoHistorial: true } });
+    const historial = leerHistorialDelLogo(fila.logoTamanoHistorial);
+    const ultima = historial.at(-1);
+    if ((ultima?.tamano ?? LOGO_TAMANO.normal) === tamano) return;
+    const ahora = new Date();
+    const usada = !ultima || await algoCerradoDesde(tx, merchantId, new Date(ultima.desde));
+    await tx.merchant.update({ where: { id: merchantId }, data: { logoTamanoHistorial: anotarTamanoDelLogo(historial, tamano, ahora, usada) } });
+  });
 }
 
 // 2) Actualizar el perfil del merchant (cuando guarde el formulario)
@@ -292,6 +321,11 @@ export async function updateMerchantProfile(
   if (clausulas !== undefined) {
     (rest as Record<string, unknown>).clausulasPresupuesto =
       clausulas === null ? [] : normalizarClausulasParaGuardar(clausulas);
+  }
+
+  if (rest.logoTamano !== undefined) {
+    await guardarTamanoDelLogo(merchantId, rest.logoTamano);
+    delete rest.logoTamano;
   }
 
   const updated = await prisma.merchant.update({

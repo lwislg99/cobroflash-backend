@@ -24,6 +24,7 @@
 //
 // La pantalla de la oficina —la que sí valora— es otra ruta y otro ticket. Cuando llegue, tendrá
 // que pedir los precios explícitamente, y eso se verá en su diff.
+import { tamanoDelLogoEnDocumento } from '../../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
 import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; // SCRUM-1488
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
@@ -800,7 +801,7 @@ router.get('/:id', async (req: any, res) => {
 async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
   const merchant = await prisma.merchant.findUnique({
     where: { id: merchantId },
-    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true, country: true },
+    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, timezone: true, country: true },
   });
   const zona = zonaAlPintar(merchant);
   const cliente = parte.customerId === null || parte.customerId === undefined
@@ -829,6 +830,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
       direccion: merchant?.address ?? null,
       telefono: merchant?.whatsappPhone ?? null,
       logoUrl: merchant?.logoUrl ?? null,
+      logoTamano: tamanoDelLogoEnDocumento(merchant, parte.firmadoAt), // SCRUM-1921
     },
     cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
     obra: parte.obra ?? null,
