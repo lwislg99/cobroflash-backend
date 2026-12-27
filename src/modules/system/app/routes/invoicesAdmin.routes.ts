@@ -108,7 +108,7 @@ const quienPide = (req: Request): QuienPide => ({
  */
 router.get('/', async (req, res) => {
   try {
-    // SCRUM-1762am · a quien no ve el dinero no se le filtra por cobro: «dame las pagadas» también lo diría.
+    // SCRUM-1762as · a quien no ve el dinero no se le filtra por cobro: «dame las pagadas» también lo diría.
     const status   = req.query.status && veEconomiaDelNegocio(req.userRole) ? String(req.query.status) : 'all';
     const search   = req.query.search   ? String(req.query.search)   : undefined;
     const dateFrom = req.query.dateFrom ? new Date(String(req.query.dateFrom)) : null;

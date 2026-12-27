@@ -160,17 +160,17 @@ test('SCRUM-1317 · ✅ lo que el operario conserva le contesta 200', async () =
 
 test('SCRUM-1317 · la portada del operario no lleva NI UN importe agregado del negocio', async () => {
   const inicio = await pedir('tecnico', 'GET', '/admin/metrics/inicio');
-  assert.deepEqual(Object.keys(inicio.cuerpo).sort(), ['pendingCount', 'pendingRequests', 'quotesAwaiting', 'recentActivity'],
+  assert.deepEqual(Object.keys(inicio.cuerpo).sort(), ['pendingRequests', 'quotesAwaiting', 'recentActivity'],
     '🔴 la portada del operario devuelve otros campos: cada campo nuevo es una decisión de permisos');
   // Por EFECTO, no por nombre de campo: una suma del negocio sólo sale de `aggregate`/`groupBy`.
   const sumas = inicio.base.filter((l) => /\.(aggregate|groupBy)$/.test(l));
   assert.deepEqual(sumas, [], '🔴 la portada del operario le pide sumas a la base');
-  assert.ok(inicio.base.length >= 4, `🔴 CIEGO: sólo ${inicio.base.length} llamadas; la función no ha corrido`);
+  assert.ok(inicio.base.length >= 3, `🔴 CIEGO: sólo ${inicio.base.length} llamadas; la función no ha corrido`);
 
   // Control: la del admin SÍ las pide. Si no, el filtro de arriba no vería una suma ni teniéndola.
   const home = await pedir('admin', 'GET', '/admin/metrics/home');
   assert.ok(home.base.some((l) => /\.aggregate$/.test(l)), '🔴 CIEGO: /home ya no suma; el control de arriba no mide nada');
-  for (const dinero of ['pendingAmount', 'awaitingAmount', 'collectedThisMonth', 'expensesThisMonth', 'profitThisMonth', 'topCustomers']) {
+  for (const dinero of ['pendingCount', 'pendingAmount', 'awaitingAmount', 'collectedThisMonth', 'expensesThisMonth', 'profitThisMonth', 'topCustomers']) {
     assert.ok(dinero in home.cuerpo, `🔴 CIEGO: /home ya no devuelve ${dinero}`);
     assert.ok(!(dinero in inicio.cuerpo), `🔴 la portada del operario devuelve ${dinero}`);
   }

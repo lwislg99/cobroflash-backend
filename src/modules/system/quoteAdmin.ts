@@ -111,7 +111,7 @@ export async function listQuotesAdmin(
 
     let derivedStatus = primaryStatus;
 
-    // SCRUM-1762am · a quien lleva recorte (el operario) no se le dice si hay cobro ni cómo va.
+    // SCRUM-1762as · a quien lleva recorte (el operario) no se le dice si hay cobro ni cómo va.
     if (primaryStatus === 'draft' && q.charge && recorte === null) {
       const cs =
         typeof q.charge.status === 'string'

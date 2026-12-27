@@ -256,7 +256,7 @@ async function puedeLlevarseElPortal(req: Request, customerId: number): Promise<
     prisma.quote.count({ where: { customerId, merchantId: req.merchantId, AND: soloSusPresupuestos } }),
     prisma.invoice.count({ where: { customerId, merchantId: req.merchantId } }),
   ]);
-  // SCRUM-1762am · el portal enseña importe, cobro y PDF de cada factura: con una, aunque sea suya, no se le da.
+  // SCRUM-1762as · el portal enseña importe, cobro y PDF de cada factura: con una, aunque sea suya, no se le da.
   return presupuestos === suyos && facturas === 0;
 }
 

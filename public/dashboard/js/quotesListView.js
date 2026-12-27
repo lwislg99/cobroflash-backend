@@ -166,7 +166,7 @@ function renderQuotesListView(container) {
     </tr>
   `;
   table.appendChild(thead);
-  // SCRUM-1762am · cómo se cobró no le llega al operario: sin el dato, la columna no se pinta.
+  // SCRUM-1762as · cómo se cobró no le llega al operario: sin el dato, la columna no se pinta.
   const conMetodo = window.appUserRole == null || window.appUserRole === "admin";
   if (!conMetodo) thead.querySelectorAll("th")[5].remove();
 

@@ -1,4 +1,4 @@
-// SCRUM-1762am · LA FACTURA DENTRO DEL PRESUPUESTO: al operario, cuál es y de cuándo; ni lo que suma ni cómo va su cobro
+// SCRUM-1762as · LA FACTURA DENTRO DEL PRESUPUESTO: al operario, cuál es y de cuándo; ni lo que suma ni cómo va su cobro
 // (fundador, 27-dic-2026, SCRUM-1656). El presupuesto sí lleva su precio. La respuesta la mira
 // `scrum2195f-tipo-de-factura-por-rol.test.mjs`; aquí, que la pantalla no deje huecos con ella.
 import test from 'node:test';
@@ -7,11 +7,11 @@ import path from 'node:path';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const CASO = 'SCRUM-1762am · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir';
+const CASO = 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "(inv.total === undefined ? '' : `Total:", a: "(false ? '' : `Total:", cae: 'SCRUM-1762am · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (invSinCobroCta) {', a: 'if (false) {', cae: 'SCRUM-1762am · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: '</strong>${etiqueta}${distintivos}<br>', a: '</strong>${etiqueta}<br>', cae: 'SCRUM-1762am · 🔴 la rectificativa y la anulada se distinguen también en la tarjeta del presupuesto' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "(inv.total === undefined ? '' : `Total:", a: "(false ? '' : `Total:", cae: 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (invSinCobroCta) {', a: 'if (false) {', cae: 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: '</strong>${etiqueta}${distintivos}<br>', a: '</strong>${etiqueta}<br>', cae: 'SCRUM-1762as · 🔴 la rectificativa y la anulada se distinguen también en la tarjeta del presupuesto' },
 ];
 
 const DIA = '2026-09-20T10:00:00.000Z';
@@ -55,13 +55,13 @@ test(CASO, async () => {
   }
 });
 
-test('SCRUM-1762am · 🔴 la rectificativa y la anulada se distinguen también en la tarjeta del presupuesto', async () => {
+test('SCRUM-1762as · 🔴 la rectificativa y la anulada se distinguen también en la tarjeta del presupuesto', async () => {
   const tarjeta = async (f) => (await ficha('tecnico', { ...LA_DEL_OPERARIO, ...f, vale: false })).tarjeta;
   assert.match(await tarjeta({ documento: 'rectificativa' }), /status-pill[^>]*>Rectificativa</);
   assert.match(await tarjeta({ anulada: true }), /status-pill[^>]*>ANULADA</);
 });
 
-test('SCRUM-1762am · CONTROL: el administrador lee el importe en la misma tarjeta', async () => {
+test('SCRUM-1762as · CONTROL: el administrador lee el importe en la misma tarjeta', async () => {
   const f = await ficha('admin', { ...LA_DEL_OPERARIO, total: '7654.32', currency: 'EUR', status: 'pending', type: 'F1', pdfUrl: null, documento: undefined, anulada: undefined });
   assert.match(f.tarjeta, /Total/);
   assert.match(f.tarjeta, /7\.654,32/);
