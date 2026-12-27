@@ -58,7 +58,7 @@ vez de elegir estandares poder en el visor elegir tu el tamaño con un slider ma
 
 **El sí al cambio:** se le pidió en SCRUM-1921 c.25123 (la base, el tamaño en el PDF de la factura y una prueba que cambia
 dónde mira). El fundador contestó en la ventana del orquestador, 2026-12-27T03:41:35Z, uuid
-`c0dc41ee-46ae-4bbf-b036-7388dd0bcbd6`, anotado en SCRUM-1656:
+`c0dc41ee-46ae-4bbf-b036-7388dd0bcbd6`, copiado en SCRUM-1921 c.25136 y anotado en SCRUM-1656:
 
 «sí, aplica el cambio de la base de datos del tamaño del logo, que salga también en la factura, corrige esa prueba y apúntalo en las listas, y súbelo»
 
