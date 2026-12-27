@@ -12,67 +12,66 @@ import assert from 'node:assert/strict';
 import { banco, reiniciar, requiere, rutaDe, M_ES, asentar, prisma as prismaDelBanco } from './_banco-emision-con-estado.mjs';
 import { casa, filaNoEncontrada } from './_where-como-prisma.mjs';
 
-const RUTAS = 'src/modules/quotes/app/routes/quotes.routes.ts';
 /** Lo que el meta-guard muta (scripts/meta-guard-mutaciones.mjs, `aplicarUna`). `cae`, literal. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Se relee, pero no se usa.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'updatedQuote = { ...updatedQuote, ...plazos };',
     a: '',
     cae: 'SCRUM-1986n · los plazos ya son otros → la factura, el cobro y la respuesta salen con los nuevos',
   },
   {
     // Se relee fuera de la transacción.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'const plazos = await tx.quote.findFirst({',
     a: 'const plazos = await prisma.quote.findFirst({',
     cae: 'SCRUM-1986n · control: nada cambia → el primer tramo de siempre, y los plazos se leyeron bajo el cerrojo',
   },
   {
     // La búsqueda pierde el negocio.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'where: { id: quote.id, merchantId: quote.merchantId }, // regla 2: scoped\n            select: { paymentTerms',
     a: 'where: { id: quote.id }, select: { paymentTerms',
     cae: 'SCRUM-1986n · control: nada cambia → el primer tramo de siempre, y los plazos se leyeron bajo el cerrojo',
   },
   {
     // Las líneas y el importe, los de antes.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'scaledLines = lineasDelTramo(vigente.plan, vigente.stage);',
     a: '',
     cae: 'SCRUM-1986n · los plazos ya son otros → la factura, el cobro y la respuesta salen con los nuevos',
   },
   {
     // El rótulo del tramo, el de antes.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'stageLabel: isCustomPlan ? vigente.stage.label : null,',
     a: 'stageLabel: isCustomPlan ? stage.label : null,',
     cae: 'SCRUM-1986n · los plazos ya son otros → la factura, el cobro y la respuesta salen con los nuevos',
   },
   {
     // Sin plazos que facturar se trata como una emisión fallida.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'if (!vigente.stage) return null;',
     a: 'if (!vigente.stage) throw new Error();',
     cae: 'SCRUM-1986n · el presupuesto ya no tiene plazos → aceptado, sin factura, sin número y sin aviso',
   },
   {
     // Mandar o no el cobro, según las condiciones de antes.
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: "if ((updatedQuote.paymentTerms || 'FULL_UPFRONT') === 'FULL_UPFRONT' && createdInvoice) {",
     a: "if (((quote as any).paymentTerms || 'FULL_UPFRONT') === 'FULL_UPFRONT' && createdInvoice) {",
     cae: 'SCRUM-1986n · cambian las condiciones de pago → el cobro se manda o no según las nuevas',
   },
   {
     // Un tramo sin importe se queda en «factura en proceso».
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'if (esErrorSinLineas(e)) throw e;',
     a: '',
     cae: 'SCRUM-1986n · con los plazos nuevos no hay nada que facturar → el 409 de siempre, sin gastar número',
   },
   {
-    fichero: RUTAS,
+    fichero: 'src/modules/quotes/app/routes/quotes.routes.ts',
     de: 'exigirLineasFacturables(scaledLines);\n          const invoiceAmount',
     a: 'const invoiceAmount',
     cae: 'SCRUM-1986n · con los plazos nuevos no hay nada que facturar → el 409 de siempre, sin gastar número',
