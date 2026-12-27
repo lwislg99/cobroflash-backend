@@ -123,6 +123,26 @@
     guardado: 'Guardado.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
   };
 
+  // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md. «Fecha y hora» y el aviso de que falta son los de «Agendar».
+  const VISITA = {
+    // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
+    crear: 'Crear visita',
+    ver: 'Ver la visita',
+    puesta: 'Visita puesta',
+    cuando: 'El {fecha} a las {hora}',
+    sinFecha: 'Sin fecha',
+    quienVa: 'Quién va',
+    siNadie: 'Si no marcas a nadie, va el propietario de la cuenta.', // quien mira puede ser otro administrador
+    soloTu: 'Vas tú: no hay nadie más en tu equipo.',
+    sinAvisos: 'No se avisa a nadie: ni al cliente ni a quien va.',
+    creada: 'Visita creada.',
+    yaTenia: 'Esta revisión ya tenía una visita. No se ha creado otra.',
+    pausada: 'Esta revisión está en pausa. Reanúdala para crear la visita.',
+    noPuedeIr: 'Una de las personas que has marcado ya no puede ir. Elige otra vez quién va.',
+    yaNoEsta: 'Esta revisión o su instalación ya no están. Vuelve a entrar en Mantenimientos.',
+    errorEquipo: 'No se ha podido cargar tu equipo.',
+  };
+
   const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`
   const MESES_MAX = 60;
 
@@ -165,7 +185,7 @@
    * Un formulario. `campos`: `{ clave, rotulo, tipo, valor, max, ejemplo, ayuda, opciones, extra }`; los `extra` van
    * plegados en «Más datos». `guardar(valores, otroMas)` devuelve la promesa; `null` si ha dicho que no con `fallo`.
    */
-  function formulario({ id, campos, guardar, cancelar, conOtro }) {
+  function formulario({ id, campos, guardar, cancelar, conOtro, rotuloDeGuardar }) {
     const form = createElement('form', 'sitios-cliente__form mant-form');
     form.noValidate = true;
     const controles = {};
@@ -226,19 +246,22 @@
     const pie = createElement('div', 'sitios-cliente__pie');
     pie.appendChild(boton('cancelar', createElement('button', 'btn btn-secondary', equipos().cancelar), cancelar));
     if (conOtro) pie.appendChild(boton('guardar-y-otro', createElement('button', 'btn btn-secondary', TEXTOS.guardarYOtro), () => enviar(true)));
-    const si = createElement('button', 'btn btn-primary', equipos().guardar);
+    const si = createElement('button', 'btn btn-primary', rotuloDeGuardar || equipos().guardar);
     si.type = 'submit';
     si.dataset.mant = 'guardar';
     pie.appendChild(si);
     form.appendChild(pie);
 
+    let enviando = false; // dos toques seguidos son uno
     function enviar(otroMas) {
+      if (enviando) return;
       aviso.hidden = true;
       const valores = {};
       Object.keys(controles).forEach((k) => { valores[k] = String(controles[k].value || '').trim(); });
       const peticion = guardar(valores, fallo, otroMas);
       if (!peticion) return;
-      window.congelarMientrasGuarda(form, () => peticion).catch((err) => {
+      enviando = true;
+      window.congelarMientrasGuarda(form, () => peticion).finally(() => { enviando = false; }).catch((err) => {
         if (err && err.handled) return;
         fallo(fraseDelFallo(err));
         enfocar(aviso); // mientras guardaba, el botón pulsado estaba apagado y perdió el foco
@@ -314,7 +337,8 @@
 
   function filaDeRevision(r, hoy) {
     const i = r.installation || {};
-    const fila = boton('abrir', createElement('button', 'customers-card mant-fila', ''), () => abrirInstalacion(r.equipmentId));
+    const caja = createElement('div', 'customers-card mant-vence');
+    const fila = boton('abrir', createElement('button', 'mant-fila', ''), () => abrirInstalacion(r.equipmentId));
     fila.dataset.instalacion = String(r.equipmentId);
     const quien = createElement('span', 'mant-fila__datos');
     quien.appendChild(createElement('span', 'mant-fila__nombre', i.name || r.title));
@@ -324,7 +348,95 @@
     if (tope) quien.appendChild(createElement('span', 'mant-tope', tope));
     fila.appendChild(quien);
     fila.appendChild(createElement('span', 'mant-fila__fecha' + (r.nextDueOn < hoy ? ' mant-fila__fecha--vencida' : ''), cuandoVence(r, hoy)));
-    return fila;
+    caja.append(fila, visitaDe(r, i.name || r.title));
+    return caja;
+  }
+
+  // ── LA VISITA DE UNA REVISIÓN. Es un trabajo: aquí se crea y se abre; el día y quién va se cambian en el trabajo. ──
+  const dos = (n) => String(n).padStart(2, '0');
+  /** Con la hora de este aparato, como el resto de citas del panel. */
+  function cuandoEsLaVisita(visita) {
+    if (!visita.scheduledAt) return VISITA.sinFecha;
+    const d = new Date(visita.scheduledAt);
+    return poner(VISITA.cuando, { fecha: `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`, hora: `${dos(d.getHours())}:${dos(d.getMinutes())}` });
+  }
+
+  /** La visita que ya hay, con su botón para abrirla; o «Crear visita». Nunca las dos: solo cabe una abierta. */
+  function visitaDe(plan, deQue) {
+    const caja = createElement('div', 'mant-visita');
+    const pintar = () => {
+      caja.replaceChildren();
+      if (plan.openVisit) {
+        const dice = createElement('p', 'mant-visita__dice');
+        dice.append(createElement('span', 'badge badge-green', VISITA.puesta), createElement('span', '', cuandoEsLaVisita(plan.openVisit)));
+        const ver = boton('ver-visita', createElement('button', 'btn btn-secondary', VISITA.ver), () => window.renderAppView('jobs-detail', { jobId: plan.openVisit.jobId }));
+        ver.setAttribute('aria-label', `${VISITA.ver}: ${deQue}`);
+        caja.append(dice, ver);
+        return;
+      }
+      if (!plan.active) return;
+      const hueco = createElement('div', 'mant-visita__alta');
+      const crear = boton('crear-visita', createElement('button', 'btn btn-secondary', VISITA.crear), () => {
+        crear.hidden = true;
+        altaDeVisita(hueco, plan, (visita, yaEstaba) => {
+          plan.openVisit = visita;
+          pintar();
+          window.showToast(yaEstaba ? VISITA.yaTenia : VISITA.creada, yaEstaba ? 'warn' : undefined);
+          enfocar(caja.querySelector('button'));
+        }, () => { hueco.replaceChildren(); crear.hidden = false; crear.focus(); });
+      });
+      crear.setAttribute('aria-label', `${VISITA.crear}: ${deQue}`);
+      caja.append(crear, hueco);
+    };
+    pintar();
+    return caja;
+  }
+
+  const FALLOS_DE_VISITA = { plan_paused: 'pausada', invalid_assignee: 'noPuedeIr', not_found: 'yaNoEsta', installation_not_found: 'yaNoEsta' };
+  function altaDeVisita(hueco, plan, alCrear, cancelar) {
+    const pedirEquipo = () => apiRequest('/admin/team').then((gente) => gente.filter((m) => m.status !== 'suspended')); // a ésos el servidor no los acepta
+    // Sin leer el equipo no se ofrece el alta: sin nadie marcado significa «voy yo», y no se sabría si es verdad.
+    return cargar(hueco, pedirEquipo, (miembros) => {
+      const grupo = createElement('div', 'mant-ancho');
+      grupo.setAttribute('role', 'group');
+      const titulo = createElement('div', 'job-asignados-titulo', VISITA.quienVa);
+      titulo.id = `mant-quien-${plan.id}`;
+      grupo.setAttribute('aria-labelledby', titulo.id);
+      let selector = null;
+      const ponerEquipo = (gente) => {
+        selector = window.construirSelectorAsignados(document, { miembros: gente, puedeEditar: true, sinTitulo: true });
+        const hayAQuien = selector.casillas.length > 0;
+        grupo.replaceChildren(titulo);
+        if (hayAQuien) grupo.appendChild(selector.elemento);
+        grupo.appendChild(createElement('p', 'mant-ayuda', hayAQuien ? VISITA.siNadie : VISITA.soloTu));
+      };
+      ponerEquipo(miembros);
+      const { form, controles, aviso } = formulario({
+        id: 'visita-' + plan.id,
+        rotuloDeGuardar: VISITA.crear,
+        campos: [{ clave: 'cuando', rotulo: 'Fecha y hora', tipo: 'datetime-local', valor: window.propuestaDeAgenda(new Date()) }],
+        cancelar,
+        guardar(v, fallo) {
+          const cuando = new Date(v.cuando);
+          if (!v.cuando || Number.isNaN(cuando.getTime())) return fallo('Elige fecha y hora primero.', 'cuando');
+          return apiRequest(`/admin/maintenance/planes/${plan.id}/visitas`, {
+            method: 'POST',
+            body: JSON.stringify({ scheduledAt: cuando.toISOString(), ...window.cuerpoDeAsignacion(selector.idsMarcados()) }),
+          }).then((visita) => alCrear(visita, false), (err) => {
+            const codigo = err && err.data && err.data.error;
+            if (codigo === 'visit_already_open' && err.data.details) return alCrear(err.data.details, true);
+            if (FALLOS_DE_VISITA[codigo]) err.textoAprobado = VISITA[FALLOS_DE_VISITA[codigo]]; // lo lee `mensajeParaPersona`
+            // Alguien ha dejado de estar en el equipo: se vuelve a leer para que la lista sea la de ahora.
+            if (codigo === 'invalid_assignee') return pedirEquipo().then(ponerEquipo).catch(() => {}).then(() => { throw err; });
+            throw err;
+          });
+        },
+      });
+      form.insertBefore(grupo, aviso);
+      form.insertBefore(createElement('p', 'mant-ayuda mant-ancho', VISITA.sinAvisos), aviso);
+      hueco.appendChild(form);
+      controles.cuando.focus();
+    }, VISITA.errorEquipo);
   }
 
   function pintarVence(zona) {
@@ -639,7 +751,7 @@
       if (!ficha.plans.length) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.sinRevisiones));
       const lista = createElement('ul', 'sitios-cliente__lista');
       ficha.plans.forEach((p) => lista.appendChild(filaDePlan(p, (nuevo, accion) => {
-        ficha.plans = ficha.plans.map((x) => (x.id === nuevo.id ? nuevo : x));
+        ficha.plans = ficha.plans.map((x) => (x.id === nuevo.id ? { ...x, ...nuevo } : x)); // al guardar no vuelve la visita: se conserva
         pintar();
         enfocar(caja.querySelector(`[data-plan="${nuevo.id}"] [data-mant="${accion}"]`));
       })));
@@ -695,7 +807,7 @@
         .catch((err) => { if (!(err && err.handled)) window.showToast(fraseDelFallo(err), 'error'); });
     });
     acciones.append(cambiar, alternar);
-    li.append(acciones, hueco);
+    li.append(visitaDe(p, p.title), acciones, hueco);
     return li;
   }
 

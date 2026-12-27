@@ -475,3 +475,41 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md`, firma
 | Editar la lista sin pisar a otra persona | pruebas 9, 10 y 11 |
 | 390 y 1280 sin desbordes y con controles de 44 px | navegador con respuestas simuladas: normal, vacío, 433 filas, error y nombres largos |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+## 2198h · «Crear visita»: la revisión pasa a ser un trabajo (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198h-crear-visita` · 27-dic-2026
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:25:40Z, con `scrum-2198g-lista-en-el-parte` (`f6139702f`) fusionada
+A9: sin fallo que generalice — es una ruta nueva.
+Mutaciones: catálogo → `tests/scrum2198h-crear-visita.test.mjs`
+Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+`POST /admin/maintenance/planes/:id/visitas` `{ scheduledAt, assignedUserIds }`. Detrás de `MAINTENANCE_ENABLED` y solo para el administrador.
+
+- **Nace un trabajo directo, sin presupuesto:** `agendado`, con su fecha, sus técnicos, su instalación, la dirección de su sitio, el nombre del
+  plan y el tipo «mantenimiento». Guarda el día que tocaba, porque el plan avanzará.
+- **Una sola visita abierta por plan.** Si la hay, 409 `visit_already_open` con el trabajo que es. Dos toques a la vez: uno crea y el otro
+  recibe eso. Abierta es sin completar y sin archivar, esté el trabajo como esté (Parte L).
+- **Lo que vence dice si ya tiene visita:** `openVisit` en la agenda y en la ficha de la instalación.
+- **No avisa a nadie.** El alta de trabajos de la casa (`POST /admin/jobs`) tampoco manda nada: solo apunta `trabajo_creado` en la auditoría,
+  y aquí se hace lo mismo. Ninguna tarea programada lee los trabajos agendados. La prueba apunta toda escritura y solo ve tres: el trabajo,
+  sus técnicos y ese apunte.
+- La fecha lleva su zona; sin ella se rechaza. La lista de técnicos es obligatoria y puede ir vacía: es el propietario, que no tiene ficha de técnico.
+- Piezas nuevas declaradas, con el mismo permiso del fundador que cita la sección 2198f: en scrum1185, la ruta, sin pantalla todavía; en
+  scrum419, la prueba con Postgres.
+- `scripts/seed-video.mjs` escribe ahora a `null` el técnico y el día de revisión de sus trabajos (lo pide scrum761, que no se toca): nacen de
+  un presupuesto, y es la misma fila que deja `ensureJobForQuote`.
+
+### Límites
+
+- 🟠 El portal del cliente enseña su próxima visita agendada, sea del trabajo que sea (SCRUM-1018): quien abra su enlace verá también ésta. No se le manda nada.
+- 🟠 Si se archiva una visita, se crea otra y luego se desarchiva la primera, quedan dos abiertas. Desarchivar es de otra ruta.
+- 🟠 Cambiar de técnico o de día se hace en el trabajo, como en cualquier otro.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Nace con técnico, fecha e instalación | H3 |
+| El parte de la visita nace con la lista de su plan | `tests/scrum2198h-postgres.test.mjs` |
+| Dos toques a la vez crean uno solo | `tests/scrum2198h-postgres.test.mjs` |
+| Con visita abierta lo dice y no crea otra | H4 |
+| Ni presupuesto ni avisos | H3, y contra Postgres |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |

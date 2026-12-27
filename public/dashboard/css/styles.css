@@ -9046,6 +9046,18 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .mant-grupo { margin: 0 0 24px; }
 .mant-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .mant-fila { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mant-vence { padding: 0; }
+.mant-vence > .mant-fila { border: 0; border-radius: inherit; background: none; }
+.mant-visita { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.mant-visita:empty { display: none; }
+.mant-vence > .mant-visita { padding: 0 14px 12px; }
+.sitios-cliente__fila > .mant-visita { margin-top: 8px; }
+.mant-visita__dice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.mant-visita__alta { width: 100%; }
+.mant-visita__alta:empty { display: none; }
+.mant-visita__alta .mant-form { padding: 10px 0 0; border: 0; }
+.mant-visita .job-asignados-lista { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.mant-visita .job-asignados-nombre { min-width: 0; overflow-wrap: anywhere; }
 .mant-fila:hover { box-shadow: var(--shadow-md); }
 .mant-fila:focus-visible { outline: none; box-shadow: var(--ring); }
 .mant-fila__datos { min-width: 0; overflow-wrap: anywhere; }

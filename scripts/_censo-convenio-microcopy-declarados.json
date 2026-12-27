@@ -42,6 +42,66 @@
     "public/dashboard/js/paidViaEtiquetas.js · ETIQUETAS_HEREDADAS.manual": {
       "clase": "SIN_COMENTARIO",
       "motivo": "SCRUM-1215 lote 5 (S2, c.17505; decisión del orquestador, 29-sep-2026): SE CONSERVA, declarada. Sin productor vivo desde SCRUM-491 (nadie en src/ escribe 'manual'), pero traduce un VALOR DE DATO que una fila antigua puede traer escrito; sin ella se vería el valor crudo. No se puede consultar la base para saberlo, así que el lado seguro es conservarla. El motivo ya consta en su código (paidViaEtiquetas.js:53-58, fichero de J, no tocado). Cuando es cierto: «Marcado a mano» es lo que significa ese valor."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.crear": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.ver": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.puesta": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.cuando": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.sinFecha": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.quienVa": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.siNadie": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.soloTu": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.sinAvisos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.creada": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.yaTenia": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.pausada": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.noPuedeIr": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.yaNoEsta": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
+    },
+    "public/dashboard/js/mantenimientosView.js · VISITA.errorEquipo": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md; espera la firma."
     }
   },
   "retiradas": [
