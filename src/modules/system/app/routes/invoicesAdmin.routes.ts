@@ -108,7 +108,8 @@ const quienPide = (req: Request): QuienPide => ({
  */
 router.get('/', async (req, res) => {
   try {
-    const status   = req.query.status   ? String(req.query.status)   : 'all';
+    // SCRUM-1762am · a quien no ve el dinero no se le filtra por cobro: «dame las pagadas» también lo diría.
+    const status   = req.query.status && veEconomiaDelNegocio(req.userRole) ? String(req.query.status) : 'all';
     const search   = req.query.search   ? String(req.query.search)   : undefined;
     const dateFrom = req.query.dateFrom ? new Date(String(req.query.dateFrom)) : null;
     const dateTo   = req.query.dateTo   ? (() => { const d = new Date(String(req.query.dateTo)); d.setHours(23,59,59,999); return d; })() : null;
