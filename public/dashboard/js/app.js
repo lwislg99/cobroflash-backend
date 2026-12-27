@@ -176,7 +176,7 @@ async function initApp() {
   aplicarRolALaBarra(document, window.appUserRole);
   // SCRUM-1701 (D3, SCRUM-1686 c.21461): y lo que no es de este MODO DE EMISIÓN. Va DESPUÉS del
   // rol porque cierra los rótulos contando lo que quedó a la vista tras los dos filtros.
-  aplicarModoALaBarra(document, window.appModoEmision);
+  aplicarModoALaBarra(document, window.appModoEmision); aplicarMantenimientosALaBarra(document, me); // SCRUM-2198
 
   // Badge de solicitudes pendientes
   function updateRequestsBadge() {
@@ -511,6 +511,12 @@ async function initApp() {
         viewTitle.textContent = (window.FACTURAS_RECIBIDAS_COPY && window.FACTURAS_RECIBIDAS_COPY.titulo) || '';
         if (typeof window.renderFacturasRecibidasView === 'function') window.renderFacturasRecibidasView(viewContainer);
         break;
+      // SCRUM-2198 · apagado, tampoco se abre tecleando el hash: sus rutas contestarían 404.
+      case 'mantenimientos':
+        if (!mantenimientosEncendidos) return renderView('home', options);
+        viewTitle.textContent = 'Mantenimientos';
+        window.renderMantenimientosView(viewContainer);
+        break;
       case 'expenses':
         viewTitle.textContent = 'Gastos';
         renderExpensesView(viewContainer);
@@ -598,7 +604,8 @@ async function initApp() {
       'libro-registro','facturas-recibidas','albaranes',
     // sprint Tecnosel · el TERCER sitio, que es el que se olvida: sin esto, quien recargue
     // estando en «Partes por valorar» pierde la vista. Se entra desde Trabajos.
-      'partes-oficina'];
+      'partes-oficina',
+      'mantenimientos']; // SCRUM-2198
   // ══ SCRUM-832 · LAS FICHAS TAMBIÉN VIVEN EN EL HASH, Y POR ESO EL «ATRÁS» VUELVE ═══════════
   //
   // LA VÍCTIMA: quien entra a un presupuesto en el móvil, da al botón atrás —que ahí es EL gesto
@@ -1331,6 +1338,15 @@ function aplicarModoALaBarra(documento, modo) {
     else if (el.style.display !== 'none') visibles += 1;
   });
   cerrarSeccion();
+}
+
+// SCRUM-2198 · «Mantenimientos» es del administrador y sólo con `MAINTENANCE_ENABLED` encendido en esa empresa. La
+// entrada nace escondida en `index.html`; si el servidor no manda `maintenanceEnabled`, se queda así.
+let mantenimientosEncendidos = false;
+function aplicarMantenimientosALaBarra(documento, me) {
+  mantenimientosEncendidos = me.maintenanceEnabled === true && (me.userRole || 'admin') === 'admin';
+  const entrada = documento.getElementById('nav-mantenimientos');
+  if (entrada) entrada.hidden = !mantenimientosEncendidos;
 }
 
 /** ¿Esta vista tiene entrada en la barra y esa entrada es sólo del admin? Sin entrada, no veta. */

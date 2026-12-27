@@ -184,6 +184,13 @@ export const ANADIDAS_DECLARADAS = {
       'este mismo fichero) porque es literal del propio ticket y de `LIBROS_DISPONIBLES` en el ' +
       'servidor, no copy inventada; lo que se pinte DENTRO de la pantalla sigue sin firmar (regla 30).',
   },
+  mantenimientos: {
+    ticket: 'SCRUM-2198',
+    motivo:
+      'El diseño de B1 es del 5-ago y las revisiones de instalaciones llegan el 27-dic-2026 (MANT-1, Parte R del ' +
+      'máster). Va en NEGOCIO, junto a Clientes. Nace `hidden`: sólo se enseña al administrador con ' +
+      'MAINTENANCE_ENABLED encendido, que hoy está apagado.',
+  },
 };
 
 /**

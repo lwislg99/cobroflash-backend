@@ -9019,6 +9019,70 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .pov-fila-importe { flex-shrink: 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .pov-detalle { scroll-margin: 16px; }
 
+/* SCRUM-2198 · «Mantenimientos» (`mantenimientosView.js`). Tarjetas, pestañas, filas y formularios son los de la casa
+   (`.customers-card`, `.data-card-tabs`, `.sitios-cliente__*`, `.field`): aquí, sólo cómo se colocan y los 44 px. */
+.mant-pantalla { max-width: 960px; padding-bottom: 72px; } /* el botón de ayuda flota sobre la última fila */
+.mant-pantalla .btn, .mant-pantalla .state-error-retry { min-height: 44px; }
+.mant-pestanas { overflow-x: auto; scrollbar-width: none; }
+.mant-pestanas .data-card-tab { flex-shrink: 0; white-space: nowrap; }
+.mant-titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.mant-titulo--otro { margin-top: 28px; }
+.mant-ayuda { margin: 6px 0 12px; font-size: 13px; color: var(--body); max-width: 70ch; }
+.mant-tranquilo { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.mant-grupo { margin: 0 0 24px; }
+.mant-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mant-fila { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mant-fila:hover { box-shadow: var(--shadow-md); }
+.mant-fila:focus-visible { outline: none; box-shadow: var(--ring); }
+.mant-fila__datos { min-width: 0; overflow-wrap: anywhere; }
+.mant-fila__nombre { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.mant-fila__donde { display: block; margin: 2px 0 0; font-size: 13px; color: var(--body); overflow-wrap: anywhere; }
+.mant-fila__fecha { flex-shrink: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mant-fila__fecha--vencida, .mant-plan-fecha.mant-fila__fecha--vencida { color: var(--danger-ink); }
+.mant-fila__cuantos { flex-shrink: 0; font-size: 13px; color: var(--muted); }
+.mant-tope { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #92400e; }
+.mant-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.mant-filtro { flex: 0 1 280px; min-width: 0; }
+.mant-filtro select, .mant-cliente select { width: 100%; }
+.mant-barra > .btn { margin-left: auto; }
+.mant-barra + div > .mant-form { margin-top: 16px; background: var(--surface); }
+.mant-ver-mas { align-self: center; }
+.mant-volver { margin-bottom: 12px; }
+.mant-bloque { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 12px; }
+.mant-bloque > * { max-width: 100%; margin: 0; }
+.mant-bloque > .sitios-cliente__lista, .mant-bloque > form, .mant-bloque > div, .mant-bloque > details { width: 100%; }
+.mant-bloque > div:empty { display: none; }
+.mant-ficha-titulo { font-size: 1.25rem; font-weight: 700; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.mant-ficha-titulo:focus, .mant-conflicto:focus, .mant-form .sitios-cliente__error:focus { outline: none; }
+.mant-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; width: 100%; }
+.mant-datos dt { font-size: 12px; font-weight: 600; color: var(--muted); }
+.mant-datos dd { margin: 2px 0 0; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.mant-plan-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mant-plan-fecha { font-size: 14px; font-weight: 600; color: var(--ink); }
+.mant-form { margin: 0; }
+.mant-bloque .mant-form { padding: 0; border: 0; } /* ya está dentro de una tarjeta */
+.mant-bloque .sitios-cliente__fila .mant-form { padding-top: 10px; }
+.mant-form > .mant-mas, .mant-form > .mant-ancho, .mant-form > .mant-editor, .mant-form > .mant-conflicto, .mant-form > .mant-cliente { grid-column: 1 / -1; }
+.mant-form .field { min-width: 0; }
+.mant-form .mant-ayuda { margin: 0; }
+.mant-mas > summary, .mant-puntos > summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--brand-tint-ink); cursor: pointer; }
+.mant-mas > summary::before, .mant-puntos > summary::before { content: "+"; width: 18px; }
+.mant-mas[open] > summary::before, .mant-puntos[open] > summary::before { content: "−"; }
+.mant-mas > summary:focus-visible, .mant-puntos > summary:focus-visible { outline: none; border-radius: var(--r-sm); box-shadow: var(--ring); }
+.mant-mas__campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.mant-apartado { margin: 14px 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.mant-puntos__lista { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.55; color: var(--body); }
+.mant-puntos__lista .badge { margin-left: 8px; }
+.mant-punto { padding: 10px 0; border-top: 1px solid var(--neutral-200); }
+.mant-punto__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 4px; }
+.mant-casilla { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--body); cursor: pointer; }
+.mant-casilla input { width: 20px; height: 20px; accent-color: var(--brand); }
+.mant-conflicto > p { margin: 0 0 10px; }
+@media (max-width: 600px) {
+  .mant-fila { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .mant-filtro { flex-basis: 100%; }
+}
+
 /* SCRUM-1637q · «Trabajo nuevo»: lo que `jobNuevoModal.js` llevaba en `style="…"`, con los mismos valores. */
 .modal-overlay .modal.tnm-modal { max-width: 480px; }
 .tnm-crear { width: 100%; margin-top: 8px; }

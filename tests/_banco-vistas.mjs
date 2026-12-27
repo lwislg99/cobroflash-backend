@@ -1267,6 +1267,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'jobsCierreTrabajo.js',
   'jobsView.js',
   'libroRegistroView.js',
+  'mantenimientosView.js', // SCRUM-2198
   'margenCatalogo.js',
   'modalHeader.js',
   'confirmarEnvio.js', // SCRUM-1907b (S2): la confirmación de envío; ANTES de las vistas que la llaman

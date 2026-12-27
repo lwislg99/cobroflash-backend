@@ -42,6 +42,414 @@
     "public/dashboard/js/paidViaEtiquetas.js · ETIQUETAS_HEREDADAS.manual": {
       "clase": "SIN_COMENTARIO",
       "motivo": "SCRUM-1215 lote 5 (S2, c.17505; decisión del orquestador, 29-sep-2026): SE CONSERVA, declarada. Sin productor vivo desde SCRUM-491 (nadie en src/ escribe 'manual'), pero traduce un VALOR DE DATO que una fila antigua puede traer escrito; sin ella se vería el valor crudo. No se puede consultar la base para saberlo, así que el lado seguro es conservarla. El motivo ya consta en su código (paidViaEtiquetas.js:53-58, fichero de J, no tocado). Cuando es cierto: «Marcado a mano» es lo que significa ese valor."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.pestanas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.vence": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.instalaciones": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.listas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.volver": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.verMas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.vencidas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.esteMes": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.proximas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ningunaVencida": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ayudaVence": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.vencio": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.venceHoy": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.venceEl": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.plazoPasado": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.fechaPasada": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.nadaQueVenza": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.nadaQueVenzaAyuda": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.irAInstalaciones": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.errorVence": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.nuevaInstalacion": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.deQueCliente": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.todosLosClientes": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinInstalaciones": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinInstalacionesAyuda": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinInstalacionesDelCliente": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.errorInstalaciones": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.unAparato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.variosAparatos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.buscarCliente": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sitio": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinSitio": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.tipo": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.nombre": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ubicacion": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.contrato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.referencia": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.masDatos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.tipoDeInstalacion": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ejemploInstalacion": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ejemploUbicacion": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.faltaNombre": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.editarInstalacion": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.errorFicha": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.revisiones": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinRevisiones": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.anadirRevision": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.queRevision": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ultimaVez": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.proximaVez": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.proximaAyuda": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.faltaFecha": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ultimaFutura": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.todasPuestas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cadaMeses": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cadaMes": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.maximoMeses": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.maximoMes": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ultimaHecha": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.enPausa": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.enPausaAyuda": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cambiarFecha": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.pausar": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.reanudar": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.faltaProxima": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.aparatos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinAparatos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.anadirAparato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.guardarYOtro": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ejemploAparato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.ejemploSitioAparato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.tiposDeAparato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.tusListas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinListas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.deSerie": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.deSerieAyuda": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.verPuntos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.verUnPunto": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.hacerCopia": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.yaTienesCopia": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.normaDeReferencia": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.enCadaAparato": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.errorListas": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.nombreDeLista": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cadaCuantos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.maximoEntre": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.listaAyuda": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.punto": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.quitar": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.quitarPunto": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.anadirPunto": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cadaAparatoCasilla": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.faltaNombreLista": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.mesesNoValidos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.maximoCorto": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.puntoVacio": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.sinPuntos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.demasiadosPuntos": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cambiadaPorOtro": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.cargarLaDeAhora": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.salirSinGuardar": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
+    },
+    "public/dashboard/js/mantenimientosView.js · TEXTOS.guardado": {
+      "clase": "PENDIENTE",
+      "motivo": "SCRUM-2198i: propuesto en docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md, a la espera de firma. La pantalla está detrás de MAINTENANCE_ENABLED, apagado."
     }
   },
   "retiradas": [
