@@ -309,6 +309,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198e-listas-postgres.test.mjs': 1,
   // SCRUM-2198f: el cerrojo que deja un plan y ningún ciclo con dos cambios a la vez, y las fechas del motor.
   'scrum2198f-postgres.test.mjs': 1,
+  // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
+  'scrum2198g-revision-postgres.test.mjs': 5,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
   'scrum2192-dos-procesos-un-envio.test.mjs': 3,
   // SCRUM-1397: los DOS que ejercitan el recorte de facturas del Tecnico contra Prisma de verdad.

@@ -320,7 +320,7 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 ## 2198g · La lista dentro del parte, lo que se firma y cuándo queda hecha la revisión (tareas 8 y 9, servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198g-lista-en-el-parte` · 27-dic-2026
-**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:21:29Z, con `scrum-2198e-listas-de-alarmas` (`684c9034b`) y `scrum-2198d-esquema-mantenimientos` (`627220c22`) fusionadas
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:10:48Z, con `scrum-2198e-listas-de-alarmas` (`2d1d63d1e`) y `scrum-2198f-instalaciones-y-planes` (`c0d548573`) fusionadas
 A9: sin fallo que generalice — es una pieza nueva, no un defecto.
 Mutaciones: catálogo → `tests/scrum2198g-lista-en-el-parte.test.mjs`
 Mutaciones: con base → `tests/scrum2198g-revision-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
@@ -338,10 +338,13 @@ Sin rutas nuevas, sin esquema y sin pantalla. Nada de esto crea presupuestos ni 
 | Terminar | Al firmar el técnico, si entre todas las visitas firmadas no falta nada: día de la revisión en el trabajo, última y próxima en el plan. Una sola vez |
 
 - **Un parte sin lista da la huella de siempre.** Hay cuatro huellas calculadas con el código anterior y fijadas en la prueba, dos por versión.
-- **La próxima** se cuenta en meses de calendario desde el día en que firma el técnico, con la hora de la empresa (en España sin zona, la de Madrid).
+- **La próxima** se cuenta en meses de calendario desde el día en que firma el técnico, con la hora de la empresa (en España sin zona, la de Madrid),
+  y se guarda al mediodía de ese día. La cuenta es la de la agenda de revisiones (`venceElDia` y `sumarMeses`, 2198f), no una copia.
 - **Dos visitas firmadas a la vez** se esperan: cerrojo sobre el trabajo antes de firmar. Sin él, ninguna ve la otra y la revisión no acabaría nunca.
 - **Un parte con lista se comprueba siempre al firmar,** aunque quien firma no mande huella: si alguien guardó entre medias, 409 `parte_cambiado`.
 - **Una foto puesta en un punto no se borra** hasta quitarla del punto: 409 `foto_en_la_lista`.
+- **Sin material ni horas también se firma,** si hay al menos un punto contestado: ya dice qué se hizo. Un «mal» sin su nota no cuenta. Un parte
+  sin lista y sin líneas sigue dando `parte_vacio`.
 - El estado del trabajo no cambia.
 
 **Con `MAINTENANCE_ENABLED` apagado** el parte nace sin lista, y un `checklist` en el PATCH se ignora, como cualquier campo que no existe. Si se
@@ -349,12 +352,18 @@ apaga con una revisión a medias, el parte que ya llevaba lista se sigue rellena
 
 ### Límites
 
-- 🟠 Un parte sin ninguna línea sigue sin poder firmarse, aunque su lista esté contestada. Es la regla de hoy; cambiarla está por decidir.
-- 🟠 El parte copia el nombre y el sitio de cada aparato, y se firman. Taparlos después rompería la huella: misma pregunta que el DNI, sin decidir.
-- 🟠 El nº de contrato no se copia al parte.
+- 🟠 La pantalla del parte todavía trata como vacío todo parte sin líneas; la de la revisión es la tarea 10.
+- El parte copia el nombre y el sitio de cada aparato, y quedan dentro de lo firmado, como el resto del parte. Es así a propósito: taparlos
+  después rompería la huella.
+- El nº de contrato no se copia al parte, a propósito.
 - 🟠 Una avería apuntada («mal», con su nota) cuenta como contestada y no vuelve a salir en la segunda visita.
 - 🟠 Un detector que se da de alta con la revisión empezada entra en la siguiente.
 - La lista no sale en `GET /admin/partes`, solo al abrir el parte.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 y scrum1194d (el `checklist` del PATCH, sin pantalla todavía) y scrum419 (las cinco
+  pruebas que necesitan Postgres). Salen de scrum411 y scrum1185 `estaCompleta`, `sinContestar` y `validarContestada`, que ya se usan. Permiso de
+  Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las 02:00:24.823 UTC (uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f,
+  registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las
+  listas de pruebas». No cambia lo que mira ninguna prueba.
 
 | Aceptación | Dónde se ve |
 |---|---|

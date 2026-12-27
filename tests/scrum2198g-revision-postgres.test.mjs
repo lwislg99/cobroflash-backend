@@ -122,7 +122,7 @@ test('local cerrado: firmado y sigue pendiente; la segunda visita trae solo lo q
   assert.deepEqual([repetida.status, repetida.cuerpo.error], [400, 'casilla_no_valida'], '🔴 contesta un punto que no es de esta visita');
 
   // Contestada entera pero SIN firmar no vale: la tercera sigue trayendo lo mismo.
-  const ultimo = await c.guardar(p2.id, { lineas: LINEAS, checklist: responder(p2.checklist.casillas) });
+  const ultimo = await c.guardar(p2.id, { checklist: responder(p2.checklist.casillas) }) /* sin material ni horas */;
   assert.deepEqual(ultimo.checklist.faltan, []);
   const p3 = await c.abrir();
   assert.deepEqual(p3.checklist.casillas, p2.checklist.casillas);

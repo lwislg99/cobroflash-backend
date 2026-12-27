@@ -18,6 +18,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: "  'checklist',\n] as const;", a: '] as const;', cae: 'un parte firmado no admite' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'return vista ?? (listaDelParte(parte) ? huellaDelParte(parte) : null);', a: 'return vista;', cae: 'un guardado colado' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "filter((c) => c !== 'checklist' || listaDelParte(parte))", a: 'filter(() => true)', cae: 'sin lista, `checklist` se ignora' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'if (cuantas === 0 && !puntosContestados) {', a: 'if (cuantas === 0) {', cae: 'con un punto contestado se firma' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'return l.casillas.some((c) => !pendientes.some((p) => misma(p, c)));', a: 'return true;', cae: 'con un punto contestado se firma' },
+  { fichero: 'src/modules/jobs/domain/job.service.ts', de: 'const dia = diaNaturalEn(firmadoEl, zona);', a: 'const dia = firmadoEl.toISOString().slice(0, 10);', cae: 'la próxima fecha' },
+  { fichero: 'src/modules/jobs/domain/job.service.ts', de: 'venceElDia(sumarMeses(dia, plan.intervalMonths), zona)', a: 'new Date(sumarMeses(dia, plan.intervalMonths))', cae: 'la próxima fecha' },
 ];
 
 const { computeParteContentHash } = moduloDeDist('../dist/modules/jobs/domain/parteTrabajo.js');
@@ -138,6 +142,40 @@ test('con lista, un guardado colado entre leer y firmar no se sella, aunque la f
     const r = await pedir('post', ruta, cuerpo);
     assert.deepEqual([r.status, r.data.error], [409, 'parte_cambiado'], `🔴 ${ruta} ha sellado una lista que no es la guardada`);
   }
+});
+
+test('sin material ni horas: con un punto contestado se firma; sin ninguno, o sin lista, sigue vacío', async () => {
+  const con = (respuestas) => ({ ...LISTA(), respuestas });
+  const aMedias = { ...LISTA().respuestas[0], nota: null }; // «mal» sin decir qué falla no cuenta como contestado
+  for (const [ruta, cuerpo] of Object.entries(FIRMAS)) {
+    for (const checklist of [null, con([]), con([aMedias])]) {
+      preparar({ lineas: [], checklist });
+      const r = await pedir('post', ruta, cuerpo);
+      assert.deepEqual([r.status, r.data.error], [409, 'parte_vacio'], `🔴 ${ruta} firma un parte que no dice nada`);
+    }
+    preparar({ lineas: [], checklist: LISTA() });
+    assert.equal((await pedir('post', ruta, cuerpo)).status, 200, `🔴 ${ruta} no firma una revisión con un punto contestado`);
+    assert.equal(banco.fila.contenidoVersion, 3);
+  }
+});
+
+test('la próxima fecha: el mediodía de ese día en la zona de la empresa, sin saltarse el mes corto', async () => {
+  const { firmarYCompletarRevision } = moduloDeDist('../dist/modules/jobs/domain/job.service.js');
+  const lista = { ...LISTA(), elementos: [], lista: { ...LISTA().lista, items: LISTA().lista.items.slice(0, 1) } };
+  const proxima = async (firmadoEl, zona, intervalMonths) => {
+    let escrito;
+    const tx = {
+      $queryRaw: async () => [], parteTrabajo: { findMany: async () => [{ checklist: lista }] },
+      job: { updateMany: async () => ({ count: 1 }), findFirst: async () => ({ maintenancePlanId: 9 }) },
+      maintenancePlan: { findFirst: async () => ({ id: 9, intervalMonths }), updateMany: async ({ data }) => { escrito = data; } },
+    };
+    await firmarYCompletarRevision(tx, { merchantId: MERCHANT, jobId: 21, lista, firmadoEl: new Date(firmadoEl), zona }, async () => null);
+    return [escrito.lastDoneOn.toISOString().slice(0, 10), escrito.nextDueAt.toISOString()];
+  };
+  // Las 23:30 UTC del 30 ya son el 31 en Madrid: 31-ene + 1 mes = 28-feb.
+  assert.deepEqual(await proxima('2026-01-30T23:30:00Z', 'Europe/Madrid', 1), ['2026-01-31', '2026-02-28T11:00:00.000Z']);
+  assert.deepEqual(await proxima('2026-01-30T23:30:00Z', 'Atlantic/Canary', 6), ['2026-01-30', '2026-07-30T11:00:00.000Z']);
+  assert.deepEqual(await proxima('2026-04-10T10:00:00Z', 'Europe/Madrid', 3), ['2026-04-10', '2026-07-10T10:00:00.000Z']);
 });
 
 test('un parte firmado no admite cambios en su lista', async () => {
