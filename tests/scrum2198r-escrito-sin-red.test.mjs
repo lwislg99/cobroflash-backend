@@ -46,6 +46,16 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '        movil.poner(casilla.value.trim());\n', a: '', cae: '⑤ el punto pendiente se corrige' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var conCursor = !solo ||', a: 'var conCursor = true ||', cae: '⑤ el punto pendiente se corrige' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: " || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())", a: '', cae: '⑥ un reintento que acaba' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(cortada || ', a: '!!e && !(', cae: '① una respuesta cortada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "        casilla.addEventListener('input', function () { apuntarLoTecleado(casilla); });\n", a: '', cae: '① se copia al teclear' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      casilla.addEventListener('input', apuntarLineas);\n", a: '', cae: '① se copia al teclear' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '&& !lineasSinGuardar && comoEnYaqu) return;', a: '&& !lineasSinGuardar) return;', cae: '③ una línea recuperada que se devuelve' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'quitarLasConfirmadas(sinElla);', a: 'quitarLasCorregidas();', cae: '③ lo que se corrige mientras viaja' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "f.guardando === 'enviando' || !f.dudosa", a: "f.guardando === 'enviando'", cae: '③ otro apunta una línea igual' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!comoEnYaqu && escrito.corregidas[guardada.id]', a: 'if (false && escrito.corregidas[guardada.id]', cae: '③ escribir encima' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "a.parentNode.hasAttribute('data-correccion-rechazada')", a: 'false', cae: '③ de una corrección rechazada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'movil && tecleado && casilla ? casilla.value : tecleado', a: 'tecleado', cae: '⑤ corregir el punto' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      e = conLoDeOtraPestana(e, mio, JSON', a: '      void (e, mio, JSON', cae: '① la misma cuenta en dos pestañas' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,", a: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: false,", cae: '⑥ cerrar sesión' },
 ];
 
@@ -118,6 +128,8 @@ async function abrir(s, movil = {}, { cuenta = 1 } = {}) {
   const f = {
     b, c, pads, movil,
     casilla: (n) => con(c, 'data-parte-campo', n)[0],
+    /** Con el cursor aún en la casilla: no hay `change`. */
+    teclear: async (n, v) => { const x = f.casilla(n); x.value = v; assert.ok(x.disparar('input') > 0); await pausa(); },
     escribir: async (n, v) => { const x = f.casilla(n); x.value = v; assert.ok(x.disparar('change') > 0); await pausa(); },
     linea: async (que, i, v) => { const x = con(c, `data-linea-${que}`, String(i))[0]; x.value = v; assert.ok(x.disparar('change') > 0); await pausa(); },
     anadir: async (bloque, unds, desc) => {
@@ -277,7 +289,7 @@ test('2198r ③ las líneas de otro no se pierden al subir las mías', async () 
 
 test('2198r ③ una línea que llegó y cuya respuesta se perdió no se apunta dos veces', async () => {
   const s = servidor(); const a = await abrir(s);
-  s.despues = async () => { throw sinRed(); };
+  s.despues = async () => { throw Object.assign(new Error('no se pudo confirmar'), { incierto: true }); };
   await a.anadir('materiales', '3', 'Batería');
   s.despues = null;
   const b = await abrir(s, a.movil); await pausa(20);
@@ -467,6 +479,91 @@ test('2198r ⑤ el punto pendiente se corrige o se quita en su casilla, y al sub
   await p.a.vuelve();
   assert.deepEqual(p.s.parte.queHayQueHacerPropio, ['Mirar la caldera', 'Cambiar batería']);
   assert.equal(p.a.b.ctx.document.activeElement, nota, '🔴 le ha quitado el cursor');
+});
+
+test('2198r ③ otro apunta una línea igual que la mía, escrita sin red: son dos', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.anadir('mano_obra', '2', 'Hora de oficial');
+  s.parte.lineas.push({ id: 'l9', bloque: 'mano_obra', unds: 2, descripcion: 'Hora de oficial' });
+  a.movil.red = true; await abrir(s, a.movil); await pausa(20);
+  assert.equal(s.parte.lineas.filter((l) => l.descripcion === 'Hora de oficial').length, 2, '🔴 la mía se ha tirado sin decirlo');
+});
+
+test('2198r ① se copia al teclear: cerrar con el cursor en la casilla no se lo lleva, y deshacerlo no deja nada', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.teclear('notas', 'A medio escr');
+  const x = con(a.c, 'data-linea-desc', '0')[0]; x.value = 'Revisión larga'; x.disparar('input');
+  const b = await abrir(s, a.movil);
+  assert.deepEqual([b.casilla('notas').value, con(b.c, 'data-linea-desc', '0')[0].value], ['A medio escr', 'Revisión larga']);
+  const c = await abrir(servidor()); await c.teclear('obra', 'Otra'); assert.equal(c.guardado().length, 1);
+  await c.teclear('obra', 'Obra de antes'); assert.deepEqual(c.guardado(), []);
+});
+
+test('2198r ① una respuesta cortada a medias no borra lo escrito', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.escribir('notas', 'Lo mío'); await a.linea('unds', 0, '5'); a.movil.red = true;
+  const pedir = s.pedir;
+  s.pedir = (m) => { const p = pedir(m); let n = 0; return async (r, op) => { if (/partes\/7$/.test(r) && (n += 1) > 1) throw new TypeError('network error'); return p(r, op); }; };
+  const b = await abrir(s, a.movil); await pausa(20);
+  assert.equal(b.guardado().length, 1, '🔴 borrado sin que YaQu dijera que no');
+  s.pedir = pedir; await abrir(s, a.movil); await pausa(20);
+  assert.deepEqual([s.parte.notas, s.parte.lineas[0].unds], ['Lo mío', 5]);
+});
+
+test('2198r ③ una línea recuperada que se devuelve a como estaba también se guarda', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.linea('unds', 0, '5'); a.movil.red = true;
+  const b = await abrir(s, a.movil); await pausa(20);
+  assert.equal(s.parte.lineas[0].unds, 5, '🔴 SUELO');
+  await b.linea('unds', 0, '2');
+  assert.equal(s.parte.lineas[0].unds, 2, '🔴 la pantalla dice 2 y YaQu tiene 5');
+});
+
+test('2198r ③ lo que se corrige mientras viaja la «×» de otra línea no se pierde', async () => {
+  const s = servidor({ lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Revisión' }, { id: 'l2', bloque: 'mano_obra', unds: 1, descripcion: 'Sobra' }] });
+  const a = await abrir(s);
+  let soltar; s.antes = () => new Promise((r) => { soltar = r; });
+  con(a.c, 'data-indice', '1')[0].click(); await pausa();
+  await a.linea('unds', 0, '3'); s.antes = null; soltar(); await pausa(40);
+  assert.deepEqual(s.parte.lineas.map((l) => [l.unds, l.descripcion]), [[3, 'Revisión']]);
+  assert.deepEqual(a.guardado(), []);
+});
+
+test('2198r ③ escribir encima de una línea que está por elegir ya es elegir', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.linea('unds', 0, '5'); s.parte.lineas[0].unds = 9; a.movil.red = true;
+  const b = await abrir(s, a.movil); a.movil.red = false; await b.linea('unds', 0, '4');
+  assert.deepEqual(b.ofrece(), [], '🔴 sigue ofreciendo la de antes');
+  assert.equal(con((await abrir(s, a.movil)).c, 'data-linea-unds', '0')[0].value, '4');
+  a.movil.red = true; await abrir(s, a.movil); await pausa(20);
+  assert.equal(s.parte.lineas[0].unds, 4);
+});
+
+test('2198r ③ de una corrección rechazada no queda nada pendiente: el pad no dice lo contrario', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.linea('desc', 0, ''); await a.vuelve(); await a.firmar();
+  assert.equal(con(a.c, 'data-correccion-rechazada').length, 1, '🔴 SUELO');
+  assert.equal(a.pads.length, 1); assert.ok(!a.pads[0].aviso, a.pads[0].aviso);
+});
+
+test('2198r ⑤ corregir el punto mientras se reintenta vale, suba o no', async () => {
+  const s = servidor(); const a = await abrir(s); a.movil.red = false;
+  const casilla = () => con(a.c, 'data-parte-punto-nuevo')[0];
+  casilla().value = 'Cambiar sirena'; con(a.c, 'data-parte-punto-anadir')[0].click(); await pausa();
+  let cortar; s.antes = () => new Promise((_, no) => { cortar = () => no(sinRed()); });
+  await a.vuelve(); casilla().value = 'Cambiar batería'; casilla().disparar('input'); cortar(); await pausa();
+  assert.equal(casilla().value, 'Cambiar batería');
+  s.antes = null; await a.vuelve();
+  assert.deepEqual(s.parte.queHayQueHacerPropio, ['Mirar la caldera', 'Cambiar batería']);
+});
+
+test('2198r ① la misma cuenta en dos pestañas: la que no tiene nada pendiente no borra lo de la otra', async () => {
+  const s = servidor(); const movil = {}; const a = await abrir(s, movil); const b = await abrir(s, movil);
+  s.antes = async (c) => { if ('notas' in c) throw sinRed(); };
+  await a.escribir('notas', 'Lo mío'); await b.linea('unds', 0, '3');
+  assert.equal(a.guardado().length, 1, '🔴 la otra pestaña lo ha borrado');
+  s.antes = null; await abrir(s, movil);
+  assert.equal(s.parte.notas, 'Lo mío');
 });
 
 test('2198r ⑥ un reintento que acaba después de cerrar sesión no lo vuelve a escribir', async () => {

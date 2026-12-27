@@ -866,13 +866,14 @@ Vale para todos los partes, no solo los de mantenimiento. Sin cambios de servido
 
 - **Se guarda en el móvil** con las reglas de la lista (2198j): por parte y por cuenta, siete días, se borra al cerrar sesión, y también si YaQu dice
   que ese parte ya no es de esa persona. Una prueba caducada no lo borra. Solo guarda lo que no ha llegado y lo que había antes en ese campo.
+- **Se copia en cada tecla**: cerrar la app con el cursor en la casilla no se lo lleva.
 - **Sube solo** al volver la red y cada 30 segundos, con el parte abierto.
 - **No pisa a otro.** Antes de mandar algo que se quedó atrás se lee el parte. Si ese campo o esa línea ya no es lo que había al escribir, no
   sube: salen «Guardado en YaQu» y «Solo en este móvil», y se pulsa la que vale. Sin elegir, se vuelve a preguntar. Lo que no choca sube igual. Un
   punto nuevo se añade a los que haya.
 - **Un parte firmado o facturado no se toca.** Arriba sale «Solo en este móvil» con lo que no llegó y «Quitar».
 - **Lo que YaQu rechaza** por lo que pone se dice y no se vuelve a mandar. Una línea mal corregida no frena a las demás.
-- **Una línea que llegó sin que volviera la respuesta** no se apunta dos veces.
+- **Una línea que pudo llegar sin que volviera la respuesta** no se apunta dos veces. Si el móvil sabe que no salió y otro apuntó una igual, son dos.
 - **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor.
 - **Si se sale con un guardado a medias**, acaba con lo que se escribió: ni lee las casillas de la pantalla nueva ni pinta encima.
 
@@ -886,7 +887,9 @@ De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de c
   falsearía las horas. Hace falta que el servidor acepte el día y un número de envío. Tampoco se guardan «Empezar a trabajar» ni corregir un tramo.
 - 🟠 Entre leer y guardar pasan milisegundos: si otro guarda justo ahí, gana el último. Cerrarlo pide un guardado condicionado en el servidor.
 - 🟠 Con red, quien guarda desde una pantalla abierta hace rato sigue ganando al anterior, como antes.
-- 🟠 Una línea nueva sin cantidad o sin descripción no se guarda en el móvil.
+- 🟠 Una línea nueva sin cantidad o sin descripción no se guarda en el móvil. Tampoco un punto nuevo sin pulsar «Añadir».
+- 🟠 Si la conexión se corta justo después de mandar una línea nueva, el navegador dice «sin red» aunque haya llegado: puede salir repetida, a la vista.
+- 🟠 El mismo parte en dos pestañas del mismo móvil, las dos con lo mismo pendiente: gana la última.
 - 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
 - 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
 - 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.
