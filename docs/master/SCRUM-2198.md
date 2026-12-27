@@ -923,12 +923,12 @@ misma pregunta del navegador, y «Cancelar» ni cierra ni borra. Sin nada pendie
 | Lo escrito en el parte, líneas y puntos (2198r) | Sí, callado | Pregunta |
 | La lista de comprobación (2198j) | Sí, callado | Pregunta |
 | Lo dictado sin añadir (SCRUM-1675) | Sí, callado | Pregunta |
-| Una foto o un tiempo que está subiendo | Sí, callado: no se guardan en el móvil | Espera, y si no llega pregunta |
-| Firmas en cola y «Parar» | Sí, preguntando | Igual |
+| Una foto o un tiempo que está subiendo (menos «Parar») | Sí, callado: no se guardan en el móvil | Espera, y si no llega pregunta |
+| Firmas en cola y «Parar» | Sí, preguntando | Igual. Un «Parar» que el móvil no pudo guardar cuenta como lo de arriba |
 
 - **Con red espera** hasta 4 segundos a lo que está subiendo. Si llega, cierra sin preguntar. Sin red no espera.
 - Cuenta también lo que quedó de otro día sin abrir el parte, y lo que el móvil no ha dejado guardar. No cuenta lo de otra cuenta ni lo caducado.
-- Dos toques en «Salir» mientras espera hacen una sola pregunta.
+- Dos toques en «Salir» mientras espera hacen una sola pregunta. Aceptado salir, otro toque no vuelve a preguntar.
 - Si no se puede mirar qué hay, sale sin esa pregunta: «Salir» funciona siempre (SCRUM-455).
 - **Dictado:** un «Ordenar» que acababa después de salir volvía a dejar lo dictado en el móvil. Ya no.
 

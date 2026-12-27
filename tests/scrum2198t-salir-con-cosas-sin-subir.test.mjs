@@ -16,7 +16,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/app.js', de: 'if (delParte) preguntas.push(TEXTO_PARTE_SIN_SUBIR_AL_CERRAR);', a: '', cae: '① lo escrito sin red' },
   { fichero: 'public/dashboard/js/app.js', de: 'preguntasAlCerrarSesion(n, rechazadas, paros, delParte)', a: 'preguntasAlCerrarSesion(n, rechazadas, paros)', cae: '① lo escrito sin red' },
   { fichero: 'public/dashboard/js/app.js', de: 'try { return await window.hayCosasDelParteSinSubir(); } catch (_e) { return false; }', a: 'return await window.hayCosasDelParteSinSubir();', cae: '④ si no se puede mirar' },
-  { fichero: 'public/dashboard/js/app.js', de: '  if (preguntandoSiSeCierra) return;', a: '', cae: '③ dos toques' },
+  { fichero: 'public/dashboard/js/app.js', de: '|| preguntandoSiSeCierra) return;', a: ') return;', cae: '③ dos toques' },
+  { fichero: 'public/dashboard/js/app.js', de: 'if (cerrandoSesion || ', a: 'if (', cae: '③ aceptado salir' },
   { fichero: 'public/dashboard/js/app.js', de: 'finally { preguntandoSiSeCierra = false; }', a: 'finally { }', cae: '① lo escrito sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k])", a: 'false', cae: '② si el móvil no deja guardar' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return cuenta === g.cuenta && hayAlgoEscrito(loQueEncaja(g));', a: 'return false;', cae: '② lo que quedó de otro día' },
@@ -24,13 +25,16 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "return !!String(b.texto || '').trim() || !!b.respuesta;", a: 'return false;', cae: '② lo que quedó de otro día' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (g && hayAlgo(g) && Date.now() - Number(g.guardadoEn) < VIDA_DEL_BORRADOR_MS) return true;', a: 'if (g && hayAlgo(g)) return true;', cae: '④ ni lo de otra cuenta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'catch (_e) { /* no se entiende: esa copia tampoco se podría recuperar */ }', a: 'finally { }', cae: '② una copia que no se entiende' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'while (SUBIENDO > 0 && navigator.onLine', a: 'while (false && navigator.onLine', cae: '③ con red se espera' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'while (subiendo() && navigator.onLine', a: 'while (false && navigator.onLine', cae: '③ con red se espera' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '    apuntarLoQueSube(este);', a: '', cae: '③ con red se espera' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'navigator.onLine !== false && Date.now() < hasta', a: 'Date.now() < hasta', cae: '③ sin red no se espera' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera ||', a: 'return SE_QUEDARON_FUERA > fuera ||', cae: '③ lo que sigue subiendo' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera ||', a: 'return SUBIENDO > 0 ||', cae: '③ una foto que no llega' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return subiendo() || SE_QUEDARON_FUERA > fuera ||', a: 'return SE_QUEDARON_FUERA > fuera ||', cae: '③ lo que sigue subiendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return subiendo() || SE_QUEDARON_FUERA > fuera ||', a: 'return subiendo() ||', cae: '③ una foto que no llega' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var fuera = SE_QUEDARON_FUERA;', a: 'var fuera = 0;', cae: '④ una foto que falló antes' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (que[1] === '/tramos/parar') return false;", a: '', cae: '③ un «Parar» que no llega' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (que[1] === '/tramos/parar') return apuntarElParo(r);", a: '', cae: '③ un «Parar» que no llega' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var suelto = PARANDO > 0 && !(await hayParosGuardados());', a: 'var suelto = PARANDO > 0;', cae: '③ un «Parar» colgado' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'var suelto = PARANDO > 0 && !(await hayParosGuardados());', a: 'var suelto = false;', cae: '③ un «Parar» que el móvil no ha podido guardar' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: ' || (suelto && PAROS_FALLIDOS > paros)', a: '', cae: '③ un «Parar» que el móvil no ha podido guardar' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !!que[1] || (!!e && e.status === 400);', a: 'return !!que[1];', cae: '③ lo que YaQu rechaza' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !!que[1] || (!!e && e.status === 400);', a: 'return true;', cae: '③ lo que vuelve a salir y entra' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil()) return;", a: '', cae: '⑤ «Ordenar»' },
@@ -239,6 +243,46 @@ test('2198t ③ un «Parar» que no llega se queda en los paros: una pregunta, n
   assert.equal(f.red.llego[0]?.[0], '/admin/partes/7/tramos/parar', '🔴 SUELO');
   f.acepta = true;
   assert.deepEqual(await f.salir(), [PARO]);
+});
+
+test('2198t ③ un «Parar» colgado con red, que ya está guardado en el móvil: una pregunta, y sin esperarlo aparte', async () => {
+  const f = await abrir({ corriendo: true });
+  f.red.escribir = colgada;
+  f.b.ctx.drenarSiNoSeEstaDrenando = async () => {};
+  con(f.c, 'data-tramo-parar')[0].disparar('click');
+  await hasta(() => f.red.llego.length > 0);
+  f.acepta = true;
+  const antes = Date.now();
+  assert.deepEqual(await f.salir(), [PARO]);
+  assert.ok(Date.now() - antes < 2000, '🔴 espera a algo que ya está guardado');
+});
+
+test('2198t ③ un «Parar» que el móvil no ha podido guardar sí cuenta: no está en ningún otro sitio', async () => {
+  for (const escribir of [colgada, async () => { await pausa(120); throw sinRed(); }]) {
+    const f = await abrir({ corriendo: true });
+    f.b.ctx.guardarParoPendiente = async () => ({ estado: f.b.ctx.FALLO });
+    f.red.escribir = escribir;
+    con(f.c, 'data-tramo-parar')[0].disparar('click');
+    await hasta(() => f.red.llego.length > 0);
+    assert.equal(f.red.llego.length, 1, '🔴 SUELO');
+    assert.deepEqual(await f.salir(), [AVISO]);
+  }
+});
+
+test('2198t ③ aceptado salir, otro toque mientras acaba no vuelve a preguntar', async () => {
+  const f = await abrir();
+  f.corta(); f.escribir('x'); await pausa();
+  f.acepta = true;
+  let soltar;
+  const purgar = f.b.ctx.purgarDatosLocales;
+  f.b.ctx.purgarDatosLocales = () => new Promise((r) => { soltar = r; }).then(purgar);
+  const uno = f.b.ctx.logout();
+  await hasta(() => !!soltar);
+  f.acepta = false;
+  await f.b.ctx.logout();
+  assert.deepEqual(f.preguntas, [AVISO], '🔴 pregunta con el móvil ya vaciándose');
+  soltar(); await uno;
+  assert.equal(f.red.cierres, 1);
 });
 
 test('2198t ③ lo que YaQu rechaza mientras se espera: se pregunta, que tampoco se ha visto', async () => {

@@ -457,14 +457,25 @@
     });
     return promesa;
   }
+  /** «Parar» se guarda en el móvil antes de mandarse (SCRUM-307) y el cierre ya pregunta por él: aquí solo cuenta si no se pudo guardar. */
+  var PARANDO = 0;
+  var PAROS_FALLIDOS = 0;
+  function apuntarElParo(promesa) {
+    PARANDO += 1;
+    promesa.then(function () { PARANDO -= 1; }, function () { PARANDO -= 1; PAROS_FALLIDOS += 1; });
+    return promesa;
+  }
+  async function hayParosGuardados() {
+    try { return (await window.leerParosPendientes()).paros.length > 0; } catch (_e) { return false; }
+  }
   /** El mismo `pedir`, apuntando lo que escribe en el parte. Enviarlo, facturarlo o firmarlo no: no es algo que falte por subir, y la firma tiene su cola. */
   function apuntandoLoQueSube(pedir) {
     return function (ruta, op) {
       var r = pedir.apply(null, arguments);
       var que = op && op.method && op.method !== 'GET' && /^\/admin\/partes\/\d+(\/(?:fotos|tramos)(?:\/.*)?)?$/.exec(ruta);
       if (!que || !r || typeof r.then !== 'function') return r;
+      if (que[1] === '/tramos/parar') return apuntarElParo(r);
       return apuntarLoQueSube(r, function (e) {
-        if (que[1] === '/tramos/parar') return false; // si no llega, se queda en los paros, que ya preguntan
         return !!que[1] || (!!e && e.status === 400);
       });
     };
@@ -496,11 +507,14 @@
    */
   async function hayCosasDelParteSinSubir() {
     var fuera = SE_QUEDARON_FUERA;
+    var paros = PAROS_FALLIDOS;
+    var suelto = PARANDO > 0 && !(await hayParosGuardados());
+    var subiendo = function () { return SUBIENDO > 0 || (suelto && PARANDO > 0); };
     var hasta = Date.now() + ESPERA_AL_SALIR_MS;
-    while (SUBIENDO > 0 && navigator.onLine !== false && Date.now() < hasta) {
+    while (subiendo() && navigator.onLine !== false && Date.now() < hasta) {
       await new Promise(function (r) { setTimeout(r, 50); });
     }
-    return SUBIENDO > 0 || SE_QUEDARON_FUERA > fuera || quedaAlgoSinSubir();
+    return subiendo() || SE_QUEDARON_FUERA > fuera || (suelto && PAROS_FALLIDOS > paros) || quedaAlgoSinSubir();
   }
   /**
    * SCRUM-307 (T2) · LA HUELLA DE LO QUE ESTA PANTALLA ENSEÑA. La calcula el servidor y viaja con la

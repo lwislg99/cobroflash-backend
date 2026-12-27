@@ -1082,7 +1082,7 @@ let preguntandoSiSeCierra = false; // SCRUM-2198t · otro toque en «Salir» mie
 
 async function logout() {
   // SCRUM-1302 · ANTES de purgar: después ya no habría cola que contar ni firma que salvar.
-  if (preguntandoSiSeCierra) return;
+  if (cerrandoSesion || preguntandoSiSeCierra) return;
   preguntandoSiSeCierra = true;
   try {
     if (!(await confirmarCierreConFirmasSinSubir())) return;
