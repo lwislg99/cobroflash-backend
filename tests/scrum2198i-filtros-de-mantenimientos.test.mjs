@@ -185,22 +185,20 @@ test('SCRUM-2198i · 🔴 en el móvil, elegir abre una hoja que dice cuántas s
   assert.equal(hoja(), undefined, '🔴 en los de escribir la hoja taparía la lista que se está filtrando');
 });
 
-const VISTA = 'public/dashboard/js/mantenimientosView.js';
-const PIEZA = 'public/dashboard/js/filtroDesplegable.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PIEZA, de: '.includes(q); });', a: '.startsWith(q + q); });', cae: 'SCRUM-2198i · 🔴 al escribir se filtra solo, con una petición al parar, y al salir queda «Contiene get»' },
-  { fichero: PIEZA, de: 'if (ya) aplicar(); else espera', a: 'if (ya || true) aplicar(); else espera', cae: 'SCRUM-2198i · 🔴 al escribir se filtra solo, con una petición al parar, y al salir queda «Contiene get»' },
-  { fichero: PIEZA, de: 'lista.nada.hidden = aLaVista().length > 0;', a: '', cae: 'SCRUM-2198i · 🔴 lo que no coincide con nada se dice' },
-  { fichero: PIEZA, de: "if (seEscribe) { escrito.texto = ''; campo.select(); }", a: '', cae: 'SCRUM-2198i · 🔴 marcar una opción sustituye a lo escrito, caben varias y se vuelven a quitar' },
-  { fichero: PIEZA, de: 'if (elegidos.size) return;', a: 'if (elegidos.size) elegidos.clear();', cae: 'SCRUM-2198i · 🔴 marcar una opción sustituye a lo escrito, caben varias y se vuelven a quitar' },
-  { fichero: PIEZA, de: "if ([desde.value, hasta.value].some((v) => v && v < '2000')) return;", a: '', cae: 'SCRUM-2198i · 🔴 las fechas: una sola, las dos, al revés no se piden, y a medio escribir tampoco' },
-  { fichero: PIEZA, de: 'if (!alReves) ponerFechas(desde.value, hasta.value);', a: 'ponerFechas(desde.value, hasta.value);', cae: 'SCRUM-2198i · 🔴 las fechas: una sola, las dos, al revés no se piden, y a medio escribir tampoco' },
-  { fichero: PIEZA, de: 'Math.min(d, ultimo)', a: 'd', cae: 'SCRUM-2198i · 🔴 los atajos: fin de mes no deja fuera lo ya vencido, y los meses cortos no se desbordan' },
-  { fichero: PIEZA, de: 'if (enMovil() && !seEscribe) {', a: 'if (enMovil()) {', cae: 'SCRUM-2198i · 🔴 en el móvil, elegir abre una hoja que dice cuántas se verán y se cierra devolviendo el foco' },
-  { fichero: VISTA, de: "(!v && k !== 'poblaciones')", a: '!v', cae: 'SCRUM-2198i · 🔴 «Sin población» y «El propietario» viajan como los llama el servidor' },
-  { fichero: VISTA, de: "!(k === 'visita' && puestos.size === 2)", a: 'true', cae: 'SCRUM-2198i · 🔴 con y sin visita a la vez son todas: el servidor solo admite una' },
-  { fichero: VISTA, de: 'if (!eraEse) m.set(', a: 'm.set(', cae: 'SCRUM-2198i · 🔴 las cifras de arriba son el filtro «Estado»: ponen el suyo, y pulsarlas otra vez lo quita' },
-  { fichero: VISTA, de: 'barra.hidden = !r.total && !hayFiltros(clave);', a: 'barra.hidden = !r.total;', cae: 'SCRUM-2198i · 🔴 sin resultados se ve qué hay puesto y se quita de uno en uno' },
-  { fichero: VISTA, de: 'if (d.elegidos.has(o.valor)) d.elegidos.set(o.valor, o.nombre);', a: '', cae: 'SCRUM-2198i · 🔴 al recargar vuelven los filtros de la dirección, y lo que no vale no se manda' },
-  { fichero: VISTA, de: 'if (mio === turno) pintar(r);', a: 'pintar(r);', cae: 'SCRUM-2198i · 🔴 si contesta tarde una búsqueda vieja, no pisa a la nueva' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: '.includes(q); });', a: '.startsWith(q + q); });', cae: 'SCRUM-2198i · 🔴 al escribir se filtra solo, con una petición al parar, y al salir queda «Contiene get»' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'if (ya) aplicar(); else espera', a: 'if (ya || true) aplicar(); else espera', cae: 'SCRUM-2198i · 🔴 al escribir se filtra solo, con una petición al parar, y al salir queda «Contiene get»' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'lista.nada.hidden = aLaVista().length > 0;', a: '', cae: 'SCRUM-2198i · 🔴 lo que no coincide con nada se dice' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: "if (seEscribe) { escrito.texto = ''; campo.select(); }", a: '', cae: 'SCRUM-2198i · 🔴 marcar una opción sustituye a lo escrito, caben varias y se vuelven a quitar' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'if (elegidos.size) return;', a: 'if (elegidos.size) elegidos.clear();', cae: 'SCRUM-2198i · 🔴 marcar una opción sustituye a lo escrito, caben varias y se vuelven a quitar' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: "if ([desde.value, hasta.value].some((v) => v && v < '2000')) return;", a: '', cae: 'SCRUM-2198i · 🔴 las fechas: una sola, las dos, al revés no se piden, y a medio escribir tampoco' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'if (!alReves) ponerFechas(desde.value, hasta.value);', a: 'ponerFechas(desde.value, hasta.value);', cae: 'SCRUM-2198i · 🔴 las fechas: una sola, las dos, al revés no se piden, y a medio escribir tampoco' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'Math.min(d, ultimo)', a: 'd', cae: 'SCRUM-2198i · 🔴 los atajos: fin de mes no deja fuera lo ya vencido, y los meses cortos no se desbordan' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'if (enMovil() && !seEscribe) {', a: 'if (enMovil()) {', cae: 'SCRUM-2198i · 🔴 en el móvil, elegir abre una hoja que dice cuántas se verán y se cierra devolviendo el foco' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "(!v && k !== 'poblaciones')", a: '!v', cae: 'SCRUM-2198i · 🔴 «Sin población» y «El propietario» viajan como los llama el servidor' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "!(k === 'visita' && puestos.size === 2)", a: 'true', cae: 'SCRUM-2198i · 🔴 con y sin visita a la vez son todas: el servidor solo admite una' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (!eraEse) m.set(', a: 'm.set(', cae: 'SCRUM-2198i · 🔴 las cifras de arriba son el filtro «Estado»: ponen el suyo, y pulsarlas otra vez lo quita' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'barra.hidden = !r.total && !hayFiltros(clave);', a: 'barra.hidden = !r.total;', cae: 'SCRUM-2198i · 🔴 sin resultados se ve qué hay puesto y se quita de uno en uno' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (d.elegidos.has(o.valor)) d.elegidos.set(o.valor, o.nombre);', a: '', cae: 'SCRUM-2198i · 🔴 al recargar vuelven los filtros de la dirección, y lo que no vale no se manda' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (mio === turno) pintar(r);', a: 'pintar(r);', cae: 'SCRUM-2198i · 🔴 si contesta tarde una búsqueda vieja, no pisa a la nueva' },
 ];

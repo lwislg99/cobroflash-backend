@@ -23,16 +23,6 @@ interruptor de mantenimientos encendido en su empresa. Hoy está apagado.
 
 Cada fila lleva el nombre de la instalación, el cliente, el sitio, dónde está y el nombre de la revisión.
 
-> Vencidas
-
-> Este mes
-
-> Próximas
-
-> No tienes ninguna revisión vencida.
-
-> Pulsa una revisión para ver la instalación o cambiarle la fecha.
-
 > Venció el {fecha}
 
 > Vence hoy
@@ -59,13 +49,9 @@ Marca, modelo, número de serie, fechas, «Guardar», «Cancelar» y «Editar» 
 
 > Cliente
 
-> Todos los clientes
-
 > Aún no hay instalaciones
 
 > Apunta la primera: de qué cliente es y dónde está.
-
-> Este cliente no tiene instalaciones.
 
 > No se han podido cargar las instalaciones.
 
@@ -242,3 +228,7 @@ Lo escrito sigue en pantalla para poder copiarlo; el botón carga la lista tal c
 > Alguien ha cambiado esta lista mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la lista como está ahora.
 
 > Cargar la de ahora
+
+## Ya no salen
+
+Se firmaron con los demás y la pantalla dejó de usarlos el mismo día, al cambiar los grupos por filtros. No se han llegado a publicar: «Vencidas», «Este mes», «Próximas», «No tienes ninguna revisión vencida.», «Pulsa una revisión para ver la instalación o cambiarle la fecha.», «Todos los clientes», «Este cliente no tiene instalaciones.».
