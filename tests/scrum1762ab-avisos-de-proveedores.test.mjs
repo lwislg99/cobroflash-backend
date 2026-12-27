@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarPeticiones } from './_esperar-respuestas.mjs';
 import { leerFuente } from './_guard-texto.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -57,13 +58,14 @@ async function montar({ guardar = 2, releer = 2 } = {}) {
     if (p.listaCaida) throw new TypeError('Failed to fetch');
     return { ok: true, json: async () => ({ ok: true, items: items.map((x) => ({ ...x })) }) };
   };
+  Object.assign(p, vigilarPeticiones(b.ctx)); // `p.quieto()`: el servidor ya ha contestado a todo
   const captura = new Set();
   doc.addEventListener = (tipo, f, enCaptura) => { if (tipo === 'click' && enCaptura === true) captura.add(f); };
   doc.removeEventListener = (tipo, f) => captura.delete(f);
   const c = b.mk('div');
   doc.body.appendChild(c);
   b.ctx.renderProvidersView(c);
-  await espera(60);
+  await p.quieto();
   p.c = c;
   p.clic = (n, x = 0, y = 0, detail = 1) => {
     if (n.disabled) return;
@@ -95,20 +97,21 @@ async function montar({ guardar = 2, releer = 2 } = {}) {
 test('SCRUM-1762ab ⑦ · guardar, activar/desactivar y borrar lo dicen en el aviso fijo, que se ve con la página bajada, y la lista no encoge', async () => {
   const p = await montar({ releer: 30 });
   p.clic(p.fila(2)[0]);
+  const releyendo = p.hastaPedir(2); // guardar y releer
   p.clic(p.boton('Guardar'), 500, 500);
-  await espera(15);
+  await releyendo;
   p.fila(2); // releyendo, y las filas siguen ahí
-  await espera(60);
+  await p.quieto();
   assert.equal(p.fijo(), 'Proveedor actualizado.');
   p.clic(p.fila(1)[1], 100, 100);
-  await espera(80);
+  await p.quieto();
   assert.equal(p.fijo(), 'Estado del proveedor actualizado.');
   p.clic(p.fila(0)[2], 900, 900);
-  await espera(80);
+  await p.quieto();
   assert.equal(p.fijo(), 'Proveedor borrado.');
   p.falla = 'provider_in_use';
   p.clic(p.fila(0)[2], 900, 900);
-  await espera(80);
+  await p.quieto();
   assert.equal(p.fijo(), 'No se puede borrar el proveedor porque está asignado a uno o más productos.');
   assert.ok(CSS.includes('[data-lista="proveedores"] > .prod-aviso-fijo,\n[data-lista="productos"] > .prod-aviso-fijo { position: fixed;'), '🔴 la clase no fija nada en Proveedores');
   assert.ok(CSS.includes('#view-container > [data-lista="proveedores"] { animation-name: yaqu-fade-in-opacidad; }'), '🔴 con la otra aparición, lo fijo se mueve con la página');
@@ -118,14 +121,14 @@ test('SCRUM-1762ab ⑧ · un doble clic es un cambio con el servidor rápido, ca
   for (const cae of [1, 0]) {
     const p = await montar();
     p.clic(p.fila(1)[1], 900, 400);
-    await espera(60);
+    await p.quieto();
     p.clic(p.fila(cae)[1], 903, 398);
-    await espera(60);
+    await p.quieto();
     assert.deepEqual(p.enviados, [['PUT', 2, false]], `🔴 el segundo clic ha cambiado ${cae ? 'otra vez el mismo' : 'OTRO proveedor'}`);
     p.clic(p.fila(2)[1], 900, 600); // otro sitio: no espera
     await espera(700);
     p.clic(p.fila(1)[1], 900, 400);
-    await espera(60);
+    await p.quieto();
     assert.deepEqual(p.enviados.slice(1), [['PUT', 3, false], ['PUT', 2, true]], '🔴 se ha tragado un cambio hecho a propósito');
   }
 });
@@ -135,15 +138,15 @@ test('SCRUM-1762ab ⑨ · mientras se envía el botón no manda otra vez, y Ente
   const boton = p.fila(1)[1];
   p.clic(boton, 0, 0, 0);
   assert.equal(boton.disabled, true, '🔴 se puede pulsar mientras se envía');
-  await espera(90);
+  await p.quieto();
   assert.notEqual(p.fila(1)[1], boton, '🔴 CIEGO: la lista no se ha repintado');
   p.clic(p.fila(1)[1], 0, 0, 0);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual(p.enviados, [['PUT', 2, false]]);
   p.falla = 'internal_error';
   const otro = p.fila(0)[1];
   p.clic(otro, 0, 0, 0);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual([p.fijo(), otro.disabled], ['Error actualizando proveedor.', false], '🔴 tras un fallo el botón se queda muerto');
 });
 
@@ -152,15 +155,15 @@ test('SCRUM-1762ab ⑩ · el segundo clic de «Editar», «Guardar» y «Crear p
   p.clic(p.fila(1)[0], 700, 400);
   p.clic(p.boton('Cancelar'), 700, 400);
   p.clic(p.boton('Guardar'), 600, 300);
-  await espera(60);
+  await p.quieto();
   p.clic(p.fila(0)[2], 600, 300);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual(p.enviados.map((x) => x.slice(0, 2)), [['PUT', 2]], '🔴 se ha cerrado la ventana, o el segundo clic ha borrado otro proveedor');
   p.nombre().value = 'Nuevo';
   p.clic(p.boton('Crear proveedor'), 200, 200);
-  await espera(60);
+  await p.quieto();
   p.clic(p.boton('Crear proveedor'), 200, 200);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual(p.avisos(), ['Proveedor creado.'], '🔴 el segundo clic tapa que se ha creado');
   assert.deepEqual(p.trae, ['nearest'], '🔴 en el móvil el aviso del alta queda por encima de la pantalla');
 });
@@ -169,7 +172,7 @@ test('SCRUM-1762ab ⑪ · si se guarda y la lista no vuelve, se dicen las dos co
   const p = await montar();
   p.listaCaida = true;
   p.clic(p.fila(1)[1], 100, 100);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual(p.avisos(), ['Estado del proveedor actualizado.', 'Error cargando proveedores.'], '🔴 dice que ha fallado algo que sí se ha hecho');
   assert.equal(p.aviso.classList.contains('prod-aviso-fijo'), false, '🔴 los dos van juntos, en su sitio');
   assert.deepEqual(p.trae, ['center']);
@@ -177,6 +180,6 @@ test('SCRUM-1762ab ⑪ · si se guarda y la lista no vuelve, se dicen las dos co
   assert.equal(tabla.hidden, true, '🔴 la fila de antes sigue diciendo «Activo»');
   p.listaCaida = false;
   p.clic(p.boton('Recargar'), 5, 5);
-  await espera(60);
+  await p.quieto();
   assert.deepEqual([p.avisos(), tabla.hidden], [[], false]);
 });
