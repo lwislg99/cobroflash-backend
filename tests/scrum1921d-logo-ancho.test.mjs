@@ -46,19 +46,19 @@ const NUCLEO = 'src/core/documentos/tamanoDelLogo.ts';
 const HOJA = 'public/dashboard/js/settingsView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: NUCLEO, de: 'const img = aparte.openImage(logo);', a: 'const img = (doc as unknown as typeof aparte).openImage(logo);', cae: T_IGUAL },
-  { fichero: NUCLEO, de: 'const al100 = tapaba ? Math.min(anchoNormal, tope) : anchoNormal;', a: 'const al100 = Math.min(anchoNormal, 110);', cae: T_BARRA },
-  { fichero: NUCLEO, de: 'const ancho = Math.min((al100 * pct) / 100, Math.max(tope, al100));', a: 'const ancho = (al100 * pct) / 100;', cae: T_TAPA },
-  { fichero: NUCLEO, de: 'const tapaba = anchoNormal > doc.page.width - 2 * x - Math.max(...textos);', a: 'const tapaba = false as boolean; void textos;', cae: T_TAPA },
-  { fichero: NUCLEO, de: 'xTexto: x + ancho + SEPARACION', a: 'xTexto: x', cae: T_TAPA },
-  { fichero: NUCLEO, de: 'factura: 250, albaran: 225', a: 'factura: 270, albaran: 225', cae: T_TOPE },
-  { fichero: NUCLEO, de: '(cerradoEl ?? ahora).getTime() >=', a: 'ahora.getTime() >=', cae: T_CERRADO },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const img = aparte.openImage(logo);', a: 'const img = (doc as unknown as typeof aparte).openImage(logo);', cae: T_IGUAL },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const al100 = tapaba ? Math.min(anchoNormal, tope) : anchoNormal;', a: 'const al100 = Math.min(anchoNormal, 110);', cae: T_BARRA },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const ancho = Math.min((al100 * pct) / 100, Math.max(tope, al100));', a: 'const ancho = (al100 * pct) / 100;', cae: T_TAPA },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const tapaba = anchoNormal > doc.page.width - 2 * x - Math.max(...textos);', a: 'const tapaba = false as boolean; void textos;', cae: T_TAPA },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + ancho + SEPARACION', a: 'xTexto: x', cae: T_TAPA },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'factura: 250, albaran: 225', a: 'factura: 270, albaran: 225', cae: T_TOPE },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '(cerradoEl ?? ahora).getTime() >=', a: 'ahora.getTime() >=', cae: T_CERRADO },
   { fichero: 'src/lib/invoicing.ts', de: ', logoConTope: logoConTope(inv.createdAt)', a: ', logoConTope: logoConTope(null)', cae: T_CERRADO },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'logoConTope: logoConTope(parte.firmadoAt),', a: 'logoConTope: logoConTope(null),', cae: T_CERRADO },
   { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'logoConTope: logoConTope(albaran.firmadoAt)', a: 'logoConTope: logoConTope(null)', cae: T_CERRADO },
   { fichero: 'src/modules/quotes/domain/presupuestoParaPdf.ts', de: 'logoConTope(estaFirmado(quote) ? quote.acceptedAt ?? new Date(0) : null)', a: 'logoConTope(null)', cae: T_CERRADO },
-  { fichero: HOJA, de: 'presupuesto: { tope: 280, libre: 293 }', a: 'presupuesto: { tope: 280, libre: 9999 }', cae: T_HOJA },
-  { fichero: HOJA, de: 'anchoDelLogo(tipo, logoTamano, ancho, alto) * 100 / logoTamano', a: 'LOGO_CAJAS[tipo][0]', cae: T_HOJA },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'presupuesto: { tope: 280, libre: 293 }', a: 'presupuesto: { tope: 280, libre: 9999 }', cae: T_HOJA },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'anchoDelLogo(tipo, logoTamano, ancho, alto) * 100 / logoTamano', a: 'LOGO_CAJAS[tipo][0]', cae: T_HOJA },
   { fichero: 'public/dashboard/css/styles.css', de: 'width: calc(var(--logo-ancho, 110) * var(--pt));', a: '', cae: T_HOJA },
   { fichero: 'public/dashboard/css/styles.css', de: '.logo-fila .btn-sm { min-height: 44px; }', a: '', cae: T_BOTONES },
 ];
@@ -94,8 +94,8 @@ const bytesDe = (s) => (Buffer.isBuffer(s) ? s : fs.readFileSync(s.outPath ?? s.
 /** [ancho, alto] de la imagen, LEÍDOS de la página ya escrita: `ancho 0 0 -alto x pie cm /I1 Do`, con el origen arriba. */
 function logoEnElPdf(b) {
   for (const m of b.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-    let pagina;
-    try { pagina = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { continue; }
+    let pagina; // lo comprimido puede acabar en «\r», que se va con el salto: por eso no se exige el cierre
+    try { pagina = zlib.inflateSync(Buffer.from(m[1], 'latin1'), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'); } catch { continue; }
     if (pagina.length > 200000) continue; // los píxeles del logo
     const q = /^([\d.]+) 0 0 -([\d.]+) ([\d.]+) ([\d.]+) cm\n\/I\d+ Do/m.exec(pagina);
     if (q) return { ancho: Number(q[1]), alto: Number(q[2]), x: Number(q[3]), y: Number(q[4]) - Number(q[2]) };

@@ -120,3 +120,40 @@ logo y cuánto baja lo de debajo), y por eso caen a propósito las pruebas que v
 Mutaciones: catálogo → `tests/scrum1921b-tamano-del-logo.test.mjs`
 
 A9: comprobación → `tests/scrum1921b-tamano-del-logo.test.mjs`
+
+---
+
+# Tramo 3 · 1921d: un logo ancho no tapa nada y la barra parte de lo que se ve al 100 (preparado, sin permiso todavía)
+
+**Medido contra:** `origin/main` = `b35bd61c69eb9b71de516b1ca5153dfe5e207bb1` · 2026-12-27T06:01:23Z
+
+**Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin textos ni tokens nuevos.
+
+**Permiso:** falta. Toca `generateInvoicePdf` y pruebas que ya estaban: se le pide al fundador antes de subirlo.
+
+## El fallo
+
+La línea de siempre lleva `{ height: 40, fit: [110, 40] }`. Con `height`, pdfkit no mira `fit`: al 100 el logo mide 40 pt de
+alto (44 en la factura) y lo que dé de ancho. Leído en PDF de verdad: un logo 4:1 mide 160 pt al 100 y 116 al 105, y uno 10:1
+mide 400 y tapa «Presupuesto» y «Válido hasta…». Las pruebas no lo veían porque `tests/_posiciones-del-pdf.mjs` calculaba con `fit`.
+
+## Lo que se hizo
+
+- **Los tamaños parten de lo que hoy se ve al 100**, y hay un tope de ancho: presupuesto 280 pt, factura 250, albarán 225 y
+  parte 320. Es la hoja (495) menos el texto más largo de cada cabecera (202, 231, 255 y 162) y 12 de aire.
+- **Al 100 sólo cambia el logo que hoy tapa algo en ESE documento**: pasa a medir el tope. El resto, idéntico byte a byte.
+- **Un logo que ya mide el tope no crece más** al subir la barra. Al bajarla, encoge en proporción.
+- La hoja de ejemplo hace la misma cuenta. «Cambiar logo» y «Quitar» pasan de 30 a 44 px de alto.
+
+## Lo emitido o firmado no cambia (regla 29), y sin tocar la base
+
+`LOGO_CON_TOPE_DESDE` es una hora fija, posterior al despliegue. Hasta esa hora todo se pinta como antes. Después, manda cuándo
+se cerró cada documento: el cerrado antes conserva la forma antigua y su tamaño (al 100 o al que tuviera); el cerrado después
+lleva tope. Si esa hora ya hubiera pasado al subir la rama, una prueba cae y obliga a poner otra. Una vez servido, no se toca.
+
+Un documento que alguien vio abierto antes de esa hora y firma después sale con la forma nueva, como cualquier cambio de un
+documento abierto.
+
+Mutaciones: catálogo → `tests/scrum1921d-logo-ancho.test.mjs`
+
+A9: comprobación → `tests/scrum1921d-logo-ancho.test.mjs`
