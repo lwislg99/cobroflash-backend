@@ -363,4 +363,51 @@ apaga con una revisión a medias, el parte que ya llevaba lista se sigue rellena
 | Local cerrado: firmado y sigue pendiente | `tests/scrum2198g-revision-postgres.test.mjs` |
 | Segunda visita: solo salen los puntos que faltan | `tests/scrum2198g-revision-postgres.test.mjs` |
 | Dos firmas a la vez, una sola próxima fecha | `tests/scrum2198g-revision-postgres.test.mjs` |
+## 2198f · Instalaciones, detectores, planes de revisión y lo que vence
+
+**Puesto:** S1 · **Rama:** `scrum-2198f-instalaciones-y-planes` · 27-dic-2026
+**Medido contra:** `origin/main` = `85aa8566fcd008ba2b8c870ccfec8e00fcdc11b5` · 2026-12-27T01:42:29Z
+A9: sin fallo que generalice — son rutas nuevas.
+Mutaciones: catálogo → `tests/scrum2198f-instalaciones-y-planes.test.mjs`
+Mutaciones: con base → `tests/scrum2198f-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el administrador. No cambia el esquema ni manda nada a nadie.
+
+| Ruta, bajo `/admin/maintenance` | Qué hace |
+|---|---|
+| `GET /instalaciones` · `GET /instalaciones/:id` | La lista, entera o de un cliente; y la ficha con sus detectores y sus planes |
+| `POST /instalaciones` · `PUT /instalaciones/:id` | Alta y edición. Con `parentId` se mueve un detector a otra instalación |
+| `POST /instalaciones/:id/elementos` | Un detector, sirena o teclado de esa instalación |
+| `POST /planes` | El plan de una instalación con una lista. Los plazos salen de la lista (anual 12 y 14, trimestral 3 y 4) si no se dicen otros |
+| `PUT /planes/:id` | Cambiar la fecha o los plazos, pausar y reanudar |
+| `GET /revisiones` | Vencidas, este mes y próximas |
+
+- **El día es el de España.** Con el servidor en UTC, de medianoche a las dos de la madrugada saldría el día anterior. La zona es la de la
+  empresa y, si no la tiene guardada, la de Madrid (`zonaAlPintar`).
+- **`nextDueAt` guarda el mediodía de ese día.** Si la empresa cambia de zona, el día no se mueve. Quien calcule la próxima al completar
+  una revisión usa `venceElDia` y `sumarMeses`: `addMonths` cuenta con el reloj del servidor y del 31 de enero salta a marzo.
+- **Vence hoy = este mes.** Vencida es desde mañana.
+- **Un solo nivel.** Un detector no puede tener detectores, ni una instalación con detectores o con plan colgar de otra. Así no hay ciclos,
+  y un cerrojo por empresa lo mantiene con dos cambios a la vez.
+- **Un plan de revisión nace siempre con `proposeQuote` en `false`** y no se puede encender desde aquí.
+- **Un plan por instalación y lista, aunque esté pausado.** Pedirlo otra vez devuelve el que hay, tal como está.
+- **Pasarse del tope se avisa** (`limitOn`, `pastLimit`); no se impide.
+- Los planes de antes (MANT-1) ni salen en estas listas ni se editan por aquí.
+
+### Límites
+
+- 🟠 Pausar y cancelar (`DELETE /admin/maintenance/:id`, de antes) dejan el plan igual: `active: false`. La base no los distingue.
+- 🟠 El borrado de una instalación (`customerAdmin.ts`) no toma el cerrojo: un detector dado de alta en ese mismo instante quedaría suelto.
+- 🟠 Si se borra la instalación, su plan deja de salir en las listas, porque ya no dice de cuál era.
+- 🟠 La lista de equipos de la ficha del cliente enseña también los detectores, uno a uno, sin decir de quién cuelgan.
+- Los datos propios del tipo (`details`: grado, conexión a central) no se piden todavía: sus claves están sin fijar. La referencia del Excel
+  se enseña y no se edita: la escribe la importación.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Vencida, este mes y próxima salen en su sitio, con la hora de España | F6 |
+| Apagado no existe; encendido, solo el administrador | F1 |
+| Cliente, sitio, instalación y lista de la misma empresa | F2, y contra Postgres |
+| Ni padre de sí mismo ni ciclos | F3, y contra Postgres con dos cambios a la vez |
+| Un plan vencido no entra en el lote de presupuestos | `tests/scrum2198f-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
