@@ -333,7 +333,8 @@ export async function deshacer(tx: Prisma.TransactionClient, merchantId: number,
   const previa = await previaDeDeshacer(tx, merchantId, lote);
   if (!previa) return null;
   const { seQuitan } = previa;
-  await tx.maintenancePlan.deleteMany({ where: { merchantId, ...SOLO_REVISIONES, id: { in: seQuitan.flatMap((i) => i.planes) } } });
+  const susRevisiones = seQuitan.flatMap((i) => i.planes); // planes de REVISIÓN de una alarma, no el plan de la cuenta (scrum337)
+  await tx.maintenancePlan.deleteMany({ where: { merchantId, ...SOLO_REVISIONES, id: { in: susRevisiones } } });
   await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, id: { in: seQuitan.flatMap((i) => i.elementos) } } });
   await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, id: { in: seQuitan.map((i) => i.id) } } });
   return previa;
