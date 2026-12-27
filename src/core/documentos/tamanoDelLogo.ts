@@ -31,7 +31,7 @@ export const TOPE_DEL_LOGO = { presupuesto: 280, factura: 250, albaran: 225, par
  * SCRUM-1921d · DESDE CUÁNDO rige el tope. 🔴 Tiene que ser POSTERIOR al despliegue (regla 29): hasta esta hora todo se
  * pinta como antes, y lo que se emita o firme antes se queda así para siempre. Una vez servido, no se toca.
  */
-export const LOGO_CON_TOPE_DESDE = new Date('2026-12-29T05:00:00.000Z');
+export const LOGO_CON_TOPE_DESDE = new Date('2026-12-27T19:00:00.000Z');
 
 /** Si un documento se pinta con el tope: manda cuándo se cerró; si sigue abierto, ahora. */
 export function logoConTope(cerradoEl: Date | null | undefined, ahora: Date = new Date()): boolean {

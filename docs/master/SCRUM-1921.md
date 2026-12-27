@@ -123,13 +123,20 @@ A9: comprobación → `tests/scrum1921b-tamano-del-logo.test.mjs`
 
 ---
 
-# Tramo 3 · 1921d: un logo ancho no tapa nada y la barra parte de lo que se ve al 100 (preparado, sin permiso todavía)
+# Tramo 3 · 1921d: un logo ancho no tapa nada y la barra parte de lo que se ve al 100
 
-**Medido contra:** `origin/main` = `9c7d4ee982ab56f2ca15d737484da9dbe136b1be` · 2026-12-27T06:32:02Z
+**Medido contra:** `origin/main` = `a9ecbed9e2680f3e808b70d94ca2199806b0596b` · 2026-12-27T15:11:01Z
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin textos ni tokens nuevos.
 
-**Permiso:** falta. Toca `generateInvoicePdf` y pruebas que ya estaban: se le pide al fundador antes de subirlo.
+**Permiso:** se le pidió al fundador en SCRUM-1921 c.25146, porque toca `generateInvoicePdf` y cuatro comprobaciones que ya
+estaban. Contestó en la ventana del orquestador, 2026-12-27T15:05:05Z, uuid `0f99bd29-eec9-45cc-971d-1691b323db19`, anotado en
+SCRUM-1656:
+
+«sí, arregla los logos anchos en los documentos, también en la factura, cambia esas cuatro comprobaciones del logo y súbelo»
+
+**Las cuatro comprobaciones:** `_cambios-autorizados-de-la-factura.mjs` (las huellas), `_posiciones-del-pdf.mjs` (calcula como
+pdfkit), `scrum1921-hoja-de-ejemplo-del-logo.test.mjs` y `scrum1921b-tamano-del-logo.test.mjs` (miden el logo de verdad).
 
 ## El fallo
 
@@ -147,7 +154,7 @@ mide 400 y tapa «Presupuesto» y «Válido hasta…». Las pruebas no lo veían
 
 ## Lo emitido o firmado no cambia (regla 29), y sin tocar la base
 
-`LOGO_CON_TOPE_DESDE` es una hora fija, posterior al despliegue. Hasta esa hora todo se pinta como antes. Después, manda cuándo
+`LOGO_CON_TOPE_DESDE` es una hora fija, 2026-12-27T19:00:00Z, posterior al despliegue. Hasta esa hora todo se pinta como antes. Después, manda cuándo
 se cerró cada documento: el cerrado antes conserva la forma antigua y su tamaño (al 100 o al que tuviera); el cerrado después
 lleva tope. Si esa hora ya hubiera pasado al subir la rama, una prueba cae y obliga a poner otra. Una vez servido, no se toca.
 
