@@ -334,6 +334,10 @@
     var data = await dataUriDe(file);
     return pedir(base, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
   }
+  /** SCRUM-2198t · «Salir» espera también a que se reduzca la foto y a que quede en su punto de la lista. */
+  function queSalirEspere(promesa) {
+    return typeof window.parteApuntarLoQueSube === 'function' ? window.parteApuntarLoQueSube(promesa) : promesa;
+  }
 
   /**
    * Ata la sección pintada por `pintarFotosHtml`: la cámara, la subida y el texto de cada foto.
@@ -436,7 +440,7 @@
         boton.disabled = true;
         decir('');
         try {
-          await subirFoto(pedir, base, file);
+          await queSalirEspere(subirFoto(pedir, base, file));
           subida = true;
           await repintar();
         } catch (e) {
@@ -453,10 +457,12 @@
     return {
       actuales: fotosDe,
       fraseDeNoSubida: fraseDeNoSubida,
-      subir: async function (file) {
-        var r = await subirFoto(pedir, base, file);
-        try { await repintar(); } catch (e) { /* subida está: la galería la enseñará al volver a abrir */ }
-        return r.attachmentId;
+      subir: function (file) {
+        return queSalirEspere((async function () {
+          var r = await subirFoto(pedir, base, file);
+          try { await repintar(); } catch (e) { /* subida está: la galería la enseñará al volver a abrir */ }
+          return r.attachmentId;
+        }()));
       },
     };
   }

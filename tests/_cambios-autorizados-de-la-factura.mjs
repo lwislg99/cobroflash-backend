@@ -363,6 +363,24 @@ export const CAMBIOS_AUTORIZADOS = [
       a: '0355d138c9985f46a20311ea540c14a9b346a22b68b69adebb340e9ff690bdf6',
     },
   },
+  {
+    // SCRUM-1921d · un logo ancho ya no tapa el título: tope de 250 pt, y los tamaños parten de lo que se ve al 100. Al 100, un
+    // logo que no tapaba nada sale idéntico byte a byte, y lo emitido antes de `LOGO_CON_TOPE_DESDE` no cambia (regla 29).
+    // Huellas de `evidencias/SCRUM-1446d/huellas.mjs` sobre origin/main a9ecbed9e2680f3e808b70d94ca2199806b0596b (el `de` es el `a` de 1921b).
+    // El c.25146 es donde se PIDIÓ, con el alcance entero; el sí lo escribió en la ventana del orquestador el
+    // 2026-12-27T15:05:05Z (uuid 0f99bd29-eec9-45cc-971d-1691b323db19) y está copiado en el c.25194.
+    firma: 'SCRUM-1921 c.25194',
+    registro: 'docs/master/SCRUM-1921.md',
+    cita: 'sí, arregla los logos anchos en los documentos, también en la factura, cambia esas cuatro comprobaciones del logo y súbelo',
+    cuerpo: {
+      de: '38e0f3e5f5b4e6700e7f24265ce7983e0ef1802336351e548a6344e58d45083e',
+      a: 'ee8294402aee35993c60b6647424a78151257c31bad0959f2b093fc9904d1d7d',
+    },
+    ambito: {
+      de: '0355d138c9985f46a20311ea540c14a9b346a22b68b69adebb340e9ff690bdf6',
+      a: '376df68f6c971c8bd98ea942fd7ded616eeb5d379a49f013fa904037a6a0544c',
+    },
+  },
 ];
 
 /**
