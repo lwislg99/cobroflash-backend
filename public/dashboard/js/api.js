@@ -1803,10 +1803,56 @@ function getProducts(search = "", limit = 20) {
   }
 
   // `execCommand` y no `value =`: respeta el cursor, la selección y deshacer, y dispara el `input` de siempre.
-  const meter = (texto) => document.execCommand('insertText', false, texto);
+  const meter = (texto) => {
+    metiendo = true;
+    try { return document.execCommand('insertText', false, texto); } finally { metiendo = false; }
+  };
+
+  // SCRUM-2201b · «1.234,56» TECLEADO. El primer punto entra como decimal, así que se leía 1,23456. Al
+  // llegar el OTRO separador ya no hay duda: lo de antes eran miles. La casilla no dice qué se tecleó ni
+  // dónde está el cursor, así que se apunta aparte, y solo mientras se escribe seguido y por el final:
+  // cualquier otra cosa (moverse, seleccionar, deshacer, pegar) borra el apunte y se queda como estaba.
+  let escrito = { el: null, texto: '' };
+  const olvidar = () => { escrito = { el: null, texto: '' }; };
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || /^(Arrow|Home|End|Page|Delete|Tab|Enter|Escape)/.test(e.key || '')) olvidar();
+  }, true);
+  for (const tipo of ['pointerdown', 'focusin', 'select', 'compositionstart']) document.addEventListener(tipo, olvidar, true);
+  document.addEventListener('input', (e) => {
+    // La casilla solo tiene la cifra que se acaba de teclear: se empieza a apuntar.
+    if (e.inputType === 'insertText' && /^\d$/.test(e.data || '') && e.target.value === e.data) escrito = { el: e.target, texto: e.data };
+  }, true);
+
+  /** Los miles que ya están escritos, si `separador` viene a decir que lo eran; si no, `null`. */
+  function milesEscritos(el, separador) {
+    if (escrito.el !== el) return null;
+    const miles = separador === ',' ? /^[1-9]\d{0,2}(\.\d{3})+$/ : /^[1-9]\d{0,2}(,\d{3})+$/;
+    if (!miles.test(escrito.texto)) return null;
+    // Y la casilla tiene que decir eso mismo: el primer separador como decimal y los demás, perdidos.
+    const [primero, ...resto] = escrito.texto.split(/[.,]/);
+    return el.value === `${primero}.${resto.join('')}` ? primero + resto.join('') : null;
+  }
+
+  function apuntar(e) {
+    if (escrito.el !== e.target) return;
+    if (e.inputType === 'insertText' && /^[\d.,]$/.test(e.data || '')) escrito.texto += e.data;
+    else if (e.inputType === 'deleteContentBackward') escrito.texto = escrito.texto.slice(0, -1);
+    else olvidar();
+  }
 
   let compuesto = null;
+  let metiendo = false;
   document.addEventListener('beforeinput', (e) => {
+    if (metiendo) return;
+    const miles = e.cancelable && /^[.,]$/.test(e.data || '') && admiteDecimales(e.target) ? milesEscritos(e.target, e.data) : null;
+    if (miles) {
+      e.preventDefault();
+      olvidar();
+      e.target.select();
+      meter(miles + SEPARADOR);
+      return;
+    }
+    apuntar(e);
     if (!e.data || !/[.,]/.test(e.data) || !admiteDecimales(e.target)) return;
     // Un teclado que compone la palabra no deja cancelar: se arregla al terminar, abajo.
     if (!e.cancelable) { compuesto = e.data; return; }
