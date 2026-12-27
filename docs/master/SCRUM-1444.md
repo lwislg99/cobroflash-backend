@@ -422,3 +422,26 @@ La consulta de aprobar no traía `revision`: se añade. La del paquete ya traía
 `invoicesAdmin.routes.ts` cambian esa fila y su import, nada más. Los textos no cambian.
 
 **No hecho:** no se ha visto en yaqu.app.
+
+## SCRUM-1444l — La respuesta al profesional tras «Aprobar y enviar» un mantenimiento
+
+**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:20:07Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el sitio que quedó «sin asignar» en c.24872, con la misma regla del número.
+
+Mutaciones: catálogo → `tests/scrum1444l-numero-con-revision-en-mantenimiento.test.mjs`
+
+`maintenance.service.ts` contesta por WhatsApp (texto libre, no plantilla) al **profesional** que pulsa el botón. Decía
+`quoteNumber ?? id`; ahora usa `numeroQueImprimeElPapel`, como el mensaje que recibe el cliente en ese mismo envío.
+
+| presupuesto | antes | ahora |
+|---|---|---|
+| revisión 1 del 12 | `#12` | `#12.1` |
+| sin revisión | `#12` | `#12`, el mensaje entero igual |
+| sin número | `#991` (el id) | igual |
+
+**Hoy ese caso no se da por el camino normal, leído en el código:** el botón lleva el id del borrador que acaba de crear
+el ciclo, que nace con revisión 0, y una revisión es otra fila con otro id. El cambio deja la regla en un solo sitio; no
+corrige un mensaje que alguien esté recibiendo mal.
+
+**No hecho:** no se ha enviado nada ni se ha visto en yaqu.app.
