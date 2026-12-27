@@ -9,18 +9,15 @@ import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
-const PARTE = 'src/modules/jobs/domain/parteTrabajo.ts';
-const LISTAS = 'src/modules/jobs/domain/listaComprobacion.ts';
-const ROUTER = 'src/modules/jobs/app/routes/partes.routes.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: LISTAS, de: '(listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL)', a: '3', cae: 'un parte SIN lista da la huella de siempre' },
-  { fichero: PARTE, de: 'if (params.checklist && version !== 3) throw', a: 'if (false) throw', cae: 'cambiar cualquier dato de la lista' },
-  { fichero: PARTE, de: '      resultado: r.resultado,\n', a: '', cae: 'cambiar cualquier dato de la lista' },
-  { fichero: PARTE, de: 'checklist: listaCanonicaParte(params.checklist),', a: 'checklist: params.checklist,', cae: 'no depende del orden' },
-  { fichero: PARTE, de: "  'checklist',\n] as const;", a: '] as const;', cae: 'un parte firmado no admite' },
-  { fichero: ROUTER, de: 'return vista ?? (listaDelParte(parte) ? huellaDelParte(parte) : null);', a: 'return vista;', cae: 'un guardado colado' },
-  { fichero: ROUTER, de: "filter((c) => c !== 'checklist' || listaDelParte(parte))", a: 'filter(() => true)', cae: 'sin lista, `checklist` se ignora' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: '(listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL)', a: '3', cae: 'un parte SIN lista da la huella de siempre' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'if (params.checklist && version !== 3) throw', a: 'if (false) throw', cae: 'cambiar cualquier dato de la lista' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: '      resultado: r.resultado,\n', a: '', cae: 'cambiar cualquier dato de la lista' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'checklist: listaCanonicaParte(params.checklist),', a: 'checklist: params.checklist,', cae: 'no depende del orden' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: "  'checklist',\n] as const;", a: '] as const;', cae: 'un parte firmado no admite' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'return vista ?? (listaDelParte(parte) ? huellaDelParte(parte) : null);', a: 'return vista;', cae: 'un guardado colado' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "filter((c) => c !== 'checklist' || listaDelParte(parte))", a: 'filter(() => true)', cae: 'sin lista, `checklist` se ignora' },
 ];
 
 const { computeParteContentHash } = moduloDeDist('../dist/modules/jobs/domain/parteTrabajo.js');
