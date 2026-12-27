@@ -219,3 +219,28 @@ La serie queda sin huecos en los dos casos.
 
 La mitad sin banco es `tests/scrum1986g-la-factura-relee-el-parte.test.mjs` (13 casos).
 Mutaciones: catálogo → `tests/scrum1986g-la-factura-relee-el-parte.test.mjs`
+
+## SCRUM-1986h · Si el parte cambia mientras se emite, la pantalla lo dice y lo enseña (rama `scrum-1986h-aviso-parte-cambiado`)
+
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-26T23:59:49Z
+A9: sin fallo que generalice — es la mitad de pantalla del tramo 1986g
+**Skill UI:** cargada (`yaqu-premium-ui`). El aviso es la caja `.alert.warning` de siempre; en la hoja, solo su separación y que parta renglón dentro de la tabla.
+
+**Qué cambia:** con el 409 `parte_cambiado` se cierra la confirmación, se vuelve a leer el parte, se repinta y sale «El parte acaba de cambiar. Míralo de nuevo antes de continuar.» (`docs/microcopy/2026-12-27-SCRUM-1986-parte-cambiado-al-emitir.md`), con el foco puesto. Cualquier otro rechazo sigue igual. No se toca el servidor ni la llamada a `/facturar`.
+
+La pieza es una, `salidaFacturaDelParte`, y vive en tres pantallas. Cada una dice cómo se relee y dónde va el aviso:
+
+| pantalla | el aviso | si no se puede releer |
+|---|---|---|
+| ficha del parte | encima de «+ Nueva factura» | la ficha se queda, con el aviso y sin el botón |
+| fila en la ficha del trabajo | en la fila de ese parte | el «No pudimos cargar el trabajo» de siempre, con el aviso arriba |
+| «Partes por valorar» | encima del parte, con los precios nuevos | el «No se ha podido abrir el parte» de siempre, con su «Reintentar» y el aviso arriba |
+
+El aviso de la firma (`avisarDeLoQueCambio`) no se reutiliza: vive dentro de la ficha y busca qué bloque cambió sin mirar los precios, así que aquí señalaría «Datos del parte». Se conserva su forma: `.alert warning`, `role="alert"` y a la vista, aquí sin animación porque la pantalla acaba de repintarse.
+
+**Límite:** la ficha del parte y la fila no enseñan precios. Si lo que cambió es un precio, donde se ve es en «Partes por valorar».
+
+**Fotos** (banco local, respuestas simuladas, antes y después): `evidencias/SCRUM-1986/1986h-antes-despues-390.png` y `…-1280.png`. En los doce casos el aviso está en pantalla, tiene el foco y no hay desborde.
+
+Pruebas: `tests/scrum1986h-aviso-parte-cambiado.test.mjs` (10 casos).
+Mutaciones: catálogo → `tests/scrum1986h-aviso-parte-cambiado.test.mjs`

@@ -5747,6 +5747,11 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
    como cualquier hija de la hoja. */
 .parte-salida-presupuesto { margin: 12px 0; }
 .parte-salida-presupuesto > .btn { width: 100%; }
+/* SCRUM-1986h · «El parte acaba de cambiar…»: separado de lo que va debajo. En su fila de la ficha del trabajo parte
+   renglón (las celdas heredan `nowrap`) y, en el móvil, no llega a tapar la fecha de al lado. */
+[data-parte-cambiado] { margin-bottom: 12px; }
+td [data-parte-cambiado] { white-space: normal; }
+@media (max-width: 640px) { td [data-parte-cambiado] { max-width: 256px; } }
 /* ══ fin S4 · SCRUM-915b ══ */
 /* ══ S4 · SCRUM-1952 · LA FIRMA, VISTA, Y «DESCARGAR PDF» ══
    Bajo la constancia «Firmado por…» (Verde Tinte), el trazo en su papel: fondo Superficie, borde y radio

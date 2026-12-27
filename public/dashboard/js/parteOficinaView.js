@@ -501,7 +501,16 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
   // ofrece «Poner precios», que sería mandar a esta misma pantalla. Tras guardar se repinta con lo que
   // devuelve el servidor, así que aparece en cuanto el último precio queda guardado. Cero texto nuevo.
   const salidaFactura = typeof window.parteSalidaFactura === 'function'
-    ? window.parteSalidaFactura(parte, { soloEmitir: true })
+    ? window.parteSalidaFactura(parte, {
+      soloEmitir: true,
+      // SCRUM-1986h · el parte cambió mientras se emitía: se abre otra vez, con los precios de ahora. Si no se
+      // puede leer, `pintarParte` deja su «No se ha podido abrir el parte» y los precios viejos no se quedan.
+      releerElParte: async function () {
+        if (detalle.firstElementChild !== card) return null; // mientras, se abrió otro parte
+        await pintarParte(parte.id, detalle, container, opts);
+        return detalle;
+      },
+    })
     : null;
   if (salidaFactura) {
     salidaFactura.className = 'parte-salida-presupuesto'; // el hueco y el ancho de su gemela en el parte
