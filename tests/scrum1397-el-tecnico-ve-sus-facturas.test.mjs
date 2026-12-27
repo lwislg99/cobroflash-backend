@@ -5,6 +5,9 @@
 // una de las tres (SCRUM-1346 c.17932 y c.17952; SCRUM-1390 c.17962 y c.17964). Y el motivo
 // firmado: «mejor ser más laxo al principio y evitar errores».
 //
+// SCRUM-1762am (fundador, 27-dic-2026, SCRUM-1656; propuesta en SCRUM-1762 c.25191): las ve SIN PRECIO y SIN PDF, y también
+// las de los presupuestos que tiene asignados y sus revisiones. Cambia lo que se exigía aquí del importe y del PDF.
+//
 // Por eso este fichero tiene DOS mitades y la que manda es la segunda:
 //   · «ya no reconstruye»: el cálculo que hizo J2i el 1-oct (SCRUM-1346) —el total cobrado del
 //     negocio y lo cobrado por un compañero, EXACTOS— tiene que dejar de salir;
@@ -182,8 +185,9 @@ test('SCRUM-1397 · 🔴 un Técnico ya NO reconstruye el total cobrado del nego
       assert.deepEqual(facturas.cuerpo.map((f) => f.number), ['A-1'],
         '🔴 la lista de facturas de Ana no es exactamente «la suya»');
       assert.equal(facturas.cuerpo[0].id, fAna.id);
-      // Lo que SÍ sigue pudiendo sumar es lo suyo: 100 de 1.050.
-      assert.equal(totalReconstruido, 100);
+      // SCRUM-1762am · ni lo suyo suma ya: su factura le llega sin importe (eran 100 de 1.050).
+      assert.equal(totalReconstruido, 0);
+      assert.equal('total' in facturas.cuerpo[0], false, '🔴 a la Técnica le vuelve a llegar el importe de su factura');
       assert.equal(blasReconstruido, 0);
     } finally {
       await cerrar();
@@ -242,6 +246,12 @@ test('SCRUM-1397 · ✅ el Técnico SIGUE viendo cada factura suya (autor · Tra
     await prisma.invoiceAssignee.create({ data: { invoiceId: f8.id, teamMemberId: ana } });
     // 9 · la rectificativa de una suya que no lleva presupuesto: sólo la une `rectifiesId`.
     await e.factura('SUYA-RECTIFICATIVA', -60, { type: 'R1', rectifiesId: f6.id });
+    // 10 y 11 · SCRUM-1762am: el PRESUPUESTO del que nace lo tiene asignado (sin ser autora ni haber Trabajo), y la
+    //     revisión de ése: las dos fichas ya las abría, y sus facturas no.
+    const q10 = await e.presupuesto(null, 90, { asignados: { create: [{ teamMemberId: ana }] } });
+    await e.factura('SUYA-PRESUPUESTO-ASIGNADO', 90, { quoteId: q10.id });
+    const q11 = await e.presupuesto(null, 95, { quoteNumber: q10.quoteNumber, revision: 1 });
+    await e.factura('SUYA-PRESUPUESTO-REVISION', 95, { quoteId: q11.id });
     // Un justificante suyo: la LISTA de Facturas nunca los ha enseñado (SCRUM-442); la ficha sí.
     const justSuyo = await e.factura('J-SUYO', 11, { type: 'JUST', quoteId: q1.id });
 
@@ -261,7 +271,7 @@ test('SCRUM-1397 · ✅ el Técnico SIGUE viendo cada factura suya (autor · Tra
     const SUYAS = [
       'SUYA-AUTORA', 'SUYA-TRABAJO-OPERARIO', 'SUYA-TRABAJO-ASIGNADO', 'SUYA-TRABAJO-TABLA',
       'SUYA-TRABAJO-ADICIONAL', 'SUYA-ALBARAN-PARCIAL', 'SUYA-ALBARAN-ENTERO',
-      'SUYA-ASIGNADA-AL-DOCUMENTO', 'SUYA-RECTIFICATIVA',
+      'SUYA-ASIGNADA-AL-DOCUMENTO', 'SUYA-RECTIFICATIVA', 'SUYA-PRESUPUESTO-ASIGNADO', 'SUYA-PRESUPUESTO-REVISION',
     ];
     const AJENAS = ['AJENA-AUTOR-BLAS', 'AJENA-TRABAJO-DE-BLAS', 'AJENA-ASIGNADA-A-BLAS', 'AJENA-DE-LA-OFICINA', 'AJENA-SUELTA-SIN-NADIE'];
     const DE_BLAS = ['AJENA-AUTOR-BLAS', 'AJENA-TRABAJO-DE-BLAS', 'AJENA-ASIGNADA-A-BLAS'];
@@ -304,16 +314,15 @@ test('SCRUM-1397 · ✅ el Técnico SIGUE viendo cada factura suya (autor · Tra
         const ficha = await pedir(port, tokenAna, `/admin/invoices/${idDe[numero]}`);
         assert.equal(ficha.status, 200, `🔴 el operario no puede abrir la FICHA de una factura suya: ${numero}`);
         assert.equal(ficha.cuerpo.number, numero);
-        // El PDF de una SUYA se genera de verdad y sale: no «no es 404», sino el documento.
+        // SCRUM-1762am · el PDF lleva los precios: ni el de una suya. Que se genera de verdad lo sujeta el administrador, abajo.
         const pdf = await pedir(port, tokenAna, `/admin/invoices/${idDe[numero]}/pdf`);
-        assert.equal(pdf.status, 200, `🔴 el operario no puede abrir el PDF de una factura suya (${pdf.status}): ${numero}`);
-        assert.match(pdf.tipo, /application\/pdf/, `lo que sale por el PDF de ${numero} no es un PDF`);
+        assert.equal(pdf.status, 403, `🔴 el operario abre el PDF, con sus precios, de una factura suya: ${numero}`);
       }
       for (const numero of AJENAS) {
         const ficha = await pedir(port, tokenAna, `/admin/invoices/${idDe[numero]}`);
         assert.equal(ficha.status, 404, `🔴 el Técnico abre por URL la FICHA de una factura ajena: ${numero}`);
         const pdf = await pedir(port, tokenAna, `/admin/invoices/${idDe[numero]}/pdf`);
-        assert.equal(pdf.status, 404, `🔴 el Técnico abre por URL el PDF de una factura ajena: ${numero}`);
+        assert.equal(pdf.status, 403, `🔴 el Técnico abre por URL el PDF de una factura ajena: ${numero}`);
       }
       assert.equal((await pedir(port, tokenAna, `/admin/invoices/${justSuyo.id}`)).status, 200, '🔴 no abre la ficha de un justificante suyo');
       assert.equal((await pedir(port, tokenAna, `/admin/invoices/${justAjeno.id}`)).status, 404, '🔴 abre la ficha de un justificante ajeno');
@@ -330,7 +339,9 @@ test('SCRUM-1397 · ✅ el Técnico SIGUE viendo cada factura suya (autor · Tra
         assert.deepEqual(l.cuerpo.map((f) => f.number).sort(), NO_JUST, `🔴 ${quien} ya no ve todas las facturas del negocio`);
         for (const f of todas) {
           assert.equal((await pedir(port, token, `/admin/invoices/${f.id}`)).status, 200, `🔴 ${quien} no abre la ficha de ${f.number}`);
-          assert.equal((await pedir(port, token, `/admin/invoices/${f.id}/pdf`)).status, 200, `🔴 ${quien} no abre el PDF de ${f.number}`);
+          const pdf = await pedir(port, token, `/admin/invoices/${f.id}/pdf`);
+          assert.equal(pdf.status, 200, `🔴 ${quien} no abre el PDF de ${f.number}`);
+          assert.match(pdf.tipo, /application\/pdf/, `lo que sale por el PDF de ${f.number} no es un PDF`);
         }
       }
     } finally {

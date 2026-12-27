@@ -59,6 +59,9 @@ async function banco() {
   const sentencias = sentenciasDelDDL();
   assert.equal(sentencias.length, 3, `🔴 SUELO: el DDL tenía 3 sentencias y leo ${sentencias.length}`);
   for (const s of sentencias) await prisma.$executeRawUnsafe(s);
+  // SCRUM-2198u · lo que añadió después `docs/sql/despliegue/0008`: sin sus columnas, el cliente no puede leer la tabla.
+  await prisma.$executeRawUnsafe('ALTER TABLE parte_tramos ADD COLUMN clave_envio VARCHAR(64), ADD COLUMN dia DATE');
+  await prisma.$executeRawUnsafe('CREATE UNIQUE INDEX parte_tramos_merchant_id_clave_envio_key ON parte_tramos (merchant_id, clave_envio)');
 }
 
 function manejador(metodo, ruta) {

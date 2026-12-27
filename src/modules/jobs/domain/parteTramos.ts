@@ -33,6 +33,8 @@ export interface TramoFila {
   minutos: number | null;
   origen: string;
   createdAt: Date;
+  /** SCRUM-2198u · de qué día es, si se dijo al apuntarlo. Prisma da un `DATE` como las 00:00 UTC de ese día. */
+  dia?: Date | null;
 }
 
 const HH_MM = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -56,6 +58,26 @@ export function leerMinutos(v: unknown): number | null {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
   if (!Number.isInteger(n) || n < 1 || n > MINUTOS_MAX_UN_RATO) return null;
   return n;
+}
+
+/** SCRUM-2198u · Hasta cuántos días atrás se apunta tiempo a mano: lo que un parte puede tardar en encontrar red. */
+const DIAS_ATRAS = 7;
+
+/** `'YYYY-MM-DD'`, de hoy a `DIAS_ATRAS` días atrás. Cualquier otra cosa → `null`. */
+export function leerDiaDelTiempo(v: unknown, hoy: string): string | null {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || !diaExiste(v)) return null;
+  const hace = diasEntre(v, hoy);
+  return hace >= 0 && hace <= DIAS_ATRAS ? v : null;
+}
+
+/** La clave que pone el móvil para no apuntar dos veces lo mismo: letras, cifras y guiones, de 8 a 64. */
+export function claveDeEnvioValida(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+}
+
+/** El día de un tramo en la zona dada: el de su inicio, el que se dijo al apuntarlo o, sin ninguno, el de cuando se apuntó. */
+function diaDelTramo(t: Pick<TramoFila, 'inicio' | 'createdAt' | 'dia'>, zona: string): string {
+  return t.inicio === null && t.dia ? t.dia.toISOString().slice(0, 10) : diaNaturalEn(t.inicio ?? t.createdAt, zona);
 }
 
 // ── El reloj de pared de la zona ────────────────────────────────────────────────────────────
@@ -106,7 +128,7 @@ export interface TramoVisto {
   inicio: string | null;
   fin: string | null;
   minutos: number | null;
-  /** Día natural del tramo EN la zona del merchant. «Un rato» cae en el día en que se apuntó. */
+  /** Día natural del tramo EN la zona del merchant. «Un rato» cae en el día que se dijo o, si no, en el que se apuntó. */
   dia: string;
   inicioHora: string | null;
   finHora: string | null;
@@ -140,11 +162,16 @@ export interface VistaDeTramos {
 
 export function vistaDeTramos(filas: TramoFila[], zona: string | ZonasDeTramos, ahora: Date): VistaDeTramos {
   const zonas = typeof zona === 'string' ? { pintar: zona, aMano: zona } : zona;
-  const orden = (t: TramoFila) => (t.inicio ?? t.createdAt).getTime();
+  // Un rato de otro día se pone al final de ESE día: dentro de él no se sabe a qué hora fue.
+  const instante = (t: TramoFila) => {
+    const dia = diaDelTramo(t, zonas.pintar);
+    return t.inicio ?? (dia === diaNaturalEn(t.createdAt, zonas.pintar) ? t.createdAt : instanteEnPared(dia, 1439, zonas.pintar));
+  };
+  const orden = (t: TramoFila) => instante(t).getTime();
   // Con dos zonas se ordena por la hora que se VE: por el instante, un «17:30» a mano saldría detrás de un «18:00» fichado.
   const pared = (t: TramoFila) => {
     if (zonas.pintar === zonas.aMano) return '';
-    const d = t.inicio ?? t.createdAt;
+    const d = instante(t);
     const suya = zonaDelTramo(t, zonas);
     return `${diaNaturalEn(d, suya)}T${horaEn(d, suya)}`;
   };
@@ -160,7 +187,7 @@ export function vistaDeTramos(filas: TramoFila[], zona: string | ZonasDeTramos, 
       inicio: t.inicio ? t.inicio.toISOString() : null,
       fin: t.fin ? t.fin.toISOString() : null,
       minutos: t.minutos,
-      dia: diaNaturalEn(t.inicio ?? t.createdAt, suya),
+      dia: diaDelTramo(t, suya),
       inicioHora: t.inicio ? horaEn(t.inicio, suya) : null,
       finHora: t.fin ? horaEn(t.fin, suya) : null,
       inicioPared: t.inicio ? `${diaNaturalEn(t.inicio, suya)}T${horaEn(t.inicio, suya)}` : null,

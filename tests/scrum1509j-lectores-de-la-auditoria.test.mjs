@@ -55,6 +55,9 @@ export const LECTORES_CONOCIDOS = [
   // mismo» y «sin mandar avisos solos» (fundador, 24-dic-2026, SCRUM-1656 c.24898 y c.24903). Lee la misma fila, esperada en la misma
   // transacción. Y si faltara, CALLA: no se recuerda sola ninguna posterior de ese cliente sin enviar (lo prueba ⑦ de scrum2195).
   { fichero: 'src/modules/jobs/domain/sustitutasSinEnviar.ts', funcion: 'sustitutasSinEnviar', lecturas: 1 },
+  // SCRUM-2198x · un tiempo quitado de un parte, para que su envío repetido no lo vuelva a apuntar. Se fía porque `tramo_quitado` no va por
+  // `recordAudit`: se ESPERA dentro de la misma transacción que borra (sin fila no se quita; lo prueba `scrum2198x-postgres`).
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', funcion: 'parteDelQuitado', lecturas: 1 },
 ];
 
 function nombreDe(nodo) {

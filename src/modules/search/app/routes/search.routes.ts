@@ -5,6 +5,7 @@ import { prisma } from '../../../../core/db/prisma';
 import { numeroVisibleDelPresupuesto, numeroBuscado } from '../../../quotes/domain/revision'; // SCRUM-1483
 import { whereFacturasVisibles, quienPideDe } from '../../../../core/documentos/accesoALaFactura'; // SCRUM-1489
 import { wherePresupuestosVisibles } from '../../../../core/documentos/accesoAlPresupuesto'; // SCRUM-1489
+import { facturaEnUnaFila } from '../../../../core/documentos/facturaParaElRol'; // SCRUM-1762am
 import { clienteDelDocumento } from '../../../invoicing/domain/clienteCongelado'; // SCRUM-1650
 // SCRUM-2027 · trabajos, partes, gastos, conceptos y teléfono
 import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities';
@@ -129,6 +130,7 @@ router.get('/', async (req, res) => {
         select: {
           id: true, number: true, status: true, total: true, currency: true, createdAt: true,
           customer: { select: { name: true } },
+          type: soloLoSuyo, // SCRUM-1762am · solo a quien se le dice qué documento es
           customerName: true, // SCRUM-1650 · el nombre que quedó escrito en la factura al emitirla
         },
         take: MAX_RESULTS,
@@ -216,8 +218,9 @@ router.get('/', async (req, res) => {
       // SCRUM-1650 · la factura se enseña con el cliente que lleva ESCRITO (el de su PDF y su XML,
       // `clienteDelDocumento`), no con la ficha de hoy. Se busca por la ficha viva a propósito:
       // eso es encontrar, no pintar. La columna cruda no viaja: la forma de la respuesta no cambia.
+      // SCRUM-1762am · a quien solo ve lo suyo, sin importe ni estado de cobro.
       invoices: invoices.map(({ customerName, customer, ...resto }) => ({
-        ...resto,
+        ...(soloLoSuyo ? facturaEnUnaFila(resto) : resto),
         customer: customerName != null || customer
           ? { name: clienteDelDocumento({ customerName }, customer).name }
           : customer,
