@@ -921,7 +921,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // SCRUM-34: plan personalizado visible ("{label} {pct}% · …"); presets y "sin
   // condiciones", como hoy. addDefRow usa textContent → label crudo, sin escapes.
   const planText = (quote.hasCustomPlan && Array.isArray(quote.billingPlan) && quote.billingPlan.length)
-    ? quote.billingPlan.map((s) => `${s.label} ${Math.round(s.percent * 100)}%`).join(' · ')
+    ? quote.billingPlan.map((s) => `${s.label} ${fmtNumeroEs(Math.round(s.percent * 10000) / 100)}%`).join(' · ')
     : getPaymentTermsLabel(d.paymentTerms);
   addDefRow(decDl, 'Condiciones de pago', planText);
   if (!decDl.children.length) {
@@ -1311,9 +1311,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // copia en el front, atada al dominio por un test diferencial.
     function recalcular() {
       const est = planTramosEstado(leerTramos(), emitidos);
+      const suman = String(est.sumaPct).replace('.', ',');
       resumen.textContent = est.ok
-        ? `Suman ${est.sumaPct} % ✓`
-        : `Suman ${est.sumaPct} % — ${est.error}`;
+        ? `Suman ${suman} % ✓`
+        : `Suman ${suman} % — ${est.error}`;
       resumen.style.color = est.ok ? 'var(--green-600)' : 'var(--danger)';
       btnGuardar.disabled = !est.ok || !esAdmin;
     }
@@ -1384,14 +1385,26 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       invList.innerHTML = '<p class="pfic-nota">No hay facturas generadas.</p>';
       return;
     }
+    // SCRUM-2195f · solo el administrador ve qué ha sido de cada factura; el operario, su lista de siempre (SCRUM-1707).
+    const conEtiquetas = window.appUserRole === 'admin';
+    if (conEtiquetas) invList.className = 'facturas-con-etiqueta';
     invoices.forEach((inv) => {
       const div = document.createElement('div');
       div.className = 'invoice-item';
       div.style.cursor = 'pointer';
       const resumen = document.createElement('p');
       resumen.style.margin = '0';
+      // SCRUM-2195f · el estado, con la pieza de la ficha del trabajo. La rectificada entera sin cobrar ya no se debe (lo
+      // dice el servidor, `vale`): ni se cobra ni se dice «PENDIENTE». Es solo un rótulo: su estado no cambia.
+      const yaNoSeDebe = inv.status === 'pending' && inv.vale === false;
+      const estado = yaNoSeDebe ? { label: 'Rectificada', pillClass: 'status-pill-draft' } // APROBADO por el orquestador por delegación, 27-dic-2026 (SCRUM-2195 c.25152).
+        : window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
+      // La rectificativa nace `paid` y nadie la ha cobrado: su rótulo, el de la ficha del trabajo, y sin estado.
+      const esRectificativa = conEtiquetas && tipoDeFactura(inv) === 'rectificativa';
+      const rotulo = esRectificativa ? `${escHtml(jobDetDocLabel(inv))} ` : '';
+      const etiqueta = conEtiquetas && !esRectificativa ? ` <span class="status-pill ${estado.pillClass}">${escHtml(estado.label)}</span>` : '';
       resumen.innerHTML =
-        `<strong>${escHtml(inv.number)}</strong><br>` +
+        `<strong>${rotulo}${escHtml(inv.number)}</strong>${etiqueta}<br>` +
         `Total: <span class="amount-muted">${fmtQuoteMoney(inv.total, inv.currency || cur)}</span><br>` +
         `Creada: ${inv.createdAt ? new Date(inv.createdAt).toLocaleString('es-ES') : '—'}`;
       div.appendChild(resumen);
@@ -1407,7 +1420,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFactura(); }
       });
 
-      if (inv.status === 'pending') {
+      if (inv.status === 'pending' && !yaNoSeDebe) {
         // SCRUM-441 · mismo selector que el detalle de factura, MISMA pieza. Dos desplegables de
         // metodos escritos por separado serian dos listas, que es justo lo que este ticket evita.
         let selMetodo = null;

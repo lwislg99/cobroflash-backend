@@ -1246,7 +1246,7 @@ router.get('/:id', async (req, res) => {
       console.error('[GET /admin/quotes/:id] enlaceEntregado:', (e as Error)?.message);
     }
     const cuerpo = { ...detail, firmaConTrazo, waDelivery, whatsappEnviado, enlaceEntregado, correoEnviado, ultimoCorreo, asignados, ...(albaranOrigen ? { albaranOrigen } : {}), ...(maintenance ? { maintenance } : {}) };
-    return res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento(cuerpo as unknown as Record<string, unknown>));
+    return res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento({ ...cuerpo, invoices: detail.invoices.map(({ type: _tipo, ...f }) => f) } as unknown as Record<string, unknown>)); // SCRUM-2195f
   } catch (err: any) {
     console.error('[GET /admin/quotes/:id]', err);
     if (err.message === 'quote_not_found') {
