@@ -39,15 +39,15 @@ async function leyendo(abrir) {
   return { antes, durante, despues: aviso.className };
 }
 
-for (const [cual, abrir] of [
-  ['productos', (ctx) => ctx.abrirImportadorCatalogo('productos', {})],
-  ['proveedores', (ctx) => ctx.abrirImportadorCatalogo('proveedores', {})],
-  ['clientes', (ctx) => ctx.abrirImportadorVistaPrevia()],
-]) {
-  test(`SCRUM-1535c ④ · importar ${cual}: mientras se lee el archivo se dice, con el tono informativo`, async () => {
+test('SCRUM-1535c ④ · al importar productos, proveedores o clientes, mientras se lee el archivo se dice, con el tono informativo', async () => {
+  for (const [cual, abrir] of [
+    ['productos', (ctx) => ctx.abrirImportadorCatalogo('productos', {})],
+    ['proveedores', (ctx) => ctx.abrirImportadorCatalogo('proveedores', {})],
+    ['clientes', (ctx) => ctx.abrirImportadorVistaPrevia()],
+  ]) {
     const { antes, durante, despues } = await leyendo(abrir);
-    assert.equal(antes, 'alert csv-oculto', '🔴 el aviso sale antes de elegir nada');
-    assert.deepEqual(durante, ['alert info', 'Leyendo el archivo…'], '🔴 sin tono, `styles.css` lo oculta');
-    assert.equal(despues, 'alert error', '🔴 el fallo ya no sale como fallo');
-  });
-}
+    assert.equal(antes, 'alert csv-oculto', `🔴 ${cual}: el aviso sale antes de elegir nada`);
+    assert.deepEqual(durante, ['alert info', 'Leyendo el archivo…'], `🔴 ${cual}: sin tono, \`styles.css\` lo oculta`);
+    assert.equal(despues, 'alert error', `🔴 ${cual}: el fallo ya no sale como fallo`);
+  }
+});
