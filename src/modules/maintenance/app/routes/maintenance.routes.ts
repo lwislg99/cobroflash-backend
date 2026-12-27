@@ -14,9 +14,11 @@ import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems } from '../../../job
 import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-2198f
 import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
 import {
-  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, SOLO_REVISIONES, sumarMeses,
+  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
+import { buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
@@ -292,7 +294,37 @@ const elementoSchema = equipoCreateSchema.extend({ location: textoOpcional });
 const instalacionSchema = elementoSchema.extend({ customerId: idSchema, customerSiteId: idSchema.nullable().optional(), contractRef: textoOpcional });
 const editarInstalacionSchema = instalacionSchema.omit({ customerId: true }).extend({ parentId: idSchema.nullable() }).partial()
   .refine((b) => Object.keys(b).length > 0, { message: 'nada_que_cambiar' });
-const listarSchema = z.strictObject({ customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), pagina: paginaSchema });
+
+// SCRUM-2198o · los filtros. Esquema cerrado: uno desconocido o mal escrito es un 400, nunca la lista entera en silencio.
+// Los valores van separados por comas, cada uno codificado aparte. `poblaciones=` vacío no es «sin filtro»: es «los que no tienen población».
+const numeros = (minimo: number) => z.string().regex(/^\d{1,10}(,\d{1,10})*$/).transform((s) => s.split(',').map(Number))
+  .refine((ids) => ids.every((id) => id >= minimo && id <= INT_COLUMNA_MAX)).transform((ids) => ids.map(String)).optional();
+const deEstos = (codigos: readonly string[]) => z.string().transform((s) => s.split(',')).refine((v) => v.every((c) => codigos.includes(c))).optional();
+const textos = z.array(z.string().max(200));
+const escrito = z.string().trim().max(200).transform(sinTildes).optional(); // vacío no filtra: es la caja recién borrada
+const comunes = { clientes: numeros(1), clienteTexto: escrito, poblaciones: textos.optional(), poblacionTexto: escrito, q: escrito, pagina: paginaSchema };
+const instalacionesSchema = z.strictObject({ ...comunes, customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), tipos: textos.refine((v) => v.every((t) => t.trim())).optional() });
+const buscarSchema = z.strictObject({
+  ...comunes, estado: deEstos(ESTADO), listas: numeros(1), listaTexto: escrito, tecnicos: numeros(0), tecnicoTexto: escrito, desde: dia.optional(), hasta: dia.optional(),
+  visita: z.enum(VISITA).transform((v) => [v]).optional(), orden: z.enum(ORDEN).default('vence'),
+}).refine((f) => !f.desde || !f.hasta || f.desde <= f.hasta, { path: ['desde'] });
+/**
+ * Los filtros tal como vienen. Los de texto se separan ANTES de descodificar: en `poblaciones=Palmas%2C%20Las,Getafe`
+ * la primera coma es del nombre y la segunda separa, y en `req.query` ya no se distinguen. Repetido o ilegible no
+ * es una lista, y el esquema lo rechaza.
+ */
+function filtrosDe(req: Request): Record<string, unknown> {
+  const filtros: Record<string, unknown> = { ...req.query };
+  const partes = (req.originalUrl.split('?')[1] ?? '').split('&');
+  for (const clave of ['poblaciones', 'tipos']) {
+    if (filtros[clave] === undefined) continue;
+    const suyas = partes.filter((p) => p.startsWith(`${clave}=`));
+    try {
+      filtros[clave] = suyas.length === 1 && suyas[0].slice(clave.length + 1).split(',').map((v) => decodeURIComponent(v.replace(/\+/g, ' ')));
+    } catch { filtros[clave] = null; } // «%E9» suelto
+  }
+  return filtros;
+}
 
 const fechaODejar = (v: string | null | undefined) => (v ? aFecha(v) : v);
 const columnasDeEquipo = <T extends { installedOn?: string | null; warrantyUntil?: string | null }>(datos: T) =>
@@ -318,22 +350,10 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
   return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null })) };
 }
 
-// GET /admin/maintenance/instalaciones — las de la empresa, o las de un cliente
+// GET /admin/maintenance/instalaciones — las de la empresa, con sus filtros
 router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const { customerId, pagina } = leer(listarSchema, req.query);
-    const where = { merchantId: req.merchantId, parentId: null, ...(customerId && { customerId }) };
-    const [total, instalaciones] = await Promise.all([
-      prisma.equipment.count({ where }),
-      instalacionesConNombres(where, { take: POR_PAGINA, skip: (pagina - 1) * POR_PAGINA }),
-    ]);
-    const cuantos = await prisma.equipment.groupBy({
-      by: ['parentId'], where: { merchantId: req.merchantId, parentId: { in: instalaciones.map((i) => i.id) } }, _count: { _all: true },
-    });
-    return res.json({
-      total, porPagina: POR_PAGINA,
-      instalaciones: instalaciones.map((i) => ({ ...i, elementCount: cuantos.find((c) => c.parentId === i.id)?._count._all ?? 0 })),
-    });
+    return res.json(await listaDeInstalaciones(req.merchantId, leer(instalacionesSchema, filtrosDe(req))));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
 });
 
@@ -619,6 +639,13 @@ router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('a
 
 const paraDeshacer = ({ seQuitan, seQuedan }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
   seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan,
+});
+
+// GET /admin/maintenance/revisiones/buscar — SCRUM-2198o: lo que vence y lo pausado en una lista, con sus filtros
+router.get('/revisiones/buscar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await buscarRevisiones(req.merchantId, new Date(), leer(buscarSchema, filtrosDe(req))));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones/buscar', err); }
 });
 
 function serialize(p: {

@@ -313,6 +313,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198h-postgres.test.mjs': 1,
   // SCRUM-2198m: dos importaciones a la vez, un fallo a mitad y un tiempo agotado que se deshacen enteros, y el fichero más grande; en memoria no hay cerrojo ni vuelta atrás.
   'scrum2198m-postgres.test.mjs': 6,
+  // SCRUM-2198o: el buscador contra las consultas de verdad; en memoria el `where` lo evalúa el doble.
+  'scrum2198o-postgres.test.mjs': 1,
   // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
   'scrum2198g-revision-postgres.test.mjs': 5,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
