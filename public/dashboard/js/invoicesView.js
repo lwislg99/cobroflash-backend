@@ -303,7 +303,7 @@ async function fetchInvoices(options = {}) {
     container.appendChild(wrapper);
 
     // SCRUM-1762am · el operario ve sus facturas sin dinero: ni importe, ni estado de cobro, ni lo que cuelga de ellos
-    // (filtrar por estado, marcar en bloque, el CSV). Lo decide el servidor al no mandar el total; el rol solo adelanta
+    // (filtrar por estado, marcar en bloque, el CSV; y «Pendientes», donde solo se factura). Lo decide el servidor al no mandar el total; el rol solo adelanta
     // la respuesta, para que la tabla no nazca con columnas que se van a quitar.
     let sinDinero = false;
     function quitarElDinero() {
@@ -311,7 +311,7 @@ async function fetchInvoices(options = {}) {
       sinDinero = true;
       // De la cabecera se quedan número, cliente, fecha y acciones: las mismas celdas que pinta cada fila de abajo.
       const columnas = [...thead.querySelectorAll('th')].filter((_, i) => ![1, 2, 3, 8].includes(i));
-      [exportBtn, header.querySelector('.btn-primary'), selectStatus, bulkBar, ...columnas].forEach((n) => n && n.remove());
+      [exportBtn, header.querySelector('.btn-primary'), selectStatus, bulkBar, tabs, panelPendientes, ...columnas].forEach((n) => n && n.remove());
     }
 
     // Cabecera: título + conteo + acciones
@@ -1129,7 +1129,7 @@ async function fetchInvoices(options = {}) {
     reload();
     // Badge de "Pendientes" visible desde el primer render, sin esperar a que el usuario
     // pulse la pestaña (decisión fundador: la urgencia se ve sin rehacer la expectativa).
-    reloadPendientes();
+    if (!restringido) reloadPendientes(); // SCRUM-1762am · el operario no factura: ni la pestaña ni la petición
   }
 
   // Hacemos la función accesible desde otros scripts

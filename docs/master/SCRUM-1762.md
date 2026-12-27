@@ -880,6 +880,11 @@ Cambian `scrum1397` (su factura ya no suma y su PDF contesta 403) y `scrum1403` 
 **No hecho, a la espera de decisión:** la factura dentro de la ficha del presupuesto sigue llevando importe y estado; `?status=` sigue
 filtrando por estado de cobro; el globo del menú dice cuántas están pendientes; el historial del cliente dice «Pago recibido»; la lista
 de presupuestos trae cómo se cobró; el portal de un cliente cuyas facturas ya eran suyas se le sigue dando. Un importe escrito a mano en
-un concepto se lee. En Facturas › Pendientes el operario ve «No se han podido cargar los pendientes de facturar»: ya pasaba en `main`.
+un concepto se lee.
 
-Mutaciones: catálogo → tests/scrum1762am-facturas-sin-precio.test.mjs
+**Facturas › Pendientes.** El operario veía la pestaña con su cifra y, al abrirla, «No se han podido cargar los pendientes de facturar»
+(pasaba en `main`: le falta el importe). Ahí solo se factura, y él no puede: se quedan fuera la pestaña, su cifra y la petición. La
+pestaña no tiene dirección propia, así que `#invoices` guardada abre la lista. El servidor no cambia.
+A9: comprobación → `tests/scrum1762am-facturas-pendientes.test.mjs`
+
+Mutaciones: catálogo → tests/scrum1762am-facturas-sin-precio.test.mjs y tests/scrum1762am-facturas-pendientes.test.mjs
