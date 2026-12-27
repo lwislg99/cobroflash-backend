@@ -154,3 +154,32 @@ A 30 y 100 ms, los doce casos aciertan 30 de 30 en cada idioma. Antes solo falla
 
 Pruebas: `tests/scrum2201e-select-tardio.test.mjs` (3 casos).
 Mutaciones: catálogo → `tests/scrum2201e-select-tardio.test.mjs`
+
+---
+
+# SCRUM-2201c · La cantidad a facturar de un albarán tampoco pierde la coma
+
+**Medido contra:** `origin/main` = `a9ecbed9e2680f3e808b70d94ca2199806b0596b` · 2026-12-27T15:18:20Z
+A9: sin fallo que generalice — se quita la exclusión que 2201 dejó a propósito
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
+**Permiso:** Luis, 27-dic-2026 15:04:11Z, uuid 1d618898-a21b-4a4b-8efe-a90e68e8665a: «sí, arregla también la coma y los miles en la cantidad a facturar de un albarán, cambia esa prueba y súbelo». El código que emite la factura no se toca; cambia el número que la pantalla le manda.
+
+**Qué cambia:** se quita de la pieza la excepción de «Facturar lo entregado» (`openFacturarParcialSheet`), y la prueba que la fijaba dice ahora lo contrario. El «Fuera, a propósito» de la primera sección deja de valer.
+
+Hoja de verdad en Chrome, pulsando «Emitir factura» con el envío cortado. Cantidad que viaja:
+
+| se teclea | en inglés, antes | en inglés, ahora | en español, antes | en español, ahora |
+|---|---|---|---|---|
+| 2,5 | 25 | 2,5 | 2,5 | 2,5 |
+| 12,50 | 1250 | 12,5 | 12,5 | 12,5 |
+| 0,125 | 125 | 0,125 | 0,125 | 0,125 |
+| 2.5 | 2,5 | 2,5 | 2,5 | 2,5 |
+| 3 | 3 | 3 | 3 | 3 |
+| 1.234,5 | 1,2345 | 1234,5 | 1,2345 | 1234,5 |
+
+**En español cambia una cosa:** las cantidades con punto de miles y decimales, tecleadas o pegadas. Lo demás viaja igual.
+
+**Límites:** no se ha emitido ninguna factura. El servidor sigue rechazando lo que pase de lo pendiente, así que antes un «2,5» leído como 25 solo se colaba si quedaban 25 o más.
+
+Pruebas: `tests/scrum2201-la-coma-no-se-pierde.test.mjs` (el último caso, al revés que antes).
+Mutaciones: catálogo → `tests/scrum2201-la-coma-no-se-pierde.test.mjs`
