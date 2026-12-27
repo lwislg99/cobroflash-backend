@@ -8,6 +8,7 @@
 // Sin base: el cliente REAL con el motor sustituido; se lee la consulta que habría salido. Corre siempre.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { destinoDesechable } from '../scripts/_db-guard.mjs';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
@@ -20,6 +21,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 // Una URL que no lleva a ningún sitio: aquí no se abre ninguna conexión.
 process.env.DATABASE_URL = 'postgresql://nadie@127.0.0.1:1/nada_test';
+// Y se comprueba antes de cargar la aplicación (SCRUM-1575b): si alguien cambia la URL, no pasa de aquí.
+assert.ok(destinoDesechable(process.env.DATABASE_URL).ok, 'el destino de esta prueba no es desechable');
 const { prisma } = await import('../dist/core/db/prisma.js');
 const equipo = await import('../dist/modules/team/domain/team.service.js');
 after(() => prisma.$disconnect());
