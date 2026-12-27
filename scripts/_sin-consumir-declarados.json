@@ -1,7 +1,6 @@
 {
   "leeme": "SCRUM-1185 · Piezas CONSTRUIDAS Y SIN CONSUMIR que ya estaban así el 27-sep-2026 (censo de S0, base f888a039). NO es un suelo: es la lista, pieza a pieza. El guard `tests/scrum1185-trinquete-sin-consumir.test.mjs` falla si aparece una pieza que no está aquí, si una de aquí deja de salir (se conectó: muévela a `retiradas` con su motivo) o si una de `retiradas` vuelve. `donde` es informativo (las líneas se mueven); la identidad es `clave`. `ticket: SCRUM-1185` = sin ticket propio todavía.",
   "declaradas": [
-    {"clave":"cuerpo · PATCH /admin/partes/:id::checklist","donde":"src/modules/jobs/app/routes/partes.routes.ts:900","carril":"S4","ticket":"SCRUM-2198","motivo":"S1 · SCRUM-2198: lo manda la pantalla del parte (tarea 10, S4); hasta entonces ningún parte lleva lista, porque MAINTENANCE_ENABLED está apagado"},
     {"clave":"ruta · GET /admin/maintenance/instalaciones/:id","donde":"src/modules/maintenance/app/routes/maintenance.routes.ts:330","carril":"S1","ticket":"SCRUM-2198","motivo":"S1 · SCRUM-2198: la consume la pantalla de mantenimientos (tarea 5); hasta entonces, detrás de MAINTENANCE_ENABLED apagado"},
     {"clave":"ruta · PUT /admin/maintenance/instalaciones/:id","donde":"src/modules/maintenance/app/routes/maintenance.routes.ts:368","carril":"S1","ticket":"SCRUM-2198","motivo":"S1 · SCRUM-2198: la consume la pantalla de mantenimientos (tarea 5); hasta entonces, detrás de MAINTENANCE_ENABLED apagado"},
     {"clave":"ruta · POST /admin/maintenance/instalaciones/:id/elementos","donde":"src/modules/maintenance/app/routes/maintenance.routes.ts:351","carril":"S1","ticket":"SCRUM-2198","motivo":"S1 · SCRUM-2198: la consume la pantalla de mantenimientos (tarea 5); hasta entonces, detrás de MAINTENANCE_ENABLED apagado"},
@@ -198,6 +197,7 @@
     {"clave":"export · src/integrations/gemini.ts::esCaidaTransitoria","donde":"src/integrations/gemini.ts:177","carril":"S1","ticket":"SCRUM-1996","motivo":"S1 · SCRUM-1996 ①: la ruta del dictado ya no llama a Gemini; noContesto sale del tiempo_agotado del cerebro (GO SCRUM-1656 c.23324). Lo sigue corriendo scrum1856b ①. Se retira con el cable de Gemini (SCRUM-1919)."}
   ],
   "retiradas": [
+    {"clave":"cuerpo · PATCH /admin/partes/:id::checklist","motivo":"SCRUM-2198j (S4): la manda public/dashboard/js/parteLista.js, la lista de comprobación en la hoja del parte; la mueve S4 con la pantalla, como decía su declaración"},
     {"clave":"ruta · PUT /admin/quotes/:id/fotos/en-el-pdf","motivo":"SCRUM-1999f (S2): conectada en public/dashboard/js/quotesDetailView.js, la casilla «Añadir las fotos al PDF»"},
     {"clave":"cuerpo · POST /admin/expenses::retencionPracticadaTipo","motivo":"SCRUM-1721 (S2, pieza ⑤): conectada en public/dashboard/js/expensesView.js, el campo «¿Le has retenido IRPF?» del modal del gasto"},
     {"clave":"cuerpo · POST /admin/expenses::retencionPracticadaCuota","motivo":"SCRUM-1721 (S2, pieza ⑤): conectada en public/dashboard/js/expensesView.js, el campo «¿Le has retenido IRPF?» del modal del gasto"},

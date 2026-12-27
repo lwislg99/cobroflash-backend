@@ -115,6 +115,12 @@ const CLAVES_LOCALES = [
       + 'profesional tras una recarga, no para que lo lea quien coja el móvil después de cerrar sesión.',
   },
   {
+    // SCRUM-2198 · lo contestado en la lista de comprobación que aún no ha subido (`parteLista.js`).
+    patron: /^yaqu_parte_lista_/, almacen: 'localStorage', purga: true,
+    motivo: 'SE PURGA: dice qué se encontró mal en la instalación de un cliente. Está aquí hasta que suba, para '
+      + 'quien la está revisando, no para quien coja el móvil después de cerrar sesión.',
+  },
+  {
     patron: /^yaqu_sesion_sin_cobertura$/, almacen: 'localStorage', purga: true,
     motivo: 'SCRUM-918 · SE PURGA: es la copia de la última respuesta de /admin/me —nombre, negocio, '
       + 'rol— para poder arrancar la app SIN RED. Tras cerrar sesión no debe arrancar nada: quien '
@@ -543,13 +549,13 @@ const COPIAS_COMO_MUCHO = 20;
 const CAMPOS_DE_LA_COPIA = [
   'id', 'jobId', 'clienteNombre', 'numero', 'fecha', 'obra', 'referencia', 'entrada', 'salida',
   'desplazamientos', 'kilometros', 'tecnicos', 'tipo', 'notas', 'estado', 'firmoElCliente', 'firmoElTecnico',
-  'firmadoPorNombre', 'firmadoTecnicoNombre', 'puedeEditarContenido', 'queHayQueHacer', 'queHayQueHacerPropio',
+  'firmadoPorNombre', 'firmadoTecnicoNombre', 'puedeEditarContenido', 'queHayQueHacer', 'queHayQueHacerPropio', 'checklist',
   'visitaN', 'visitaM', 'tiempo', 'huella',
 ];
 /** Lo que un guardado puede cambiar. Su respuesta no trae todo lo demás: el nombre del cliente llega vacío. */
 const CAMPOS_QUE_SE_GUARDAN = [
   'obra', 'referencia', 'entrada', 'salida', 'desplazamientos', 'kilometros', 'tecnicos', 'tipo', 'notas', 'lineas',
-  'queHayQueHacerPropio', 'tiempo', 'huella',
+  'queHayQueHacerPropio', 'checklist', 'tiempo', 'huella',
 ];
 const CAMPOS_DE_UNA_LINEA = ['id', 'bloque', 'unds', 'descripcion', 'datosNoRespaldados'];
 

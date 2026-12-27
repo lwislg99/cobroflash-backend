@@ -384,6 +384,14 @@
     if (!parte || !Array.isArray(parte.lineas)) return null;
     return parte.lineas;
   }
+  /**
+   * ¿El parte no dice nada de lo que se hizo? La pregunta del servidor (`puedeFirmarse`): sin líneas y, si lleva
+   * lista de comprobación, sin ningún punto contestado (SCRUM-2198).
+   */
+  function parteVacio(parte) {
+    var lineas = lineasOCeguera(parte);
+    return (!lineas || lineas.length === 0) && !(window.parteLista && window.parteLista.algoContestado(parte));
+  }
 
   /** Una fila del bloque. DOS columnas: unidades y descripción. No hay una tercera. */
   /**
@@ -1307,6 +1315,8 @@
       // ejecutando `permisoDeCampos`. Entrada, salida, desplazamiento y kilómetros viven en su
       // paso (SCRUM-1175 PR-A); obra, REF, técnicos, tipo y notas, plegados al final (PR-C).
       pintarHoras(parte, editable) +
+      // SCRUM-2198 · la lista de comprobación de una revisión (`parteLista.js`). Sin lista no pinta nada.
+      (window.parteLista ? window.parteLista.pintar(parte, editable) : '') +
       // El dictado solo tiene sentido mientras el contenido se pueda tocar: ofrecerlo en un parte
       // firmado sería enseñar un camino que el siguiente paso cierra con un 409.
       // SCRUM-1675 · con lo que quedó dictado en este móvil, si lo hay.
@@ -2664,7 +2674,7 @@
     // como siguiente paso sería mandar al operario contra un rechazo. Con una línea vuelve a serlo.
     // El botón SIGUE ahí y con su mismo camino (SCRUM-890 ya no abre el pad y dice por qué): solo
     // pierde el verde, que es lo que se pulsa sin leer (canon de SCRUM-823).
-    var enEspera = !Array.isArray(parte.lineas) || parte.lineas.length === 0;
+    var enEspera = parteVacio(parte);
     var firmas = parte.firmas || {};
     var recuadro = function (firmado, marca, rotulo, hecho, quien, vista, alt) {
       return firmado
@@ -2766,7 +2776,7 @@
       { rotulo: TEXTOS.desplazamiento, valor: p.desplazamientos },
       { rotulo: TEXTOS.kilometros, valor: km },
       { rotulo: TEXTOS.notas, valor: p.notas },
-    ].filter(function (d) { return d.valor !== null && d.valor !== undefined && String(d.valor).trim() !== ''; });
+    ].concat(window.parteLista ? window.parteLista.paraFirmar(p) : []).filter(function (d) { return d.valor !== null && d.valor !== undefined && String(d.valor).trim() !== ''; });
   }
 
   /** El parte que se está enseñando en cada sitio: para saber qué ha cambiado tras una relectura. */
@@ -2776,6 +2786,7 @@
     ['[data-parte-bloque="mano_obra"]', 'mano_obra'],
     ['[data-parte-bloque="materiales"]', 'materiales'],
     ['[data-parte-datos-del-parte]', ['obra', 'referencia', 'tipo', 'tecnicos', 'notas']],
+    ['[data-parte-lista]', ['checklist']], // SCRUM-2198 · al final: `DONDE_SE_VE[3]` son los datos del parte
   ];
   /**
    * SCRUM-307 · el primer bloque de la ficha, de arriba abajo, que dice algo distinto en `antes` y `ahora`. Lo
@@ -2827,7 +2838,7 @@
     // 🔴 SCRUM-890 · UN PARTE VACÍO NO ABRE EL PAD. El servidor lo rechaza seguro (409
     // `parte_vacio`), así que abrirlo era pedirle al cliente que firmara delante del profesional
     // para nada. Se dice por qué y qué hacer, junto al botón.
-    if (lineas.length === 0) {
+    if (parteVacio(parte)) {
       if (typeof o.avisar === 'function') o.avisar(TEXTOS.parteVacioNoSeFirma);
       return false;
     }
@@ -3457,7 +3468,7 @@
     if (parte.paroPendiente && parte.paroPendiente.rechazado) avisarDelTiempo(contenedor, TEXTOS.noSeGuardoElCambio); // SCRUM-307 (T4)
     atarPuntosPropios(contenedor, parte, parteId, pedir); // SCRUM-1940
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
-    if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
+    var fotosDelParte = typeof window.parteAtarFotos === 'function' ? window.parteAtarFotos(contenedor, parte, { apiRequest: pedir }) : null;
     atarGastoDelParte(contenedor, parte, pedir, o); // SCRUM-1982 · SCRUM-1994 (el resumen)
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
@@ -3919,7 +3930,7 @@
     // ponía al día el repintado; ahora, quien asienta la primera línea. Los botones y su cable no se
     // tocan: sólo dejan de estar «en espera».
     var ponerFirmasAlDia = function () {
-      if (!Array.isArray(parte.lineas) || parte.lineas.length === 0) return;
+      if (parteVacio(parte)) return;
       var pista = contenedor.querySelector('[data-parte-apunta-primero]');
       if (pista && pista.insertAdjacentHTML) {
         pista.insertAdjacentHTML('afterend', pistaDeLasFirmas(false));
@@ -4473,18 +4484,28 @@
       await pintarLoGuardadoAqui();
     };
 
+    // SCRUM-2198 · la lista de comprobación. Guarda en la misma fila que los campos y las líneas, y firmar la espera.
+    var laLista = !window.parteLista ? null : window.parteLista.atar(contenedor, parte, {
+      pedir: pedir,
+      fotos: fotosDelParte,
+      enOrden: function (fn) { return enOrdenDelParte(parte, fn); },
+      alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); },
+      releer: function () { return repintarSiSePuedeLeer(null); },
+    });
+
     var cuantosSinGuardar = function () {
       return !contenedor.querySelectorAll ? 0 : contenedor.querySelectorAll('[data-parte-campo-no-guardado],[data-linea-no-guardada]').length;
     };
     // Lo que está en la ficha y NO en el servidor. No se cuentan los avisos de campo: el de un rechazo se
     // queda puesto cuando la casilla ya ha vuelto a lo guardado, y ahí no hay nada pendiente.
     var hayCambioSinGuardar = function () {
-      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar
+      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar || !!(laLista && laLista.haySinGuardar())
         || !!(contenedor.querySelector && contenedor.querySelector('[data-linea-no-guardada]'));
     };
     var reintentarLoQueNoSeGuardo = function () {
       Object.keys(sinGuardar).forEach(function (nombre) { guardarCampo(nombre, sinGuardar[nombre]); });
       if (lineasSinGuardar) guardarLineasEnOrden(null);
+      if (laLista) laLista.reintentar();
     };
 
     var PREGUNTA_ANTES_DE_REEMPLAZAR = { cliente: TEXTOS.yaHayFirmaGuardadaCliente, tecnico: TEXTOS.yaHayFirmaGuardadaTecnico };
@@ -4542,8 +4563,7 @@
         // Un parte que no va a abrir el pad (vacío, o sin líneas legibles) no tiene nada que
         // reemplazar: va por el camino de siempre, EN EL MISMO CLIC. Su aviso sale junto al botón
         // sin esperar a la cola (SCRUM-890).
-        var lineas = lineasOCeguera(parte);
-        if (!lineas || lineas.length === 0) { firmar(); return; }
+        if (!lineasOCeguera(parte) || parteVacio(parte)) { firmar(); return; }
         // Firmar encima de una firma guardada la REEMPLAZA (la clave de la cola es por parte y
         // tipo). Se puede, pero no en silencio. Se pregunta EN EL CLIC y no al pintar: quien firma
         // sin red y cierra el pad sigue en esta pantalla, pintada cuando no había nada.
