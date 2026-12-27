@@ -4,7 +4,7 @@
 // SCRUM-2198f: instalaciones, detectores, planes de revisión y lo que vence.
 // Todo tras flag MAINTENANCE_ENABLED (merchant opt-in, OFF): sin flag → 404.
 import { cabeEnColumnaInt, INT_COLUMNA_MAX } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
-import { Router, type RequestHandler, type Response } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../core/db/prisma';
@@ -20,6 +20,10 @@ import {
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
+import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
+import { cotejar, deshacer, importar, previaDeDeshacer } from '../../domain/importarInstalaciones';
+import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
+import { loteValido } from '../../../system/domain/borradoEnBloque';
 import { requireRole } from '../../../../core/http/authMiddleware'; // A12.4 (S1: default admin-only)
 
 const router = Router();
@@ -270,10 +274,10 @@ function idDeLaRuta(bruto: unknown): number {
 
 /** Cerrojo por empresa (1759): quién cuelga de quién y qué plan hay se mira y se escribe sin que otro cambie entre medias. */
 const INSTALACIONES_LOCK_NS = 1759;
-const conCerrojo = <T>(merchantId: number, hacer: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(async (tx) => {
+const conCerrojo = <T>(merchantId: number, hacer: (tx: Prisma.TransactionClient) => Promise<T>, timeout = 5000) => prisma.$transaction(async (tx) => {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${merchantId}::int)`;
   return hacer(tx);
-});
+}, { timeout });
 
 const idSchema = z.number().int().positive().max(INT_COLUMNA_MAX);
 const textoOpcional = z.string().trim().max(200).nullable().optional().transform((v) => v || (v === undefined ? undefined : null));
@@ -530,6 +534,73 @@ router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (re
     const { pagina } = leer(z.strictObject({ pagina: paginaSchema }), req.query);
     return res.json(await agendaDeRevisiones(req.merchantId, new Date(), pagina));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones', err); }
+});
+
+// ── SCRUM-2198m · TRAER INSTALACIONES DE UN EXCEL ────────────────────────────────────────────────────
+//
+// El contrato de los otros importadores: el fichero va en base64, «analizar» no escribe y «ejecutar» exige la huella del
+// fichero que se vio. No avisa a nadie.
+
+const IMPORTAR_MS = 60_000; // 5.000 filas; con los 5 s de siempre se desharía a medias de escribir
+const mesesSiNoDiceSchema = z.object({ mesesSiNoDice: meses.nullable().default(null) });
+
+async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
+  const { mesesSiNoDice } = leer(mesesSiNoDiceSchema, req.body ?? {});
+  const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
+  if (!p.ok) throw new Rechazo(p.status, { error: p.error, ...(p.max && { details: { max: p.max } }) });
+  const zona = await zonaDeLaEmpresa(req.merchantId);
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice } };
+}
+function loteDeLaRuta(bruto: unknown): string {
+  if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });
+  return bruto;
+}
+
+// POST /admin/maintenance/import/analizar — la vista previa. No escribe nada
+router.post('/import/analizar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { huella, tabla, plan, ctx } = await prepararInstalaciones(req, 'analizar');
+    const { instalaciones: _dentro, ...cotejado } = await cotejar(prisma, req.merchantId, plan, ctx);
+    return res.json({ huella, codificacion: tabla.codificacion, origen: plan.origen, hoja: plan.hoja, mapeo: plan.mapeo, columnas: plan.columnas, ...cotejado });
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/analizar', err); }
+});
+
+// POST /admin/maintenance/import/ejecutar — las crea, todas o ninguna
+router.post('/import/ejecutar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { huella, plan, ctx } = await prepararInstalaciones(req, 'ejecutar');
+    const merchantId = req.merchantId;
+    const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx), IMPORTAR_MS);
+    if ('faltanListas' in r) throw new Rechazo(409, { error: 'faltan_listas', details: { claves: r.faltanListas } });
+    recordAudit({
+      merchantId, teamMemberId: req.teamMemberId ?? null, action: 'importacion_ejecutada', entityType: 'equipment',
+      meta: { huella, ...r.recuento, lote: r.lote }, // cifras, nunca filas: ahí hay datos de clientes
+    });
+    return res.json(r);
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/ejecutar', err); }
+});
+
+// GET /admin/maintenance/import/lote/:lote/previa — qué se quitaría y qué no
+router.get('/import/lote/:lote/previa', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const previa = await previaDeDeshacer(prisma, req.merchantId, loteDeLaRuta(req.params.lote));
+    if (!previa) throw noEncontrado();
+    return res.json(paraDeshacer(previa));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/import/lote/:lote/previa', err); }
+});
+
+// POST /admin/maintenance/import/lote/:lote/deshacer — quita lo del lote que nadie ha usado
+router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const lote = loteDeLaRuta(req.params.lote);
+    const hecho = await conCerrojo(req.merchantId, (tx: Prisma.TransactionClient) => deshacer(tx, req.merchantId, lote), IMPORTAR_MS);
+    if (!hecho) throw noEncontrado();
+    return res.json(paraDeshacer(hecho));
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/lote/:lote/deshacer', err); }
+});
+
+const paraDeshacer = ({ seQuitan, seQuedan }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
+  seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan,
 });
 
 function serialize(p: {

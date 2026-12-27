@@ -112,6 +112,7 @@
     {"fichero":"src/modules/metrics/domain/embudoDelDueno.ts","fuente":"/(^|\\.)(example\\.(com|org|net)|example|test|invalid|localhost|local)$/","clase":"maquina","motivo":"el dominio del correo de la cuenta, ya en minúsculas, contra los nombres reservados para pruebas (RFC 2606/6761): nombre de dominio, no lenguaje (SCRUM-2100)"},
     {"fichero":"src/modules/search/domain/terminoBuscado.ts","fuente":"/^pt[\\s-]*(\\d{1,6})$/i","clase":"maquina","motivo":"el prefijo PT de nuestra propia serie de partes y su número, tecleado en el buscador: formato de máquina, no lenguaje (SCRUM-2027)"},
     {"fichero":"src/modules/jobs/domain/listasDeAlarmas.ts","fuente":"/^[a-z0-9][a-z0-9-]{0,39}$/","clase":"maquina","motivo":"el id de un punto de la lista de comprobación: un código ASCII nuestro que se valida, no lenguaje (SCRUM-2198e)"},
-    {"fichero":"src/modules/jobs/domain/listasDeAlarmas.ts","fuente":"/^[0-9a-f]{64}$/","clase":"maquina","motivo":"el sha256 de una foto, en hexadecimal: formato de máquina, no lenguaje (SCRUM-2198e)"}
+    {"fichero":"src/modules/jobs/domain/listasDeAlarmas.ts","fuente":"/^[0-9a-f]{64}$/","clase":"maquina","motivo":"el sha256 de una foto, en hexadecimal: formato de máquina, no lenguaje (SCRUM-2198e)"},
+    {"fichero":"src/modules/maintenance/domain/leerInstalaciones.ts","fuente":"/^(\\d{1,2})(?: de |[-/. ])([a-z]{3,10})\\.?(?: de | del |[-/. ])(\\d{4}|\\d{2})$/","clase":"persona","motivo":"una fecha con el mes en letras, escrita por el profesional en su Excel («15 de marzo de 2026»), ya pasada por sinTildes (SCRUM-2198m)"}
   ]
 }
