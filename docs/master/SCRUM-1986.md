@@ -378,3 +378,26 @@ La relectura de las tres últimas de emitir está en `plazosVigentes.repo.ts`, q
 
 Pruebas: `tests/scrum1986m-factura-y-plazos.test.mjs` (18 casos), `tests/scrum1986m-la-pantalla-se-recarga.test.mjs` (5) y `tests/scrum1986m-factura-y-plazos-postgres.test.mjs` (10, con banco desechable; declarados en `scrum419`).
 Mutaciones: catálogo → `tests/scrum1986m-factura-y-plazos.test.mjs` y `tests/scrum1986m-la-pantalla-se-recarga.test.mjs`
+
+## SCRUM-1986n · Al aceptar el cliente, la factura sale con los plazos de ese momento (rama `scrum-1986n-plazos-al-aceptar`)
+
+**Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:24:24Z
+A9: sin fallo que generalice — es el límite que dejó apuntado el tramo 1986m
+**Skills:** `verifactu` y `yaqu-verifactu-sif`.
+
+**Permiso (regla 40):** Luis, fundador, en la ventana del orquestador el 27-dic-2026 a las 20:50:43 UTC (uuid 941d5f8c-7c2f-48cc-914c-255798879948): «sí, arregla también el cruce de los plazos cuando el cliente acepta el presupuesto, y súbelo con sus pruebas nuevas». La frase llega por el encargo y contesta a la tarjeta `plazos-al-aceptar-27dic`: al aceptar, YaQu vuelve a mirar los plazos y usa los que valen en ese momento, el cliente no ve ningún error ni texto nuevo, y en una aceptación normal no cambia nada. No cambian la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida, ni se toca `src/lib/invoicing.ts`.
+
+**Qué cambia, solo en `POST /quote/:token/decision` (`quotes.routes.ts`):** con el cerrojo de serie tomado y antes de pedir número, relee los plazos y con ellos calcula otra vez el tramo, las líneas, el importe, el nombre del tramo y las formas de pago. De esa factura salen el cobro, el texto del WhatsApp y la respuesta, y las condiciones de pago que deciden si se manda el cobro son también las de ese momento. Con la opción elegida por el cliente, los plazos se aplican a su importe.
+
+- Si el presupuesto ya no tiene plazos que facturar al aceptar, queda aceptado sin factura, igual que uno que nunca los tuvo: no gasta número ni sale el aviso de «tu factura está en proceso».
+- Si no los tenía al abrir el enlace y los tiene al aceptar, sale su primer tramo. Si se ponen después de aceptar, no sale nada solo: se factura desde el panel, como hasta ahora.
+- La fila del presupuesto se lee y no se bloquea, así que no aparece un orden de espera nuevo frente a guardar los plazos.
+
+**Medido por las rutas, en Postgres desechable:** la factura es siempre la del plan que queda guardado, en 10 de 10 por cada orden y en 120 de 120 sin fijarlo. A la vez que guardar los plazos, facturar, cobrar el resto, aceptar otra vez, fusionar clientes o borrar el presupuesto (18 combinaciones, 99 veces cada una): ningún importe que no cuadre, ningún hueco en la serie y ningún interbloqueo.
+
+**Una aceptación normal es la misma.** Este código y el de `main`, con 20 presupuestos distintos (un plazo, a medida, tres tramos, las condiciones de la casa, manual, sin condiciones, con descuento, varios tipos de IVA, sin líneas, con opciones, con firma y rechazado), con el sellado apagado y encendido, sin NIF, con la facturación apagada y fuera de España, y con y sin todas las formas de pago: 200 casos, 128 facturas. Coinciden la respuesta, los 59 campos de la factura, el cobro, los mensajes, el historial y la auditoría, salvo lo que depende del momento (identificadores, fechas, huella y PDF).
+
+**Límite:** fusionar dos clientes en el mismo instante en que uno acepta puede dar un error en una de las dos peticiones. Ya pasaba en `main` y no es de este tramo.
+
+Pruebas: `tests/scrum1986n-plazos-al-aceptar.test.mjs` (12 casos) y `tests/scrum1986n-plazos-al-aceptar-postgres.test.mjs` (4, con banco desechable; declarados en `scrum419`).
+Mutaciones: catálogo → `tests/scrum1986n-plazos-al-aceptar.test.mjs`
