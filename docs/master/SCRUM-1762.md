@@ -1076,6 +1076,35 @@ El Inicio del administrador da el mismo HTML que en `main`, a los dos anchos.
 **Queda, sin tocar:** en «Te esperan en WhatsApp», que los dos ven, un cliente puede salir como «estaba mirando sus pagos pendientes».
 
 Mutaciones: catálogo → tests/scrum1762au-inicio-del-operario.test.mjs
+## 27-dic-2026 · SCRUM-1762ao · Facturar, emitir y cobrar, un envío cada vez
+
+**Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:05:51Z
+**Skill UI:** cargada
+**Permiso de Luis**, en la ventana del coordinador: «sí, bloquea los botones de facturar, emitir y cobrar mientras se envían, que Bizum no se confirme con un doble clic, cambia esas dos pruebas y súbelo» (2026-12-27T20:48:35.075Z, uuid 3cd44e17-bc1b-458a-8ca5-f3983a63d939; contesta a la tarjeta `doble-clic-facturar-27dic`).
+A9: comprobación → `tests/scrum1762ao-facturar-y-cobrar-una-vez.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada, antes y después: con ratón, con toque a 390 y con Enter.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Bizum, en el trabajo y en la factura | un doble clic podía contestar a «¿Has recibido…?» | la pregunta espera; se confirma con dos pulsaciones separadas |
+| «Cobrar el resto», en la lista y en la ficha; emitir un albarán, en su ficha y en la del trabajo | si la pantalla se repintaba antes de la respuesta, el botón nacía encendido | un envío cada vez: nace bloqueado, también en la otra pantalla |
+| «Facturar con el presupuesto» y «Facturar lo entregado», también mientras se guarda el NIF; «Consolidar»; la factura del presupuesto | el botón no estaba bloqueado todo el rato | un envío cada vez, de la primera pulsación a la respuesta |
+| Todos ellos, si falla, si se cancela o si la ficha se recarga sola (SCRUM-1986m) | igual | el botón se suelta |
+| Factura suelta | el botón ya se bloqueaba | además, el segundo clic no pulsa la pantalla que llega |
+
+`ponerEnMarcha` y `seguirEnMarcha` (`confirmarEnvio.js`) recuerdan lo que está en marcha. Lo demás, con las piezas de Productos. Una
+pulsación normal manda la misma petición, con el mismo cuerpo. Ni un texto nuevo, y nada del servidor.
+
+**No ha hecho falta** cambiar `scrum1840` ni `scrum1233r`, aunque el permiso las cubría, ni ninguna otra prueba: el segundo clic lo para
+quien pregunta desde «Cobrar el resto» o «Emitir», y `confirmarEnvio` se queda, por defecto, como estaba.
+
+**Un efecto a propósito:** quien conteste en el mismo sitio antes de 0,6 segundos de abrirse la pregunta tiene que volver a pulsar.
+
+**No hecho:** lo que se recuerda vive en la pestaña abierta. La factura del parte y la suelta se bloquean al pulsar, pero no si se sale de
+la pantalla y se vuelve. No probado en un móvil real ni visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762ao-facturar-y-cobrar-una-vez.test.mjs
 
 ## 27-dic-2026 · SCRUM-1762aq · El albarán firmado se conserva como se firmó
 
