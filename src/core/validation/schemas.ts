@@ -509,6 +509,12 @@ export const merchantProfileUpdateSchema = z.object({
   notifyEmailOnQuoteAccepted: z.boolean().optional(),
   notifyEmailWeeklyDigest:    z.boolean().optional(),
   tecnicosPuedenPasarTrabajos: z.boolean().optional(), // SCRUM-2008 (D4-B)
+  // SCRUM-2198n · el nº de autorización que ESCRIBE la empresa. No hay un formato único que exigir, y YaQu no comprueba
+  // que valga: solo que quepa en su renglón del parte. Una línea, con alguna letra o cifra. Vacío = quitarlo.
+  licenseNumber: z.string().trim().max(40)
+    .refine((v) => v === '' || (/[\p{L}\p{N}]/u.test(v) && !/[\p{C}\p{Zl}\p{Zp}]/u.test(v)), { message: 'license_number_invalido' })
+    .transform((v) => v || null)
+    .nullable().optional(),
   // Enterprise
   brandColor:        z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   brandAccentColor:  z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),

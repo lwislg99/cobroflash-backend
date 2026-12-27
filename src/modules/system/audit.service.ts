@@ -170,7 +170,11 @@ export type AuditAction =
   // levanta para ESTAS DOS y ninguna más.
   // APROBADO · SCRUM-1656 comentario 24451
   | 'precios_actualizados'
-  | 'precios_deshechos';
+  | 'precios_deshechos'
+  // SCRUM-2198n · el administrador pone, cambia o quita el DNI de un miembro del equipo. `meta: { habia, hay }`, dos
+  // booleanos: el DNI no se escribe aquí JAMÁS.
+  // APROBADO · SCRUM-1656 comentario 25134
+  | 'dni_tecnico_cambiado';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

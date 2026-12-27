@@ -1,5 +1,5 @@
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { requireRole } from '../../../../core/http/authMiddleware';
 import { isSupportedRole, SUPPORTED_ROLES } from '../../../../core/http/roleCapabilities'; // SCRUM-147
 import { prisma } from '../../../../core/db/prisma';
@@ -15,6 +15,9 @@ import {
 // del bug era idéntica y no hay motivo para que el contrato difiera.
 import { sendSuccessBody, sendFailureBody } from '../../../../lib/sendOutcome';
 import { getTeamOverview } from '../../domain/teamOverview.service'; // SCRUM-136 (hub Equipo)
+import { dniQueSeGuarda, guardarDni, leerDni } from '../../domain/dniDelTecnico'; // SCRUM-2198n
+import { mantenimientosEncendidos } from '../../../maintenance/domain/mantenimientosEncendidos';
+import { requestIp } from '../../../system/audit.service';
 
 const router = Router();
 
@@ -162,6 +165,44 @@ router.put('/:id', async (req, res) => {
     if (err.message === 'member_not_found') return res.status(404).json({ error: 'not_found' });
     return res.status(500).json({ error: 'internal_error' });
   }
+});
+
+// ── SCRUM-2198n · EL DNI DE UN MIEMBRO, en su propia ruta: ni en la lista del equipo ni en la edición de arriba.
+// Solo el administrador de su empresa (la puerta del router) y solo con los mantenimientos encendidos: apagados, la
+// petición sigue de largo y contesta el 404 de siempre. El propio técnico tampoco lo lee aquí: ya lo sabe.
+
+/** Al registro va qué ruta y qué clase de fallo. Nunca el error entero: Prisma escribe en él los datos de la consulta. */
+function falloDelDni(res: Response, ruta: string, err: any) {
+  console.error(`[${ruta}]`, err?.name ?? 'error', err?.code ?? '');
+  return res.status(500).json({ error: 'internal_error' });
+}
+
+// GET /admin/team/:id/dni → { identityDoc: string | null }
+router.get('/:id/dni', async (req, res, next) => {
+  try {
+    if (!(await mantenimientosEncendidos(req.merchantId))) return next();
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    const dni = await leerDni(id, req.merchantId);
+    if (dni === undefined) return res.status(404).json({ error: 'not_found' });
+    return res.set('Cache-Control', 'no-store').json({ identityDoc: dni });
+  } catch (err) { return falloDelDni(res, 'GET /admin/team/:id/dni', err); }
+});
+
+// PUT /admin/team/:id/dni { identityDoc } — `null` o vacío lo quita. Devuelve lo guardado, ya sin espacios ni guiones.
+router.put('/:id/dni', async (req, res, next) => {
+  try {
+    if (!(await mantenimientosEncendidos(req.merchantId))) return next();
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    const nuevo = dniQueSeGuarda(req.body?.identityDoc);
+    if (!nuevo.ok) return res.status(400).json({ error: 'invalid_identity_doc' });
+    const hecho = await guardarDni({
+      id, merchantId: req.merchantId, dni: nuevo.dni, teamMemberId: req.teamMemberId ?? null, ip: requestIp(req),
+    });
+    if (!hecho) return res.status(404).json({ error: 'not_found' });
+    return res.set('Cache-Control', 'no-store').json({ identityDoc: nuevo.dni });
+  } catch (err) { return falloDelDni(res, 'PUT /admin/team/:id/dni', err); }
 });
 
 // POST /admin/team/:id/resend — reenviar invitación
