@@ -120,3 +120,47 @@ logo y cuánto baja lo de debajo), y por eso caen a propósito las pruebas que v
 Mutaciones: catálogo → `tests/scrum1921b-tamano-del-logo.test.mjs`
 
 A9: comprobación → `tests/scrum1921b-tamano-del-logo.test.mjs`
+
+---
+
+# Tramo 3 · 1921d: un logo ancho no tapa nada y la barra parte de lo que se ve al 100
+
+**Medido contra:** `origin/main` = `c6f6ba2d3fe7f11563ccff9af169d8bd102a7fd7` · 2026-12-27T15:23:42Z
+
+**Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin textos ni tokens nuevos.
+
+**Permiso:** se le pidió al fundador en SCRUM-1921 c.25146, porque toca `generateInvoicePdf` y cuatro comprobaciones que ya
+estaban. Contestó en la ventana del orquestador, 2026-12-27T15:05:05Z, uuid `0f99bd29-eec9-45cc-971d-1691b323db19`, copiado en el
+c.25194:
+
+«sí, arregla los logos anchos en los documentos, también en la factura, cambia esas cuatro comprobaciones del logo y súbelo»
+
+**Las cuatro comprobaciones:** `_cambios-autorizados-de-la-factura.mjs` (las huellas), `_posiciones-del-pdf.mjs` (calcula como
+pdfkit), `scrum1921-hoja-de-ejemplo-del-logo.test.mjs` y `scrum1921b-tamano-del-logo.test.mjs` (miden el logo de verdad).
+
+## El fallo
+
+La línea de siempre lleva `{ height: 40, fit: [110, 40] }`. Con `height`, pdfkit no mira `fit`: al 100 el logo mide 40 pt de
+alto (44 en la factura) y lo que dé de ancho. Leído en PDF de verdad: un logo 4:1 mide 160 pt al 100 y 116 al 105, y uno 10:1
+mide 400 y tapa «Presupuesto» y «Válido hasta…». Las pruebas no lo veían porque `tests/_posiciones-del-pdf.mjs` calculaba con `fit`.
+
+## Lo que se hizo
+
+- **Los tamaños parten de lo que hoy se ve al 100**, y hay un tope de ancho: presupuesto 280 pt, factura 250, albarán 225 y
+  parte 320. Es la hoja (495) menos el texto más largo de cada cabecera (202, 231, 255 y 162) y 12 de aire.
+- **Al 100 sólo cambia el logo que hoy tapa algo en ESE documento**: pasa a medir el tope. El resto, idéntico byte a byte.
+- **Un logo que ya mide el tope no crece más** al subir la barra. Al bajarla, encoge en proporción.
+- La hoja de ejemplo hace la misma cuenta.
+
+## Lo emitido o firmado no cambia (regla 29), y sin tocar la base
+
+`LOGO_CON_TOPE_DESDE` es una hora fija, 2026-12-27T19:00:00Z, posterior al despliegue. Hasta esa hora todo se pinta como antes. Después, manda cuándo
+se cerró cada documento: el cerrado antes conserva la forma antigua y su tamaño (al 100 o al que tuviera); el cerrado después
+lleva tope. Si esa hora ya hubiera pasado al subir la rama, una prueba cae y obliga a poner otra. Una vez servido, no se toca.
+
+Un documento que alguien vio abierto antes de esa hora y firma después sale con la forma nueva, como cualquier cambio de un
+documento abierto.
+
+Mutaciones: catálogo → `tests/scrum1921d-logo-ancho.test.mjs`
+
+A9: comprobación → `tests/scrum1921d-logo-ancho.test.mjs`
