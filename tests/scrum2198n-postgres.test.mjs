@@ -18,7 +18,8 @@ import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 /** Piden el banco: no las ve el meta-guard. Se corren a mano con `LIBRO_PG_URL`. */
 export const MUTACIONES_CON_BASE = [
   { fichero: 'src/core/db/prisma.ts', de: '    omit: OMITIDO_POR_DEFECTO,\n', a: '', cae: 'CONTRA POSTGRES: el DNI' },
-  { fichero: 'src/app.ts', de: '    req.body = await sinAutorizacionSiApagado(req.merchantId, req.body); // SCRUM-2198n\n', a: '', cae: 'CONTRA POSTGRES: el nº de autorización' },
+  { fichero: 'src/app.ts', de: '    quitarAutorizacionDeLaFicha(merchant); // SCRUM-2198n\n', a: '', cae: 'CONTRA POSTGRES: el nº de autorización' },
+  { fichero: 'src/app.ts', de: "requireRole('admin'), quitarAutorizacionSiApagado, async", a: "requireRole('admin'), async", cae: 'CONTRA POSTGRES: el nº de autorización' },
 ];
 
 const cargar = async () => ({ ...(await import('../dist/core/db/prisma.js')), ...(await import('../dist/app.js')), ...(await import('../dist/core/http/adminMounts.js')) });

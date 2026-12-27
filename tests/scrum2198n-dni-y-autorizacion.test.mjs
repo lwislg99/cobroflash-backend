@@ -27,8 +27,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: 'meta: { habia: antes.identityDoc !== null,', a: 'meta: { habia: antes.identityDoc,', cae: 'SCRUM-2198n N4' },
   { fichero: 'src/modules/team/domain/dniDelTecnico.ts', de: '    if (antes.identityDoc === p.dni) return true;\n', a: '', cae: 'SCRUM-2198n N4' },
   { fichero: 'src/modules/team/app/routes/team.routes.ts', de: "err?.name ?? 'error', err?.code ?? ''", a: 'err', cae: 'SCRUM-2198n N5' },
-  { fichero: 'src/modules/system/merchantAdmin.ts', de: "...(isFlagEnabled('MAINTENANCE_ENABLED', { merchant }) ? { licenseNumber } : {}),", a: 'licenseNumber,', cae: 'SCRUM-2198n N6' },
-  { fichero: 'src/modules/system/merchantAdmin.ts', de: '  if (await mantenimientosEncendidos(merchantId)) return body;\n', a: '  return body;\n', cae: 'SCRUM-2198n N6' },
+  { fichero: 'src/modules/system/merchantAdmin.ts', de: ' delete ficha.licenseNumber;', a: ' return;', cae: 'SCRUM-2198n N6' },
+  { fichero: 'src/modules/system/merchantAdmin.ts', de: '      delete body.licenseNumber;\n', a: '', cae: 'SCRUM-2198n N6' },
   { fichero: 'src/core/validation/schemas.ts', de: 'licenseNumber: z.string().trim().max(40)', a: 'licenseNumber: z.string().trim()', cae: 'SCRUM-2198n N7' },
   { fichero: 'src/core/validation/schemas.ts', de: '.transform((v) => v || null)', a: '.transform((v) => v)', cae: 'SCRUM-2198n N7' },
 ];
@@ -52,7 +52,7 @@ inyectarBase({
   'auditLog.create': ({ data }) => { apuntes.push(data); return { id: apuntes.length }; },
 });
 const router = moduloDeDist('../dist/modules/team/app/routes/team.routes.js').default;
-const { getMerchantProfile, updateMerchantProfile, sinAutorizacionSiApagado } = moduloDeDist('../dist/modules/system/merchantAdmin.js');
+const { getMerchantProfile, updateMerchantProfile, quitarAutorizacionDeLaFicha, quitarAutorizacionSiApagado } = moduloDeDist('../dist/modules/system/merchantAdmin.js');
 const { merchantProfileUpdateSchema } = moduloDeDist('../dist/core/validation/schemas.js');
 const express = requiere('express');
 
@@ -150,16 +150,19 @@ test('SCRUM-2198n N5 · si la base falla, el DNI no va ni al registro del servid
 
 /** El guardado de la ficha, con los pasos de `PUT /admin/merchant` (app.ts). La ruta entera, contra Postgres. */
 async function guardarFicha(merchantId, body) {
-  const p = merchantProfileUpdateSchema.safeParse(await sinAutorizacionSiApagado(merchantId, body));
+  const req = reqDeSesion({ rol: 'admin', merchantId, body });
+  await quitarAutorizacionSiApagado(req, null, (err) => { if (err) throw err; });
+  const p = merchantProfileUpdateSchema.safeParse(req.body);
   if (!p.success) return Object.keys(p.error.flatten().fieldErrors);
   await updateMerchantProfile(merchantId, p.data);
   return 'guardado';
 }
 const empresa = (id) => T.merchant.find((f) => f.id === id);
+const leerFicha = async (id) => { const f = await getMerchantProfile(id); quitarAutorizacionDeLaFicha(f); return f; };
 
 test('SCRUM-2198n N6 · el nº de autorización sale y se guarda solo con los mantenimientos encendidos', async () => {
-  assert.equal((await getMerchantProfile(A)).licenseNumber, 'AUT-7');
-  assert.ok(!('licenseNumber' in await getMerchantProfile(APAGADA)), '🔴 apagado, la ficha trae una clave que hoy no trae');
+  assert.equal((await leerFicha(A)).licenseNumber, 'AUT-7');
+  assert.ok(!('licenseNumber' in await leerFicha(APAGADA)), '🔴 apagado, la ficha trae una clave que hoy no trae');
   assert.equal(await guardarFicha(APAGADA, { name: 'Otra', licenseNumber: 'x'.repeat(200) }), 'guardado', '🔴 apagado, un campo que no existe tumba el guardado');
   assert.deepEqual([empresa(APAGADA).name, empresa(APAGADA).licenseNumber], ['Otra', 'AUT-9']);
   assert.equal(await guardarFicha(A, { licenseNumber: ' DGP 1234/B ' }), 'guardado');

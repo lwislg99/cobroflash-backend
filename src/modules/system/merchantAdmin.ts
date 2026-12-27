@@ -3,6 +3,7 @@ import { isDemoMerchant } from '../invoicing/domain/emission.service'; // SCRUM-
 // SCRUM-291 (A4) · la decision de si la serie ya empezo es PURA y vive en validacion fiscal,
 // no aqui: aqui solo se lee la base y se lanza el error.
 import { bloqueoCambioDeSerie, numerosDeLaSerie, anioDeLaSerie } from '../../core/validation/fiscalInput';
+import type { NextFunction, Request, Response } from 'express';
 import { prisma } from '../../core/db/prisma';
 import { normalizarClausulasParaGuardar } from '../quotes/domain/clausulas';
 import { isFlagEnabled } from '../../core/flags';
@@ -181,30 +182,36 @@ export async function getMerchantProfile(merchantId: number = DEFAULT_MERCHANT_I
       // arriba: sin su línea aquí, el siguiente guardado de cualquier ajuste las devolvería a NULL.
       llevaLibrosPorSii: true,
       domicilioFiscalForal: true,
-      licenseNumber: true, // SCRUM-2198n: solo sale con los mantenimientos encendidos (abajo)
+      licenseNumber: true, // SCRUM-2198n: la ruta lo quita con los mantenimientos apagados (abajo)
     },
   });
 
   if (!merchant) return merchant;
   // El email sale del objeto: lo único que viaja es el veredicto.
-  const { email, licenseNumber, ...perfil } = merchant as typeof merchant & { email: string | null };
-  return {
-    ...perfil,
-    esCuentaDemo: isDemoMerchant({ id: merchant.id, email }),
-    // SCRUM-2198n · apagados, la clave ni existe: por ella sabe la pantalla si ofrecer el campo.
-    ...(isFlagEnabled('MAINTENANCE_ENABLED', { merchant }) ? { licenseNumber } : {}),
-  };
+  const { email, ...perfil } = merchant as typeof merchant & { email: string | null };
+  return { ...perfil, esCuentaDemo: isDemoMerchant({ id: merchant.id, email }) };
+}
+
+/**
+ * SCRUM-2198n · La ficha que se va a contestar, sin el nº de autorización si la empresa no tiene los mantenimientos
+ * encendidos: apagados, la clave ni existe, y por ella sabe la pantalla si ofrecer el campo.
+ */
+export function quitarAutorizacionDeLaFicha(ficha: { country: string; flags: unknown; licenseNumber?: string | null }): void {
+  if (!isFlagEnabled('MAINTENANCE_ENABLED', { merchant: ficha })) delete ficha.licenseNumber;
 }
 
 /**
  * SCRUM-2198n · El cuerpo del guardado, sin el nº de autorización si la empresa no tiene los mantenimientos encendidos:
  * para ella ese campo no existe, como antes, y ni se guarda ni se valida. Quien no lo manda no paga la consulta.
  */
-export async function sinAutorizacionSiApagado(merchantId: number, body: unknown): Promise<unknown> {
-  if (!body || typeof body !== 'object' || !('licenseNumber' in body)) return body;
-  if (await mantenimientosEncendidos(merchantId)) return body;
-  const { licenseNumber: _fuera, ...resto } = body as Record<string, unknown>;
-  return resto;
+export async function quitarAutorizacionSiApagado(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { body } = req;
+    if (body && typeof body === 'object' && 'licenseNumber' in body && !(await mantenimientosEncendidos(req.merchantId))) {
+      delete body.licenseNumber;
+    }
+    next();
+  } catch (err) { next(err); }
 }
 
 // 2) Actualizar el perfil del merchant (cuando guarde el formulario)
