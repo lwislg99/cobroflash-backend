@@ -35,32 +35,24 @@ const { prisma } = require('../dist/core/db/prisma.js');
 const express = require('express');
 const PDFDocument = require('pdfkit');
 
-const T_IGUAL = 'SCRUM-1921d · 🔴 al 100, un logo que no tapa nada sale idéntico byte a byte';
-const T_BARRA = 'SCRUM-1921d · 🔴 la barra parte de lo que se ve al 100: 95 un poco menos, 105 un poco más, sin saltos';
-const T_TAPA = 'SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea';
-const T_TOPE = 'SCRUM-1921d · el tope es la hoja menos el texto más largo de cada documento';
-const T_CERRADO = 'SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope';
-const T_HOJA = 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF';
-const T_BOTONES = 'SCRUM-1921d · «Cambiar logo» y «Quitar» se pueden tocar: 44 px';
 const NUCLEO = 'src/core/documentos/tamanoDelLogo.ts';
-const HOJA = 'public/dashboard/js/settingsView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const img = aparte.openImage(logo);', a: 'const img = (doc as unknown as typeof aparte).openImage(logo);', cae: T_IGUAL },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const al100 = tapaba ? Math.min(anchoNormal, tope) : anchoNormal;', a: 'const al100 = Math.min(anchoNormal, 110);', cae: T_BARRA },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const ancho = Math.min((al100 * pct) / 100, Math.max(tope, al100));', a: 'const ancho = (al100 * pct) / 100;', cae: T_TAPA },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const tapaba = anchoNormal > doc.page.width - 2 * x - Math.max(...textos);', a: 'const tapaba = false as boolean; void textos;', cae: T_TAPA },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + ancho + SEPARACION', a: 'xTexto: x', cae: T_TAPA },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'factura: 250, albaran: 225', a: 'factura: 270, albaran: 225', cae: T_TOPE },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '(cerradoEl ?? ahora).getTime() >=', a: 'ahora.getTime() >=', cae: T_CERRADO },
-  { fichero: 'src/lib/invoicing.ts', de: ', logoConTope: logoConTope(inv.createdAt)', a: ', logoConTope: logoConTope(null)', cae: T_CERRADO },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'logoConTope: logoConTope(parte.firmadoAt),', a: 'logoConTope: logoConTope(null),', cae: T_CERRADO },
-  { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'logoConTope: logoConTope(albaran.firmadoAt)', a: 'logoConTope: logoConTope(null)', cae: T_CERRADO },
-  { fichero: 'src/modules/quotes/domain/presupuestoParaPdf.ts', de: 'logoConTope(estaFirmado(quote) ? quote.acceptedAt ?? new Date(0) : null)', a: 'logoConTope(null)', cae: T_CERRADO },
-  { fichero: 'public/dashboard/js/settingsView.js', de: 'presupuesto: { tope: 280, libre: 293 }', a: 'presupuesto: { tope: 280, libre: 9999 }', cae: T_HOJA },
-  { fichero: 'public/dashboard/js/settingsView.js', de: 'anchoDelLogo(tipo, logoTamano, ancho, alto) * 100 / logoTamano', a: 'LOGO_CAJAS[tipo][0]', cae: T_HOJA },
-  { fichero: 'public/dashboard/css/styles.css', de: 'width: calc(var(--logo-ancho, 110) * var(--pt));', a: '', cae: T_HOJA },
-  { fichero: 'public/dashboard/css/styles.css', de: '.logo-fila .btn-sm { min-height: 44px; }', a: '', cae: T_BOTONES },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const img = aparte.openImage(logo);', a: 'const img = (doc as unknown as typeof aparte).openImage(logo);', cae: 'SCRUM-1921d · 🔴 al 100, un logo que no tapa nada sale idéntico byte a byte' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const al100 = tapaba ? Math.min(anchoNormal, tope) : anchoNormal;', a: 'const al100 = Math.min(anchoNormal, 110);', cae: 'SCRUM-1921d · 🔴 la barra parte de lo que se ve al 100: 95 un poco menos, 105 un poco más, sin saltos' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const ancho = Math.min((al100 * pct) / 100, Math.max(tope, al100));', a: 'const ancho = (al100 * pct) / 100;', cae: 'SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'const tapaba = anchoNormal > doc.page.width - 2 * x - Math.max(...textos);', a: 'const tapaba = false as boolean; void textos;', cae: 'SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + ancho + SEPARACION', a: 'xTexto: x', cae: 'SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'factura: 250, albaran: 225', a: 'factura: 270, albaran: 225', cae: 'SCRUM-1921d · el tope es la hoja menos el texto más largo de cada documento' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '(cerradoEl ?? ahora).getTime() >=', a: 'ahora.getTime() >=', cae: 'SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope' },
+  { fichero: 'src/lib/invoicing.ts', de: ', logoConTope: logoConTope(inv.createdAt)', a: ', logoConTope: logoConTope(null)', cae: 'SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'logoConTope: logoConTope(parte.firmadoAt),', a: 'logoConTope: logoConTope(null),', cae: 'SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope' },
+  { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'logoConTope: logoConTope(albaran.firmadoAt)', a: 'logoConTope: logoConTope(null)', cae: 'SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope' },
+  { fichero: 'src/modules/quotes/domain/presupuestoParaPdf.ts', de: 'logoConTope(estaFirmado(quote) ? quote.acceptedAt ?? new Date(0) : null)', a: 'logoConTope(null)', cae: 'SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'presupuesto: { tope: 280, libre: 293 }', a: 'presupuesto: { tope: 280, libre: 9999 }', cae: 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'anchoDelLogo(tipo, logoTamano, ancho, alto) * 100 / logoTamano', a: 'LOGO_CAJAS[tipo][0]', cae: 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF' },
+  { fichero: 'public/dashboard/css/styles.css', de: 'width: calc(var(--logo-ancho, 110) * var(--pt));', a: '', cae: 'SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.logo-fila .btn-sm { min-height: 44px; }', a: '', cae: 'SCRUM-1921d · «Cambiar logo» y «Quitar» se pueden tocar: 44 px' },
 ];
 
 const AT = new Date('2026-12-01T10:00:00.000Z');
@@ -115,7 +107,7 @@ const FORMAS = { '4:1': [400, 100], '10:1': [1000, 100], '1:1': [300, 300], '1:2
 const PASOS = Array.from({ length: 17 }, (_, i) => 70 + i * 5);
 const cerca = (a, b) => Math.abs(a - b) < 0.02;
 
-test(T_IGUAL, async (t) => {
+test('SCRUM-1921d · 🔴 al 100, un logo que no tapa nada sale idéntico byte a byte', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-05T10:00:00Z') }); // el PDF lleva dentro la hora en que se hizo
 
   const cuantos = { iguales: 0, tapan: 0 };
@@ -133,7 +125,7 @@ test(T_IGUAL, async (t) => {
   assert.ok(cuantos.iguales > 40 && cuantos.tapan > 10, `🔴 CIEGO: ${JSON.stringify(cuantos)}`);
 });
 
-test(T_BARRA, async () => {
+test('SCRUM-1921d · 🔴 la barra parte de lo que se ve al 100: 95 un poco menos, 105 un poco más, sin saltos', async () => {
   assert.deepEqual([LOGO_TAMANO.minimo, LOGO_TAMANO.maximo, LOGO_TAMANO.paso], [70, 150, 5]);
   for (const tipo of TIPOS) for (const [forma, [w, h]] of Object.entries(FORMAS)) {
     const logoUrl = pngLiso(w, h);
@@ -152,7 +144,7 @@ test(T_BARRA, async () => {
   }
 });
 
-test(T_TAPA, async () => {
+test('SCRUM-1921d · 🔴 el logo no tapa el título ni ningún texto, por ancho que sea', async () => {
   assert.ok(tapados(await pintar(LARGOS.presupuesto, { logoUrl: pngLiso(1000, 100) })).includes('Presupuesto'), '🔴 CIEGO: el fallo que se arregla no se ve');
   for (const docs of [LARGOS, CORTOS]) for (const tipo of Object.keys(docs)) for (const [forma, [w, h]] of Object.entries(FORMAS)) {
     const logoUrl = pngLiso(w, h);
@@ -170,7 +162,7 @@ test(T_TAPA, async () => {
   }
 });
 
-test(T_TOPE, async () => {
+test('SCRUM-1921d · el tope es la hoja menos el texto más largo de cada documento', async () => {
   const doc = new PDFDocument({ size: 'A4', margin: 50 });
   for (const tipo of TIPOS) {
     const { textos } = await pintar(LARGOS[tipo], { logoUrl: pngLiso(100, 100) });
@@ -192,7 +184,7 @@ test('SCRUM-1921d · 🔴 el tope empieza DESPUÉS de servirse: la rama que lo t
 const ANTES = new Date(LOGO_CON_TOPE_DESDE.getTime() - 1);
 const DESDE = new Date(LOGO_CON_TOPE_DESDE.getTime());
 
-test(T_CERRADO, async (t) => {
+test('SCRUM-1921d · 🔴 lo emitido o firmado antes del tope sale como salía; lo de después, con tope', async (t) => {
   assert.deepEqual([logoConTope(ANTES, DESDE), logoConTope(DESDE, ANTES), logoConTope(null, ANTES), logoConTope(null, DESDE), logoConTope(new Date('nunca'), DESDE)], [false, true, false, true, false]);
   // Cada tamaño con el que se haya podido cerrar algo, en una empresa que eligió 150 y hoy tiene 70.
   for (const [logoTamanoHistorial, firmadoAl] of [[null, 100], [[{ desde: '2026-12-01T00:00:00.000Z', tamano: 150 }], 150]]) {
@@ -260,7 +252,7 @@ test(T_CERRADO, async (t) => {
   }
 });
 
-test(T_HOJA, async () => {
+test('SCRUM-1921d · 🔴 la hoja de Ajustes mide el logo como el PDF', async () => {
   const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
   const caja = css.indexOf('.logo-doc__marco .logo-doc__hoja .logo-doc__caja { width: calc(var(--logo-ancho, 110) * var(--pt)); }');
   assert.ok(caja > 0, '🔴 la caja de la hoja no coge el ancho del logo');
@@ -292,9 +284,9 @@ test(T_HOJA, async () => {
   }
 });
 
-test(T_BOTONES, () => {
+test('SCRUM-1921d · «Cambiar logo» y «Quitar» se pueden tocar: 44 px', () => {
   const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
-  const vista = fs.readFileSync(path.join(RAIZ, HOJA), 'utf8');
+  const vista = fs.readFileSync(path.join(RAIZ, 'public/dashboard/js/settingsView.js'), 'utf8');
   const [mia, general] = ['\n.logo-fila .btn-sm { min-height: 44px; }', '\n.btn.btn-sm { '].map((x) => css.indexOf(x));
   assert.ok(general > 0 && mia > general, '🔴 los botones del logo se quedan en 30 px');
   assert.match(vista, /logoRow\.className = "logo-fila";/);

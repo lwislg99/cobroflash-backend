@@ -179,19 +179,18 @@ export async function generateAlbaranPdf(params: {
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
   // SCRUM-1921 · con otro tamaño lo pinta esta línea; al 100, la de siempre.
-  const titulo = 'ALBARÁN / PARTE DE TRABAJO';
   const lineaNumero = `Albarán ${params.numero} · Versión ${params.version}`;
   // SCRUM-67: fecha de EMISIÓN del documento y fecha de ENTREGA/EJECUCIÓN por separado
   // (esta última es la que cuenta para el mes natural de la recapitulativa, SCRUM-17).
   const lineaFechas = `Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${fmtInstante(params.fecha)}`;
   const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY,
-    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.albaran, cabecera: [[16, titulo], [11, lineaNumero], [11, lineaFechas]] });
+    { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.albaran, cabecera: [[16, 'ALBARÁN / PARTE DE TRABAJO'], [11, lineaNumero], [11, lineaFechas]] });
   if (logoBuf && deLogo.enNormal) {
     try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
   }
   const wTexto = M + W - deLogo.xTexto;
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
-    .text(titulo, M, hY, { width: W, align: 'right' });
+    .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
   doc.x = deLogo.xTexto; // SCRUM-1921 · el título cabe siempre; las dos líneas de abajo pueden ser largas
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
     .text(lineaNumero, { width: wTexto, align: 'right' })
