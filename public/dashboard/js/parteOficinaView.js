@@ -138,6 +138,20 @@ function parteOficinaMarcarFila(lista, id) {
   });
 }
 
+/**
+ * SCRUM-1535d · abrir un parte desde su fila (o al llegar con uno ya elegido): se marca, se pinta y la pantalla baja hasta él, porque
+ * sale debajo de la lista. El foco va a su número, no a una casilla: en el móvil abriría el teclado. Solo al ABRIR: guardar, releer las
+ * listas o cambiar de pestaña no pasan por aquí. El movimiento y su «reducir» los pone `html { scroll-behavior }` (styles.css).
+ */
+function parteOficinaAbrir(id, lista, detalle, container, opts) {
+  parteOficinaMarcarFila(lista, id);
+  pintarParte(id, detalle, container, opts).then(function () {
+    const numero = detalle.querySelector('.pov-parte-numero');
+    if (numero) numero.focus({ preventScroll: true });
+    if (typeof detalle.scrollIntoView === 'function') detalle.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 /** SCRUM-1535c · el parte abierto debajo (`null` si no hay ninguno): su fila es la que va marcada, también al repintar la lista. */
 function parteOficinaAbierto(detalle) {
   const tarjeta = detalle.firstElementChild;
@@ -224,11 +238,7 @@ function pintarFilasSinFacturar(lista, datos, alAbrir) {
 /** Las dos pestañas. `lugares`: los nodos de la pantalla. Abre siempre en «Por valorar». Devuelve cómo poner al día la segunda. */
 function montarPestanasDeOficina(tira, lugares, container, opts) {
   function abrir(id) {
-    parteOficinaMarcarFila(lugares.sinFacturar, id);
-    pintarParte(id, lugares.detalle, container, opts).then(function () {
-      // El parte sale debajo de la lista: con el móvil, pulsar una fila de arriba no enseñaba nada.
-      if (lugares.detalle.scrollIntoView) lugares.detalle.scrollIntoView({ block: 'nearest' });
-    });
+    parteOficinaAbrir(id, lugares.sinFacturar, lugares.detalle, container, opts);
   }
   const contador = document.createElement('span');
   contador.className = 'badge badge-amber';
@@ -339,10 +349,7 @@ async function renderPartesOficinaView(container, opts) {
   // Sólo un entero positivo: cualquier otra cosa es «no viene ninguno», y la pantalla espera como siempre.
   const pedido = opts && Number(opts.parteId);
   const abrirAlEntrar = Number.isInteger(pedido) && pedido > 0 ? pedido : null;
-  function abrirFila(id) {
-    parteOficinaMarcarFila(lista, id);
-    pintarParte(id, detalle, container, opts);
-  }
+  function abrirFila(id) { parteOficinaAbrir(id, lista, detalle, container, opts); }
   pintarPartesPorValorar(lista, datos, detalle, container, opts);
   // Se abre también si la lista está vacía: si otro lo valoró mientras, aquí se ve con sus precios (y su factura).
   if (abrirAlEntrar) abrirFila(abrirAlEntrar);
@@ -386,11 +393,7 @@ function pintarPartesPorValorar(lista, datos, detalle, container, opts) {
     // SCRUM-1692 · la fila ABIERTA se marca: sin esto el detalle de abajo parecía un duplicado de una
     // fila cualquiera. `aria-current` lo anuncia el lector de pantalla; el estilo cuelga de ese mismo
     // atributo en la hoja (no de una clase: el banco de SCRUM-1285 exige `className` exacto).
-    fila.addEventListener('click', function () {
-      Array.prototype.forEach.call(lista.children, function (otra) { otra.removeAttribute('aria-current'); });
-      fila.setAttribute('aria-current', 'true');
-      pintarParte(p.id, detalle, container, opts);
-    });
+    fila.addEventListener('click', function () { parteOficinaAbrir(p.id, lista, detalle, container, opts); });
     lista.appendChild(fila);
   });
 }
@@ -428,7 +431,7 @@ async function pintarParte(id, detalle, container, opts, yaTraido, sinGuardar) {
   const cab = document.createElement('div');
   cab.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px';
   cab.innerHTML =
-    '<div><div class="pov-parte-numero">' + escHtml(parte.numero) + '</div>'
+    '<div><div class="pov-parte-numero" tabindex="-1">' + escHtml(parte.numero) + '</div>'
     + '<div class="pov-parte-obra">'
     + escHtml([parte.clienteNombre, parte.obra].filter(Boolean).join(' · ') || '—') + '</div></div>'
     + '<div id="po-total" class="pov-parte-total"></div>';

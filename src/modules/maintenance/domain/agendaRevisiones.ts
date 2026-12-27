@@ -9,7 +9,7 @@
 // Solo se lee: ver lo que vence no crea presupuestos ni manda nada a nadie.
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
-import { diaNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
+import { diaExiste, diaNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
 import { zonaAlPintar } from '../../../core/zonaAlPintar';
 
 /** Un plan de REVISIÓN: de una instalación y sin propuesta de presupuesto. Los de antes (MANT-1) no entran. */
@@ -26,9 +26,10 @@ const deFecha = (fecha: Date | null) => fecha?.toISOString().slice(0, 10) ?? nul
 /** El instante que se guarda en `nextDueAt` para que la revisión venza ese día. */
 export const venceElDia = (dia: string, zona: string) => new Date(inicioDelDiaEn(dia, zona).getTime() + MEDIO_DIA_MS);
 
-/** Meses de calendario. Si el mes de llegada no tiene ese día, el último que tenga: 31-ene + 1 = 28-feb, no 3-mar. */
+/** Meses de calendario. Si el mes de llegada no tiene ese día, el último que tenga: 31-ene + 1 = 28-feb, no 3-mar. Un día que no existe falla: no se adivina. */
 export function sumarMeses(dia: string, meses: number): string {
   const [y, m, d] = dia.split('-').map(Number);
+  if (!diaExiste(dia)) throw new RangeError(`sumarMeses: día inválido ${JSON.stringify(dia)}`);
   const total = y * 12 + (m - 1) + meses;
   const anio = Math.floor(total / 12), mes = (total % 12) + 1;
   return `${anio}-${dos(mes)}-${dos(Math.min(d, new Date(Date.UTC(anio, mes, 0)).getUTCDate()))}`;

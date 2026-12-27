@@ -182,3 +182,22 @@ A9: comprobación → `tests/scrum1535c-listas-al-dia.test.mjs`
 Medido en navegador, antes y ahora, con respuestas simuladas. Sin textos nuevos. Ninguna prueba de `main` cambia.
 
 Mutaciones: catálogo → tests/scrum1535c-listas-al-dia.test.mjs y tests/scrum1535c-logo-en-su-caja.test.mjs
+
+## 27-dic-2026 · SCRUM-1535d · La pregunta de emitir se lee entera, y abrir un parte lleva hasta él
+
+**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T01:50:55Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1535d-confirmacion-entera-y-bajar-al-parte.test.mjs`
+
+- **La fila del parte en el trabajo.** «¿Emitir la factura de este parte? Una factura emitida no se puede cambiar.» salía en un renglón de
+  501 px: a 390 se cortaba y tapaba la fecha, y a 1280 obligaba a desplazar la tabla. Ahora parte renglón y, en el móvil, baja debajo de la
+  fecha a todo el ancho. «El parte acaba de cambiar…» (1986h) usa la misma regla en vez de su tope de 256 px.
+- **El mismo defecto en los albaranes del trabajo:** el aviso de «solo para administradores» que ve el operario se cortaba a 390. Las
+  facturas no son una tabla y sus preguntas ya se leían enteras; las listas de Trabajos y Cobros lo tienen resuelto desde SCRUM-2169.
+- **«Partes por valorar».** Al abrir un parte, la pantalla baja hasta él y el foco va a su número. Vale para las dos pestañas y al llegar con un
+  parte ya elegido. Guardar, releer las listas y cambiar de pestaña no la mueven. Con «menos movimiento» va sin animación.
+
+Solo estilo y desplazamiento: ni lo que se envía ni los textos cambian. Medido en navegador a 320, 390, 768 y 1280, antes y ahora, con
+respuestas simuladas. A 768 la tabla de partes sigue siendo más ancha que su tarjeta (134 px), como antes.
+
+Mutaciones: catálogo → tests/scrum1535d-confirmacion-entera-y-bajar-al-parte.test.mjs
