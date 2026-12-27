@@ -785,6 +785,7 @@ function purgarClavesDe(nombreAlmacen, almacen) {
 async function purgarDatosLocales() {
   const resultado = { estado: GUARDADO, almacenes: [], partes: [], caches: [], claves: [], motivo: undefined };
 
+  copiasCerradas = true;
   // SCRUM-457 · Las teclas del navegador van PRIMERO, y son síncronas: no pueden quedarse a medias
   // porque IndexedDB no esté disponible. Que Safari en privado no dé almacén no puede ser el motivo
   // por el que el borrador de un cliente se quede en el móvil.
@@ -818,9 +819,8 @@ async function purgarDatosLocales() {
   });
   // SCRUM-307 (T5) · la cola de firmas se vacía SIN plazo: cerrar sesión no sigue hasta que consta.
   const enAlmacen = await conElAlmacen(vaciar([ALBARANES_PRECARGADOS, FIRMAS_PENDIENTES]));
-  // SCRUM-307 · y las copias de los partes. Primero se cierra la puerta: lo que ya estuviera escribiéndose
+  // SCRUM-307 · y las copias de los partes. La puerta se cerró arriba: lo que ya estuviera escribiéndose
   // acaba antes de este vaciado, y lo que llegue después no entra.
-  copiasCerradas = true;
   const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), PLAZO_RED_MS);
 
   resultado.almacenes = enAlmacen.vaciados || [];
@@ -959,6 +959,7 @@ window.guardarAlbaranPrecargado = guardarAlbaranPrecargado;
 window.leerAlbaranesPrecargados = leerAlbaranesPrecargados;
 // SCRUM-307 (T3) · las copias de los partes
 window.cuentaDeEsteMovil = cuentaDeEsteMovil; // SCRUM-2198r
+window.sesionCerradaEnEsteMovil = () => copiasCerradas; // SCRUM-2198r · un reintento a medias no puede volver a escribir
 window.guardarCopiaDeParte = guardarCopiaDeParte;
 window.apuntarEnLaCopia = apuntarEnLaCopia;
 window.leerCopiaDeParte = leerCopiaDeParte;

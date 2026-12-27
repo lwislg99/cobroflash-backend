@@ -841,3 +841,52 @@ sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 - La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
 - La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.
   En su sitio, scrum2198j lleva otra sobre la misma línea: que lo que entra no llegue a ninguna ficha.
+
+## 2198r · Lo escrito en un parte sin cobertura no se pierde al salir
+
+**Puesto:** S4 · **Rama:** `scrum-2198r-nota-sin-red` · 27-dic-2026
+**Medido contra:** `origin/main` = `1556d647f500be27b95d90bfee05cecf8df869f2` · 2026-12-27T09:05:18Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198r-escrito-sin-red.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198r-escrito-sin-red.test.mjs`
+
+Vale para todos los partes, no solo los de mantenimiento. Sin cambios de servidor.
+
+### Medido en Chromium: escribir sin red, cerrar y volver a abrir
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Notas, obra, referencia, entrada, salida, desplazamientos, kilómetros, técnicos, tipo | Se perdía | Sigue ahí y sube al volver la red |
+| Línea corregida (cantidad y descripción) y línea nueva | Se perdía | Igual |
+| Punto añadido en «Qué hay que hacer» | Se perdía | Igual |
+| Dictado | Se conservaba (SCRUM-1675) | Igual |
+| Tiempo puesto a mano | Se pierde | **Se sigue perdiendo** (ver límites) |
+
+### Qué hace
+
+- **Se guarda en el móvil** con las reglas de la lista (2198j): por parte y por cuenta, siete días, se borra al cerrar sesión, y también si YaQu dice
+  que ese parte ya no es de esa persona. Una prueba caducada no lo borra. Solo guarda lo que no ha llegado y lo que había antes en ese campo.
+- **Sube solo** al volver la red y cada 30 segundos, con el parte abierto.
+- **No pisa a otro.** Antes de mandar algo que se quedó atrás se lee el parte. Si ese campo o esa línea ya no es lo que había al escribir, no
+  sube: salen «Guardado en YaQu» y «Solo en este móvil», y se pulsa la que vale. Sin elegir, se vuelve a preguntar. Lo que no choca sube igual. Un
+  punto nuevo se añade a los que haya.
+- **Un parte firmado o facturado no se toca.** Arriba sale «Solo en este móvil» con lo que no llegó y «Quitar».
+- **Lo que YaQu rechaza** por lo que pone se dice y no se vuelve a mandar. Una línea mal corregida no frena a las demás.
+- **Una línea que llegó sin que volviera la respuesta** no se apunta dos veces.
+- **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor.
+- **Si se sale con un guardado a medias**, acaba con lo que se escribió: ni lee las casillas de la pantalla nueva ni pinta encima.
+
+Un parte sin nada pendiente (borrador, vacío, firmado y facturado, a 390 y 1280) da el mismo HTML que `main`.
+
+De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de cerrar sesión, y una prueba caducada ya no borra la copia del parte.
+
+### Límites
+
+- 🟠 **Tiempo a mano:** `POST /admin/partes/:id/tramos` lo apunta siempre en el día de hoy y no distingue un envío repetido. Subirlo al día siguiente
+  falsearía las horas. Hace falta que el servidor acepte el día y un número de envío. Tampoco se guardan «Empezar a trabajar» ni corregir un tramo.
+- 🟠 Entre leer y guardar pasan milisegundos: si otro guarda justo ahí, gana el último. Cerrarlo pide un guardado condicionado en el servidor.
+- 🟠 Con red, quien guarda desde una pantalla abierta hace rato sigue ganando al anterior, como antes.
+- 🟠 Una línea nueva sin cantidad o sin descripción no se guarda en el móvil.
+- 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
+- 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
+- 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.

@@ -163,7 +163,7 @@
   /** Deja en el móvil lo que falta por subir. `false` si el móvil no lo admite: entonces no se dice que está. */
   function copiarAlMovil(parteId, m) {
     var n = idDelParte(parteId);
-    if (n === null) return false;
+    if (n === null || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())) return false;
     try {
       if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
       window.localStorage.setItem(`yaqu_parte_lista_${n}`, JSON.stringify({
