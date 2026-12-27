@@ -510,13 +510,125 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-el-pdf.md`, firmados en S
 | Nombre y firma del técnico | Ya salían: `tests/scrum1952-firma-y-pdf-del-parte.test.mjs` |
 | DNI del técnico | NO HECHO → tarea 12 |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+## 2198j · La lista de comprobación en la pantalla del parte
 
-## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión (servidor)
+**Puesto:** S4 · **Rama:** `scrum-2198j-lista-en-pantalla-del-parte` · 27-dic-2026
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:29:27Z
+**Skill UI:** cargada (`yaqu-premium-ui`, `impeccable`, `design:ux-copy`)
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198j-lista-en-pantalla.test.mjs` (18, caen las 18)
 
-**Puesto:** S1 · **Rama:** `scrum-2198p-lista-sin-pisarse` · 27-dic-2026
-**Medido contra:** `origin/main` = `b35bd61c69eb9b71de516b1ca5153dfe5e207bb1` · 2026-12-27T05:35:52Z
+La hoja del parte enseña la lista solo si el parte la lleva (`public/dashboard/js/parteLista.js`). El servidor no cambia.
+Textos firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`.
+
+- **Cada punto** se contesta con un toque: Bien, Mal o No aplica. «Mal» abre la nota, y sin nota sigue contando como sin contestar, igual
+  que en el servidor. Nota y foto, también en los demás.
+- **Por sección, plegada**, con lo que lleva cada una. Se abre la primera a la que le falta algo. Los detectores van juntos dentro de la suya.
+- **Abajo, siempre a la vista**, cuántos faltan y «Siguiente», que lleva al próximo sin contestar aunque su sección esté plegada.
+- **Se guarda sola**, en la misma fila que el resto del parte. Lo que se toca con un guardado en el aire va en el siguiente.
+- **Sin red** se dice, queda en el móvil (`yaqu_parte_lista_<id>`: siete días, y se borra al cerrar sesión) y se vuelve a intentar cada
+  30 segundos, al volver la red, con el siguiente toque y al abrir el parte.
+- **Con un punto contestado se puede firmar** sin material ni horas. Antes de firmar se enseñan la cuenta, lo que está mal y las piezas.
+- **Firmado**, se lee todo y no se toca nada. Si se firmó en otro sitio con algo de aquí sin subir, se dice que no entró.
+
+Medido en Chromium con la lista anual y 30 detectores (69 puntos):
+
+| Qué | Cifra |
+|---|---|
+| 390, 768 y 1280, con todo abierto | Sin desbordes y ningún control de menos de 44 px |
+| Contestar los 69 con «Siguiente» y «Bien» | 10,1 ms el que más; 37 envíos de hasta 6,2 KB |
+| Lo mismo con el procesador seis veces más lento | 30 ms de mediana, 145 ms el que más |
+| Un parte sin lista (borrador, vacío y firmado, a 390 y 1280) | HTML y foto idénticos a los de `c91d6883` |
+
+### Límites
+
+- Cerrados en 2198p: las diez fotos por parte (con lista son treinta) y los dos móviles que se pisaban la lista.
+- 🟠 El cupo de fotos es el mismo que el de las del trabajo. Quitar una foto de su punto no la borra del parte ni libera sitio.
+- 🟠 La foto que no se sube sin red hay que repetirla: el fichero no se queda en el móvil.
+- 🟠 Al quitar la única respuesta de un parte vacío, los botones de firmar no vuelven a verse en espera hasta reabrirlo. Al pulsarlos sí se
+  dice que está vacío.
+- Piezas apuntadas en las listas de pruebas, con el permiso de Luis citado en 2198f: el botón de foto en scrum2045. Y `checklist` sale de
+  scrum1194d y pasa a `retiradas` en scrum1185, porque ya se consume.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Lo que falta es lo que dice el servidor | ② |
+| Dos guardados seguidos no se pisan | ④ |
+| Sin red avisa y no se pierde nada | ⑤ |
+| Firmado, solo lectura | ⑥ |
+| Nota y foto por punto | ⑦ |
+| Un parte sin lista, igual que antes | ① y la comparación de arriba |
+| Comprobado en yaqu.app y en un móvil de verdad | NO HECHO → el interruptor está apagado |
+
+---
+
+## 2198o · Buscar y filtrar revisiones e instalaciones, en el servidor
+
+**Puesto:** S1 · **Rama:** `scrum-2198o-filtros` · 27-dic-2026
+**Medido contra:** `origin/main` = `f1765c3c47113c2b4316594e4cadffcd010fa1fc` · 2026-12-27T05:53:03Z
+A9: sin fallo que generalice — es una ruta nueva y parámetros nuevos en otra.
+Mutaciones: catálogo → `tests/scrum2198o-filtros-en-el-servidor.test.mjs`
+
+`GET /admin/maintenance/revisiones/buscar` es nueva. `GET /revisiones` se queda como estaba, y las dos sacan cada revisión de la misma función
+(`revisionesParaFuera`). `GET /instalaciones` gana filtros, `city` y `opciones`, sin perder nada. Las `opciones` llevan `valor`, `nombre` y cuántas
+hay (`n`) con los DEMÁS filtros puestos y sin el suyo.
+
+- **Los estados:** `pasa_del_maximo` (el tope contado desde la última ya ha pasado), `vencida` (antes de hoy), `a_punto` (de hoy a dentro de 30 días),
+  `mas_adelante` y `en_pausa`, que manda sobre la fecha. Pedir `vencida` trae también las que pasan del máximo. Sin pedir ninguno, todas menos las pausadas.
+- **`desde` y `hasta`** incluyen los dos días, en la zona de la empresa. Vale poner uno solo.
+- **Lo escrito y lo marcado en un mismo campo se suman;** entre campos distintos se cumplen todos. Ni tildes ni mayúsculas cuentan.
+- **La población** es la del sitio y, si no tiene, la de la ficha del cliente. Si no hay ninguna es una opción propia, con el valor vacío: `poblaciones=`
+  pide justo ésas. «Getafe», «GETAFE» y «getafe » son la misma. No se saca de la dirección escrita.
+- **`address` es la del sitio.** La de la ficha del cliente es la de facturar: no se da por buena, y sin sitio va `null`.
+- **`tecnicos=0` es el propietario:** una visita puesta sin técnico. Sin visita no va nadie, y no cuenta ahí.
+- **Una opción marcada sale aunque se quede en 0**, para poder quitarla.
+- **Una coma del nombre no parte la opción:** cada valor viaja codificado (`Palmas%2C%20Las,Getafe`) y se separa antes de descodificar.
+- **Un filtro desconocido, repetido o mal escrito es un 400.** Un número de otra empresa no da error ni dice que existe: no da filas.
+- **Se filtra en memoria.** Se traen las filas de la empresa con lo justo. En SQL sería una consulta por filtro, y buscar sin tildes pide una
+  extensión que la base no tiene.
+
+Medido en un Postgres desechable y en local: 2.000 instalaciones con una revisión cada una, 20.000 detectores y unos 9.000 trabajos en la misma
+empresa. Mediana de 15 y peor caso, con el ordenador desahogado y con el ordenador al 100 %:
+
+| Petición | Desahogado | Al 100 % | Consultas |
+|---|---|---|---|
+| Buscar, sin filtros | 57 ms · 75 | 254 ms · 412 | 13 |
+| Escribiendo un cliente | 50 ms · 54 | 155 ms · 273 | 13 |
+| Escribiendo una letra en dos campos | 56 ms · 66 | 150 ms · 292 | 13 |
+| Fechas y orden por población | 56 ms · 63 | 120 ms · 186 | 13 |
+| Instalaciones, sin filtros | 50 ms · 75 | 107 ms · 234 | 7 |
+
+Las consultas no crecen con las filas, y no se ha añadido ninguna columna ni índice.
+
+### Límites
+
+- 🟠 La lista de clientes va entera en `opciones`: con 2.000 clientes son unos 100 KB sin comprimir (11 KB comprimidos) en cada pausa al escribir.
+- 🟠 Al quitar tildes la «ñ» se compara como «n» (`sinTildes`): dos poblaciones que solo difieran en eso saldrían juntas.
+- 🟠 Diez peticiones a la vez de esa empresa tardan entre 0,4 y 1,3 s en total: el filtrado ocupa el proceso.
+- `GET /revisiones` se queda sin pantalla que la use. Retirarla es otro cambio, con su permiso.
+- Pieza nueva declarada en scrum419, la prueba con Postgres, con el mismo permiso del fundador que cita la sección 2198f. En la prueba de 2198f solo
+  cambia dónde está el texto de una mutación, porque ese código se ha movido.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Cada opción cuenta con los demás filtros y sin el suyo | O2, O7, O10 |
+| Los estados, con el día de España | O8 |
+| Desde y hasta | O9 |
+| Escrito y marcado | O10 |
+| Nada de otra empresa, ni por un dato roto | O1, y contra Postgres |
+| Apagado no existe; encendido, solo el administrador | O1 |
+| La misma revisión sale igual en las dos rutas | `tests/scrum2198o-postgres.test.mjs` |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión
+
+**Puesto:** S1 el servidor, S4 la pantalla · **Rama:** `scrum-2198p-pantalla` · 27-dic-2026
+**Medido contra:** `origin/main` = `9c7d4ee982ab56f2ca15d737484da9dbe136b1be` · 2026-12-27T06:34:48Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles-pantalla.test.mjs`
+Mutaciones: con base → `tests/scrum2198p-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
 
 ### Dos móviles
 
@@ -550,62 +662,28 @@ fotos de 606 KB, peores que eso, y con la lista ya en el PDF (2198k):
 
 Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
 
-Texto nuevo, **propuesto y sin firmar**: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista).
+Texto: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista). Los dos textos nuevos, firmados en `docs/microcopy/2026-12-27-SCRUM-2198-dos-moviles.md`.
+
+### La pantalla
+
+- **Manda solo lo tocado**, y cada punto con lo que había en YaQu al tocarlo por primera vez. Eso va también en la copia del móvil.
+- **Al guardar se pone al día:** lo que contestó el otro aparece en su punto, sin repintar los demás ni mover el foco.
+- **Si chocan**, el punto enseña las dos respuestas y se pulsa la que vale. Hasta entonces cuenta como sin contestar, no se manda, sigue ahí al
+  volver a abrir y «Siguiente» lleva a él. Lo demás de ese envío entra. Las fotos no se eligen: se quedan las de los dos.
+- **A quien está escribiendo la nota no se le quita de debajo:** las dos respuestas salen al dejarla, con la nota entera. El foco va al aviso y
+  no a un botón, para que la barra espaciadora no elija sola.
+- **Una copia del móvil anterior a esto** no dice lo que había. Si en YaQu no hay nada en ese punto, o hay lo mismo, sube. Si hay otra cosa, se
+  pregunta. De sus piezas solo se añaden: no quita ninguna.
+
+Medido en Chromium con dos móviles a la vez a 390, 768 y 1280: sin desbordes, las dos respuestas de 46 px o más, y todo con el teclado. Un parte
+sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 
 ### Límites
 
 - 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
-- 🟠 La pantalla tiene que mandar `antes` y solo lo tocado. Una que mande la lista entera y sin `antes` seguirá pisando.
+- 🟠 Si un guardado llegó y su respuesta se perdió, y luego se cambia de idea, el móvil pregunta entre lo suyo de antes y lo de ahora. No puede
+  saber que aquello era suyo, y callarlo pisaría a quien contestó lo mismo.
+- 🟠 Lo que hace el otro se ve al guardar o al volver a abrir, no en el momento.
 - 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
-- 🟠 La prueba con Postgres (tres guardados a la vez) está hecha y pasa, pero no va en esta rama: pide una línea en scrum419.
-## 2198j · La lista de comprobación en la pantalla del parte
-
-**Puesto:** S4 · **Rama:** `scrum-2198j-lista-en-pantalla-del-parte` · 27-dic-2026
-**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:29:27Z
-**Skill UI:** cargada (`yaqu-premium-ui`, `impeccable`, `design:ux-copy`)
-A9: sin fallo que generalice — es una pantalla nueva.
-Mutaciones: catálogo → `tests/scrum2198j-lista-en-pantalla.test.mjs` (18, caen las 18)
-
-La hoja del parte enseña la lista solo si el parte la lleva (`public/dashboard/js/parteLista.js`). El servidor no cambia.
-Textos firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`.
-
-- **Cada punto** se contesta con un toque: Bien, Mal o No aplica. «Mal» abre la nota, y sin nota sigue contando como sin contestar, igual
-  que en el servidor. Nota y foto, también en los demás.
-- **Por sección, plegada**, con lo que lleva cada una. Se abre la primera a la que le falta algo. Los detectores van juntos dentro de la suya.
-- **Abajo, siempre a la vista**, cuántos faltan y «Siguiente», que lleva al próximo sin contestar aunque su sección esté plegada.
-- **Se guarda sola**, en la misma fila que el resto del parte. Lo que se toca con un guardado en el aire va en el siguiente.
-- **Sin red** se dice, queda en el móvil (`yaqu_parte_lista_<id>`: siete días, y se borra al cerrar sesión) y se vuelve a intentar cada
-  30 segundos, al volver la red, con el siguiente toque y al abrir el parte.
-- **Con un punto contestado se puede firmar** sin material ni horas. Antes de firmar se enseñan la cuenta, lo que está mal y las piezas.
-- **Firmado**, se lee todo y no se toca nada. Si se firmó en otro sitio con algo de aquí sin subir, se dice que no entró.
-
-Medido en Chromium con la lista anual y 30 detectores (69 puntos):
-
-| Qué | Cifra |
-|---|---|
-| 390, 768 y 1280, con todo abierto | Sin desbordes y ningún control de menos de 44 px |
-| Contestar los 69 con «Siguiente» y «Bien» | 10,1 ms el que más; 37 envíos de hasta 6,2 KB |
-| Lo mismo con el procesador seis veces más lento | 30 ms de mediana, 145 ms el que más |
-| Un parte sin lista (borrador, vacío y firmado, a 390 y 1280) | HTML y foto idénticos a los de `c91d6883` |
-
-### Límites
-
-- 🟠 **Diez fotos por parte se quedan cortas** con 30 detectores: la 11.ª se rechaza, y el cupo es el mismo que el de las fotos del trabajo.
-  Quitar una foto de su punto no la borra del parte ni libera sitio.
-- 🟠 **Dos personas con el mismo parte abierto en dos móviles:** el último guardado manda la lista entera y pisa lo del otro. Se arregla en el
-  servidor, comparando la huella al guardar como ya se hace al firmar.
-- 🟠 La foto que no se sube sin red hay que repetirla: el fichero no se queda en el móvil.
-- 🟠 Al quitar la única respuesta de un parte vacío, los botones de firmar no vuelven a verse en espera hasta reabrirlo. Al pulsarlos sí se
-  dice que está vacío.
-- Piezas apuntadas en las listas de pruebas, con el permiso de Luis citado en 2198f: el botón de foto en scrum2045. Y `checklist` sale de
-  scrum1194d y pasa a `retiradas` en scrum1185, porque ya se consume.
-
-| Aceptación | Dónde se ve |
-|---|---|
-| Lo que falta es lo que dice el servidor | ② |
-| Dos guardados seguidos no se pisan | ④ |
-| Sin red avisa y no se pierde nada | ⑤ |
-| Firmado, solo lectura | ⑥ |
-| Nota y foto por punto | ⑦ |
-| Un parte sin lista, igual que antes | ① y la comparación de arriba |
-| Comprobado en yaqu.app y en un móvil de verdad | NO HECHO → el interruptor está apagado |
+- La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
+- La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.

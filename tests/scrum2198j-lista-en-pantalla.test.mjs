@@ -18,7 +18,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteLista.js', de: 'if (g.repetidos.length === 1) {', a: 'if (false) {', cae: '③ por sección y por detector' },
   { fichero: 'public/dashboard/js/parteLista.js', de: "if (m.cambios[k] === enviados[k]) delete m.cambios[k];", a: 'delete m.cambios[k];', cae: '④ lo que se toca con un guardado en el aire' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'await m.enVuelo; // el de la ficha', a: '// el de la ficha', cae: '④ repintar la ficha' },
-  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (r && r.checklist) vista.parte.checklist', a: 'if (r && r.checklist) parte.checklist', cae: '④ repintar la ficha' },
+  // «vista.parte.checklist» está en scrum2198p-dos-moviles-pantalla: desde ahí el envío siguiente lo repone, y aquí ya no se nota.
   { fichero: 'public/dashboard/js/parteLista.js', de: 'if (suyo) dejarDeReintentar(); else volverAIntentarlo();', a: '', cae: '⑤ sin red' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'window.localStorage.setItem(`yaqu_parte_lista_${n}`', a: 'void (`yaqu_parte_lista_${n}`', cae: '⑤ sin red' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubirNiCopia', a: 'TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubir', cae: '⑤ si el móvil no deja guardar' },

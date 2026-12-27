@@ -5900,6 +5900,30 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-lista-dicho[data-resultado="mal"] { color: var(--danger-ink); }
 .parte-lista-nota-fija { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.45; color: var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .parte-lista-punto-fijo .parte-lista-fotos { flex: 1 1 100%; }
+/* Otro móvil contestó lo mismo de otra forma: las dos respuestas, y se pulsa la que vale. */
+.parte-lista-choque { grid-column: 1 / -1; }
+.parte-lista-elecciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; margin-top: 10px; }
+.parte-lista-elegir {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--neutral-600);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.parte-lista-elegir:hover { background: var(--neutral-100); }
+.parte-lista-choque > p:focus { outline: none; }
+.parte-lista-choque > p:focus-visible { border-radius: var(--r-md); box-shadow: var(--ring); }
+.parte-lista-elegir:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (min-width: 560px) {
   .parte-lista { padding: 20px 20px 0; }
   .parte-lista-barra { margin: 0 -20px; padding-left: 20px; }

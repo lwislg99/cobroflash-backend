@@ -44,6 +44,7 @@
     fotoQuitada: 'Una foto de la lista ya no está en el parte y la hemos quitado del punto.',
     demasiadasPiezas: 'No caben más de 100 piezas.',
     listaCambiada: 'La lista no se ha podido guardar. Sal del parte y vuelve a abrirlo: lo que has marcado sigue en este móvil.',
+    puntoCambiado: 'Este punto ha cambiado mientras lo contestabas. Mira lo que hay y elige.', // APROBADO por el orquestador por delegación del fundador, SCRUM-2198 comentario 25139
     paraFirmar: '{bien} bien · {mal} mal · {noAplica} no aplica · {sin} sin contestar',
   };
   var RESULTADOS = [
@@ -79,6 +80,8 @@
   function poner(plantilla, valores) {
     return plantilla.replace(/\{(\w+)\}/g, function (_, k) { return valores[k]; });
   }
+  /** El rótulo firmado de lo que aún no está en YaQu (`estadoFirma.js`, SCRUM-356). */
+  function soloEnEsteMovil() { return ((window.TEXTO_FIRMA || {})[window.FIRMA_SOLO_EN_ESTE_MOVIL] || {}).etiqueta || ''; }
   function firmado(clave) { return (window.PARTE_TEXTOS || {})[clave] || ''; }
 
   function listaDe(parte) {
@@ -89,7 +92,14 @@
   function vacia(c) { return { puntoId: c.puntoId, elementoId: c.elementoId, resultado: null, nota: null, fotos: [] }; }
   /** La regla del servidor (`contestado`, listasDeAlarmas.ts): un «mal» sin nota sigue pendiente. */
   function contestada(r) {
-    return !!r && !!r.resultado && (r.resultado !== 'mal' || !!(r.nota && r.nota.trim()));
+    return !!r && !r.choque && !!r.resultado && (r.resultado !== 'mal' || !!(r.nota && r.nota.trim()));
+  }
+  /** Lo que cuenta de un punto para YaQu, con la nota como él la guarda. */
+  function loQueViaja(r) { return { resultado: r.resultado, nota: (r.nota && r.nota.trim()) || null, fotos: r.fotos }; }
+  function dicenLoMismo(a, b) {
+    var x = loQueViaja(a);
+    var y = loQueViaja(b);
+    return x.resultado === y.resultado && x.nota === y.nota;
   }
   function porClave(respuestas) {
     var m = {};
@@ -100,6 +110,10 @@
   // ── LO QUE AÚN NO HA LLEGADO A YAQU ─────────────────────────────────────────────────────────────
   // Uno por parte, y sobrevive a un repintado de la ficha. Al móvil van solo los cambios y las piezas. `vista` es la
   // ficha que está en pantalla y `enVuelo` el guardado en marcha: puede acabar cuando ya se ha repintado.
+  //
+  // SCRUM-2198p · otro móvil puede tener el mismo parte. Cada cambio lleva `antes`, lo que había en YaQu al tocarlo:
+  // con eso el servidor junta lo de los dos. Si los dos contestaron lo mismo de otra forma, el cambio queda con `choque` y no
+  // se manda hasta que la persona elige.
   var MEMORIA = {};
 
   function idDelParte(parteId) {
@@ -107,9 +121,27 @@
     return Number.isInteger(n) && n > 0 ? n : null;
   }
   function nuevaMemoria() {
-    return { cambios: {}, piezas: null, piezaNueva: null, secciones: null, detalles: {}, sitio: null, vista: null, enVuelo: null };
+    return { cambios: {}, piezas: null, piezasAntes: null, piezaNueva: null, secciones: null, detalles: {}, sitio: null, vista: null, enVuelo: null };
   }
   function haySinGuardar(m) { return Object.keys(m.cambios).length > 0 || m.piezas !== null; }
+  function hayQueMandar(m) { return m.piezas !== null || Object.keys(m.cambios).some(function (k) { return !m.cambios[k].choque; }); }
+  /**
+   * Casa lo pendiente con lo que hay en YaQu. Una copia de antes de SCRUM-2198p no trae `antes`: si allí no hay nada, o
+   * hay lo mismo, sube; si hay otra cosa no se sabe quién fue el último, y se pregunta.
+   */
+  function casar(lista, m) {
+    var guardadas = porClave(lista.respuestas);
+    Object.keys(m.cambios).forEach(function (k) {
+      var c = m.cambios[k];
+      var hay = guardadas[k];
+      if (c.antes === undefined) {
+        c.antes = hay ? Object.assign(loQueViaja(hay), { fotos: [] }) : null;
+        if (hay) c.choque = true;
+      }
+      if (c.choque && dicenLoMismo(c, hay || vacia(c))) delete c.choque;
+    });
+    if (m.piezas && !m.piezasAntes) m.piezasAntes = []; // de esas solo se sabe que están: se suman, no quitan ninguna
+  }
   function memoriaDe(parteId) {
     if (MEMORIA[parteId]) return MEMORIA[parteId];
     var m = nuevaMemoria();
@@ -119,6 +151,7 @@
       if (g && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
         m.cambios = g.cambios || {};
         m.piezas = Array.isArray(g.piezas) ? g.piezas : null;
+        m.piezasAntes = Array.isArray(g.piezasAntes) ? g.piezasAntes : null;
         m.piezaNueva = g.piezaNueva || null;
       }
     } catch (e) { /* sin almacén: no hay nada que recuperar */ }
@@ -132,7 +165,7 @@
     try {
       if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
       window.localStorage.setItem(`yaqu_parte_lista_${n}`, JSON.stringify({
-        cambios: m.cambios, piezas: m.piezas, piezaNueva: m.piezaNueva, guardadoEn: Date.now(),
+        cambios: m.cambios, piezas: m.piezas, piezasAntes: m.piezasAntes, piezaNueva: m.piezaNueva, guardadoEn: Date.now(),
       }));
       return true;
     } catch (e) { return false; }
@@ -231,18 +264,42 @@
       esc(TEXTOS_LISTA.quitarRespuesta) + '</button></div>';
   }
 
-  function pintarFila(f, r, editable, abierto) {
-    var clave = claveDe(f.casilla);
+  /** Los dos contestaron este punto de otra forma: lo que hay en YaQu y lo de aquí, y se pulsa lo que vale. */
+  function pintarChoque(clave, r, hay) {
     var id = idDeFila(clave);
+    var opcion = function (de, x, rotulo) {
+      return '<button type="button" class="parte-lista-elegir" data-lista-elegir="' + de + '" aria-describedby="' + id + '-choque">' +
+        '<span class="parte-lista-dicho" data-resultado="' + esc(x.resultado || '') + '">' + esc(textoDe(x)) + '</span>' +
+        (rotulo ? ' <span class="parte-lista-de">' + esc(rotulo) + '</span>' : '') +
+        (x.nota ? ' <span class="parte-lista-nota-fija">' + esc(x.nota) + '</span>' : '') + '</button>';
+    };
+    return '<div class="parte-lista-choque" data-lista-choque="1" data-parte-campo-no-guardado="checklist">' +
+      '<p class="parte-lista-aviso" id="' + id + '-choque" role="alert" tabindex="-1">' + esc(TEXTOS_LISTA.puntoCambiado) + '</p>' +
+      '<div class="parte-lista-elecciones">' + opcion('suya', hay, '') + opcion('mia', r, soloEnEsteMovil()) + '</div></div>';
+  }
+  function textoDe(r) {
+    var suyo = RESULTADOS.filter(function (x) { return x.valor === r.resultado; })[0];
+    return suyo ? suyo.texto : TEXTOS_LISTA.sinContestar;
+  }
+
+  function pintarFila(f, r, hay, editable, abierto) {
+    var clave = claveDe(f.casilla);
     if (!editable) {
-      var suyo = RESULTADOS.filter(function (x) { return x.valor === r.resultado; })[0];
       return '<li class="parte-lista-punto parte-lista-punto-fijo" data-lista-casilla="' + esc(clave) + '">' +
         '<span class="parte-lista-texto">' + esc(f.titulo) + '</span> ' +
-        '<span class="parte-lista-dicho" data-resultado="' + esc(r.resultado || '') + '">' + esc(suyo ? suyo.texto : TEXTOS_LISTA.sinContestar) + '</span>' +
+        '<span class="parte-lista-dicho" data-resultado="' + esc(r.resultado || '') + '">' + esc(textoDe(r)) + '</span>' +
         (r.nota ? '<p class="parte-lista-nota-fija">' + esc(r.nota) + '</p>' : '') + pintarFotos(r, false, f.nombre) + '</li>';
     }
     return '<li class="parte-lista-punto" data-lista-casilla="' + esc(clave) + '" data-lista-nombre="' + esc(f.nombre) + '">' +
-      '<span class="parte-lista-texto">' + esc(f.titulo) + '</span>' +
+      dentroDeLaFila(f, r, hay, abierto) + '</li>';
+  }
+  /** Lo de dentro de un punto que se puede contestar. Aparte, porque cambia solo cuando llega lo de otro móvil. */
+  function dentroDeLaFila(f, r, hay, abierto) {
+    var clave = claveDe(f.casilla);
+    var id = idDeFila(clave);
+    var texto = '<span class="parte-lista-texto">' + esc(f.titulo) + '</span>';
+    if (r.choque) return texto + pintarChoque(clave, r, hay || vacia(f.casilla));
+    return texto +
       '<div class="parte-lista-controles"><div class="parte-lista-opciones" role="radiogroup" aria-label="' + esc(f.nombre) + '">' +
       RESULTADOS.map(function (x) {
         return '<label class="parte-lista-opcion" data-resultado="' + x.valor + '"><input type="radio" name="' + id + '" value="' + x.valor + '"' +
@@ -252,7 +309,7 @@
       '-detalle" aria-label="' + esc(TEXTOS_LISTA.notaOFoto + ': ' + f.nombre) + '"' + (r.nota || r.fotos.length ? ' data-lista-lleva="1"' : '') + '>' +
       esc(TEXTOS_LISTA.notaOFoto) + '</button></div>' +
       '<div class="parte-lista-detalle" id="' + id + '-detalle" data-lista-detalle="1"' + (abierto ? '' : ' hidden') + '>' +
-      (abierto ? pintarDetalle(clave, r, f.nombre) : '') + '</div></li>';
+      (abierto ? pintarDetalle(clave, r, f.nombre) : '') + '</div>';
   }
 
   function piezasDe(lista, m) { return m.piezas || lista.piezas || []; }
@@ -296,6 +353,8 @@
     var lista = listaDe(parte);
     if (!lista) return '';
     var m = editable ? memoriaDe(parte.id) : nuevaMemoria();
+    casar(lista, m);
+    var guardadas = porClave(lista.respuestas);
     var ver = vistaDe(lista, m);
     var secciones = seccionesDe(lista);
     var total = lista.casillas.length;
@@ -314,7 +373,7 @@
           esc(poner(TEXTOS_LISTA.llevas, { n: cuantas(s.claves, ver), total: s.claves.length })) + '</span></summary>' +
           s.grupos.map(function (g) {
             return (g.rotulo ? '<p class="parte-lista-comun">' + esc(g.rotulo) + '</p>' : '') + '<ul class="parte-lista-puntos">' +
-              g.filas.map(function (f) { return pintarFila(f, ver[claveDe(f.casilla)], editable, !!m.detalles[claveDe(f.casilla)]); }).join('') + '</ul>';
+              g.filas.map(function (f) { return pintarFila(f, ver[claveDe(f.casilla)], guardadas[claveDe(f.casilla)], editable, !!m.detalles[claveDe(f.casilla)]); }).join('') + '</ul>';
           }).join('') + '</details>';
       }).join('') +
       '<div class="parte-lista-piezas" data-lista-piezas="1">' + pintarPiezas(lista, m, editable) + '</div>' +
@@ -377,6 +436,8 @@
     var secciones = seccionesDe(lista);
     var claves = secciones.reduce(function (t, s) { return t.concat(s.claves); }, []);
     var filas = {};
+    var comoSePinta = {};
+    secciones.forEach(function (s) { s.grupos.forEach(function (g) { g.filas.forEach(function (f) { comoSePinta[claveDe(f.casilla)] = f; }); }); });
     Array.prototype.forEach.call(sec.querySelectorAll('[data-lista-casilla]'), function (n) { filas[n.getAttribute('data-lista-casilla')] = n; });
     var detallesDeSeccion = sec.querySelectorAll('[data-lista-seccion]');
     var faltan = sec.querySelector('[data-lista-faltan]');
@@ -395,22 +456,62 @@
       });
     };
 
+    // ── Lo que llega de otro móvil ──
+    var enYaqu = function (k) { return porClave(listaDe(parte).respuestas)[k]; };
+    var foco = function (n) { if (n) n.focus({ preventScroll: true }); };
+    var alSalir = null;
+    var repintarFila = function (k, yaSalio) {
+      var fila = filas[k];
+      var en = document.activeElement;
+      var dentro = !!(en && en.closest && en.closest('[data-lista-casilla]') === fila);
+      // Escribiendo la nota no se le quita de debajo: se enseña al salir de ella.
+      if (dentro && !yaSalio && respuesta(k).choque && en.hasAttribute('data-lista-nota')) { alSalir = k; return; }
+      var era = !dentro ? '' : en.hasAttribute('data-lista-nota') ? '[data-lista-nota]' : en.hasAttribute('data-lista-mas') ? '[data-lista-mas]' : 'input:checked';
+      fila.innerHTML = dentroDeLaFila(comoSePinta[k], respuesta(k), enYaqu(k), !!m.detalles[k]);
+      // Al aviso y no a un botón: quien iba a pulsar la barra espaciadora no ha elegido nada.
+      if (dentro) foco(fila.querySelector('[data-lista-choque] p') || fila.querySelector(era) || fila.querySelector('input[type="radio"]'));
+    };
+    /** Lo que enseña la pantalla, para repintar solo lo que cambie: con setenta puntos y la mano encima, no todo. */
+    var loQueSeVe = function () {
+      var ver = vistaDe(listaDe(parte), m);
+      var guardadas = porClave(listaDe(parte).respuestas);
+      var puntos = {};
+      claves.forEach(function (k) {
+        puntos[k] = JSON.stringify([loQueViaja(ver[k]), ver[k].choque ? loQueViaja(guardadas[k] || vacia(ver[k])) : null]);
+      });
+      return { puntos: puntos, piezas: JSON.stringify(piezasDe(listaDe(parte), m)) };
+    };
+    var ponerAlDia = function (seVeia) {
+      var ahora = loQueSeVe();
+      claves.forEach(function (k) {
+        if (ahora.puntos[k] === seVeia.puntos[k]) return;
+        if (respuesta(k).choque) filas[k].closest('[data-lista-seccion]').setAttribute('open', '');
+        repintarFila(k);
+      });
+      if (ahora.piezas !== seVeia.piezas) {
+        var en = document.activeElement;
+        var campo = en && en.closest && en.closest('[data-lista-piezas]') === zonaPiezas ? en.getAttribute('data-lista-pieza') || 'descripcion' : '';
+        zonaPiezas.innerHTML = pintarPiezas(listaDe(parte), m, true);
+        if (campo) foco(campoDePieza(campo));
+      }
+      contar();
+    };
+
     // ── Guardar ──
     var esperandoTurno = false;
     var reloj = null;
     var enElMovil = true;
     var apuntar = function () { enElMovil = copiarAlMovil(parte.id, m); };
-    var cuerpoDeLaLista = function () {
-      var ahora = listaDe(parte);
-      var ver = vistaDe(ahora, m);
-      return {
-        respuestas: ahora.casillas.map(function (c) { return ver[claveDe(c)]; })
-          .filter(function (r) { return r.resultado || (r.nota && r.nota.trim()) || r.fotos.length; })
-          .map(function (r) {
-            return { puntoId: r.puntoId, elementoId: r.elementoId, resultado: r.resultado, nota: (r.nota && r.nota.trim()) || null, fotos: r.fotos };
-          }),
-        piezas: piezasDe(ahora, m),
+    /** Solo lo tocado: lo demás puede haberlo cambiado otro. Un punto vaciado viaja vacío, que es como se borra. */
+    var cuerpoDeLaLista = function (enviados) {
+      var cuerpo = {
+        respuestas: listaDe(m.vista.parte).casillas.filter(function (c) { return enviados[claveDe(c)]; }).map(function (c) {
+          var r = enviados[claveDe(c)];
+          return Object.assign({ puntoId: c.puntoId, elementoId: c.elementoId, antes: r.antes }, loQueViaja(r));
+        }),
       };
+      if (m.piezas !== null) { cuerpo.piezas = m.piezas; cuerpo.piezasAntes = m.piezasAntes; }
+      return cuerpo;
     };
     var dejarDeReintentar = function () {
       if (reloj) clearInterval(reloj);
@@ -435,29 +536,60 @@
       var ver = vistaDe(listaDe(parte), m);
       var tocadas = claves.filter(function (k) { return ver[k].fotos.some(function (id) { return estan.indexOf(id) === -1; }); });
       tocadas.forEach(function (k) {
-        m.cambios[k] = Object.assign({}, ver[k], { fotos: ver[k].fotos.filter(function (id) { return estan.indexOf(id) !== -1; }) });
+        tocar(k, { fotos: ver[k].fotos.filter(function (id) { return estan.indexOf(id) !== -1; }) });
         ponerFotos(k);
       });
       if (tocadas.length) apuntar();
       return tocadas.length > 0;
     };
+    /** El 409 de un punto que otro contestó de otra forma. `false` si no dice cuál: entonces es un fallo como los demás. */
+    var apuntarChoques = function (datos) {
+      var vista = m.vista;
+      if (!datos || !datos.checklist || !Array.isArray(datos.puntos)) return false;
+      var seVeia = vista.loQueSeVe();
+      vista.parte.checklist = datos.checklist;
+      var tocados = datos.puntos.filter(function (p) {
+        var c = m.cambios[claveDe(p)];
+        if (!c) return false;
+        c.choque = true;
+        return true;
+      });
+      casar(datos.checklist, m);
+      apuntar();
+      vista.ponerAlDia(seVeia);
+      return tocados.length > 0;
+    };
     var enviarLista = async function (segundaVez) {
-      var enviados = Object.assign({}, m.cambios);
+      var enviados = {};
+      Object.keys(m.cambios).forEach(function (k) { if (!m.cambios[k].choque) enviados[k] = m.cambios[k]; });
       var piezasEnviadas = m.piezas;
       try {
-        var r = await o.pedir('/admin/partes/' + parte.id, { method: 'PATCH', body: JSON.stringify({ checklist: cuerpoDeLaLista() }) });
+        var r = await o.pedir('/admin/partes/' + parte.id, { method: 'PATCH', body: JSON.stringify({ checklist: cuerpoDeLaLista(enviados) }) });
         var vista = m.vista;
+        var seVeia = vista.loQueSeVe();
         if (r && r.checklist) vista.parte.checklist = r.checklist;
-        // Solo lo que viajó: lo que se ha tocado mientras tanto es otro objeto y sigue pendiente.
-        Object.keys(enviados).forEach(function (k) { if (m.cambios[k] === enviados[k]) delete m.cambios[k]; });
+        // Solo lo que viajó: lo que se ha tocado mientras tanto es otro objeto y sigue pendiente, sobre lo que acaba de entrar.
+        Object.keys(enviados).forEach(function (k) {
+          if (m.cambios[k] === enviados[k]) delete m.cambios[k];
+          else if (m.cambios[k]) m.cambios[k].antes = loQueViaja(enviados[k]);
+        });
+        m.piezasAntes = m.piezas === piezasEnviadas ? null : piezasEnviadas || m.piezasAntes;
         if (m.piezas === piezasEnviadas) m.piezas = null;
+        casar(listaDe(vista.parte), m);
         apuntar();
         vista.alGuardar(r);
         dejarDeReintentar();
         avisar(segundaVez ? TEXTOS_LISTA.fotoQuitada : '');
-        vista.contar();
+        vista.ponerAlDia(seVeia);
       } catch (e) {
         var codigo = e && e.code;
+        if (codigo === 'punto_cambiado' && apuntarChoques(e.data)) {
+          // De ese envío no entró nada: lo que no choca vuelve a salir.
+          if (hayQueMandar(m)) { await enviarLista(segundaVez); return; }
+          dejarDeReintentar();
+          avisar('');
+          return;
+        }
         if (codigo === 'parte_locked' && await o.releer()) return; // repintado: allí se dice que esto no entró
         if (codigo === 'fotos_no_validas' && !segundaVez) {
           var soltadas = false;
@@ -470,30 +602,53 @@
       }
     };
     function guardarLaLista() {
-      if (esperandoTurno || !haySinGuardar(m)) return;
+      if (esperandoTurno || !hayQueMandar(m)) return;
       esperandoTurno = true;
       // El cuerpo se arma cuando le toca, no ahora: lo que se marque mientras espera va en el mismo envío.
       o.enOrden(async function () {
         await m.enVuelo; // el de la ficha de antes de repintar, si queda alguno
         esperandoTurno = false;
-        if (!haySinGuardar(m)) return;
+        if (!hayQueMandar(m)) return;
         m.enVuelo = enviarLista(false);
         await m.enVuelo;
       });
     }
+    var tocar = function (k, que) {
+      var hay = enYaqu(k);
+      m.cambios[k] = Object.assign({}, respuesta(k), que, m.cambios[k] ? {} : { antes: hay ? loQueViaja(hay) : null });
+    };
     var cambiar = function (k, que) {
-      m.cambios[k] = Object.assign({}, respuesta(k), que);
+      tocar(k, que);
       m.sitio = k;
       apuntar();
       contar();
       var fila = filas[k];
       var r = m.cambios[k];
+      if (r.choque) return; // una foto que acaba de subir: el punto está enseñando las dos respuestas
       var mas = fila.querySelector('[data-lista-mas]');
       if (r.nota || r.fotos.length) mas.setAttribute('data-lista-lleva', '1'); else mas.removeAttribute('data-lista-lleva');
       var pista = fila.querySelector('[data-lista-pista]');
       if (pista) pista.hidden = r.resultado !== 'mal';
       var borrar = fila.querySelector('[data-lista-borrar]');
       if (borrar) borrar.hidden = !r.resultado;
+    };
+
+    /** La respuesta es la elegida, tal como se ha enseñado. Las fotos no se eligen: se quedan las de los dos. */
+    var elegir = function (k, cual) {
+      var mia = m.cambios[k];
+      var hay = enYaqu(k) || vacia(mia);
+      var eran = (mia.antes || vacia(mia)).fotos;
+      var fotos = hay.fotos.filter(function (id) { return eran.indexOf(id) === -1 || mia.fotos.indexOf(id) !== -1; })
+        .concat(mia.fotos.filter(function (id) { return eran.indexOf(id) === -1 && hay.fotos.indexOf(id) === -1; }));
+      delete m.cambios[k];
+      var vale = cual === 'mia' ? mia : hay;
+      if (cual === 'mia' || JSON.stringify(fotos) !== JSON.stringify(hay.fotos)) tocar(k, { resultado: vale.resultado, nota: vale.nota, fotos: fotos });
+      m.sitio = k;
+      if (vale.resultado === 'mal' && !contestada(vale)) m.detalles[k] = true;
+      apuntar();
+      repintarFila(k);
+      contar();
+      guardarLaLista();
     };
 
     // ── Un punto ──
@@ -521,7 +676,8 @@
       m.sitio = k;
       filas[k].closest('[data-lista-seccion]').setAttribute('open', '');
       var destino = filas[k].querySelector('input[type="radio"]');
-      if (ver[k].resultado === 'mal') { abrirDetalle(k, true); destino = filas[k].querySelector('[data-lista-nota]'); }
+      if (ver[k].choque) destino = filas[k].querySelector('[data-lista-elegir]');
+      else if (ver[k].resultado === 'mal') { abrirDetalle(k, true); destino = filas[k].querySelector('[data-lista-nota]'); }
       if (filas[k].scrollIntoView) filas[k].scrollIntoView({ block: 'center', behavior: 'instant' });
       destino.focus({ preventScroll: true });
     };
@@ -529,11 +685,12 @@
     // ── Piezas ──
     var zonaPiezas = sec.querySelector('[data-lista-piezas]');
     var campoDePieza = function (n) { return zonaPiezas.querySelector('[data-lista-pieza="' + n + '"]'); };
-    var ponerPiezas = function (piezas, foco) {
+    var ponerPiezas = function (piezas, donde) {
+      if (m.piezas === null) m.piezasAntes = listaDe(parte).piezas || [];
       m.piezas = piezas;
       apuntar();
       zonaPiezas.innerHTML = pintarPiezas(listaDe(parte), m, true);
-      campoDePieza(foco).focus();
+      campoDePieza(donde).focus();
       guardarLaLista();
     };
     var anadirPieza = function () {
@@ -595,6 +752,14 @@
         apuntar();
       }
     });
+    sec.addEventListener('focusout', function (e) {
+      if (alSalir === null || !e.target.hasAttribute('data-lista-nota')) return;
+      var k = alSalir;
+      alSalir = null;
+      var dentroDe = !!e.relatedTarget && e.relatedTarget.closest('[data-lista-casilla]') === filas[k];
+      repintarFila(k, true);
+      if (dentroDe) foco(filas[k].querySelector('[data-lista-choque] p'));
+    });
     sec.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.hasAttribute('data-lista-pieza')) { e.preventDefault(); anadirPieza(); }
     });
@@ -609,7 +774,8 @@
         return;
       }
       var k = claveDelNodo(b);
-      if (b.hasAttribute('data-lista-mas')) abrirDetalle(k, b.getAttribute('aria-expanded') !== 'true');
+      if (b.hasAttribute('data-lista-elegir')) elegir(k, b.getAttribute('data-lista-elegir'));
+      else if (b.hasAttribute('data-lista-mas')) abrirDetalle(k, b.getAttribute('aria-expanded') !== 'true');
       else if (b.hasAttribute('data-lista-foto')) { puntoDeLaFoto = k; fichero.click(); }
       else if (b.hasAttribute('data-lista-foto-ver')) verFoto(b.getAttribute('data-lista-foto-ver'), b);
       else if (b.hasAttribute('data-lista-foto-quitar')) {
@@ -628,7 +794,7 @@
       d.addEventListener('toggle', function () { m.secciones[secciones[i].nombre] = d.open; });
     });
 
-    m.vista = { parte: parte, alGuardar: o.alGuardar, contar: contar };
+    m.vista = { parte: parte, alGuardar: o.alGuardar, loQueSeVe: loQueSeVe, ponerAlDia: ponerAlDia };
     // Lo que quedó sin subir la última vez que se abrió este parte.
     guardarLaLista();
     return {

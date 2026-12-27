@@ -44,7 +44,7 @@ export const MENSAJES_FOTOS_DEL_PARTE = {
   // LITERAL, no con `${FOTOS_MAX_POR_PARTE}`: lo firmado es la frase entera, y el guard de SCRUM-514 la busca
   // tal cual. Que el número case con el tope lo fija `tests/scrum1938-fotos-del-parte.test.mjs`.
   tope: 'Máximo 10 fotos por parte.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
-  topeConLista: 'Máximo 30 fotos por parte.', // SCRUM-2198p · PROPUESTO, sin firmar
+  topeConLista: 'Máximo 30 fotos por parte.', // APROBADO por el orquestador por delegación del fundador, SCRUM-2198 comentario 25139
   demasiadoGrande: 'Cada foto puede ocupar como máximo 5 MB.', // reutiliza el literal del albarán (albaranes.routes.ts)
   formato: 'Formatos permitidos: JPEG, PNG o WebP.', // reutiliza el literal del albarán (albaranes.routes.ts)
   vacia: 'Falta el contenido de la foto (base64).', // reutiliza el literal del albarán (albaranes.routes.ts)
