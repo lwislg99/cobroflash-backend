@@ -4197,8 +4197,12 @@
     };
     ['entrada', 'salida'].forEach(function (nombre) {
       var casilla = casillaDe(nombre);
-      if (casilla) casilla.addEventListener('input', refrescarDuracion);
+      if (!casilla) return;
+      casilla.addEventListener('input', refrescarDuracion);
+      casilla.addEventListener('blur', refrescarDuracion); // SCRUM-2198v · una hora a medias vuelve a la de antes sin que nadie la escriba
     });
+    // SCRUM-2198v · la sección se pintó con lo que hay en YaQu: con una hora recuperada, el tiempo es el de las casillas.
+    if (escrito.campos.entrada || escrito.campos.salida) refrescarDuracion();
     // «Ahora»: pone la hora del móvil y la guarda por el MISMO camino que un cambio a mano.
     var botonesAhora = contenedor.querySelectorAll ? contenedor.querySelectorAll('[data-parte-ahora]') : [];
     for (var a = 0; a < botonesAhora.length; a++) {
