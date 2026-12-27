@@ -92,11 +92,11 @@ test('SCRUM-821 · 🔴 EL ROJO DEL MECANISMO VIEJO: con la lista a mano faltaba
   // reescribir la lista, así que se nombra aquí, aparte de las seis históricas.
   const { sinFoto } = cotejarPoblaciones(vistasDelMenu(RAIZ), LISTA_A_MANO);
   assert.deepEqual(sinFoto,
-    ['albaranes', 'cobros', 'facturas-recibidas', 'jobs', 'libro-registro', 'partes-oficina', 'plans'],
+    ['albaranes', 'cobros', 'facturas-recibidas', 'jobs', 'libro-registro', 'mantenimientos', 'partes-oficina', 'plans'], // SCRUM-2198: + mantenimientos
     '🔴 el cotejo ya no caza el defecto original: con la lista vieja fallaban EXACTAMENTE esas '
     + 'seis (más las pantallas nuevas desde entonces) — la cadena Tecnosel entera— y tiene que '
     + 'seguir diciendo cuáles son.');
-  assert.equal(sinFoto.length, 7);
+  assert.equal(sinFoto.length, 8);
 });
 
 // ═══ ✅ CONTROL POSITIVO, ENUMERADO ═══════════════════════════════════════════════════════
