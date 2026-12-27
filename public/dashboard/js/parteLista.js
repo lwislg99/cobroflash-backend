@@ -1,0 +1,670 @@
+// public/dashboard/js/parteLista.js — SCRUM-2198 (tarea 10) · LA LISTA DE COMPROBACIÓN EN LA HOJA DEL PARTE
+//
+// Un parte de revisión trae `checklist` en `GET /admin/partes/:id`; los demás no, y aquí no se pinta nada. Cada
+// punto se contesta «Bien», «Mal» o «No aplica», con nota y fotos si hacen falta. `parteDetailView.js` llama a:
+//   · `parteLista.pintar(parte, editable)` — el HTML; `''` si el parte no lleva lista.
+//   · `parteLista.atar(contenedor, parte, o)` — el cable. Devuelve lo que la firma necesita saber, o `null`.
+//   · `parteLista.algoContestado(parte)` y `parteLista.paraFirmar(parte)`.
+//
+// LO QUE SE VE = lo que dijo el servidor + los CAMBIOS que aún no ha confirmado, punto a punto. Un guardado manda
+// la lista entera (así la pide la ruta), en la fila de guardados del parte y armada cuando le toca: dos seguidos no
+// se pisan. Al confirmarse se quitan solo los cambios que viajaron; lo tocado entre medias sigue pendiente.
+// Los cambios se copian al móvil: ni sin cobertura ni al recargar se pierde lo contestado.
+(function () {
+  'use strict';
+
+  // Firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`. Lo que ya existía se LEE de donde está firmado
+  // («Quitar», «Añadir», «No se ha podido guardar…» y «📷 Hacer o elegir foto»).
+  var TEXTOS_LISTA = {
+    bien: 'Bien',
+    mal: 'Mal',
+    noAplica: 'No aplica',
+    sinContestar: 'Sin contestar',
+    notaOFoto: 'Nota o foto',
+    nota: 'Nota',
+    notaDeUnMal: 'Escribe qué falla. Sin nota, el punto sigue sin contestar.',
+    quitarRespuesta: 'Quitar respuesta',
+    quitarFotoDelPunto: 'Quitar la foto de este punto',
+    verFoto: 'Ver la foto',
+    faltaUno: 'Falta 1 de {total}',
+    faltanVarios: 'Faltan {n} de {total}',
+    todoContestado: 'Todo contestado',
+    siguiente: 'Siguiente',
+    siguienteSinContestar: 'Siguiente sin contestar',
+    llevas: '{n} de {total}',
+    piezas: 'Piezas cambiadas',
+    pieza: 'Pieza',
+    cantidad: 'Cantidad',
+    deQue: '¿De qué equipo?',
+    deLaInstalacion: 'De la instalación',
+    cantidadMal: 'La cantidad tiene que ser mayor que 0 y no pasar de 9.999.',
+    sinSubir: 'No se ha podido guardar en YaQu. Queda en este móvil y lo volvemos a intentar mientras tengas el parte abierto.',
+    sinSubirNiCopia: 'No se ha podido guardar en YaQu. No cierres el parte: lo volvemos a intentar.',
+    yaFirmado: 'El parte ya está firmado. Lo último que marcaste en la lista no se ha guardado.',
+    fotoQuitada: 'Una foto de la lista ya no está en el parte y la hemos quitado del punto.',
+    demasiadasPiezas: 'No caben más de 100 piezas.',
+    listaCambiada: 'La lista no se ha podido guardar. Sal del parte y vuelve a abrirlo: lo que has marcado sigue en este móvil.',
+    paraFirmar: '{bien} bien · {mal} mal · {noAplica} no aplica · {sin} sin contestar',
+  };
+  var RESULTADOS = [
+    { valor: 'bien', texto: TEXTOS_LISTA.bien },
+    { valor: 'mal', texto: TEXTOS_LISTA.mal },
+    { valor: 'no_aplica', texto: TEXTOS_LISTA.noAplica },
+  ];
+  /** Los rechazos de la ruta por lo que se mandó (`{ error, donde }`). Reintentar solo daría el mismo no. */
+  var TEXTO_POR_CODIGO = {
+    piezas_no_validas: TEXTOS_LISTA.demasiadasPiezas,
+    cantidad_no_valida: TEXTOS_LISTA.cantidadMal,
+    fotos_no_validas: TEXTOS_LISTA.listaCambiada,
+    forma_no_valida: TEXTOS_LISTA.listaCambiada,
+    casilla_no_valida: TEXTOS_LISTA.listaCambiada,
+    casilla_repetida: TEXTOS_LISTA.listaCambiada,
+    resultado_no_valido: TEXTOS_LISTA.listaCambiada,
+    nota_no_valida: TEXTOS_LISTA.listaCambiada,
+    elemento_no_valido: TEXTOS_LISTA.listaCambiada,
+    descripcion_no_valida: TEXTOS_LISTA.listaCambiada,
+  };
+  /** Los mismos topes que el servidor (`listasDeAlarmas.ts`). */
+  var NOTA_MAX = 500;
+  var PIEZA_MAX = 160;
+  var CANTIDAD_MAX = 9999;
+  var CADA_CUANTO_SE_REINTENTA_MS = 30000;
+  var VIDA_DE_LA_COPIA_MS = 7 * 24 * 60 * 60 * 1000;
+
+  function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function poner(plantilla, valores) {
+    return plantilla.replace(/\{(\w+)\}/g, function (_, k) { return valores[k]; });
+  }
+  function firmado(clave) { return (window.PARTE_TEXTOS || {})[clave] || ''; }
+
+  function listaDe(parte) {
+    var l = parte && parte.checklist;
+    return l && Array.isArray(l.items) && Array.isArray(l.casillas) && l.casillas.length ? l : null;
+  }
+  function claveDe(c) { return c.puntoId + '/' + (c.elementoId === null || c.elementoId === undefined ? '' : c.elementoId); }
+  function vacia(c) { return { puntoId: c.puntoId, elementoId: c.elementoId, resultado: null, nota: null, fotos: [] }; }
+  /** La regla del servidor (`contestado`, listasDeAlarmas.ts): un «mal» sin nota sigue pendiente. */
+  function contestada(r) {
+    return !!r && !!r.resultado && (r.resultado !== 'mal' || !!(r.nota && r.nota.trim()));
+  }
+  function porClave(respuestas) {
+    var m = {};
+    (respuestas || []).forEach(function (r) { m[claveDe(r)] = r; });
+    return m;
+  }
+
+  // ── LO QUE AÚN NO HA LLEGADO A YAQU ─────────────────────────────────────────────────────────────
+  // Uno por parte, y sobrevive a un repintado de la ficha. Al móvil van solo los cambios y las piezas. `vista` es la
+  // ficha que está en pantalla y `enVuelo` el guardado en marcha: puede acabar cuando ya se ha repintado.
+  var MEMORIA = {};
+
+  function idDelParte(parteId) {
+    var n = Number(parteId);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }
+  function nuevaMemoria() {
+    return { cambios: {}, piezas: null, piezaNueva: null, secciones: null, detalles: {}, sitio: null, vista: null, enVuelo: null };
+  }
+  function haySinGuardar(m) { return Object.keys(m.cambios).length > 0 || m.piezas !== null; }
+  function memoriaDe(parteId) {
+    if (MEMORIA[parteId]) return MEMORIA[parteId];
+    var m = nuevaMemoria();
+    var n = idDelParte(parteId);
+    try {
+      var g = n === null ? null : JSON.parse(window.localStorage.getItem(`yaqu_parte_lista_${n}`) || 'null');
+      if (g && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
+        m.cambios = g.cambios || {};
+        m.piezas = Array.isArray(g.piezas) ? g.piezas : null;
+        m.piezaNueva = g.piezaNueva || null;
+      }
+    } catch (e) { /* sin almacén: no hay nada que recuperar */ }
+    MEMORIA[parteId] = m;
+    return m;
+  }
+  /** Deja en el móvil lo que falta por subir. `false` si el móvil no lo admite: entonces no se dice que está. */
+  function copiarAlMovil(parteId, m) {
+    var n = idDelParte(parteId);
+    if (n === null) return false;
+    try {
+      if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
+      window.localStorage.setItem(`yaqu_parte_lista_${n}`, JSON.stringify({
+        cambios: m.cambios, piezas: m.piezas, piezaNueva: m.piezaNueva, guardadoEn: Date.now(),
+      }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** Lo que se ve: lo del servidor con lo pendiente encima. Un cambio de un punto que ya no toca no cuenta. */
+  function vistaDe(lista, m) {
+    var guardadas = porClave(lista.respuestas);
+    var ver = {};
+    lista.casillas.forEach(function (c) {
+      var k = claveDe(c);
+      ver[k] = m.cambios[k] || guardadas[k] || vacia(c);
+    });
+    return ver;
+  }
+
+  // ── PINTAR ──────────────────────────────────────────────────────────────────────────────────────
+  function nombreDe(e) { return e ? e.nombre + (e.ubicacion ? ' · ' + e.ubicacion : '') : ''; }
+
+  /**
+   * Las secciones, en el orden de la lista. Dentro, los puntos de la instalación uno a uno y los que se repiten,
+   * por equipo: con un solo punto repetido, el equipo es el renglón y el punto se dice una vez, encima.
+   */
+  function seccionesDe(lista) {
+    var equipos = {};
+    (lista.elementos || []).forEach(function (e) { equipos[e.id] = e; });
+    var porPunto = {};
+    lista.casillas.forEach(function (c) { (porPunto[c.puntoId] = porPunto[c.puntoId] || []).push(c); });
+    var secciones = [];
+    lista.items.forEach(function (p) {
+      var s = secciones.filter(function (x) { return x.nombre === p.seccion; })[0];
+      if (!s) { s = { nombre: p.seccion, grupos: [], claves: [], repetidos: [] }; secciones.push(s); }
+      var suyas = porPunto[p.id] || [];
+      if (suyas.some(function (c) { return c.elementoId !== null; })) {
+        // Los repetidos de la sección van juntos, donde salió el primero: se comprueba equipo a equipo.
+        if (!s.repetidos.length) s.grupos.push({ repetidos: s.repetidos });
+        s.repetidos.push({ punto: p, casillas: suyas });
+      } else {
+        suyas.forEach(function (c) { s.grupos.push({ filas: [{ casilla: c, titulo: p.texto, nombre: p.texto }] }); });
+      }
+    });
+    secciones.forEach(function (s) {
+      s.grupos = s.grupos.reduce(function (todos, g) {
+        if (!g.repetidos) return todos.concat([g]);
+        if (g.repetidos.length === 1) {
+          var unico = g.repetidos[0];
+          return todos.concat([{
+            rotulo: unico.punto.texto,
+            filas: unico.casillas.map(function (c) {
+              var n = nombreDe(equipos[c.elementoId]);
+              return { casilla: c, titulo: n, nombre: unico.punto.texto + ', ' + n };
+            }),
+          }]);
+        }
+        return todos.concat((lista.elementos || []).map(function (e) {
+          return {
+            rotulo: nombreDe(e),
+            filas: g.repetidos.reduce(function (f, r) {
+              return f.concat(r.casillas.filter(function (c) { return c.elementoId === e.id; }).map(function (c) {
+                return { casilla: c, titulo: r.punto.texto, nombre: r.punto.texto + ', ' + nombreDe(e) };
+              }));
+            }, []),
+          };
+        }).filter(function (x) { return x.filas.length; }));
+      }, []);
+      s.grupos.forEach(function (g) { g.filas.forEach(function (f) { s.claves.push(claveDe(f.casilla)); }); });
+    });
+    return secciones;
+  }
+
+  function idDeFila(clave) { return 'parte-lista-' + clave.replace(/[^a-z0-9-]/gi, '_'); }
+
+  function pintarFotos(r, editable, nombre) {
+    if (!r.fotos.length) return '';
+    return '<ul class="parte-lista-fotos">' + r.fotos.map(function (id) {
+      return '<li><button type="button" class="parte-foto-mini" data-lista-foto-ver="' + esc(id) + '" aria-label="' +
+        esc(TEXTOS_LISTA.verFoto + ': ' + nombre) + '"><img src="/admin/attachments/' + Number(id) + '" alt="" loading="lazy"></button>' +
+        (editable ? '<button type="button" class="parte-foto-quitar" data-lista-foto-quitar="' + esc(id) + '" aria-label="' +
+          esc(TEXTOS_LISTA.quitarFotoDelPunto + ': ' + nombre) + '">' + esc(firmado('tramoQuitar')) + '</button>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+
+  /** La nota y las fotos de un punto. Solo se arma para el que se abre: con setenta puntos, no están las setenta. */
+  function pintarDetalle(clave, r, nombre) {
+    var id = idDeFila(clave);
+    return '<label class="parte-campo-rotulo" for="' + id + '-nota">' + esc(TEXTOS_LISTA.nota) + '</label>' +
+      '<textarea class="parte-lista-nota" id="' + id + '-nota" data-lista-nota="1" rows="2" maxlength="' + NOTA_MAX + '"' +
+      ' aria-describedby="' + id + '-pista">' + esc(r.nota || '') + '</textarea>' +
+      '<p class="parte-lista-pista" id="' + id + '-pista" data-lista-pista="1"' + (r.resultado === 'mal' ? '' : ' hidden') + '>' +
+      esc(TEXTOS_LISTA.notaDeUnMal) + '</p>' +
+      '<div data-lista-fotos="1">' + pintarFotos(r, true, nombre) + '</div>' +
+      '<p class="parte-lista-aviso" data-lista-foto-aviso="1" role="alert" hidden></p>' +
+      '<div class="parte-lista-acciones">' +
+      '<button type="button" class="parte-lista-accion" data-lista-foto="1">' + esc((window.PARTE_FOTOS_TEXTOS || {}).hacerFoto) + '</button>' +
+      '<button type="button" class="parte-lista-accion" data-lista-borrar="1"' + (r.resultado ? '' : ' hidden') + '>' +
+      esc(TEXTOS_LISTA.quitarRespuesta) + '</button></div>';
+  }
+
+  function pintarFila(f, r, editable, abierto) {
+    var clave = claveDe(f.casilla);
+    var id = idDeFila(clave);
+    if (!editable) {
+      var suyo = RESULTADOS.filter(function (x) { return x.valor === r.resultado; })[0];
+      return '<li class="parte-lista-punto parte-lista-punto-fijo" data-lista-casilla="' + esc(clave) + '">' +
+        '<span class="parte-lista-texto">' + esc(f.titulo) + '</span> ' +
+        '<span class="parte-lista-dicho" data-resultado="' + esc(r.resultado || '') + '">' + esc(suyo ? suyo.texto : TEXTOS_LISTA.sinContestar) + '</span>' +
+        (r.nota ? '<p class="parte-lista-nota-fija">' + esc(r.nota) + '</p>' : '') + pintarFotos(r, false, f.nombre) + '</li>';
+    }
+    return '<li class="parte-lista-punto" data-lista-casilla="' + esc(clave) + '" data-lista-nombre="' + esc(f.nombre) + '">' +
+      '<span class="parte-lista-texto">' + esc(f.titulo) + '</span>' +
+      '<div class="parte-lista-controles"><div class="parte-lista-opciones" role="radiogroup" aria-label="' + esc(f.nombre) + '">' +
+      RESULTADOS.map(function (x) {
+        return '<label class="parte-lista-opcion" data-resultado="' + x.valor + '"><input type="radio" name="' + id + '" value="' + x.valor + '"' +
+          (r.resultado === x.valor ? ' checked' : '') + '><span>' + esc(x.texto) + '</span></label>';
+      }).join('') + '</div>' +
+      '<button type="button" class="parte-lista-mas" data-lista-mas="1" aria-expanded="' + (abierto ? 'true' : 'false') + '" aria-controls="' + id +
+      '-detalle" aria-label="' + esc(TEXTOS_LISTA.notaOFoto + ': ' + f.nombre) + '"' + (r.nota || r.fotos.length ? ' data-lista-lleva="1"' : '') + '>' +
+      esc(TEXTOS_LISTA.notaOFoto) + '</button></div>' +
+      '<div class="parte-lista-detalle" id="' + id + '-detalle" data-lista-detalle="1"' + (abierto ? '' : ' hidden') + '>' +
+      (abierto ? pintarDetalle(clave, r, f.nombre) : '') + '</div></li>';
+  }
+
+  function piezasDe(lista, m) { return m.piezas || lista.piezas || []; }
+  function pintarPiezas(lista, m, editable) {
+    var equipos = lista.elementos || [];
+    var piezas = piezasDe(lista, m);
+    if (!editable && !piezas.length) return '';
+    var nueva = m.piezaNueva || {};
+    return '<h5 class="parte-lista-subtitulo">' + esc(TEXTOS_LISTA.piezas) + '</h5>' +
+      (piezas.length ? '<ul class="parte-lista-piezas-puestas">' + piezas.map(function (p, i) {
+        var de = equipos.filter(function (e) { return e.id === p.elementoId; })[0];
+        var dicho = String(p.cantidad).replace('.', ',') + ' × ' + p.descripcion;
+        return '<li><span>' + esc(dicho) + (de ? ' <span class="parte-lista-de">' + esc(nombreDe(de)) + '</span>' : '') + '</span>' +
+          (editable ? '<button type="button" class="parte-tarea-quitar" data-lista-pieza-quitar="' + i + '" aria-label="' +
+            esc(firmado('tramoQuitar') + ': ' + dicho) + '">' + esc(firmado('tramoQuitar')) + '</button>' : '') + '</li>';
+      }).join('') + '</ul>' : '') +
+      (editable
+        ? '<div class="parte-lista-pieza-nueva">' +
+          '<label><span class="parte-campo-rotulo">' + esc(TEXTOS_LISTA.pieza) + '</span>' +
+          '<input type="text" data-lista-pieza="descripcion" maxlength="' + PIEZA_MAX + '" autocomplete="off" value="' + esc(nueva.descripcion || '') + '"></label>' +
+          '<label><span class="parte-campo-rotulo">' + esc(TEXTOS_LISTA.cantidad) + '</span>' +
+          '<input type="number" data-lista-pieza="cantidad" inputmode="decimal" min="0" max="' + CANTIDAD_MAX + '" step="any" value="' + esc(nueva.cantidad || '1') + '"></label>' +
+          (equipos.length
+            ? '<label class="parte-lista-pieza-de"><span class="parte-campo-rotulo">' + esc(TEXTOS_LISTA.deQue) + '</span><select data-lista-pieza="elementoId">' +
+              '<option value="">' + esc(TEXTOS_LISTA.deLaInstalacion) + '</option>' + equipos.map(function (e) {
+                return '<option value="' + esc(e.id) + '"' + (String(nueva.elementoId) === String(e.id) ? ' selected' : '') + '>' + esc(nombreDe(e)) + '</option>';
+              }).join('') + '</select></label>'
+            : '') +
+          '<button type="button" class="parte-lista-accion" data-lista-pieza-anadir="1">' + esc(firmado('aManoAnadir')) + '</button></div>' +
+          '<p class="parte-lista-aviso" data-lista-pieza-aviso="1" role="alert" hidden></p>'
+        : '');
+  }
+
+  function cuantas(claves, ver) { return claves.filter(function (k) { return contestada(ver[k]); }).length; }
+  function textoDeLoQueFalta(faltan, total) {
+    if (!faltan) return TEXTOS_LISTA.todoContestado;
+    return poner(faltan === 1 ? TEXTOS_LISTA.faltaUno : TEXTOS_LISTA.faltanVarios, { n: faltan, total: total });
+  }
+
+  function pintar(parte, editable) {
+    var lista = listaDe(parte);
+    if (!lista) return '';
+    var m = editable ? memoriaDe(parte.id) : nuevaMemoria();
+    var ver = vistaDe(lista, m);
+    var secciones = seccionesDe(lista);
+    var total = lista.casillas.length;
+    var hechas = cuantas(Object.keys(ver), ver);
+    // Se abre la primera sección con algo pendiente. Firmado, las que tienen algo que mirar.
+    var primera = secciones.filter(function (s) { return cuantas(s.claves, ver) < s.claves.length; })[0];
+    if (editable && !m.secciones) { m.secciones = {}; if (primera) m.secciones[primera.nombre] = true; }
+    return '<section class="parte-lista" data-parte-lista="1" aria-labelledby="parte-lista-titulo">' +
+      '<h4 class="parte-lista-titulo" id="parte-lista-titulo">' + esc(lista.nombre) + '</h4>' +
+      (lista.instalacion ? '<p class="parte-lista-instalacion">' + esc(nombreDe(lista.instalacion)) + '</p>' : '') +
+      secciones.map(function (s, i) {
+        var abierta = editable ? !!m.secciones[s.nombre]
+          : s.claves.some(function (k) { return !contestada(ver[k]) || ver[k].resultado === 'mal'; });
+        return '<details class="parte-plegable" data-lista-seccion="' + i + '"' + (abierta ? ' open' : '') + '><summary class="parte-plegable-cabeza">' +
+          '<span class="parte-plegable-titulo">' + esc(s.nombre) + '</span><span class="parte-plegable-resumen" data-lista-llevas="1">' +
+          esc(poner(TEXTOS_LISTA.llevas, { n: cuantas(s.claves, ver), total: s.claves.length })) + '</span></summary>' +
+          s.grupos.map(function (g) {
+            return (g.rotulo ? '<p class="parte-lista-comun">' + esc(g.rotulo) + '</p>' : '') + '<ul class="parte-lista-puntos">' +
+              g.filas.map(function (f) { return pintarFila(f, ver[claveDe(f.casilla)], editable, !!m.detalles[claveDe(f.casilla)]); }).join('') + '</ul>';
+          }).join('') + '</details>';
+      }).join('') +
+      '<div class="parte-lista-piezas" data-lista-piezas="1">' + pintarPiezas(lista, m, editable) + '</div>' +
+      (editable
+        ? '<input type="file" accept="image/*" data-lista-fichero="1" hidden>' +
+          '<div class="parte-lista-barra"><p class="parte-lista-faltan" data-lista-faltan="1" role="status">' +
+          esc(textoDeLoQueFalta(total - hechas, total)) + '</p>' +
+          '<button type="button" class="parte-lista-siguiente" data-lista-siguiente="1" aria-label="' + esc(TEXTOS_LISTA.siguienteSinContestar) + '"' + (hechas === total ? ' hidden' : '') + '>' +
+          esc(TEXTOS_LISTA.siguiente) + '</button></div>'
+        : '<p class="parte-lista-faltan">' + esc(textoDeLoQueFalta(total - hechas, total)) + '</p>') +
+      '</section>';
+  }
+
+  // ── EL CABLE ────────────────────────────────────────────────────────────────────────────────────
+  /**
+   * `o`: `pedir` · `enOrden(fn)`, la fila de guardados del parte · `alGuardar(r)`, lo que contestó el servidor ·
+   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos`.
+   */
+  function atar(contenedor, parte, o) {
+    var lista = listaDe(parte);
+    var sec = lista && contenedor.querySelector ? contenedor.querySelector('[data-parte-lista]') : null;
+    if (!sec) return null;
+    var fotosDelParte = function () { return (o.fotos && o.fotos.actuales()) || []; };
+    var verFoto = function (id, boton) {
+      var foto = fotosDelParte().filter(function (f) { return String(f.id) === String(id); })[0] || { id: Number(id) };
+      if (typeof window.abrirVisorDeFotos === 'function') window.abrirVisorDeFotos([foto], 0, boton);
+    };
+    var avisoDeSubida = null;
+    // `data-parte-campo-no-guardado` es lo que mira «Firmar»: con un aviso nuevo, no pone el pad encima.
+    var avisar = function (texto, pendiente) {
+      if (avisoDeSubida) avisoDeSubida.remove();
+      avisoDeSubida = null;
+      if (!texto) return;
+      avisoDeSubida = document.createElement('p');
+      avisoDeSubida.className = 'parte-lista-aviso';
+      avisoDeSubida.setAttribute('role', 'alert');
+      avisoDeSubida.setAttribute('data-lista-aviso', '1');
+      if (pendiente) avisoDeSubida.setAttribute('data-parte-campo-no-guardado', 'checklist');
+      avisoDeSubida.textContent = texto;
+      var barra = sec.querySelector('.parte-lista-barra');
+      if (barra) barra.insertBefore(avisoDeSubida, barra.firstChild);
+      else sec.insertBefore(avisoDeSubida, sec.firstChild);
+    };
+
+    var m = memoriaDe(parte.id);
+    if (!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) {
+      sec.addEventListener('click', function (e) {
+        var ver = e.target.closest('[data-lista-foto-ver]');
+        if (ver) verFoto(ver.getAttribute('data-lista-foto-ver'), ver);
+      });
+      // Se firmó con algo de aquí sin subir: ya no cabe, y se dice.
+      var perdido = haySinGuardar(m);
+      m = nuevaMemoria();
+      copiarAlMovil(parte.id, m);
+      delete MEMORIA[parte.id];
+      if (perdido) avisar(TEXTOS_LISTA.yaFirmado);
+      return null;
+    }
+
+    var secciones = seccionesDe(lista);
+    var claves = secciones.reduce(function (t, s) { return t.concat(s.claves); }, []);
+    var filas = {};
+    Array.prototype.forEach.call(sec.querySelectorAll('[data-lista-casilla]'), function (n) { filas[n.getAttribute('data-lista-casilla')] = n; });
+    var detallesDeSeccion = sec.querySelectorAll('[data-lista-seccion]');
+    var faltan = sec.querySelector('[data-lista-faltan]');
+    var siguiente = sec.querySelector('[data-lista-siguiente]');
+    var respuesta = function (k) { return vistaDe(listaDe(parte), m)[k]; };
+    var sigueEnPantalla = function () { return contenedor.querySelector('[data-parte-lista]') === sec; };
+
+    var contar = function () {
+      var ver = vistaDe(listaDe(parte), m);
+      var quedan = claves.length - cuantas(claves, ver);
+      var texto = textoDeLoQueFalta(quedan, claves.length);
+      if (faltan.textContent !== texto) faltan.textContent = texto; // igual no se reescribe: el lector lo repetiría
+      siguiente.hidden = !quedan;
+      secciones.forEach(function (s, i) {
+        detallesDeSeccion[i].querySelector('[data-lista-llevas]').textContent = poner(TEXTOS_LISTA.llevas, { n: cuantas(s.claves, ver), total: s.claves.length });
+      });
+    };
+
+    // ── Guardar ──
+    var esperandoTurno = false;
+    var reloj = null;
+    var enElMovil = true;
+    var apuntar = function () { enElMovil = copiarAlMovil(parte.id, m); };
+    var cuerpoDeLaLista = function () {
+      var ahora = listaDe(parte);
+      var ver = vistaDe(ahora, m);
+      return {
+        respuestas: ahora.casillas.map(function (c) { return ver[claveDe(c)]; })
+          .filter(function (r) { return r.resultado || (r.nota && r.nota.trim()) || r.fotos.length; })
+          .map(function (r) {
+            return { puntoId: r.puntoId, elementoId: r.elementoId, resultado: r.resultado, nota: (r.nota && r.nota.trim()) || null, fotos: r.fotos };
+          }),
+        piezas: piezasDe(ahora, m),
+      };
+    };
+    var dejarDeReintentar = function () {
+      if (reloj) clearInterval(reloj);
+      reloj = null;
+      window.removeEventListener('online', reintentar);
+    };
+    function reintentar() {
+      if (!sigueEnPantalla()) { dejarDeReintentar(); return; }
+      guardarLaLista();
+    }
+    var volverAIntentarlo = function () {
+      if (reloj) return;
+      reloj = setInterval(reintentar, CADA_CUANTO_SE_REINTENTA_MS);
+      if (reloj && reloj.unref) reloj.unref();
+      window.addEventListener('online', reintentar);
+    };
+    /** Una foto que se quitó del parte desde otro sitio tumbaría todos los guardados: se quita de su punto. */
+    var soltarFotosQueNoEstan = async function () {
+      var hay = await o.pedir('/admin/partes/' + parte.id + '/fotos');
+      if (!Array.isArray(hay)) return false;
+      var estan = hay.map(function (f) { return f.id; });
+      var ver = vistaDe(listaDe(parte), m);
+      var tocadas = claves.filter(function (k) { return ver[k].fotos.some(function (id) { return estan.indexOf(id) === -1; }); });
+      tocadas.forEach(function (k) {
+        m.cambios[k] = Object.assign({}, ver[k], { fotos: ver[k].fotos.filter(function (id) { return estan.indexOf(id) !== -1; }) });
+        ponerFotos(k);
+      });
+      if (tocadas.length) apuntar();
+      return tocadas.length > 0;
+    };
+    var enviarLista = async function (segundaVez) {
+      var enviados = Object.assign({}, m.cambios);
+      var piezasEnviadas = m.piezas;
+      try {
+        var r = await o.pedir('/admin/partes/' + parte.id, { method: 'PATCH', body: JSON.stringify({ checklist: cuerpoDeLaLista() }) });
+        var vista = m.vista;
+        if (r && r.checklist) vista.parte.checklist = r.checklist;
+        // Solo lo que viajó: lo que se ha tocado mientras tanto es otro objeto y sigue pendiente.
+        Object.keys(enviados).forEach(function (k) { if (m.cambios[k] === enviados[k]) delete m.cambios[k]; });
+        if (m.piezas === piezasEnviadas) m.piezas = null;
+        apuntar();
+        vista.alGuardar(r);
+        dejarDeReintentar();
+        avisar(segundaVez ? TEXTOS_LISTA.fotoQuitada : '');
+        vista.contar();
+      } catch (e) {
+        var codigo = e && e.code;
+        if (codigo === 'parte_locked' && await o.releer()) return; // repintado: allí se dice que esto no entró
+        if (codigo === 'fotos_no_validas' && !segundaVez) {
+          var soltadas = false;
+          try { soltadas = await soltarFotosQueNoEstan(); } catch (_e) { /* no se pudo mirar: se dice abajo */ }
+          if (soltadas) { await enviarLista(true); return; }
+        }
+        var suyo = Object.prototype.hasOwnProperty.call(TEXTO_POR_CODIGO, codigo) ? TEXTO_POR_CODIGO[codigo] : '';
+        if (suyo) dejarDeReintentar(); else volverAIntentarlo();
+        avisar(suyo || (enElMovil ? TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubirNiCopia), true);
+      }
+    };
+    function guardarLaLista() {
+      if (esperandoTurno || !haySinGuardar(m)) return;
+      esperandoTurno = true;
+      // El cuerpo se arma cuando le toca, no ahora: lo que se marque mientras espera va en el mismo envío.
+      o.enOrden(async function () {
+        await m.enVuelo; // el de la ficha de antes de repintar, si queda alguno
+        esperandoTurno = false;
+        if (!haySinGuardar(m)) return;
+        m.enVuelo = enviarLista(false);
+        await m.enVuelo;
+      });
+    }
+    var cambiar = function (k, que) {
+      m.cambios[k] = Object.assign({}, respuesta(k), que);
+      m.sitio = k;
+      apuntar();
+      contar();
+      var fila = filas[k];
+      var r = m.cambios[k];
+      var mas = fila.querySelector('[data-lista-mas]');
+      if (r.nota || r.fotos.length) mas.setAttribute('data-lista-lleva', '1'); else mas.removeAttribute('data-lista-lleva');
+      var pista = fila.querySelector('[data-lista-pista]');
+      if (pista) pista.hidden = r.resultado !== 'mal';
+      var borrar = fila.querySelector('[data-lista-borrar]');
+      if (borrar) borrar.hidden = !r.resultado;
+    };
+
+    // ── Un punto ──
+    var abrirDetalle = function (k, abierto) {
+      var fila = filas[k];
+      var detalle = fila.querySelector('[data-lista-detalle]');
+      if (abierto && !detalle.firstChild) detalle.innerHTML = pintarDetalle(k, respuesta(k), fila.getAttribute('data-lista-nombre'));
+      detalle.hidden = !abierto;
+      fila.querySelector('[data-lista-mas]').setAttribute('aria-expanded', abierto ? 'true' : 'false');
+      if (abierto) m.detalles[k] = true; else delete m.detalles[k];
+    };
+    function ponerFotos(k) {
+      var hueco = filas[k].querySelector('[data-lista-fotos]');
+      if (hueco) hueco.innerHTML = pintarFotos(respuesta(k), true, filas[k].getAttribute('data-lista-nombre'));
+    }
+    var avisarDeFoto = function (k, texto) {
+      var hueco = filas[k].querySelector('[data-lista-foto-aviso]');
+      if (hueco) { hueco.textContent = texto || ''; hueco.hidden = !texto; }
+    };
+    var irAlSiguiente = function () {
+      var ver = vistaDe(listaDe(parte), m);
+      var desde = claves.indexOf(m.sitio) + 1;
+      var k = claves.slice(desde).concat(claves.slice(0, desde)).filter(function (x) { return !contestada(ver[x]); })[0];
+      if (!k) return;
+      m.sitio = k;
+      filas[k].closest('[data-lista-seccion]').setAttribute('open', '');
+      var destino = filas[k].querySelector('input[type="radio"]');
+      if (ver[k].resultado === 'mal') { abrirDetalle(k, true); destino = filas[k].querySelector('[data-lista-nota]'); }
+      if (filas[k].scrollIntoView) filas[k].scrollIntoView({ block: 'center', behavior: 'instant' });
+      destino.focus({ preventScroll: true });
+    };
+
+    // ── Piezas ──
+    var zonaPiezas = sec.querySelector('[data-lista-piezas]');
+    var campoDePieza = function (n) { return zonaPiezas.querySelector('[data-lista-pieza="' + n + '"]'); };
+    var ponerPiezas = function (piezas, foco) {
+      m.piezas = piezas;
+      apuntar();
+      zonaPiezas.innerHTML = pintarPiezas(listaDe(parte), m, true);
+      campoDePieza(foco).focus();
+      guardarLaLista();
+    };
+    var anadirPieza = function () {
+      var descripcion = campoDePieza('descripcion').value.replace(/\s+/g, ' ').trim();
+      var cantidad = Number(campoDePieza('cantidad').value);
+      var de = campoDePieza('elementoId');
+      var aviso = zonaPiezas.querySelector('[data-lista-pieza-aviso]');
+      aviso.hidden = true;
+      if (!descripcion) { campoDePieza('descripcion').focus(); return; }
+      if (!(cantidad > 0 && cantidad <= CANTIDAD_MAX)) {
+        aviso.textContent = TEXTOS_LISTA.cantidadMal;
+        aviso.hidden = false;
+        campoDePieza('cantidad').focus();
+        return;
+      }
+      m.piezaNueva = null;
+      ponerPiezas(piezasDe(listaDe(parte), m).concat([{ elementoId: de && de.value ? Number(de.value) : null, descripcion: descripcion, cantidad: cantidad }]), 'descripcion');
+    };
+
+    // ── Los gestos, desde la sección: con setenta puntos, un escuchador y no trescientos ──
+    var claveDelNodo = function (n) { var f = n.closest('[data-lista-casilla]'); return f ? f.getAttribute('data-lista-casilla') : null; };
+    var fichero = sec.querySelector('[data-lista-fichero]');
+    var puntoDeLaFoto = null;
+    sec.addEventListener('change', async function (e) {
+      var n = e.target;
+      if (n === fichero) {
+        var file = fichero.files && fichero.files[0];
+        var k = puntoDeLaFoto;
+        if (!file || !k) return;
+        var boton = filas[k].querySelector('[data-lista-foto]');
+        boton.disabled = true;
+        avisarDeFoto(k, '');
+        try {
+          var id = await o.fotos.subir(file);
+          var ya = respuesta(k).fotos;
+          if (ya.indexOf(id) === -1) { cambiar(k, { fotos: ya.concat([id]) }); ponerFotos(k); guardarLaLista(); }
+        } catch (err) {
+          avisarDeFoto(k, o.fotos.fraseDeNoSubida(err));
+        } finally {
+          boton.disabled = false;
+          fichero.value = '';
+        }
+        return;
+      }
+      if (n.getAttribute('type') === 'radio') {
+        var clave = claveDelNodo(n);
+        cambiar(clave, { resultado: n.value });
+        if (n.value === 'mal') abrirDetalle(clave, true);
+        guardarLaLista();
+      } else if (n.hasAttribute('data-lista-nota')) guardarLaLista();
+    });
+    sec.addEventListener('input', function (e) {
+      var n = e.target;
+      if (n.hasAttribute('data-lista-nota')) cambiar(claveDelNodo(n), { nota: n.value });
+      else if (n.hasAttribute('data-lista-pieza')) {
+        var de = campoDePieza('elementoId');
+        var texto = campoDePieza('descripcion').value;
+        m.piezaNueva = texto.trim() ? { descripcion: texto, cantidad: campoDePieza('cantidad').value, elementoId: de ? de.value : '' } : null;
+        apuntar();
+      }
+    });
+    sec.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.hasAttribute('data-lista-pieza')) { e.preventDefault(); anadirPieza(); }
+    });
+    sec.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b === siguiente) { irAlSiguiente(); return; }
+      if (b.hasAttribute('data-lista-pieza-anadir')) { anadirPieza(); return; }
+      if (b.hasAttribute('data-lista-pieza-quitar')) {
+        var fuera = Number(b.getAttribute('data-lista-pieza-quitar'));
+        ponerPiezas(piezasDe(listaDe(parte), m).filter(function (_, i) { return i !== fuera; }), 'descripcion');
+        return;
+      }
+      var k = claveDelNodo(b);
+      if (b.hasAttribute('data-lista-mas')) abrirDetalle(k, b.getAttribute('aria-expanded') !== 'true');
+      else if (b.hasAttribute('data-lista-foto')) { puntoDeLaFoto = k; fichero.click(); }
+      else if (b.hasAttribute('data-lista-foto-ver')) verFoto(b.getAttribute('data-lista-foto-ver'), b);
+      else if (b.hasAttribute('data-lista-foto-quitar')) {
+        cambiar(k, { fotos: respuesta(k).fotos.filter(function (id) { return String(id) !== b.getAttribute('data-lista-foto-quitar'); }) });
+        ponerFotos(k);
+        filas[k].querySelector('[data-lista-foto]').focus();
+        guardarLaLista();
+      } else if (b.hasAttribute('data-lista-borrar')) {
+        Array.prototype.forEach.call(filas[k].querySelectorAll('input[type="radio"]'), function (r) { r.checked = false; });
+        cambiar(k, { resultado: null });
+        filas[k].querySelector('input[type="radio"]').focus();
+        guardarLaLista();
+      }
+    });
+    Array.prototype.forEach.call(detallesDeSeccion, function (d, i) {
+      d.addEventListener('toggle', function () { m.secciones[secciones[i].nombre] = d.open; });
+    });
+
+    m.vista = { parte: parte, alGuardar: o.alGuardar, contar: contar };
+    // Lo que quedó sin subir la última vez que se abrió este parte.
+    guardarLaLista();
+    return {
+      haySinGuardar: function () { return haySinGuardar(m) || !!m.piezaNueva; },
+      reintentar: guardarLaLista,
+    };
+  }
+
+  /** ¿Hay algún punto contestado y GUARDADO? Entonces el parte dice qué se hizo, aunque no lleve material. */
+  function algoContestado(parte) {
+    var lista = listaDe(parte);
+    return !!lista && (lista.respuestas || []).some(contestada);
+  }
+
+  /** Lo que se enseña antes de firmar: la cuenta, lo que está mal con su nota, y las piezas. */
+  function paraFirmar(parte) {
+    var lista = listaDe(parte);
+    if (!lista) return [];
+    var ver = vistaDe(lista, nuevaMemoria());
+    var n = { bien: 0, mal: 0, no_aplica: 0, sin: 0 };
+    var malas = [];
+    seccionesDe(lista).forEach(function (s) {
+      s.grupos.forEach(function (g) {
+        g.filas.forEach(function (f) {
+          var r = ver[claveDe(f.casilla)];
+          n[contestada(r) ? r.resultado : 'sin'] += 1;
+          if (r.resultado === 'mal') malas.push({ rotulo: TEXTOS_LISTA.mal, valor: f.nombre + (r.nota ? ': ' + r.nota : '') });
+        });
+      });
+    });
+    return [{ rotulo: lista.nombre, valor: poner(TEXTOS_LISTA.paraFirmar, { bien: n.bien, mal: n.mal, noAplica: n.no_aplica, sin: n.sin }) }]
+      .concat(malas, (lista.piezas || []).length
+        ? [{ rotulo: TEXTOS_LISTA.piezas, valor: lista.piezas.map(function (p) { return String(p.cantidad).replace('.', ',') + ' × ' + p.descripcion; }).join('; ') }]
+        : []);
+  }
+
+  window.parteLista = { pintar: pintar, atar: atar, algoContestado: algoContestado, paraFirmar: paraFirmar };
+  window.PARTE_LISTA_TEXTOS = TEXTOS_LISTA;
+})();

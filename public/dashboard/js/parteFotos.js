@@ -69,6 +69,10 @@
   var TEXTOS_FOTOS_FIRMADAS = {
     parteFirmado: 'Parte firmado: sus fotos ya no se pueden quitar.', // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23293)
   };
+  // SCRUM-2198 · la foto la usa un punto de la lista de comprobación. Ficha: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`.
+  var TEXTOS_FOTO_EN_LA_LISTA = {
+    quitarAntes: 'Esta foto está en la lista de comprobación. Quítala antes del punto que la lleva.',
+  };
   /**
    * «Quitar», el literal firmado de los tramos del mismo parte (SCRUM-1939, c.23182): se LEE de allí
    * (`window.PARTE_TEXTOS`, parteDetailView.js), no se copia. La sección editable solo existe dentro de esa
@@ -325,6 +329,12 @@
     return m ? m[1] : (file && file.type) || '';
   }
 
+  /** Sube una foto a la ruta `base` de su parte. Devuelve lo que contesta el servidor (`attachmentId`). */
+  async function subirFoto(pedir, base, file) {
+    var data = await dataUriDe(file);
+    return pedir(base, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+  }
+
   /**
    * Ata la sección pintada por `pintarFotosHtml`: la cámara, la subida y el texto de cada foto.
    * `o.apiRequest` es el mismo `pedir` de la ficha del parte.
@@ -340,7 +350,7 @@
     // El visor va en los DOS estados: un parte firmado también se mira.
     atarVisor(lista, fotosDe);
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
-    if (!editable || typeof pedir !== 'function') return;
+    if (!editable || typeof pedir !== 'function') return { actuales: fotosDe };
     var base = '/admin/partes/' + parte.id + '/fotos';
     var aviso = sec.querySelector('[data-parte-fotos-aviso="1"]');
     var fichero = sec.querySelector('[data-parte-foto-fichero="1"]');
@@ -396,7 +406,7 @@
               pintarLista(listaDeFotos(quedan) || (await pedir(base)));
             } catch (e) {
               boton.disabled = false;
-              decir(fraseDelError(e));
+              decir(e && e.code === 'foto_en_la_lista' ? TEXTOS_FOTO_EN_LA_LISTA.quitarAntes : fraseDelError(e));
             }
           });
         }(botones[i]));
@@ -426,8 +436,7 @@
         boton.disabled = true;
         decir('');
         try {
-          var data = await dataUriDe(file);
-          await pedir(base, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+          await subirFoto(pedir, base, file);
           subida = true;
           await repintar();
         } catch (e) {
@@ -440,6 +449,16 @@
     }
     atarTextos();
     atarQuitar();
+    // SCRUM-2198 · la lista de comprobación sube por aquí las fotos de sus puntos, y salen también en esta galería.
+    return {
+      actuales: fotosDe,
+      fraseDeNoSubida: fraseDeNoSubida,
+      subir: async function (file) {
+        var r = await subirFoto(pedir, base, file);
+        try { await repintar(); } catch (e) { /* subida está: la galería la enseñará al volver a abrir */ }
+        return r.attachmentId;
+      },
+    };
   }
 
   /**
@@ -738,5 +757,6 @@
   window.abrirVisorDeFotos = abrirVisor; // SCRUM-1945
   window.partePintarFotosHtml = pintarFotosHtml;
   window.parteAtarFotos = atarFotos;
+  window.PARTE_FOTOS_TEXTOS = TEXTOS_FOTOS_DEL_PARTE; // SCRUM-2198 · `parteLista.js` lee el botón de aquí
   window.trabajoPintarFotos = trabajoPintarFotos;
 })();

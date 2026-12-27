@@ -558,3 +558,54 @@ Texto nuevo, **propuesto y sin firmar**: «Máximo 30 fotos por parte.» (409 `m
 - 🟠 La pantalla tiene que mandar `antes` y solo lo tocado. Una que mande la lista entera y sin `antes` seguirá pisando.
 - 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
 - 🟠 La prueba con Postgres (tres guardados a la vez) está hecha y pasa, pero no va en esta rama: pide una línea en scrum419.
+## 2198j · La lista de comprobación en la pantalla del parte
+
+**Puesto:** S4 · **Rama:** `scrum-2198j-lista-en-pantalla-del-parte` · 27-dic-2026
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:29:27Z
+**Skill UI:** cargada (`yaqu-premium-ui`, `impeccable`, `design:ux-copy`)
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198j-lista-en-pantalla.test.mjs` (18, caen las 18)
+
+La hoja del parte enseña la lista solo si el parte la lleva (`public/dashboard/js/parteLista.js`). El servidor no cambia.
+Textos firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`.
+
+- **Cada punto** se contesta con un toque: Bien, Mal o No aplica. «Mal» abre la nota, y sin nota sigue contando como sin contestar, igual
+  que en el servidor. Nota y foto, también en los demás.
+- **Por sección, plegada**, con lo que lleva cada una. Se abre la primera a la que le falta algo. Los detectores van juntos dentro de la suya.
+- **Abajo, siempre a la vista**, cuántos faltan y «Siguiente», que lleva al próximo sin contestar aunque su sección esté plegada.
+- **Se guarda sola**, en la misma fila que el resto del parte. Lo que se toca con un guardado en el aire va en el siguiente.
+- **Sin red** se dice, queda en el móvil (`yaqu_parte_lista_<id>`: siete días, y se borra al cerrar sesión) y se vuelve a intentar cada
+  30 segundos, al volver la red, con el siguiente toque y al abrir el parte.
+- **Con un punto contestado se puede firmar** sin material ni horas. Antes de firmar se enseñan la cuenta, lo que está mal y las piezas.
+- **Firmado**, se lee todo y no se toca nada. Si se firmó en otro sitio con algo de aquí sin subir, se dice que no entró.
+
+Medido en Chromium con la lista anual y 30 detectores (69 puntos):
+
+| Qué | Cifra |
+|---|---|
+| 390, 768 y 1280, con todo abierto | Sin desbordes y ningún control de menos de 44 px |
+| Contestar los 69 con «Siguiente» y «Bien» | 10,1 ms el que más; 37 envíos de hasta 6,2 KB |
+| Lo mismo con el procesador seis veces más lento | 30 ms de mediana, 145 ms el que más |
+| Un parte sin lista (borrador, vacío y firmado, a 390 y 1280) | HTML y foto idénticos a los de `c91d6883` |
+
+### Límites
+
+- 🟠 **Diez fotos por parte se quedan cortas** con 30 detectores: la 11.ª se rechaza, y el cupo es el mismo que el de las fotos del trabajo.
+  Quitar una foto de su punto no la borra del parte ni libera sitio.
+- 🟠 **Dos personas con el mismo parte abierto en dos móviles:** el último guardado manda la lista entera y pisa lo del otro. Se arregla en el
+  servidor, comparando la huella al guardar como ya se hace al firmar.
+- 🟠 La foto que no se sube sin red hay que repetirla: el fichero no se queda en el móvil.
+- 🟠 Al quitar la única respuesta de un parte vacío, los botones de firmar no vuelven a verse en espera hasta reabrirlo. Al pulsarlos sí se
+  dice que está vacío.
+- Piezas apuntadas en las listas de pruebas, con el permiso de Luis citado en 2198f: el botón de foto en scrum2045. Y `checklist` sale de
+  scrum1194d y pasa a `retiradas` en scrum1185, porque ya se consume.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Lo que falta es lo que dice el servidor | ② |
+| Dos guardados seguidos no se pisan | ④ |
+| Sin red avisa y no se pierde nada | ⑤ |
+| Firmado, solo lectura | ⑥ |
+| Nota y foto por punto | ⑦ |
+| Un parte sin lista, igual que antes | ① y la comparación de arriba |
+| Comprobado en yaqu.app y en un móvil de verdad | NO HECHO → el interruptor está apagado |
