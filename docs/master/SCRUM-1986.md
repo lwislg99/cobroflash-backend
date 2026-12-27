@@ -326,3 +326,21 @@ Medido por `POST /quote/create` y `PATCH /admin/quotes/:id/billing-plan`, en Pos
 
 Pruebas: `tests/scrum1986j-el-plan-suma-cien.test.mjs` (9 casos).
 Mutaciones: catálogo → `tests/scrum1986j-el-plan-suma-cien.test.mjs`
+
+## SCRUM-1986k · La página del cliente dice el porcentaje de cada tramo con sus decimales (rama `scrum-1986k-porcentaje-en-la-pagina-del-cliente`)
+
+**Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T08:23:26Z
+A9: sin fallo que generalice — el mismo redondeo al entero que 1986j quitó de la ficha, en su último sitio
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni palabras nuevas: solo el número.
+**Permiso:** escrito por Luis en la ventana del orquestador (2026-12-27T15:04:41Z, uuid 12d5c0fd-079e-422f-898c-93d5bdc7e24f, SCRUM-1656) y transmitido por el orquestador: «sí, sube el arreglo de la firma al girar el móvil en presupuestos y albaranes, y los porcentajes con decimales en la página del cliente».
+
+**Qué fallaba:** en un presupuesto con opciones a elegir, la página que firma el cliente enseña el porcentaje de cada tramo en vez del importe, y lo redondeaba al entero: 33,33 + 33,33 + 33,34 se leía «33% · 33% · 33%», que suma 99.
+
+**Qué cambia:** se lee «33,33% · 33,33% · 33,34%»; 50 sigue siendo «50%». Usa el formato que la misma página ya usa para el tipo de IVA. Sin opciones se sigue enseñando el importe, igual que antes. No cambia ningún importe ni se toca la emisión.
+
+**Dónde más se miró:** el PDF y los avisos llevan solo el nombre del tramo, sin porcentaje. No queda otro porcentaje de tramo redondeado al entero.
+
+**Foto** (página real a 390 px, base desechable; antes y después): `docs/master/evidencias/SCRUM-1986/1986k-pagina-del-cliente-390.png`.
+
+Pruebas: `tests/scrum1986k-porcentaje-en-la-pagina-del-cliente.test.mjs` (3 casos).
+Mutaciones: catálogo → `tests/scrum1986k-porcentaje-en-la-pagina-del-cliente.test.mjs`

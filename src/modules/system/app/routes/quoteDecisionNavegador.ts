@@ -76,18 +76,26 @@ document.querySelectorAll('.tier-card .btn-tier').forEach(function(b){
   var ctx=canvas.getContext('2d');
   var drawing=false;
   var hasSig=false;
+  // SCRUM-307 T8: al girar el móvil la firma no se recorta. Los píxeles ya dibujados no se tocan; si no
+  // caben en el recuadro nuevo, el lienzo crece por dentro lo justo y se ven más pequeños y enteros.
+  // u = píxeles de imagen por píxel de pantalla · maxX/maxY = hasta dónde llega la tinta, en la imagen.
+  var u=0,dens=1,maxX=0,maxY=0;
   // SCRUM-892: oculto no se toca (0x0); al mostrarse lo dimensiona el ResizeObserver.
   function resize(){
     var rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
-    var dpr=window.devicePixelRatio||1;
+    if(!hasSig){dens=window.devicePixelRatio||1;maxX=0;maxY=0;}
+    var k=Math.max(dens,maxX/rect.width,maxY/rect.height);
+    var w=Math.floor(rect.width*k+0.001),h=Math.floor(rect.height*k+0.001);
+    if(k===u&&canvas.width===w&&canvas.height===h)return;
+    u=k;
     var prev=ctx.getImageData(0,0,canvas.width,canvas.height);
-    canvas.width=rect.width*dpr;
-    canvas.height=rect.height*dpr;
-    ctx.scale(dpr,dpr);
+    canvas.width=w;
+    canvas.height=h;
+    ctx.scale(u,u);
     ctx.putImageData(prev,0,0);
     ctx.strokeStyle='#0f1c17';
-    ctx.lineWidth=2.5;
+    ctx.lineWidth=2.5*dens/u;
     ctx.lineCap='round';
     ctx.lineJoin='round';
   }
@@ -99,11 +107,16 @@ document.querySelectorAll('.tier-card .btn-tier').forEach(function(b){
     var src=e.touches?e.touches[0]:e;
     return {x:src.clientX-rect.left,y:src.clientY-rect.top};
   }
-  function start(e){e.preventDefault();drawing=true;var p=getPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+  function marca(p){
+    maxX=Math.max(maxX,Math.min(canvas.width,Math.ceil(p.x*u+2*dens)));
+    maxY=Math.max(maxY,Math.min(canvas.height,Math.ceil(p.y*u+2*dens)));
+  }
+  function start(e){e.preventDefault();drawing=true;var p=getPos(e);marca(p);ctx.beginPath();ctx.moveTo(p.x,p.y);}
   function move(e){
     if(!drawing)return;
     e.preventDefault();
     var p=getPos(e);
+    marca(p);
     ctx.lineTo(p.x,p.y);
     ctx.stroke();
     if(!hasSig){
@@ -121,8 +134,9 @@ document.querySelectorAll('.tier-card .btn-tier').forEach(function(b){
   canvas.addEventListener('touchend',end);
   var limpiar=document.getElementById('sig-clear');
   if(limpiar)limpiar.addEventListener('click',function(){
-    ctx.clearRect(0,0,canvas.width/(window.devicePixelRatio||1),canvas.height/(window.devicePixelRatio||1));
+    ctx.clearRect(0,0,canvas.width/u,canvas.height/u);
     hasSig=false;
+    resize();
     if(placeholder)placeholder.style.display='';
     if(wrapper)wrapper.classList.remove('has-sig');
   });
