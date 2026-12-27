@@ -466,6 +466,8 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
 | Ni presupuesto ni avisos | H3, y contra Postgres |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
 
+---
+
 ## 2198k · La lista, la instalación y las piezas en el PDF del parte (tarea 11)
 
 **Puesto:** S1 · **Rama:** `scrum-2198k-lista-en-el-pdf` · 27-dic-2026
@@ -512,7 +514,7 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-el-pdf.md`, firmados en S
 ## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión (servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198p-lista-sin-pisarse` · 27-dic-2026
-**Medido contra:** `origin/main` = `44522189bb9dab96c19f25cd6d122f73207a29fb` · 2026-12-27T05:03:23Z
+**Medido contra:** `origin/main` = `b35bd61c69eb9b71de516b1ca5153dfe5e207bb1` · 2026-12-27T05:35:52Z
 A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
 
@@ -556,4 +558,3 @@ Texto nuevo, **propuesto y sin firmar**: «Máximo 30 fotos por parte.» (409 `m
 - 🟠 La pantalla tiene que mandar `antes` y solo lo tocado. Una que mande la lista entera y sin `antes` seguirá pisando.
 - 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
 - 🟠 La prueba con Postgres (tres guardados a la vez) está hecha y pasa, pero no va en esta rama: pide una línea en scrum419.
----
