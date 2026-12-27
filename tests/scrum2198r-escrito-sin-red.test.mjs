@@ -56,6 +56,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "a.parentNode.hasAttribute('data-correccion-rechazada')", a: 'false', cae: '③ de una corrección rechazada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'movil && tecleado && casilla ? casilla.value : tecleado', a: 'tecleado', cae: '⑤ corregir el punto' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      e = conLoDeOtraPestana(e, mio, JSON', a: '      void (e, mio, JSON', cae: '① la misma cuenta en dos pestañas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'tecnicosDelEquipo ? tecnicosDelEquipo.nombres() : casilla.value;', a: 'false ? null : casilla.value;', cae: '① Técnicos con la lista' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '            apuntarLoTecleado(casilla); // lo que quedara a medias en el móvil tampoco vale\n', a: '', cae: '① lo que se queda a medio teclear' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ escrito.nuevas.splice(k, 1); break; }', a: '{ break; }', cae: '③ salir justo al apuntar' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '            fila.remove();\n            apuntarLineas();\n            render', a: '            fila.remove();\n            render', cae: '③ la ficha se repinta con la línea viajando' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "unds.value === '' ? (previa ? previa.unds : l.unds) : unds.value;", a: 'unds.value;', cae: '① lo que se queda a medio teclear' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (foco && foco.hasAttribute && (foco.hasAttribute('data-linea-unds')", a: "if (false && (foco.hasAttribute('data-linea-unds')", cae: '③ con el cursor en una línea' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,", a: "patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: false,", cae: '⑥ cerrar sesión' },
 ];
 
@@ -564,6 +570,59 @@ test('2198r ① la misma cuenta en dos pestañas: la que no tiene nada pendiente
   assert.equal(a.guardado().length, 1, '🔴 la otra pestaña lo ha borrado');
   s.antes = null; await abrir(s, movil);
   assert.equal(s.parte.notas, 'Lo mío');
+});
+
+test('2198r ③ salir justo al apuntar una línea: llega una vez, y luego no se resucita', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let soltar; s.antes = () => new Promise((r) => { soltar = r; });
+  await a.anadir('materiales', '2', 'Tubo'); a.salir(); s.antes = null; soltar(); await pausa();
+  assert.equal(s.parte.lineas.length, 2, '🔴 SUELO');
+  assert.deepEqual(a.guardado(), [], '🔴 ya está en YaQu y sigue pendiente');
+  s.parte.lineas[1].descripcion = 'Tubo de cobre'; await abrir(s, a.movil); await pausa(20);
+  assert.deepEqual(s.parte.lineas.map((l) => l.descripcion), ['Revisión', 'Tubo de cobre']);
+});
+
+test('2198r ③ la ficha se repinta con la línea viajando: se apunta una sola vez', async () => {
+  const s = servidor(); const a = await abrir(s);
+  let soltar; s.despues = () => new Promise((r) => { soltar = r; });
+  await a.anadir('materiales', '2', 'Tubo');
+  await a.otroParte(s.parte); s.despues = null; soltar(); await pausa(40);
+  assert.deepEqual(s.parte.lineas.map((l) => l.descripcion), ['Revisión', 'Tubo']);
+  assert.deepEqual(a.guardado(), []);
+});
+
+test('2198r ① lo que se queda a medio teclear no cambia un dato: ni la cantidad a cero, ni un número que no lo es', async () => {
+  const s = servidor(); const a = await abrir(s);
+  const x = con(a.c, 'data-linea-unds', '0')[0]; x.value = ''; x.disparar('input');
+  const km = a.casilla('kilometros'); km.value = '99'; km.disparar('input');
+  assert.equal(a.guardado().length, 1, '🔴 SUELO');
+  km.value = ''; km.validity = { badInput: true }; km.disparar('input'); km.validity = { badInput: true };
+  Object.defineProperty(km, 'validity', { get: () => ({ badInput: km.value === '' }) }); km.disparar('change'); await pausa();
+  assert.deepEqual(a.guardado(), []);
+  await abrir(s, a.movil); await pausa(20);
+  assert.deepEqual([s.parte.kilometros, s.parte.lineas[0].unds], [12, 2]);
+});
+
+test('2198r ③ con el cursor en una línea no se le quita de debajo lo que escribe', async () => {
+  const s = servidor(); const a = await abrir(s);
+  a.movil.red = false; await a.linea('unds', 0, '5');
+  const d = con(a.c, 'data-linea-desc', '0')[0]; a.b.ctx.document.activeElement = d; d.value = ''; d.disparar('input');
+  await a.vuelve();
+  assert.deepEqual([d.value, s.patches.length, con(a.c, 'data-correccion-rechazada').length], ['', 0, 0]);
+  d.value = 'Revisión entera'; a.b.ctx.document.activeElement = null; d.disparar('change'); await pausa(20);
+  assert.deepEqual([s.parte.lineas[0].unds, s.parte.lineas[0].descripcion], [5, 'Revisión entera']);
+});
+
+test('2198r ① Técnicos con la lista del equipo: teclear en la casilla no quita a los marcados', async () => {
+  const s = servidor({ tecnicos: ['Ana', 'Luis'] }); const pedir = s.pedir;
+  s.pedir = (m) => { const p = pedir(m); return async (r, op) => (/partes\/7/.test(r) ? p(r, op) : [{ id: 1, name: 'Ana', role: 'tecnico', status: 'active', active: true }, { id: 2, name: 'Luis', role: 'tecnico', status: 'active', active: true }]); };
+  const a = await abrir(s);
+  const linea = con(a.c, 'data-parte-plegable', 'tecnicos')[0]; linea.disparar('toggle'); await pausa(20);
+  const otra = a.casilla('tecnicos'); assert.equal(otra.value, '', '🔴 SUELO: la lista del equipo no se ha montado');
+  await a.teclear('tecnicos', 'P'); await a.teclear('tecnicos', '');
+  assert.deepEqual(a.guardado(), []);
+  await a.teclear('tecnicos', 'Pedro'); await abrir(s, a.movil); await pausa(20);
+  assert.deepEqual([...s.parte.tecnicos].sort(), ['Ana', 'Luis', 'Pedro']);
 });
 
 test('2198r ⑥ un reintento que acaba después de cerrar sesión no lo vuelve a escribir', async () => {
