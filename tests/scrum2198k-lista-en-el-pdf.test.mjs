@@ -12,22 +12,20 @@ import { imagenes } from './_imagenes-de-prueba.mjs';
 import { bien, foto, listaDe, parteBase } from './_parte-con-lista.mjs';
 
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
-const LISTA_TS = 'src/modules/jobs/infra/partePdfLista.ts';
-const PDF_TS = 'src/modules/jobs/infra/partePdf.service.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PDF_TS, de: 'const pie = [p.lista ? rellenar(', a: 'const pie = [true ? rellenar(', cae: 'un parte SIN lista da el papel de siempre' },
-  { fichero: PDF_TS, de: 'if (p.lista && doc.page !== hojaDeAntes) pintarResumen(p.lista, lienzo);', a: '', cae: 'las firmas no se parten ni se quedan solas' },
-  { fichero: PDF_TS, de: 'if (!puesta && p.lista) {', a: 'if (false) {', cae: 'cada foto se nombra en su punto' },
-  { fichero: LISTA_TS, de: 'if (salta || i === 0) cabecera();', a: 'if (i === 0) cabecera();', cae: 'cada hoja repite la cabecera' },
-  { fichero: LISTA_TS, de: 'if (salta || abreSeccion) seccionDe(', a: 'if (abreSeccion) seccionDe(', cae: 'cada hoja repite la cabecera' },
-  { fichero: LISTA_TS, de: '    const salta = doc.y + (i === 0 ? CABECERA : 0) + altoTitulos + alto > z.abajo();\n    if (salta) doc.addPage();\n    if (salta || i === 0) cabecera();', a: '    const salta = false;\n    if (i === 0) cabecera();', cae: 'cada hoja repite la cabecera' },
-  { fichero: LISTA_TS, de: '    if (i > 0) doc.text(', a: '    if (false) doc.text(', cae: 'cada hoja repite la cabecera' },
-  { fichero: LISTA_TS, de: 'R.resultados[r.resultado] : R.sinContestar;', a: "R.resultados[r.resultado] : '';", cae: 'lo que quedó sin contestar' },
-  { fichero: LISTA_TS, de: 'x.resultado === r && !pendientes.has(clave(x))', a: 'x.resultado === r', cae: 'lo que quedó sin contestar' },
-  { fichero: LISTA_TS, de: 'r?.nota ? R.nota + r.nota : null,', a: '', cae: 'lo que quedó sin contestar' },
-  { fichero: LISTA_TS, de: 'if (l.casillas.length < sinContestar(', a: 'if (l.casillas.length > sinContestar(', cae: 'la segunda visita' },
-  { fichero: LISTA_TS, de: 'if (donde) doc.fontSize(9)', a: 'if (false) doc.fontSize(9)', cae: 'las piezas cambiadas' },
+  { fichero: 'src/modules/jobs/infra/partePdf.service.ts', de: 'const pie = [p.lista ? rellenar(', a: 'const pie = [true ? rellenar(', cae: 'un parte SIN lista da el papel de siempre' },
+  { fichero: 'src/modules/jobs/infra/partePdf.service.ts', de: 'if (p.lista && doc.page !== hojaDeAntes) pintarResumen(p.lista, lienzo);', a: '', cae: 'las firmas no se parten ni se quedan solas' },
+  { fichero: 'src/modules/jobs/infra/partePdf.service.ts', de: 'if (!puesta && p.lista) {', a: 'if (false) {', cae: 'cada foto se nombra en su punto' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'if (salta || i === 0) cabecera();', a: 'if (i === 0) cabecera();', cae: 'cada hoja repite la cabecera' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'if (salta || abreSeccion) seccionDe(', a: 'if (abreSeccion) seccionDe(', cae: 'cada hoja repite la cabecera' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: '    const salta = doc.y + (i === 0 ? CABECERA : 0) + altoTitulos + alto > z.abajo();\n    if (salta) doc.addPage();\n    if (salta || i === 0) cabecera();', a: '    const salta = false;\n    if (i === 0) cabecera();', cae: 'cada hoja repite la cabecera' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: '    if (i > 0) doc.text(', a: '    if (false) doc.text(', cae: 'cada hoja repite la cabecera' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'R.resultados[r.resultado] : R.sinContestar;', a: "R.resultados[r.resultado] : '';", cae: 'lo que quedó sin contestar' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'x.resultado === r && !pendientes.has(clave(x))', a: 'x.resultado === r', cae: 'lo que quedó sin contestar' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'r?.nota ? R.nota + r.nota : null,', a: '', cae: 'lo que quedó sin contestar' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'if (l.casillas.length < sinContestar(', a: 'if (l.casillas.length > sinContestar(', cae: 'la segunda visita' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'if (donde) doc.fontSize(9)', a: 'if (false) doc.fontSize(9)', cae: 'las piezas cambiadas' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '    lista: listaDelParte(parte), // SCRUM-2198k\n', a: '', cae: 'la ruta le pasa al papel' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'select: { id: true, data: true, mime: true, texto: true, createdAt: true },', a: 'select: { data: true, mime: true, texto: true, createdAt: true },', cae: 'la ruta le pasa al papel' },
 ];
