@@ -845,7 +845,7 @@ sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 ## 2198r · Lo escrito en un parte sin cobertura no se pierde al salir
 
 **Puesto:** S4 · **Rama:** `scrum-2198r-nota-sin-red` · 27-dic-2026
-**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:38:11Z
+**Medido contra:** `origin/main` = `7cd5e4466cddf267972a1e75feac3abea0cf29bf` · 2026-12-27T11:20:30Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198r-escrito-sin-red.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198r-escrito-sin-red.test.mjs`
