@@ -563,3 +563,98 @@ comunes de los importadores (`leerFichero`, `importadorCatalogo/motor.ts` y `pet
 | Dos personas a la vez no duplican; un fallo no deja medio lote | `tests/scrum2198m-postgres.test.mjs` |
 | La vista previa no escribe y dice fila a fila qué pasará | M3, M5 y M6 |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+## 2198j · La lista de comprobación en la pantalla del parte
+
+**Puesto:** S4 · **Rama:** `scrum-2198j-lista-en-pantalla-del-parte` · 27-dic-2026
+**Medido contra:** `origin/main` = `ec7b3608c82048c3ada08f063969969071a1959e` · 2026-12-27T04:29:27Z
+**Skill UI:** cargada (`yaqu-premium-ui`, `impeccable`, `design:ux-copy`)
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198j-lista-en-pantalla.test.mjs` (18, caen las 18)
+
+La hoja del parte enseña la lista solo si el parte la lleva (`public/dashboard/js/parteLista.js`). El servidor no cambia.
+Textos firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`.
+
+- **Cada punto** se contesta con un toque: Bien, Mal o No aplica. «Mal» abre la nota, y sin nota sigue contando como sin contestar, igual
+  que en el servidor. Nota y foto, también en los demás.
+- **Por sección, plegada**, con lo que lleva cada una. Se abre la primera a la que le falta algo. Los detectores van juntos dentro de la suya.
+- **Abajo, siempre a la vista**, cuántos faltan y «Siguiente», que lleva al próximo sin contestar aunque su sección esté plegada.
+- **Se guarda sola**, en la misma fila que el resto del parte. Lo que se toca con un guardado en el aire va en el siguiente.
+- **Sin red** se dice, queda en el móvil (`yaqu_parte_lista_<id>`: siete días, y se borra al cerrar sesión) y se vuelve a intentar cada
+  30 segundos, al volver la red, con el siguiente toque y al abrir el parte.
+- **Con un punto contestado se puede firmar** sin material ni horas. Antes de firmar se enseñan la cuenta, lo que está mal y las piezas.
+- **Firmado**, se lee todo y no se toca nada. Si se firmó en otro sitio con algo de aquí sin subir, se dice que no entró.
+
+Medido en Chromium con la lista anual y 30 detectores (69 puntos):
+
+| Qué | Cifra |
+|---|---|
+| 390, 768 y 1280, con todo abierto | Sin desbordes y ningún control de menos de 44 px |
+| Contestar los 69 con «Siguiente» y «Bien» | 10,1 ms el que más; 37 envíos de hasta 6,2 KB |
+| Lo mismo con el procesador seis veces más lento | 30 ms de mediana, 145 ms el que más |
+| Un parte sin lista (borrador, vacío y firmado, a 390 y 1280) | HTML y foto idénticos a los de `c91d6883` |
+
+### Límites
+
+- 🟠 **Diez fotos por parte se quedan cortas** con 30 detectores: la 11.ª se rechaza, y el cupo es el mismo que el de las fotos del trabajo.
+  Quitar una foto de su punto no la borra del parte ni libera sitio.
+- 🟠 **Dos personas con el mismo parte abierto en dos móviles:** el último guardado manda la lista entera y pisa lo del otro. Se arregla en el
+  servidor, comparando la huella al guardar como ya se hace al firmar.
+- 🟠 La foto que no se sube sin red hay que repetirla: el fichero no se queda en el móvil.
+- 🟠 Al quitar la única respuesta de un parte vacío, los botones de firmar no vuelven a verse en espera hasta reabrirlo. Al pulsarlos sí se
+  dice que está vacío.
+- Piezas apuntadas en las listas de pruebas, con el permiso de Luis citado en 2198f: el botón de foto en scrum2045. Y `checklist` sale de
+  scrum1194d y pasa a `retiradas` en scrum1185, porque ya se consume.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Lo que falta es lo que dice el servidor | ② |
+| Dos guardados seguidos no se pisan | ④ |
+| Sin red avisa y no se pierde nada | ⑤ |
+| Firmado, solo lectura | ⑥ |
+| Nota y foto por punto | ⑦ |
+| Un parte sin lista, igual que antes | ① y la comparación de arriba |
+| Comprobado en yaqu.app y en un móvil de verdad | NO HECHO → el interruptor está apagado |
+---
+
+## 2198k · La lista, la instalación y las piezas en el PDF del parte (tarea 11)
+
+**Puesto:** S1 · **Rama:** `scrum-2198k-lista-en-el-pdf` · 27-dic-2026
+**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:14:12Z, sobre `scrum-2198g-lista-en-el-parte` (`43b2c99af`)
+**Skill UI:** cargada (`yaqu-premium-ui`; 0 colores ni letras nuevas: los del PDF del parte)
+A9: sin fallo que generalice — es una pieza nueva, no un defecto.
+Mutaciones: catálogo → `tests/scrum2198k-lista-en-el-pdf.test.mjs`
+
+Sin rutas nuevas, sin esquema y sin tocar el sello. Es el mismo PDF que se descarga y el que se manda por WhatsApp.
+
+### Qué sale, solo si el parte lleva lista
+
+| Parte del papel | Qué dice |
+|---|---|
+| Arriba | La lista con su versión, su norma de referencia, la instalación y cuántos bien, mal, no aplica y sin contestar |
+| Los puntos de esta visita | Por apartado, y detector a detector. Cada uno con su resultado, su nota y el número de sus fotos |
+| Sin contestar | Lo dice en su fila. Un «mal» sin nota sale como «Mal» y avisa de que cuenta como sin contestar, igual que en la revisión |
+| Segunda visita | Solo sus puntos, y lo dice |
+| Piezas cambiadas | Cantidad, pieza y aparato. Si no hay, también se dice |
+| Cada hoja | Repite la cabecera, el apartado y de qué parte es; lleva su número. Ninguna fila se parte |
+| Las firmas | Juntas, como antes. Si caen en otra hoja, llevan encima el resumen de la lista |
+
+- **Un parte sin lista da el mismo PDF, byte a byte:** comparado con el generador anterior y la fecha fija en seis casos. La prueba fija tres de
+  esos papeles por su contenido sin comprimir, para no depender de la versión de Node.
+- **Las fotos** salían en miniatura al final, con su texto y su fecha, y siguen ahí. Con lista van numeradas y cada punto nombra las suyas. La
+  que no se puede imprimir (WebP) deja su hueco dicho; sin lista se sigue saltando.
+- **El DNI del técnico no se pinta.** Falta decidir dónde se guarda el que se firmó.
+
+### Límites
+
+- 🟠 El papel se genera cada vez que se pide: cambiar este dibujo cambia el de los partes ya firmados con lista. Hoy no hay ninguno.
+- 🟠 El PDF no dice cuándo fue la visita anterior ni qué se contestó en ella.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-el-pdf.md`, firmados en SCRUM-2198 comentario 25126.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| El PDF de un parte antiguo no cambia | `tests/scrum2198k-lista-en-el-pdf.test.mjs` |
+| El nuevo trae todos los puntos | La misma, con 40 puntos y hasta 45 detectores |
+| Nombre y firma del técnico | Ya salían: `tests/scrum1952-firma-y-pdf-del-parte.test.mjs` |
+| DNI del técnico | NO HECHO → tarea 12 |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
