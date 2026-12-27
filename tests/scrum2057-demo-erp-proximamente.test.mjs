@@ -78,6 +78,7 @@ const OBRA = '<span class="rp-obra">En construcción</span>';
 // ⑦ Las entradas del panel que NO salen en la réplica, con su motivo. Cualquier otra que falte, cae.
 const FUERA_DEL_MENU = {
   'libro-registro': 'su nombre no se pinta en la portada (orden del orquestador, 14-dic; reglas 17 y 26)',
+  mantenimientos: 'apagada para todas las empresas (`MAINTENANCE_ENABLED`): la portada no enseña lo que nadie tiene aún (SCRUM-2198i)',
 };
 
 // [fichero, texto que tiene que estar] · medido contra origin/main 5d87759a1 el 14-dic-2026.
