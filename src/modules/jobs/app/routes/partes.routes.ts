@@ -811,7 +811,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
   const fotos = await prisma.attachment.findMany({
     where: { merchantId, entityType: 'parte', entityId: parte.id },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    select: { data: true, mime: true, texto: true, createdAt: true },
+    select: { id: true, data: true, mime: true, texto: true, createdAt: true },
   });
   let tiempo = null;
   try {
@@ -846,6 +846,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
     fotos,
     firmas: firmasParaVer(parte, zona),
     contenidoHash: parte.contenidoHash ?? null,
+    lista: listaDelParte(parte), // SCRUM-2198k
   };
 }
 
