@@ -1370,6 +1370,32 @@ function fotosDelParte(merchantId: number, parteId: number) {
   });
 }
 
+/** El parte se firmó entre leerlo y escribir en él. El mensaje es el motivo del 409. */
+class ParteFirmadoError extends Error {}
+
+/**
+ * SCRUM-1762aw · Las fotos y el tiempo del parte van en otras tablas: leerlo en borrador no impide que lo firmen antes de
+ * escribir. Aquí se escribe con la fila del parte cogida: quien firme espera a que acabe, y si ya está firmado no se escribe nada.
+ * Siempre el parte PRIMERO, y detrás lo suyo.
+ */
+async function conElParteAbierto<T>(req: any, parte: any, escribir: (tx: Prisma.TransactionClient) => Promise<T>, motivo?: string): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    // Como `reclamarParteParaAlbaran`: si otro tiene la fila, espera y vuelve a mirar el `where`; escribe `updatedAt` con el valor que tenía.
+    const sigue = await tx.parteTrabajo.updateMany({ where: { id: parte.id, merchantId: req.merchantId, estado: parte.estado }, data: { updatedAt: parte.updatedAt } });
+    if (sigue.count !== 1) throw new ParteFirmadoError(motivo ?? puedeEditarContenido('firmado').motivo ?? '');
+    return escribir(tx);
+  });
+}
+
+/** Lo que se contesta cuando `conElParteAbierto` no ha escrito. `donde` va al log; una firma que llegó antes no es un fallo. */
+function noSeEscribioEnElParte(res: Response, err: any, donde: string) {
+  if (err instanceof ParteFirmadoError) return res.status(409).json({ error: 'parte_locked', message: err.message });
+  console.error(donde, err?.message || err);
+  // SCRUM-2198u · otro ha tenido el parte bloqueado más de lo que espera la transacción: no se ha escrito nada y se puede repetir.
+  if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });
+  return res.status(500).json({ error: 'internal_error' });
+}
+
 // ── POST /admin/partes/:id/fotos — sube una foto (y su texto, opcional) ──────────────────────
 router.post('/:id/fotos', async (req: any, res) => {
   try {
@@ -1421,25 +1447,27 @@ router.post('/:id/fotos', async (req: any, res) => {
     }
 
     // Patrón MEDIA-1: create + url al endpoint con tenencia.
-    const att = await prisma.attachment.create({
-      data: {
-        merchantId: req.merchantId,
-        entityType: 'parte',
-        entityId: parte.id,
-        kind: 'photo',
-        url: '',
-        data: new Uint8Array(buffer),
-        mime,
-        sizeBytes: buffer.length,
-        texto: texto.valor,
-      },
-      select: { id: true },
-    });
-    await prisma.attachment.update({ where: { id: att.id }, data: { url: `/admin/attachments/${att.id}` } });
+    const att = await conElParteAbierto(req, parte, async (prisma) => {
+      const creada = await prisma.attachment.create({
+        data: {
+          merchantId: req.merchantId,
+          entityType: 'parte',
+          entityId: parte.id,
+          kind: 'photo',
+          url: '',
+          data: new Uint8Array(buffer),
+          mime,
+          sizeBytes: buffer.length,
+          texto: texto.valor,
+        },
+        select: { id: true },
+      });
+      await prisma.attachment.update({ where: { id: creada.id }, data: { url: `/admin/attachments/${creada.id}` } });
+      return creada;
+    }, MENSAJES_FOTOS_DEL_PARTE.congelado);
     return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
   } catch (err: any) {
-    console.error('[POST /admin/partes/:id/fotos]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[POST /admin/partes/:id/fotos]');
   }
 });
 
@@ -1480,15 +1508,14 @@ router.patch('/:id/fotos/:fotoId', async (req: any, res) => {
     if (otras.length) return res.status(400).json({ error: 'campo_no_editable', field: otras[0] });
     const texto = textoDeFoto(req.body?.texto);
     if (!texto.ok) return res.status(400).json({ error: 'texto_no_valido' });
-    const hecha = await prisma.attachment.update({
+    const hecha = await conElParteAbierto(req, parte, (tx) => tx.attachment.update({
       where: { id: foto.id },
       data: { texto: texto.valor },
       select: SELECT_FOTO_DEL_PARTE,
-    });
+    }));
     return res.json(hecha);
   } catch (err: any) {
-    console.error('[PATCH /admin/partes/:id/fotos/:fotoId]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[PATCH /admin/partes/:id/fotos/:fotoId]');
   }
 });
 
@@ -1515,14 +1542,13 @@ router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const fotoId = Number(req.params.fotoId);
     if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
-    const r = await prisma.attachment.deleteMany({
+    const r = await conElParteAbierto(req, parte, (prisma) => prisma.attachment.deleteMany({
       where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
-    });
+    }));
     if (r.count === 0) return res.status(404).json({ error: 'not_found' });
     return res.json(await fotosDelParte(req.merchantId, parte.id));
   } catch (err: any) {
-    console.error('[DELETE /admin/partes/:id/fotos/:fotoId]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[DELETE /admin/partes/:id/fotos/:fotoId]');
   }
 });
 
@@ -1584,7 +1610,7 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     try {
-      await prisma.parteTramo.create({
+      await conElParteAbierto(req, parte, (tx) => tx.parteTramo.create({
         data: {
           merchantId: req.merchantId,
           parteId: parte.id,
@@ -1592,7 +1618,7 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
           origen: 'fichaje',
           creadoPor: req.teamMemberId ?? null,
         },
-      });
+      }));
     } catch (e: any) {
       // El índice parcial: ya había uno corriendo (otra pestaña, o dos toques). No es un fallo del
       // técnico: la pantalla repinta lo que hay.
@@ -1601,8 +1627,7 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
     }
     return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
-    console.error('[POST /admin/partes/:id/tramos/iniciar]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[POST /admin/partes/:id/tramos/iniciar]');
   }
 });
 
@@ -1651,17 +1676,16 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
       return res.status(400).json({ error: 'tramo_fin_antes_que_inicio' });
     }
     // Solo si sigue abierto, como se leyó: dos «Parar» a la vez no escriben dos fines.
-    const r = await prisma.parteTramo.updateMany({
+    const r = await conElParteAbierto(req, parte, (tx) => tx.parteTramo.updateMany({
       where: { id: abierto.id, merchantId: req.merchantId, parteId: parte.id, fin: null },
       data: { fin },
-    });
+    }));
     if (r.count === 0) {
       return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
     }
     return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
-    console.error('[POST /admin/partes/:id/tramos/parar]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[POST /admin/partes/:id/tramos/parar]');
   }
 });
 
@@ -1731,8 +1755,6 @@ async function envioYaApuntado(merchantId: number, parteId: number, claveEnvio: 
     : { code: 409, body: { error: 'tramo_clave_repetida' } };
 }
 
-/** El parte se firmó entre leerlo y apuntarle el tiempo. */
-class ParteFirmadoError extends Error {}
 /** El tiempo de este envío se quitó mientras se volvía a apuntar. */
 class TramoQuitadoError extends Error {}
 
@@ -1773,20 +1795,15 @@ router.post('/:id/tramos', async (req: any, res) => {
       ...(diaPedido !== null && { dia: new Date(`${dia}T00:00:00Z`) }),
     };
     if (claveEnvio === null) {
-      await prisma.parteTramo.create({ data });
+      await conElParteAbierto(req, parte, (tx) => tx.parteTramo.create({ data }));
     } else {
       try {
-        await prisma.$transaction(async (tx) => {
-          // Cerrado para quien firme hasta que esto acabe: lo que sube tarde no puede colarse en un parte recién firmado. Como
-          // `reclamarParteParaAlbaran`: si otro tiene la fila, espera y vuelve a mirar el `where`; escribe `updatedAt` con el valor que tenía.
-          const sigue = await tx.parteTrabajo.updateMany({ where: { id: parte.id, merchantId: req.merchantId, estado: parte.estado }, data: { updatedAt: parte.updatedAt } });
-          if (sigue.count !== 1) throw new ParteFirmadoError(puedeEditarContenido('firmado').motivo ?? '');
+        await conElParteAbierto(req, parte, async (tx) => {
           await tx.parteTramo.create({ data: { ...data, claveEnvio } });
           // Si lo estaban quitando, el índice único ha hecho esperar a que acabaran: ahora se ve, y esto se deshace.
           if (await parteDelQuitado(tx, req.merchantId, claveEnvio) !== null) throw new TramoQuitadoError();
         });
       } catch (e: any) {
-        if (e instanceof ParteFirmadoError) return res.status(409).json({ error: 'parte_locked', message: e.message });
         if (e instanceof TramoQuitadoError) {
           const quitado = await envioYaApuntado(req.merchantId, parte.id, claveEnvio, escrito, diaPedido);
           if (quitado) return res.status(quitado.code).json(quitado.body);
@@ -1799,10 +1816,7 @@ router.post('/:id/tramos', async (req: any, res) => {
     }
     return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
-    console.error('[POST /admin/partes/:id/tramos]', err?.message || err);
-    // SCRUM-2198u · otro ha tenido el parte bloqueado más de lo que espera la transacción: no se ha escrito nada y se puede repetir.
-    if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[POST /admin/partes/:id/tramos]');
   }
 });
 
@@ -1836,15 +1850,14 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     // La forma no cambia al corregir: con horas sigue con horas, «un rato» sigue siendo un rato.
     if (('minutos' in leido.data) !== (tramo.inicio === null)) return res.status(400).json({ error: 'tramo_forma_invalida' });
-    const r = await prisma.parteTramo.updateMany({
+    const r = await conElParteAbierto(req, parte, (tx) => tx.parteTramo.updateMany({
       where: { id: tramo.id, merchantId: req.merchantId, parteId: parte.id },
       data: { ...leido.data, origen: 'manual' },
-    });
+    }));
     if (r.count === 0) return res.status(404).json({ error: 'not_found' });
     return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
-    console.error('[PATCH /admin/partes/:id/tramos/:tramoId]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[PATCH /admin/partes/:id/tramos/:tramoId]');
   }
 });
 
@@ -1861,7 +1874,7 @@ router.delete('/:id/tramos/:tramoId', async (req: any, res) => {
     const tramoId = tramoIdDe(req);
     if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
     // SCRUM-2198x · Con su rastro o nada. Dentro, `prisma` ES la transacción.
-    const quitado = await prisma.$transaction(async (prisma) => {
+    const quitado = await conElParteAbierto(req, parte, async (prisma) => {
       const tramo = await prisma.parteTramo.findFirst({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id }, select: { claveEnvio: true } });
       const r = await prisma.parteTramo.deleteMany({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
       if (r.count === 0) return false;
@@ -1874,8 +1887,7 @@ router.delete('/:id/tramos/:tramoId', async (req: any, res) => {
     if (!quitado) return res.status(404).json({ error: 'not_found' });
     return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
-    console.error('[DELETE /admin/partes/:id/tramos/:tramoId]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
+    return noSeEscribioEnElParte(res, err, '[DELETE /admin/partes/:id/tramos/:tramoId]');
   }
 });
 

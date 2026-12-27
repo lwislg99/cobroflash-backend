@@ -105,6 +105,8 @@ const conSelect = (fila, select) => (select ? Object.fromEntries(Object.keys(sel
 inyectarBase({
   'merchant.findUnique': ({ where, select }) => (where.id === MERCHANT ? conSelect(banco.negocio, select) : null),
   'parteTrabajo.findFirst': ({ where }) => (where.id === banco.parte.id && where.merchantId === MERCHANT ? { ...banco.parte } : null),
+  // SCRUM-1762aw: las rutas del tiempo y las fotos cogen el parte antes de escribir.
+  'parteTrabajo.updateMany': ({ where }) => ({ count: ['id', 'merchantId', 'estado'].every((k) => where[k] === banco.parte[k]) ? 1 : 0 }),
   'job.findFirst': () => ({ id: 9, merchantId: MERCHANT, customerId: CLIENTE, titulo: 'Caldera', operarioId: null, assignees: [] }),
   'job.findUnique': () => ({ id: 9, merchantId: MERCHANT, customerId: CLIENTE, titulo: 'Caldera', direccion: null, quoteId: null }),
   'customer.findFirst': () => ({ id: CLIENTE, merchantId: MERCHANT, name: 'Ana Prueba', phone: TELEFONO, mobile: null, taxId: null, waOptOut: false }),
