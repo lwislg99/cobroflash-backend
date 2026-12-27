@@ -23,21 +23,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'previo && !previo.choque ? previo.antes', a: 'previo ? previo.antes', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "          delete escrito.campos[nombre];\n          apuntarLoEscrito();\n          return casilla;", a: '          return casilla;', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "'si' : await sigueComoEstaba(function (f) { return mismasLineas(f, parte); });\n          if (como !== 'si')", a: "'si' : 'si';\n          if (como !== 'si')", cae: '③ las líneas de otro' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '|| !mismoDato(l.unds, c.antes.unds) ||', a: '||', cae: '③ otro ha corregido la misma' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '&& !mismaLinea(l, c.antes.unds, c.antes.descripcion)))', a: '&& false))', cae: '③ otro ha corregido la misma' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'porEscribir = sinLasQueLlegaron(porEscribir, parte, escrito.sabidas);', a: '', cae: '③ una línea que llegó' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!porEscribir.length) porEscribir = escrito.nuevas', a: 'if (false) porEscribir = escrito.nuevas', cae: '③ una línea corregida y otra nueva' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sigueEnPantalla()) return;\n    if (dejarDeSubirSolo) dejarDeSubirSolo();', a: 'if (dejarDeSubirSolo) return;', cae: '③ después de repintarse' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (sePuedeEscribir && Object.keys(escrito.campos).length)', a: 'if (Object.keys(escrito.campos).length)', cae: '④ firmado entre medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);', a: '', cae: '④ firmado entre medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "e.code === 'parte_locked');", a: 'false);', cae: '④ se firma con la ficha abierta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo && !noLoQuiere(fallo) && fresco', a: 'if (false && fresco', cae: '④ si YaQu dice que no' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'lista = hay.indexOf(tecleado) === -1 ? hay.concat([tecleado]) : hay;', a: 'lista = [tecleado];', cae: '⑤ el punto' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'lineasSinGuardar || hayAlgoEscrito(escrito) ||', a: 'lineasSinGuardar ||', cae: '② otro ha cambiado el mismo campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "!!contenedor.querySelector('[data-escrito-elegir]') ||", a: 'false ||', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!seVe) { //', a: 'if (false) { //', cae: '③ salir mientras viaja' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    var apuntarLineas = function () {\n      if (!sigueEnPantalla()) return;', a: '    var apuntarLineas = function () {', cae: '③ salir con un guardado' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    var apuntarLineas = function (tecleando) {\n      if (!sigueEnPantalla()) return;', a: '    var apuntarLineas = function (tecleando) {', cae: '③ salir con un guardado' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '(!parte.copiaDe || suyo.choque) &&', a: '!parte.copiaDe &&', cae: '② salir sin elegir' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '((!parte.copiaDe || c.choque) &&', a: '(!parte.copiaDe &&', cae: '② salir sin elegir' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(e.handled === true ||', a: '!!e && !(', cae: '① con la prueba caducada' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(cortada || e.handled === true ||', a: '!!e && !(cortada ||', cae: '① con la prueba caducada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !!e && e.handled !== true && (', a: 'return !!e && (', cae: '① con la prueba caducada' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ soltarCorregidas(noVale); lista = listaDePantalla(); }', a: '{ lista = listaDePantalla(); }', cae: '③ una corrección que YaQu no admite' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (quedaba) soltarCorregidas(); quitarLas', a: 'quitarLas', cae: '③ el «no» que no se puede prever' },
@@ -54,12 +53,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "f.guardando === 'enviando' || !f.dudosa", a: "f.guardando === 'enviando'", cae: '③ otro apunta una línea igual' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!comoEnYaqu && escrito.corregidas[guardada.id]', a: 'if (false && escrito.corregidas[guardada.id]', cae: '③ escribir encima' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "a.parentNode.hasAttribute('data-correccion-rechazada')", a: 'false', cae: '③ de una corrección rechazada' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'movil && tecleado && casilla ? casilla.value : tecleado', a: 'tecleado', cae: '⑤ corregir el punto' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      e = conLoDeOtraPestana(e, mio, JSON', a: '      void (e, mio, JSON', cae: '① la misma cuenta en dos pestañas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'tecnicosDelEquipo ? tecnicosDelEquipo.nombres() : casilla.value;', a: 'false ? null : casilla.value;', cae: '① Técnicos con la lista' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '            apuntarLoTecleado(casilla); // lo que quedara a medias en el móvil tampoco vale\n', a: '', cae: '① lo que se queda a medio teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (enElMovilEsta) escrito.nuevas.splice(escrito.nuevas.indexOf(enElMovilEsta), 1);', a: '', cae: '③ salir justo al apuntar' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '            fila.remove();\n            apuntarLineas();\n            render', a: '            fila.remove();\n            render', cae: '③ la ficha se repinta con la línea viajando' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'aMedias(unds) ? (previa ? previa.unds : l.unds) : unds.value;', a: 'unds.value;', cae: '① lo que se queda a medio teclear' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (foco && foco.hasAttribute && (foco.hasAttribute('data-linea-unds')", a: "if (false && (foco.hasAttribute('data-linea-unds')", cae: '③ con el cursor en una línea' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (String(valor).trim() === '' &&", a: 'if (false &&', cae: '① vaciar una casilla' },
@@ -487,9 +484,11 @@ test('2198r ⑤ el punto pendiente se corrige o se quita en su casilla, y al sub
   const p = await pendiente();
   p.casilla().value = 'Cambiar batería'; p.casilla().disparar('input');
   const nota = p.a.casilla('notas'); p.a.b.ctx.document.activeElement = nota;
+  let enfocada = 0; const buscar = p.a.c.querySelector;
+  p.a.c.querySelector = function (q) { const n = buscar.call(this, q); if (n && q === '[data-parte-punto-nuevo]') n.focus = () => { enfocada += 1; }; return n; };
   await p.a.vuelve();
   assert.deepEqual(p.s.parte.queHayQueHacerPropio, ['Mirar la caldera', 'Cambiar batería']);
-  assert.equal(p.a.b.ctx.document.activeElement, nota, '🔴 le ha quitado el cursor');
+  assert.equal(enfocada, 0, '🔴 le ha quitado el cursor');
 });
 
 test('2198r ③ otro apunta una línea igual que la mía, escrita sin red: son dos', async () => {

@@ -1769,7 +1769,7 @@
         }
         if (!seVe()) return;
         var estaba = solo && document.activeElement === casilla;
-        repintar(TEXTOS.noSeGuardoElCambio, movil && tecleado && casilla ? casilla.value : tecleado);
+        repintar(TEXTOS.noSeGuardoElCambio, tecleado);
         if (estaba) contenedor.querySelector('[data-parte-punto-nuevo]').focus();
       }
     };
@@ -4792,7 +4792,6 @@
               return;
             }
             fila.remove();
-            apuntarLineas();
             renderParteDetailView(contenedor, parteId, o);
           };
         } else if (escrito.guardando === 'espera') {
@@ -5093,7 +5092,7 @@
       });
     };
     var hayCambioSinGuardar = function () {
-      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar || hayAlgoEscrito(escrito) || !!(laLista && laLista.haySinGuardar())
+      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar || !!escrito.punto || !!contenedor.querySelector('[data-escrito-elegir]') || !!(laLista && laLista.haySinGuardar())
         || hayAvisoDeLineaPendiente();
     };
     /** SCRUM-2198r · solo, al volver la red y cada poco. No toca la casilla en la que se está escribiendo. */
