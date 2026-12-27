@@ -959,7 +959,7 @@ Mutaciones: catálogo → `tests/scrum2198l-crear-visita-pantalla.test.mjs`
 - Subir apagado y apuntar las piezas nuevas: Luis, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f: «sí, sube los mantenimientos
   apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120). Son `_banco-vistas.mjs`,
   `_barra-lateral.mjs`, `_datos-del-censo.mjs` y `_sin-consumir-declarados.json`: ocho rutas que esperaban pantalla pasan a `retiradas` y entran seis
-  avisos de «la sonda no ve qué campos lee».
+  avisos de «la sonda no ve qué campos lee». Y `scrum2057`: la entrada nueva se apunta en `FUERA_DEL_MENU`, para que la portada no la anuncie apagada.
 - Textos: los firma el orquestador por delegación, no Luis: SCRUM-2198 comentarios 25124 y 25190. Fichas `docs/microcopy/2026-12-27-SCRUM-2198-*.md`.
 
 ### Salidas de DESIGN.md en esta pantalla

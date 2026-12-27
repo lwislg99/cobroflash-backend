@@ -1192,7 +1192,7 @@
       const usadas = new Set(ficha.plans.map((p) => p.checklistId));
       const sinCopiar = deSerie.filter((s) => !listas.some((l) => l.standardRef === s.standardRef));
       const libres = listas.filter((l) => !usadas.has(l.id)).map((l) => ({ valor: 'mia:' + l.id, lista: l }))
-        .concat(sinCopiar.map((s) => ({ valor: 'serie:' + s.clave, lista: s })));
+        .concat(sinCopiar.map((s) => ({ valor: 'serie:' + s.clave, lista: s, copiar: s.clave })));
       if (!libres.length) {
         hueco.appendChild(createElement('p', 'mant-ayuda', TEXTOS.todasPuestas));
         return;
@@ -1215,9 +1215,9 @@
         cancelar,
         guardar(v, fallo) {
           if (!v.lastDoneOn && !v.nextDueOn) return fallo(TEXTOS.faltaFecha, 'lastDoneOn');
-          const [de, id] = v.cual.split(':');
-          const suLista = de === 'mia' ? Promise.resolve(Number(id))
-            : apiRequest('/admin/maintenance/listas', { method: 'POST', body: JSON.stringify({ clave: id }) }).then((l) => l.id);
+          const { lista, copiar } = libres.find((l) => l.valor === v.cual);
+          const suLista = !copiar ? Promise.resolve(lista.id)
+            : apiRequest('/admin/maintenance/listas', { method: 'POST', body: JSON.stringify({ clave: copiar }) }).then((l) => l.id);
           return suLista.then((checklistId) => apiRequest('/admin/maintenance/planes', {
             method: 'POST',
             body: JSON.stringify({
@@ -1536,17 +1536,21 @@
     leerDireccion();
     raiz = createElement('div', 'mant-pantalla');
     container.replaceChildren(raiz);
+    window.removeEventListener('popstate', alVolver);
+    window.addEventListener('popstate', alVolver);
     const id = instalacionDelHistorial();
     return id ? pintarFicha(id) : pintarPestanas();
   }
 
-  // Entre la ficha y la lista el hash no cambia, así que el router no se entera del «atrás»: se atiende aquí.
-  window.addEventListener('popstate', () => {
-    if (!raiz || !raiz.isConnected || window.location.hash.split('?')[0] !== '#mantenimientos') return;
+  // Entre la ficha y la lista el hash no cambia, así que el router no se entera del «atrás»: se atiende aquí. Solo escucha
+  // con esta pantalla abierta: quien no entra no lo lleva puesto, y al salir se quita solo.
+  function alVolver() {
+    if (!raiz.isConnected) { window.removeEventListener('popstate', alVolver); return; }
+    if (window.location.hash.split('?')[0] !== '#mantenimientos') return;
     hayCambios = () => false;
     const id = instalacionDelHistorial();
     if (id) pintarFicha(id); else pintarPestanas();
-  });
+  }
 
   window.renderMantenimientosView = renderMantenimientosView;
 })();
