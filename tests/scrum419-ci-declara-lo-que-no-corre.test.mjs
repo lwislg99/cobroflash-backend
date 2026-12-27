@@ -305,6 +305,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2198: las rutas de equipo con un DNI guardado, el borrado de una instalación, la descarga y la supresión.
   // Quien omite una columna, o la escribe, es el motor: un doble sólo prueba que se le pidió.
   'scrum2198d-postgres.test.mjs': 2,
+  // SCRUM-2198e: dos copias a la vez y el cerrojo consultivo que deja una sola; en memoria no hay cerrojo.
+  'scrum2198e-listas-postgres.test.mjs': 1,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
   'scrum2192-dos-procesos-un-envio.test.mjs': 3,
   // SCRUM-1397: los DOS que ejercitan el recorte de facturas del Tecnico contra Prisma de verdad.

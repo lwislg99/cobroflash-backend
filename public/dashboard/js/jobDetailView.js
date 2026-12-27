@@ -2433,6 +2433,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       tdFecha.textContent = albFechaCorta(p.fecha);
       const tdEstado = document.createElement('td');
       tdEstado.className = 'cell-status';
+      tdEstado.setAttribute('data-parte-fila-estado', String(p.id));
       if (p.estado === 'borrador' || p.estado === 'firmado') {
         const pill = document.createElement('span');
         pill.className = `status-pill ${JOBDET_ALB_PILL[p.estado]}`;
@@ -2447,7 +2448,16 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // NO los traía: el detalle del trabajo pedía solo id/numero/fecha/estado y la fila callaba), así que aquí
       // no se pide nada. Si la pieza no está cargada, no hay botón: mejor ninguno que otro distinto.
       const puertaFactura = typeof window.parteSalidaFactura === 'function'
-        ? window.parteSalidaFactura(p, { claseBoton: 'btn-secondary btn-sm job-toolbar-btn-44 parte-fila-presupuesto' })
+        ? window.parteSalidaFactura(p, {
+          claseBoton: 'btn-secondary btn-sm job-toolbar-btn-44 parte-fila-presupuesto',
+          // SCRUM-1986h · el parte cambió mientras se emitía: se relee la ficha entera y el aviso va en su fila.
+          // Si no se pudo leer, la ficha dice que no y no queda ninguna fila: va arriba.
+          releerElParte: async () => {
+            if (container.firstElementChild !== page) return null; // ya se está en otra pantalla
+            await refresh();
+            return container.querySelector(`[data-parte-fila-estado="${p.id}"]`) || container.firstElementChild;
+          },
+        })
         : null;
       if (puertaFactura) tdEstado.appendChild(puertaFactura);
       tr.appendChild(tdNumero);

@@ -139,7 +139,7 @@ function ordenDeBloque(bloque: unknown): number {
 }
 
 /** Las líneas del parte en el orden del documento. Sin precio o IVA en alguna, `null` (no se elige a medias). */
-function lineasDelParteEnOrden(lineas: unknown): LineaDeDocumento[] | null {
+export function lineasDelParteEnOrden(lineas: unknown): LineaDeDocumento[] | null {
   const filas = Array.isArray(lineas) ? lineas : [];
   const ordenadas = filas
     .map((l, i) => ({ l, i }))
