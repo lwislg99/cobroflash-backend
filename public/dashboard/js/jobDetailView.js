@@ -1244,6 +1244,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     // SCRUM-1725h · la IDENTIDAD del CTA, que no depende de su peso: desde 1749 puede ir relleno o con
     // contorno, y `guard:escalera-por-estado` lo buscaba por `btn-primary` (se quedó ciego y mudo).
     cta.dataset.accion = 'cta';
+    // SCRUM-1762ao · cobrar y emitir, uno cada vez: la lista y la ficha del albarán usan las mismas claves.
+    const claveDelCta = { cobrar: 'cobrar:' + job.id, emitir: 'emitir:' + nextAct.albaranId }[nextAct.kind];
     cta.addEventListener('click', async () => {
       // 🔴 S2 · SCRUM-1907b · tres de las ramas de abajo MANDAN un WhatsApp al cliente, y «Cobrar el resto»
       // ni lo dice en el rótulo. Antes del POST, la confirmación con el destinatario: el cliente del trabajo,
@@ -1269,7 +1271,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       cta.disabled = true;
       const orig = cta.textContent;
       cta.textContent = 'Enviando…';
-      const fin = nextAct.kind === 'cobrar' ? ponerEnMarcha('cobrar:' + job.id) : () => {}; // SCRUM-1762ao · la lista usa la misma clave
+      const fin = claveDelCta ? ponerEnMarcha(claveDelCta) : () => {};
       try {
         if (nextAct.kind === 'cobrar') {
           const r = await apiRequest(`/admin/jobs/${job.id}/collect-rest`, { method: 'POST' });
@@ -1299,6 +1301,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           cta.disabled = false; cta.textContent = orig; // el albarán sigue emitido: no se refresca
         } else if (nextAct.kind === 'emitir') {
           await apiRequest(`/admin/albaranes/${nextAct.albaranId}/emitir`, { method: 'POST' });
+          fin(true);
           showToast('✓ Albarán emitido.');
           refresh();
         } else if (nextAct.kind === 'nuevo') {
@@ -1351,7 +1354,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         cta.textContent = orig;
       }
     });
-    if (nextAct.kind === 'cobrar' && !cta.disabled) seguirEnMarcha('cobrar:' + job.id, cta, 'Enviando…');
+    if (claveDelCta && !cta.disabled) seguirEnMarcha(claveDelCta, cta, 'Enviando…');
     enCabecera('cta', cta);
   }
 
