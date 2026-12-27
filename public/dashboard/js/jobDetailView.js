@@ -3142,6 +3142,13 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     // esta vista y el botón del detalle solo NAVEGA hasta aquí (`PUENTES_A_LA_FILA`). Quitarlo
     // dejaría ese botón como callejón sin salida, que es lo que `scrum302-sin-callejones` vigila.
     if (destinoEnFila('btnEditarLineas', alb) !== 'oculta') acts.appendChild(editBtn());
+    // SCRUM-1535f · con dos botones, su caja les da los 8 px: la celda no puede (es `table-cell`) y salían pegados.
+    if (acts.querySelectorAll('button').length > 1) {
+      const juntos = document.createElement('div');
+      juntos.className = 'jobdet-alb-juntos';
+      while (acts.firstChild) juntos.appendChild(acts.firstChild);
+      acts.appendChild(juntos);
+    }
   });
 
   // SCRUM-31 (F5): cada factura es una fila .job-doc-row de la lista fusionada (no una sección aparte).
