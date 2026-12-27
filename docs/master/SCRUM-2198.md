@@ -845,7 +845,7 @@ sin lista da el mismo HTML y la misma foto que `f1765c3c`.
 ## 2198r · Lo escrito en un parte sin cobertura no se pierde al salir
 
 **Puesto:** S4 · **Rama:** `scrum-2198r-nota-sin-red` · 27-dic-2026
-**Medido contra:** `origin/main` = `1556d647f500be27b95d90bfee05cecf8df869f2` · 2026-12-27T09:05:18Z
+**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:38:11Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198r-escrito-sin-red.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198r-escrito-sin-red.test.mjs`
@@ -876,6 +876,8 @@ Vale para todos los partes, no solo los de mantenimiento. Sin cambios de servido
 - **Una línea que pudo llegar sin que volviera la respuesta** no se apunta dos veces. Si el móvil sabe que no salió y otro apuntó una igual, son dos.
 - **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor.
 - **Si se sale con un guardado a medias**, acaba con lo que se escribió: ni lee las casillas de la pantalla nueva ni pinta encima.
+
+«Guardado en YaQu» sale en los campos y las líneas. En la lista de comprobación aún no: va aparte.
 
 Un parte sin nada pendiente (borrador, vacío, firmado y facturado, a 390 y 1280) da el mismo HTML que `main`.
 

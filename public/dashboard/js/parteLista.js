@@ -46,7 +46,7 @@
     demasiadasPiezas: 'No caben más de 100 piezas.',
     listaCambiada: 'La lista no se ha podido guardar. Sal del parte y vuelve a abrirlo: lo que has marcado sigue en este móvil.',
     puntoCambiado: 'Este punto ha cambiado mientras lo contestabas. Mira lo que hay y elige.',
-    guardadoEnYaqu: 'Guardado en YaQu',
+    guardadoEnYaqu: 'Guardado en YaQu', // lo usa `parteDetailView.js`; en la lista aún no sale
     paraFirmar: '{bien} bien · {mal} mal · {noAplica} no aplica · {sin} sin contestar',
   };
   var RESULTADOS = [
@@ -272,12 +272,12 @@
     var opcion = function (de, x, rotulo) {
       return '<button type="button" class="parte-lista-elegir" data-lista-elegir="' + de + '" aria-describedby="' + id + '-choque">' +
         '<span class="parte-lista-dicho" data-resultado="' + esc(x.resultado || '') + '">' + esc(textoDe(x)) + '</span>' +
-        ' <span class="parte-lista-de">' + esc(rotulo) + '</span>' +
+        (rotulo ? ' <span class="parte-lista-de">' + esc(rotulo) + '</span>' : '') +
         (x.nota ? ' <span class="parte-lista-nota-fija">' + esc(x.nota) + '</span>' : '') + '</button>';
     };
     return '<div class="parte-lista-choque" data-lista-choque="1" data-parte-campo-no-guardado="checklist">' +
       '<p class="parte-lista-aviso" id="' + id + '-choque" role="alert" tabindex="-1">' + esc(TEXTOS_LISTA.puntoCambiado) + '</p>' +
-      '<div class="parte-lista-elecciones">' + opcion('suya', hay, TEXTOS_LISTA.guardadoEnYaqu) + opcion('mia', r, soloEnEsteMovil()) + '</div></div>';
+      '<div class="parte-lista-elecciones">' + opcion('suya', hay, '') + opcion('mia', r, soloEnEsteMovil()) + '</div></div>';
   }
   function textoDe(r) {
     var suyo = RESULTADOS.filter(function (x) { return x.valor === r.resultado; })[0];
