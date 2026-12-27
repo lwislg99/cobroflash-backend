@@ -963,6 +963,35 @@ pestaña no tiene dirección propia, así que `#invoices` guardada abre la lista
 A9: comprobación → `tests/scrum1762am-facturas-pendientes.test.mjs`
 
 Mutaciones: catálogo → tests/scrum1762am-facturas-sin-precio.test.mjs y tests/scrum1762am-facturas-pendientes.test.mjs y tests/scrum1762am-rectificativas-y-anuladas.test.mjs
+## 27-dic-2026 · SCRUM-1762an · Los envíos, una vez y con el aviso a la vista
+
+**Medido contra:** `origin/main` = `f4e2a9e366ccd0db3e73fd40709bf6e040d42a79` · 2026-12-27T18:30:17Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762an-envios-sin-doble-clic.test.mjs`
+
+Medido en Chromium a 390 y 1280, con la red simulada, antes y después: con ratón; a 390, también con toque; a 1280, con Enter repetido.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Doble clic o doble toque en «Enviar por correo» (ficha de la factura a 390; ventana del presupuesto recién creado, a 390 y 1280) | el correo salía sin leer a quién iba | se abre la pregunta y espera |
+| Doble clic al abrir o al contestar la pregunta de un envío: factura, presupuesto, trabajo y parte | el segundo podía pulsar el botón que quedaba debajo, o abrir otra pregunta | no hace nada |
+| Trabajo: repetir «Recordar pago» o «Marcar como PAGADA» con la primera en marcha | dos peticiones | una; el botón está bloqueado hasta que contesta, y se suelta si falla |
+| Fallo en la ficha del trabajo, bajada, a 390 | no se ve | se ve y se anuncia como alerta |
+| Fallo de «Consolidar» | sale detrás de la ventana | se lee dentro de la ventana |
+| Fallo de la factura suelta, a 390 | no se ve | se ve |
+
+Con las piezas de Productos (`tragarClicRepetido`, `ocuparBoton`), sin copiarlas. Ninguna petición, texto ni aviso del navegador cambia. Con
+Enter repetido, y en el foco, que va a «Cancelar», nada cambia. Escape no cerraba la pregunta y sigue sin cerrarla. «Marcar como PAGADA» no
+emite ningún documento: leído en el servidor.
+
+**Un efecto a propósito:** quien pulse «Enviar» en el mismo sitio antes de 0,6 segundos de abrirse la pregunta tiene que volver a pulsar.
+
+**No tocado:** las preguntas que hacen algo más que enviar, y los botones de facturar, emitir y cobrar. Medidos: hacen lo mismo que antes.
+
+**No hecho:** la ficha y la lista de facturas, que son de otro puesto. No probado en un móvil ni con un lector de pantalla reales, ni visto
+en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762an-envios-sin-doble-clic.test.mjs
 
 ## 27-dic-2026 · SCRUM-1762as · El operario tampoco ve el cobro por otros sitios
 

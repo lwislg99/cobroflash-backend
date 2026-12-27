@@ -9259,6 +9259,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .trabf-consolidar-cuenta { margin: 0 0 4px; font-size: 14px; color: var(--body,#3f4a45); }
 .trabf-consolidar-porque { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 .trabf-consolidar-lista { margin: 0 0 16px; padding-left: 18px; font-size: 14px; color: var(--ink); }
+.trabf-consolidar-lista ~ .alert { margin-bottom: 12px; } /* SCRUM-1762an · sin él, el error toca los botones */
 .modal-overlay .modal.trabf-voz { max-width: 520px; }
 .trabf-voz-entradilla { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
 .trabf-voz-texto { width: 100%; resize: vertical; }

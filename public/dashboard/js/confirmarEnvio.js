@@ -134,6 +134,7 @@ function confirmarEnvio(datos) {
   if (!frase) return Promise.resolve(false);
   return preguntarJuntoA({
     junto: d.junto, donde: d.donde, antes: delParte ? delParte[0] : d.antes, frase: frase, marca: 'data-confirmar-envio',
+    alAbrirYCerrar: d.antes ? null : tragarElRepetidoDelEnvio, // con `antes` no es solo un envío (cobrar, entregar): queda como estaba
     seguir: delParte ? CONFIRMAR_ENVIO_TEXTOS.parte.enviar : CONFIRMAR_ENVIO_TEXTOS.enviar, marcaSeguir: 'data-confirmar-envio-enviar', cancelar: CONFIRMAR_ENVIO_TEXTOS.cancelar,
   });
 }
@@ -149,6 +150,19 @@ function confirmarEmision(datos) {
     junto: d.junto, donde: d.donde, frase: CONFIRMAR_EMISION_TEXTOS.aviso, marca: 'data-confirmar-emision',
     seguir: CONFIRMAR_EMISION_TEXTOS.seguir, marcaSeguir: 'data-confirmar-emision-seguir', cancelar: CONFIRMAR_EMISION_TEXTOS.cancelar,
   });
+}
+
+// SCRUM-1762an · EL SEGUNDO CLIC DE UN DOBLE CLIC NO HACE NADA, ni al abrir la pregunta de un envío ni al cerrarla. La caja aparece y se
+// va moviendo la página, y ese clic caía en lo que quedara debajo: a veces en «Enviar», sin que nadie hubiera leído a quién iba. Con la
+// pieza de Productos (SCRUM-1762y2, `productsView.js`): solo se traga lo repetido en el mismo sitio, y ninguna petición cambia.
+// El último clic se apunta aquí porque la pregunta puede abrirse después de un `await`, cuando el suyo ya ha pasado.
+let ultimoClicDeEnvio = null;
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  // «Reintentar» pulsa el botón de enviar por código: el clic de la persona, el que se repite, es el suyo.
+  document.addEventListener('click', function (e) { if (e.isTrusted !== false) ultimoClicDeEnvio = e; }, true);
+}
+function tragarElRepetidoDelEnvio() {
+  if (ultimoClicDeEnvio && typeof tragarClicRepetido === 'function') tragarClicRepetido(ultimoClicDeEnvio)();
 }
 
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
@@ -196,6 +210,7 @@ function preguntarJuntoA(d) {
     if (junto.dataset) junto.dataset.confirmandoEnvio = '1';
     junto.hidden = true;
     donde.insertAdjacentElement('afterend', caja);
+    if (d.alAbrirYCerrar) d.alAbrirYCerrar();
 
     let decidido = false;
     function cerrar(resultado) {
@@ -204,6 +219,7 @@ function preguntarJuntoA(d) {
       if (caja.parentNode) caja.parentNode.removeChild(caja);
       junto.hidden = ocultoAntes;
       if (junto.dataset) delete junto.dataset.confirmandoEnvio;
+      if (d.alAbrirYCerrar) d.alAbrirYCerrar();
       resolve(resultado);
     }
     enviar.addEventListener('click', function () { cerrar(true); });
