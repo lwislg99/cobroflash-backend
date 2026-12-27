@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +14,7 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { vigilarRed } from './_red-en-calma.mjs';
+import { xlsxDe } from './_xlsx-de-prueba.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
@@ -20,6 +22,8 @@ const express = createRequire(import.meta.url)('express');
 delete process.env.MAINTENANCE_ENABLED;
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "entrada.accept = '.xlsx,.csv,.txt,.ods,.docx';", a: "entrada.accept = '.xlsx,.csv,.txt,.docx';", cae: 'SCRUM-2198q · 🔴 el selector ofrece exactamente los archivos que lee el servidor' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "entrada.accept = '.xlsx,.csv,.txt,.ods,.docx';", a: "entrada.accept = '.xlsx,.xls,.csv,.txt,.ods,.docx';", cae: 'SCRUM-2198q · 🔴 el selector ofrece exactamente los archivos que lee el servidor' },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "    periodicidad_dudosa: 'Sin revisión: puede ser cada tantos meses o tantas veces al año', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)\n", a: '', cae: 'SCRUM-2198q · 🔴 cada columna, motivo y aviso del servidor tiene su frase en la pantalla' },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "    serie: 'Número de serie', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)\n", a: '', cae: 'SCRUM-2198q · 🔴 cada columna, motivo y aviso del servidor tiene su frase en la pantalla' },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'if (pendiente) { pendiente.quejarse(); return; }', a: '', cae: 'SCRUM-2198q · 🔴 con una pregunta sin contestar no se sigue, y la respuesta es lo que se manda' },
@@ -109,6 +113,15 @@ app.use((req, _res, next) => { Object.assign(req, reqDeSesion({ rol: 'admin', me
 app.use('/admin/maintenance', moduloDeDist('../dist/modules/maintenance/app/routes/maintenance.routes.js').default);
 const servidor = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
 test.after(() => { servidor.closeAllConnections(); servidor.close(); });
+/** Una petición a la ruta de verdad. Con `node:http` y sin `fetch`: ver SCRUM-560. */
+const pedir = (method, ruta, cuerpo) => new Promise((ok, mal) => {
+  const req = http.request({ host: '127.0.0.1', port: servidor.address().port, path: ruta, method, agent: false, headers: { 'content-type': 'application/json' } }, (res) => {
+    let d = '';
+    res.setEncoding('utf8').on('data', (t) => { d += t; }).on('end', () => { try { ok({ status: res.statusCode, cuerpo: JSON.parse(d) }); } catch (e) { mal(e); } });
+  });
+  req.on('error', mal);
+  req.end(cuerpo);
+});
 
 /** Una importación de otro día, de otra persona o de otro Excel: `nombres` instalaciones con un detector y sin revisión. */
 function loteYaHecho(n, cuando, ...nombres) {
@@ -154,8 +167,8 @@ async function montar(antes = () => null) {
     if (ruta.startsWith('GET /instalaciones')) return responder(200, { total: 0, porPagina: 50, opciones: {}, instalaciones: [] });
     return alServidor();
     async function alServidor() {
-      const r = await globalThis.fetch(`http://127.0.0.1:${servidor.address().port}${pathname}`, { method: metodo, headers: { 'content-type': 'application/json' }, body: o.body });
-      return responder(r.status, await r.json());
+      const r = await pedir(metodo, pathname, o.body);
+      return responder(r.status, r.cuerpo);
     }
   };
   const banco = cargarDashboard(RAIZ, { red: { fetch: vuelo.vigilar(fetch), navigator: { userAgent: 'banco', language: 'es-ES', onLine: true, serviceWorker: { register: async () => ({}) } } } });
@@ -242,6 +255,25 @@ test('SCRUM-2198q · 🔴 cada columna, motivo y aviso del servidor tiene su fra
   assert.deepEqual(quedan.filter((m) => !SE_QUEDA[m]), [], '🔴 al deshacer, motivos que no se dicen');
   const dicho = JSON.stringify([ROLES, AVISOS, NOTAS, SE_QUEDA, TEXTOS]);
   assert.doesNotMatch(dicho, /certific|homologa|cumple|norma\b|normativa|libro oficial|registro oficial/i, '🔴 promete algo que YaQu no hace');
+});
+
+test('SCRUM-2198q · 🔴 el selector ofrece exactamente los archivos que lee el servidor', async () => {
+  const p = await montar();
+  const ofrece = todos(p.nodos()[0]).find((n) => n.tagName === 'INPUT' && n.type === 'file').accept.split(',').sort();
+  // Un archivo de verdad de cada clase, a la ruta de verdad. Los cuatro últimos no los lee.
+  const texto = Buffer.from(DOS.join('\n'));
+  const deLibreOffice = (n) => fs.readFileSync(path.join(RAIZ, 'tests/fixtures/scrum1956t', n));
+  const archivos = { '.csv': texto, '.txt': texto, '.xlsx': await xlsxDe(DOS.map((f, i) => [i + 1, f.split(';')])), '.ods': deLibreOffice('clientes.ods'), '.docx': deLibreOffice('tabla.docx'),
+    '.xls': deLibreOffice('clientes.xls'), '.doc': deLibreOffice('tabla.doc'), '.pdf': deLibreOffice('tabla.pdf'), '.jpg': Buffer.from('ffd8ffe000104a464946', 'hex') };
+  const lee = [], origenes = new Set();
+  for (const [extension, bytes] of Object.entries(archivos)) {
+    const { status, cuerpo } = await pedir('POST', '/admin/maintenance/import/analizar', JSON.stringify({ fichero: bytes.toString('base64') }));
+    if (status === 200) { lee.push(extension); origenes.add(cuerpo.origen); } else assert.equal(cuerpo.error, 'formato_no_admitido', `🔴 ${extension} falla por otra cosa: ${JSON.stringify(cuerpo)}`);
+  }
+  assert.deepEqual(ofrece, lee.sort(), '🔴 el selector ofrece un archivo que el servidor no lee, o se calla uno que sí');
+  // Si el servidor aprende otro formato, aquí falta su archivo de muestra y en la pantalla, su extensión.
+  const declara = [...leer('src/modules/system/domain/importadorClientes/motor.ts').match(/^  origen: ([^;]+);/m)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...origenes].sort(), declara.sort(), '🔴 el servidor lee formatos que aquí no se miden');
 });
 
 test('SCRUM-2198q · 🔴 con una pregunta sin contestar no se sigue, y la respuesta es lo que se manda', async () => {

@@ -1217,7 +1217,7 @@ Cierra el límite que dejó 2198u. La acción de auditoría `tramo_quitado` est�
 ## 2198y · Crear los sitios que faltan al traer instalaciones (mitad pantalla)
 
 **Puesto:** S2 · **Rama:** `scrum-2198y-crear-sitios-al-importar` · 27-dic-2026
-**Medido contra:** `origin/main` = `0b95e9eecef2ed692cebfa4171ac77ed696520c1` · 2026-12-27T17:59:23Z, encima de 2198q y con `scrum-2198u-cuatro-huecos` (`e2daa3a05`) fusionada
+**Medido contra:** `origin/main` = `29724331f8aa967a562ccde63d8b3fb09fc915ff` · 2026-12-27T20:01:19Z, con 2198q, 2198u y 2198x ya dentro
 A9: sin fallo que generalice — es una opción nueva.
 Mutaciones: catálogo → `tests/scrum2198q-pantalla-importar-instalaciones.test.mjs`
 **Skill UI:** `yaqu-premium-ui`, con `impeccable`
@@ -1241,5 +1241,6 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (com
 | Solo se crean si se marca, y se crea lo que se ve; deshacer los quita | la primera prueba «SCRUM-2198y» |
 | Respuesta cortada: también se dicen | la segunda |
 | Sin red al marcar, y otro archivo | la tercera |
+| El selector de archivos ofrece exactamente lo que lee el servidor, con un archivo de verdad de cada clase | la prueba «el selector ofrece exactamente…», de 2198q |
 | 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
