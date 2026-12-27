@@ -65,6 +65,9 @@ const TEXTOS_FACTURA_DEL_TRABAJO = Object.freeze({
   ].join(' · '),
   cambiar: 'Cambiar lo elegido', // T3 · APROBADO por el fundador el 11-dic-2026 (SCRUM-2014 comentario 23410)
   seCruzo: 'Algo de lo elegido se ha facturado mientras tanto. Vuelve a cargar la lista.', // R21 · APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23292)
+  // SCRUM-1986i · un parte de los elegidos ya no es el que se cargó (409 `trabajo_cambiado`): registro en
+  // docs/microcopy/2026-12-27-SCRUM-1986-trabajo-cambiado.md.
+  haCambiado: 'El trabajo acaba de cambiar. Míralo de nuevo antes de continuar.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1656 comentario 25114)
   vacio: 'Este trabajo no tiene partes firmados ni gastos por facturar.', // R23f · APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23292)
   // SCRUM-2040 a · 409 `cliente_distinto_del_trabajo`. APROBADO por el orquestador por delegación del
   // fundador el 15-dic-2026 (SCRUM-2040 comentario 23636). Lo pinta el aviso de siempre del editor.
@@ -539,11 +542,15 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   // · Errores: solo los códigos del contrato. El cruce (`trabajo_algo_ya_facturado`) lo dice la tira con
   //   R21 y deja «Emitir» apagado; `cliente_distinto_del_trabajo` lleva su frase firmada (SCRUM-2040 a) en
   //   el aviso de siempre del editor; cualquier otro, el aviso de siempre con su rótulo de siempre.
+  // · SCRUM-1986i · con lo elegido van los partes TAL COMO SE CARGARON (`partesVistos`): si alguno ha cambiado desde
+  //   entonces, el servidor no emite (`trabajo_cambiado`). Lo dice la misma tira, con el foco puesto, y se sale
+  //   por donde del cruce: «Cambiar lo elegido» vuelve a la lista cargada de nuevo. «Emitir» se queda apagado.
   function abrirEditor(partesElegidos, gastosElegidos) {
     // Sin el editor o sin los rótulos del documento no hay «Emitir factura» que pintar (fail-closed).
     if (typeof window.renderQuotesView !== 'function' || !window.rotulosDelDocumento) return;
     const parteIds = partesElegidos.map((p) => Number(p.id));
     const gastoIds = gastosElegidos.map((g) => Number(g.gasto.id));
+    const partesVistos = partesElegidos.map((p) => ({ id: Number(p.id), lineas: p.lineas || [] }));
     // SCRUM-2014f · las del presupuesto, PRIMERO: es lo que el cliente aceptó; los partes y gastos son lo demás.
     const lineas = pres ? pres.lineas.map((l) => ({ ...l })) : [];
     for (const p of partesElegidos) for (const l of p.lineas || []) lineas.push({ concept: l.concept, qty: l.qty, price: l.price, tax: l.tax });
@@ -586,7 +593,8 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
       page.hidden = false;
     });
 
-    const emitir = async (delEditor) => {
+    const emitir = async (delDocumento) => {
+      const delEditor = { ...delDocumento, partesVistos }; // SCRUM-1986i
       // SCRUM-2014f · con el presupuesto, su id: el servidor lo marca con la factura (su `quoteId`).
       const cuerpo = pres ? { ...delEditor, presupuestoId: Number(pres.id) } : delEditor;
       try { return await opc.emitir({ ...cuerpo, parteIds, gastoIds }); }
@@ -595,6 +603,14 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
           seCruzo = true;
           cruce.hidden = false;
           // El editor no pinta su aviso genérico y deja «Emitir» apagado: lo elegido ya no vale.
+          e.atendidoPorElTrabajo = true;
+        } else if (e && e.code === 'trabajo_cambiado') {
+          seCruzo = true;
+          cruce.textContent = TF.haCambiado;
+          cruce.hidden = false;
+          cruce.setAttribute('tabindex', '-1');
+          cruce.focus({ preventScroll: true });
+          cruce.scrollIntoView({ block: 'center' });
           e.atendidoPorElTrabajo = true;
         } else if (e && e.code === 'cliente_distinto_del_trabajo') {
           // SCRUM-2040 a · su frase firmada, en el aviso de siempre del editor; se puede reintentar.
