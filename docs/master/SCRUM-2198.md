@@ -222,3 +222,42 @@ mantenimientos, tapa esos cinco datos cuando se borre una empresa y apúntalos e
 | Un técnico no ve el DNI de otro | `tests/scrum2198d-dni-del-tecnico.test.mjs` |
 | Una revisión vencida no crea presupuesto ni WhatsApp; un plan antiguo, igual que hoy | `tests/scrum2198d-revision-sin-presupuesto.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → no hay ruta ni pantalla que mirar |
+
+---
+
+## 2198e, segunda mitad · Las rutas para ver, copiar y editar las listas
+
+**Puesto:** S1 · **Rama:** `scrum-2198e-listas-de-alarmas` · 27-dic-2026
+**Medido contra:** `origin/main` = `c432085c7c09424183f02ceb8a2082f162af1a3c` · 2026-12-27T00:08:20Z, con `scrum-2198d-esquema-mantenimientos` (`ea4552911`) fusionada
+A9: sin fallo que generalice — son rutas nuevas, no un defecto.
+Mutaciones: catálogo → `tests/scrum2198e-rutas-de-listas.test.mjs`
+Mutaciones: con base → `tests/scrum2198e-listas-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y no toca dinero.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /admin/maintenance/listas` | Las dos de serie y las de la empresa |
+| `POST /admin/maintenance/listas` `{ clave }` | La copia de la empresa de una de serie. Si ya la tiene, devuelve la que hay (200 en vez de 201) |
+| `PUT /admin/maintenance/listas/:id` `{ version, … }` | Cambia nombre, plazos o puntos y sube la versión. Con una versión vieja, 409 y no escribe |
+
+- **Con `MAINTENANCE_ENABLED` apagado, 404 para todos.** El interruptor va delante del rol: detrás, el operario recibiría un 403.
+- **Encendido, solo el administrador**, como el resto del módulo.
+- **Dos toques a la vez, una copia:** cerrojo por empresa. No hay índice único que lo diga y el esquema no se toca.
+- **Lo ya hecho no cambia:** cada parte lleva su copia de los puntos, y el plan, sus plazos. La ruta solo escribe en la lista.
+- La norma y su fecha no se editan. El máximo no puede quedar por debajo del intervalo.
+- Los errores son códigos, sin frase para la persona: los pondrá la pantalla, con los textos firmados.
+
+### Límites
+
+- 🟠 Una sola copia viva por cada lista de serie. Para tener dos variantes de la anual haría falta poder duplicar; no está pedido.
+- 🟠 No se puede archivar ni restaurar una lista desde aquí.
+- 🟠 `GET` no dice qué puntos son de la norma y cuáles práctica habitual. El dato está en el módulo; se añade si la pantalla lo quiere.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Editar una lista sube su versión | R5, y contra Postgres |
+| Otro comercio no la ve ni la edita | R2, y contra Postgres |
+| Apagado, las rutas no existen | R1 |
+| Editar no cambia una revisión hecha | `tests/scrum2198e-listas-postgres.test.mjs` |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
