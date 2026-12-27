@@ -22,8 +22,8 @@ En `public/dashboard/js/parteDetailView.js`, encima de lo que ya está en YaQu �
 
 > Guardado en YaQu
 
-Sale cuando choca un campo o una línea del parte. Lo que no está en YaQu lleva «Solo en este móvil». En la lista de
-comprobación todavía no sale.
+Sale cuando choca un campo o una línea del parte. Lo que no está en YaQu lleva «Solo en este móvil». Desde 2198w sale
+también en la lista de comprobación (`parteLista.js`), con el sí del fundador del apartado 6.
 
 ## 4 · Al elegir, y con el parte ya firmado (2198r)
 
@@ -40,3 +40,16 @@ En `public/dashboard/js/app.js`, al pulsar «Salir», detrás de las preguntas d
 pregunta del navegador, con sus dos botones de siempre: no lleva ninguno nuestro.
 
 > Hay cosas de un parte sin subir. Si cierras sesión, se pierden.
+
+## 6 · El primer aviso sin cobertura (2198w)
+
+En `public/dashboard/js/parteDetailView.js`, debajo del campo o del punto que no se ha podido mandar.
+
+> Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.
+
+**Aprobado por el fundador**, con «Guardado en YaQu» en la lista de comprobación, el 2026-12-27T15:49:17.728Z (uuid
+517362aa-29ad-427f-9d18-af2b5a9cb497, copiado en SCRUM-2198 comentario 25195): «sí, cambia esos dos textos del parte sin cobertura y las pruebas que
+los comprueban, y súbelo».
+
+Sale solo si no hay red, si la copia ha quedado de verdad en el móvil y si se reintenta sola. Un fallo de YaQu, una petición que caduca, el móvil lleno,
+un número a medio escribir, «Quitar» un punto y los botones del tiempo siguen con «No se ha podido guardar el cambio — vuelve a intentarlo».
