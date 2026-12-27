@@ -180,7 +180,8 @@
   function quedaSinSubir() {
     if (Object.keys(MEMORIA).some(function (id) { return haySinGuardar(MEMORIA[id]) || !!MEMORIA[id].piezaNueva; })) return true;
     return window.parteGuardadoEnEsteMovil('yaqu_parte_lista_', function (g) {
-      return !deOtraCuenta(g) && (Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva);
+      if (deOtraCuenta(g)) return false;
+      return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;
     });
   }
 

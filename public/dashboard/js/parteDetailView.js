@@ -499,10 +499,9 @@
   function quedaAlgoSinSubir() {
     var cuenta = cuentaDeAhora();
     // SCRUM-2198z · de un parte ya firmado no: no va a subir nunca, y ya se ha dicho al abrirlo.
-    var puedeSubir = function (e) { return !e.yaNoSube && hayAlgoEscrito(e); };
-    return Object.keys(LO_ESCRITO).some(function (k) { return k.indexOf(cuenta + ':') === 0 && puedeSubir(LO_ESCRITO[k]); }) ||
-      guardadoEnEsteMovil('yaqu_parte_escrito_', function (g) { return cuenta === g.cuenta && puedeSubir(loQueEncaja(g)); }) ||
-      guardadoEnEsteMovil('yaqu_parte_dictado_', function (b) { return !esDeOtraCuenta(b) && (!!String(b.texto || '').trim() || !!b.respuesta); }) ||
+    return Object.keys(LO_ESCRITO).some(function (k) { return k.indexOf(cuenta + ':') === 0 && hayAlgoEscrito(LO_ESCRITO[k]) && !LO_ESCRITO[k].yaNoSube; }) ||
+      guardadoEnEsteMovil('yaqu_parte_escrito_', function (g) { if (g.yaNoSube === true) return false; return cuenta === g.cuenta && hayAlgoEscrito(loQueEncaja(g)); }) ||
+      guardadoEnEsteMovil('yaqu_parte_dictado_', function (b) { if (esDeOtraCuenta(b)) return false; return !!String(b.texto || '').trim() || !!b.respuesta; }) ||
       !!(window.parteLista && window.parteLista.quedaSinSubir && window.parteLista.quedaSinSubir());
   }
   /**
@@ -1922,7 +1921,9 @@
         }
         if (!seVe()) return;
         var estaba = solo && document.activeElement === casilla;
-        repintar(e && e.sinRed === true && enElMovil ? TEXTOS.sinConexionSeQuedaAqui : TEXTOS.noSeGuardoElCambio, tecleado || loDeLaCasilla());
+        var aMedias = loDeLaCasilla();
+        repintar(e && e.sinRed === true && enElMovil ? TEXTOS.sinConexionSeQuedaAqui : TEXTOS.noSeGuardoElCambio, tecleado);
+        if (!tecleado) contenedor.querySelector('[data-parte-punto-nuevo]').value = aMedias;
         if (estaba) contenedor.querySelector('[data-parte-punto-nuevo]').focus();
       }
     };
@@ -3528,7 +3529,13 @@
     aviso.setAttribute('data-parte-campo-no-guardado', nombre);
     aviso.style.marginTop = '8px';
     aviso.textContent = texto;
-    paso.appendChild(aviso);
+    // SCRUM-2198z · en las horas hay cuatro casillas: detrás de su pareja y con su nombre (lo pone la hoja de estilos). Apilados al final no se sabía de cuál era cada uno.
+    var pareja = casilla.closest('.parte-horas-par');
+    if (pareja) {
+      aviso.setAttribute('data-de-que-casilla', ROTULO_DEL_CAMPO[nombre]);
+      var trasEl = contenedor.querySelector('[data-parte-campo-no-guardado="' + (nombre === 'salida' ? 'entrada' : nombre === 'kilometros' ? 'desplazamientos' : '') + '"]') || pareja;
+      trasEl.insertAdjacentElement('afterend', aviso);
+    } else paso.appendChild(aviso);
     if (!solo && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'nearest' });
   }
 
@@ -3905,7 +3912,8 @@
     var escrito = loEscritoEn(parteId); // SCRUM-2198r
     var sePuedeEscribir = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
     Object.keys(escrito.campos).forEach(function (nombre) { sinGuardar[nombre] = escrito.campos[nombre].valor; });
-    if (sePuedeEscribir) delete escrito.yaNoSube; else pintarLoQueNoSubio(contenedor, parte, escrito);
+    if (sePuedeEscribir) delete escrito.yaNoSube;
+    if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);
     var enElMovil = true;
     var apuntarLoEscrito = function () { enElMovil = copiarLoEscrito(parteId, escrito); };
     var textoDelReintento = function () {
@@ -3924,9 +3932,10 @@
     var sigueComoEstaba = async function (esIgual) {
       var fresco = await pedir('/admin/partes/' + parteId);
       if (fresco && fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok && esIgual(fresco)) return 'si';
-      if (!fresco || !sigueEnPantalla() || hayPadDeFirmaAbierto()) return 'luego';
       // Si ya no se puede tocar se dice aunque se esté escribiendo: nada de eso va a entrar, y sale arriba.
-      if (seEstaEscribiendo() && fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) return 'luego';
+      if (!fresco || !sigueEnPantalla()) return 'luego';
+      var yaNoSeToca = !(fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) && !hayPadDeFirmaAbierto();
+      if (!yaNoSeToca) if (seEstaEscribiendo() || hayPadDeFirmaAbierto()) return 'luego';
       await renderParteDetailView(contenedor, parteId, o, fresco);
       return 'repintada';
     };
@@ -3966,9 +3975,7 @@
       else apuntarCampo(nombre, valor);
       apuntarLoEscrito();
     };
-    /** Lo que quedó tecleado a medias no lo manda nadie más que quien pase por su casilla. */
-    var losQueSuben = function () { return Object.keys(sinGuardar).filter(function (n) { return !(escrito.campos[n] && escrito.campos[n].aMedias); }); };
-    var tieneSinGuardar = function (nombre) { return Object.prototype.hasOwnProperty.call(sinGuardar, nombre); };
+    var tieneSinGuardar = function (nombre) { return Object.prototype.hasOwnProperty.call(sinGuardar, nombre) || !!(escrito.campos[nombre] && escrito.campos[nombre].aMedias); };
     var guardarCampo = function (nombre, valor, solo) {
       delete sinGuardar[nombre];
       quitarSoloAqui(casillaDe(nombre));
@@ -4097,7 +4104,8 @@
       else if (casilla) casilla.value = Array.isArray(valor) ? valor.join(', ') : valor;
       sinGuardar[nombre] = valor;
       if (suyo && suyo.aMedias) {
-        if (mismoCampo(nombre, parte[nombre], valor)) { delete sinGuardar[nombre]; delete escrito.campos[nombre]; apuntarLoEscrito(); } else ponerSoloAqui(casilla);
+        delete sinGuardar[nombre]; // no lo manda nadie más que quien pase por su casilla
+        if (mismoCampo(nombre, parte[nombre], valor)) { delete escrito.campos[nombre]; apuntarLoEscrito(); } else ponerSoloAqui(casilla);
         return;
       }
       guardarCampo(nombre, valor, true);
@@ -4507,7 +4515,8 @@
         if (!esUnds) repintarAvisoNoDictado(indice);
       };
       casilla.addEventListener('change', alCorregir);
-      casilla.addEventListener('input', function () { if (casilla.hasAttribute('data-linea-unds')) casilla.setAttribute('data-a-medias', '1'); apuntarLineas(true); });
+      casilla.addEventListener('input', function () { if (casilla.hasAttribute('data-linea-unds')) casilla.setAttribute('data-a-medias', '1'); });
+      casilla.addEventListener('input', function () { apuntarLineas(true); });
       casilla.addEventListener('blur', function () { if (lineasSinGuardar || casilla.hasAttribute('data-a-medias')) alCorregir(); });
     };
     var deLinea = contenedor.querySelectorAll
@@ -4971,7 +4980,8 @@
         var unds = casillaDeLinea('data-linea-unds', i);
         var desc = casillaDeLinea('data-linea-desc', i);
         if (l && mismaLinea(l, c.unds, c.descripcion)) { delete escrito.corregidas[id]; return; }
-        if (!l || ((!parte.copiaDe || c.choque) && !eraDeAqui(c, function (x) { return mismaLinea(l, x.unds, x.descripcion); }))) {
+        if (l && eraDeAqui(c, function (x) { return mismaLinea(l, x.unds, x.descripcion); })) c.antes = { unds: l.unds, descripcion: l.descripcion };
+        if (!l || ((!parte.copiaDe || c.choque) && !mismaLinea(l, c.antes.unds, c.antes.descripcion))) {
           c.choque = true;
           preguntarPorLaLinea(id, c, l, unds, desc);
           return;
@@ -5371,7 +5381,7 @@
     };
     /** SCRUM-2198r · solo, al volver la red y cada poco. No toca la casilla en la que se está escribiendo. */
     var subirLoEscrito = function () {
-      if (!sigueEnPantalla() || !(losQueSuben().length || lineasSinGuardar || filasNuevas().some(avisoDe) || escrito.punto)) {
+      if (!sigueEnPantalla() || !(Object.keys(sinGuardar).length || lineasSinGuardar || filasNuevas().some(avisoDe) || escrito.punto)) {
         if (dejarDeSubirSolo) dejarDeSubirSolo();
         return;
       }
@@ -5379,7 +5389,7 @@
       // Con una copia delante, quien relee es ella; aquí solo lo que la tiene esperando.
       if (parte.copiaDe && !lineasSinGuardar) return;
       var foco = document.activeElement;
-      losQueSuben().forEach(function (nombre) {
+      Object.keys(sinGuardar).forEach(function (nombre) {
         if (foco && foco === casillaDe(nombre) && !mismoCampo(nombre, foco.value, sinGuardar[nombre])) return;
         guardarCampo(nombre, sinGuardar[nombre], true);
       });
@@ -5390,7 +5400,7 @@
       filasNuevas().filter(avisoDe).forEach(function (fila) { guardarNueva(fila); });
     };
     var reintentarLoQueNoSeGuardo = function () {
-      losQueSuben().forEach(function (nombre) { guardarCampo(nombre, sinGuardar[nombre]); });
+      Object.keys(sinGuardar).forEach(function (nombre) { guardarCampo(nombre, sinGuardar[nombre]); });
       if (lineasSinGuardar) guardarLineasEnOrden(null);
       if (laLista) laLista.reintentar();
     };

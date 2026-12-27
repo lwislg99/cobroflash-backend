@@ -3,7 +3,7 @@
 // ① «Quitar» un punto que falló, y otra vez después: se relee. ② Un número a medio teclear no sube solo. ③ No se pregunta contra algo que mandó
 // este móvil. ④ Lo que se escribe mientras viaja un «Quitar» se queda. ⑤ Un parte firmado por otro se dice aunque se esté escribiendo.
 // ⑥ Lo que ya no puede subir no se pregunta al salir. ⑦ La lista y el dictado dicen de qué cuenta son.
-// ⑧ El aviso sin cobertura, también en las líneas: solo sin red y con la copia guardada de verdad.
+// ⑧ El aviso sin cobertura, también en las líneas: solo sin red y con la copia guardada de verdad. ⑨ En las horas, cada aviso dice de qué casilla es.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -15,16 +15,16 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (movil && !noLoQuiere(e)) movil.listaVieja = true;", a: '', cae: '① «Quitar»' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "else if (SUBE_AL_SALIR_DE_ELLA.indexOf(nombre) !== -1) apuntarCampo(nombre, valor).aMedias = true;", a: '', cae: '② un número' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (c.aMedias === true && SUBE_AL_SALIR_DE_ELLA.indexOf(n) !== -1) e.campos[n].aMedias = true;", a: '', cae: '② un número' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "return Object.keys(sinGuardar).filter(function (n) { return !(escrito.campos[n] && escrito.campos[n].aMedias); });", a: 'return Object.keys(sinGuardar);', cae: '② un número' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'delete sinGuardar[nombre]; // no lo manda nadie más que quien pase por su casilla', a: '', cae: '② un número' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "typeof unds.value === 'string' && !unds.hasAttribute('data-a-medias')) base.unds =", a: "typeof unds.value === 'string') base.unds =", cae: '② la cantidad de una línea' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "|| !!contenedor.querySelector('[data-a-medias]')", a: '', cae: '② la cantidad de una línea' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "        } else if (escrito.aMedias) {\n", a: '        } else if (false) {\n', cae: '② una línea nueva' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'apuntarMandado(deAhora(), cuerpo[nombre]);', a: '', cae: '③ un campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'apuntarMandadas(lista);\n', a: '\n', cae: '③ una línea' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'repintar(null, loDeLaCasilla());', a: "repintar(null, '');", cae: '④ lo que se escribe' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'TEXTOS.noSeGuardoElCambio, tecleado || loDeLaCasilla());', a: 'TEXTOS.noSeGuardoElCambio, tecleado);', cae: '④ lo que se escribe' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (seEstaEscribiendo() && fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) return 'luego';", a: "if (seEstaEscribiendo()) return 'luego';", cae: '⑤ un parte' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return !e.yaNoSube && hayAlgoEscrito(e);', a: 'return hayAlgoEscrito(e);', cae: '⑥ lo que ya no' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!tecleado) contenedor.querySelector('[data-parte-punto-nuevo]').value = aMedias;", a: '', cae: '④ lo que se escribe' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!yaNoSeToca) if (', a: 'if (', cae: '⑤ un parte' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: ' && !LO_ESCRITO[k].yaNoSube;', a: ';', cae: '⑥ lo que ya no' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return g.cuenta !== undefined && g.cuenta !== cuentaDeAhora();', a: 'return false;', cae: '⑦ la lista y el dictado' },
   { fichero: 'public/dashboard/js/parteLista.js', de: 'if (g && !deOtraCuenta(g) && ', a: 'if (g && ', cae: '⑦ la lista y el dictado' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fallo && fallo.sinRed === true && !fallo.hayOtraCosa && enElMovil && guardada ?', a: 'return false ?', cae: '⑧ una línea sin red' },
@@ -32,6 +32,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return fallo && fallo.sinRed === true && !fallo.hayOtraCosa && enElMovil && guardada ?', a: 'return enElMovil && guardada ?', cae: '⑧ una línea sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "yaHayConexion(dicho.querySelector('td'), TEXTOS.noSeGuardo);", a: ';', cae: '⑧ una línea sin red' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (fallo && !fallo.sinRed) yaHayConexion(dicho, solo);', a: '', cae: '⑧ en un campo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "aviso.setAttribute('data-de-que-casilla', ROTULO_DEL_CAMPO[nombre]);", a: '', cae: '⑨ los avisos' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "nombre === 'salida' ? 'entrada' : nombre === 'kilometros' ? 'desplazamientos' : ''", a: "''", cae: '⑨ los avisos' },
 ];
 
 const SIN_RED = 'Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.';
@@ -293,4 +295,22 @@ test('2198z ⑧ en un campo, si vuelve la conexión y falla otra cosa, deja de d
   assert.deepEqual(dice(), [SIN_RED]);
   s.falla = Object.assign(new Error('API'), { status: 500, code: 'error' }); await f.late();
   assert.deepEqual(dice(), [f.b.ctx.PARTE_LISTA_TEXTOS.sinSubir]);
+});
+
+test('2198z ⑨ los avisos de las horas van detrás de su pareja de casillas, en orden y con su nombre; el texto y el anuncio, como siempre', async () => {
+  const orden = ['entrada', 'salida', 'desplazamientos', 'kilometros'];
+  for (const como of [orden, [...orden].reverse()]) {
+    const s = servidor(); const f = await abrir(s);
+    s.falla = sinRed();
+    for (const n of como) await f.escribir(f.campo(n), { entrada: '07:05', salida: '12:10', desplazamientos: '2', kilometros: '45' }[n]);
+    const horas = todos(f.c).find((x) => String(x.className) === 'parte-horas');
+    const hijos = [...horas.children].map((x) => attr(x, 'data-parte-campo-no-guardado') || (String(x.className) === 'parte-horas-par' ? 'pareja' : '')).filter(Boolean);
+    assert.deepEqual(hijos, ['pareja', 'entrada', 'salida', 'pareja', 'desplazamientos', 'kilometros']);
+    const avisos = con(f.c, 'data-parte-campo-no-guardado'); // los cuenta «Firmar»: siguen siendo uno por campo
+    assert.deepEqual(avisos.map((x) => attr(x, 'data-de-que-casilla')), ['Entrada', 'Salida', 'Desplazamientos (nº de viajes)', 'Kilómetros']);
+    assert.ok(avisos.every((x) => attr(x, 'role') === 'alert' && x.textContent === SIN_RED));
+  }
+  // Fuera de las horas la línea abierta ya dice cuál es.
+  const s = servidor(); const f = await abrir(s); s.falla = sinRed(); await f.escribir(f.campo('notas'), 'Mía');
+  assert.equal(attr(con(f.c, 'data-parte-campo-no-guardado')[0], 'data-de-que-casilla'), null);
 });

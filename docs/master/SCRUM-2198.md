@@ -1076,6 +1076,9 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
 7. **La lista y lo dictado** se guardan con su cuenta, como lo demás. Lo de otra ni se enseña ni se pregunta. Una copia de antes, sin cuenta, vale.
 8. **El aviso «Sin conexión…» también en las líneas**, corregidas y nuevas, con la condición de 2198w. Y si vuelve la red pero falla otra cosa, deja de
    decir que no la hay, en líneas y en campos.
+9. **Los avisos de entrada, salida, desplazamientos y kilómetros** se leían juntos al final, los cuatro iguales. Ahora cada uno va debajo de su pareja de
+   casillas y empieza por el nombre de la suya, el mismo que lleva la casilla. Lo vio QA en 2198w. El nombre lo pinta la hoja de estilos: el texto del
+   aviso, lo que cuenta «Firmar» y el `role="alert"` de cada uno no cambian.
 
 ### Límites
 
