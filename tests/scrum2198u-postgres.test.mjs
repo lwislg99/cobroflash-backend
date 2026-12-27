@@ -32,7 +32,6 @@ export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '    if (suya.sitioNuevo) suya.location = null;', a: '', cae: 'los sitios' },
 ];
 
-const SIN_BANCO = { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' };
 const cargar = async () => ({ ...(await import('../dist/core/db/prisma.js')), ...(await import('../dist/app.js')), ...(await import('../dist/core/http/adminMounts.js')) });
 after(async () => { if (URL_BANCO) await (await cargar()).prisma.$disconnect(); });
 const DEL_DUENO = '12345678Z', DE_ANA = '87654321X', DE_LUIS = 'X1234567L';
@@ -73,7 +72,7 @@ async function conEmpresa(fn) {
 }
 const diaEnMadrid = (hace) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(Date.now() - hace * 86_400_000));
 
-test('CONTRA POSTGRES: el tiempo a mano que sube tarde: una sola vez, en su día, y nunca en un parte recién firmado', SIN_BANCO,
+test('CONTRA POSTGRES: el tiempo a mano que sube tarde: una sola vez, en su día, y nunca en un parte recién firmado', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' },
   () => conEmpresa(async ({ prisma, m, pedir, entrar, parteNuevo }) => {
     const jefe = await entrar(), parte = await parteNuevo(), otro = await parteNuevo();
     const apuntar = (cuerpo, p = parte) => pedir(jefe, 'POST', `/admin/partes/${p.id}/tramos`, cuerpo);
@@ -109,7 +108,7 @@ test('CONTRA POSTGRES: el tiempo a mano que sube tarde: una sola vez, en su día
     assert.equal((await apuntar({ minutos: 5 })).json.error, 'parte_locked');
   }));
 
-test('CONTRA POSTGRES: los sitios que crea una importación: solo si se piden, uno por sitio, y deshacer quita los que nadie usa', SIN_BANCO,
+test('CONTRA POSTGRES: los sitios que crea una importación: solo si se piden, uno por sitio, y deshacer quita los que nadie usa', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' },
   () => conEmpresa(async ({ prisma, m, pedir, entrar }) => {
     const jefe = await entrar();
     const cliente = await prisma.customer.create({ data: { merchantId: m.id, name: 'Cliente Inventado' } });
@@ -153,7 +152,22 @@ test('CONTRA POSTGRES: los sitios que crea una importación: solo si se piden, u
     assert.deepEqual((await sitios()).map((s) => s.id).sort(), [deAntes.id, nueve.id, tres.id].sort());
   }));
 
-test('CONTRA POSTGRES: al firmar una revisión se copia el DNI de quien firma; en un parte normal o apagado, no', SIN_BANCO, async () => {
+test('CONTRA POSTGRES: 2.499 sitios nuevos de UN cliente, todos con el mismo nombre, caben en los 5 s, y deshacer los quita',
+  { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async (t) => conEmpresa(async ({ prisma, m, pedir, entrar }) => {
+    const jefe = await entrar();
+    await prisma.customer.create({ data: { merchantId: m.id, name: 'Cliente Inventado' } });
+    const maint = (ruta, cuerpo) => pedir(jefe, 'POST', `/admin/maintenance${ruta}`, cuerpo).then((x) => x.json);
+    // El mismo nombre en todos: lo que los distingue es la dirección. Es lo que más obliga a comparar.
+    const fichero = Buffer.from(['Cliente;Sitio;Dirección;CP;Ciudad;Alarma', ...Array.from({ length: 2499 }, (_, i) => `Cliente Inventado;Local;Calle Falsa ${i};28001;Madrid;Central ${i}`)].join('\n')).toString('base64');
+    const v = await maint('/import/analizar', { fichero, crearSitios: true }), t0 = performance.now();
+    const r = await maint('/import/ejecutar', { fichero, huella: v.huella, mapeo: v.mapeo, crearSitios: true });
+    t.diagnostic(`ejecutar: ${Math.round(performance.now() - t0)} ms`);
+    assert.equal(r.creado?.sitios, 2499, JSON.stringify(r).slice(0, 200));
+    assert.equal((await maint(`/import/lote/${r.lote}/deshacer`)).sitios.length, 2499);
+    assert.equal(await prisma.customerSite.count({ where: { merchantId: m.id } }), 0);
+  }));
+
+test('CONTRA POSTGRES: al firmar una revisión se copia el DNI de quien firma; en un parte normal o apagado, no', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
   for (const encendido of [true, false]) {
     await conEmpresa(async ({ prisma, m, pedir, entrar, miembro, parteNuevo }) => {
       const ana = await miembro('Ana', DE_ANA);
@@ -200,7 +214,7 @@ test('CONTRA POSTGRES: al firmar una revisión se copia el DNI de quien firma; e
   }
 });
 
-test('CONTRA POSTGRES: los DNI del dueño y del parte no salen por ninguna lectura, y la supresión tapa el del dueño', SIN_BANCO,
+test('CONTRA POSTGRES: los DNI del dueño y del parte no salen por ninguna lectura, y la supresión tapa el del dueño', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' },
   () => conEmpresa(async ({ prisma, app, getAdminMounts, m, pedir, entrar, miembro, parteNuevo }) => {
     const luis = await miembro('Luis', DE_LUIS), jefe = await entrar(), tecnico = await entrar(luis.id);
     const suya = '/admin/team/propietario/dni';

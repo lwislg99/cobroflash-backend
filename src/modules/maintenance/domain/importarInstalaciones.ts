@@ -119,16 +119,17 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   }
 
   /** Los sitios que se crearán, por cliente. Dos filas del mismo sitio son uno; con el mismo nombre y otra dirección, son dos. */
-  const sitiosNuevos = new Map<number, SitioNuevo[]>();
+  const sitiosNuevos = new Map<number, { sitio: SitioNuevo; igual: Record<keyof SitioNuevo, string> }[]>(); // `igual`: ya normalizado; hacerlo en cada comparación no cabía en los 5 s
   function sitioQueNace(d: InstalacionLeida, customerId: number): SitioNuevo {
     const deLaFila = { name: d.sitio || d.direccion, address: d.direccion || null, postalCode: d.cp || null, city: d.ciudad || null };
+    const igual = { name: igualado(deLaFila.name), address: igualado(deLaFila.address), postalCode: igualado(deLaFila.postalCode), city: igualado(deLaFila.city) };
     const suyos = sitiosNuevos.get(customerId) ?? [];
     const campos = ['address', 'postalCode', 'city'] as const;
-    const yaNace = suyos.find((s) => (d.sitio ? igualado(s.name) === igualado(d.sitio) : igualado(s.address) === igualado(d.direccion))
-      && campos.every((c) => !s[c] || !deLaFila[c] || igualado(s[c]) === igualado(deLaFila[c])));
-    if (!yaNace) { sitiosNuevos.set(customerId, [...suyos, deLaFila]); return deLaFila; }
-    for (const c of campos) yaNace[c] ??= deLaFila[c];
-    return yaNace;
+    const clave = d.sitio ? 'name' : 'address';
+    const yaNace = suyos.find((s) => s.igual[clave] === igual[clave] && campos.every((c) => !s.igual[c] || !igual[c] || s.igual[c] === igual[c]));
+    if (!yaNace) { suyos.push({ sitio: deLaFila, igual }); sitiosNuevos.set(customerId, suyos); return deLaFila; }
+    for (const c of campos) { yaNace.sitio[c] ??= deLaFila[c]; yaNace.igual[c] ||= igual[c]; }
+    return yaNace.sitio;
   }
 
   /** La lista que se pasa en la revisión: la copia de la de serie de esos meses o, si no hay de serie, la única propia de esos meses. */

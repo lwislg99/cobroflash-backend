@@ -76,7 +76,7 @@ export function claveDeEnvioValida(v: unknown): v is string {
 }
 
 /** El día de un tramo en la zona dada: el de su inicio, el que se dijo al apuntarlo o, sin ninguno, el de cuando se apuntó. */
-export function diaDelTramo(t: Pick<TramoFila, 'inicio' | 'createdAt' | 'dia'>, zona: string): string {
+function diaDelTramo(t: Pick<TramoFila, 'inicio' | 'createdAt' | 'dia'>, zona: string): string {
   return t.inicio === null && t.dia ? t.dia.toISOString().slice(0, 10) : diaNaturalEn(t.inicio ?? t.createdAt, zona);
 }
 

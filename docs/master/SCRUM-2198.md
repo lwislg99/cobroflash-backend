@@ -940,6 +940,8 @@ Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (S
   `scrum2198m` M3 comprueba que no se escribe nada más. Sin `crearSitios`, las dos cosas siguen siendo verdad.
 - Varias filas del mismo sitio crean uno. Con el mismo nombre y otra dirección son dos. Una fila que solo trae ciudad no crea sitio.
 - **Deshacer** quita los sitios que creó ese lote, que nadie ha editado y donde no queda ningún aparato. Los demás se quedan.
+- **Con el fichero más grande** (2.499 filas de un solo cliente, cada una con su sitio) la primera versión pasaba de los 5 s y no traía nada: comparaba
+  normalizando los nombres cada vez. Corregido y con prueba: 2,0 s en local. El borrado de sitios está declarado en `scrum337`: solo lo hace «Deshacer».
 
 **El DNI de quien firma**
 
