@@ -28,8 +28,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: '  const zona = zonaAlPintar(merchant);\n',
-    a: '  const zona = zonaDelMerchant(merchant);\n',
+    de: '  const zona = zonaAlPintar(merchant);\n  const cliente = ',
+    a: '  const zona = zonaDelMerchant(merchant);\n  const cliente = ',
     cae: 'PDF DEL PARTE · España sin zona: fecha y firmas a la hora de Madrid',
   },
   {
