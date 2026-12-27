@@ -27,6 +27,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'porEscribir = sinLasQueLlegaron(porEscribir, parte, escrito.sabidas);', a: '', cae: '③ una línea que llegó' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!porEscribir.length) porEscribir = escrito.nuevas', a: 'if (false) porEscribir = escrito.nuevas', cae: '③ una línea corregida y otra nueva' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sigueEnPantalla()) return;\n    if (dejarDeSubirSolo) dejarDeSubirSolo();', a: 'if (dejarDeSubirSolo) return;', cae: '③ después de repintarse' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (sePuedeEscribir && Object.keys(escrito.campos).length)', a: 'if (Object.keys(escrito.campos).length)', cae: '④ firmado entre medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);', a: '', cae: '④ firmado entre medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "e.code === 'parte_locked');", a: 'false);', cae: '④ se firma con la ficha abierta' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (solo && !noLoQuiere(fallo) && fresco', a: 'if (false && fresco', cae: '④ si YaQu dice que no' },
@@ -305,6 +306,7 @@ test('2198r ④ firmado entre medias: no se manda nada, se enseña lo que no lle
   const caja = con(b.c, 'data-parte-sin-subir')[0];
   const dice = texto(caja);
   for (const x of ['Solo en este móvil', 'Notas', 'Lo mío', '5 × Revisión', '3 × Batería']) assert.ok(dice.includes(x), `🔴 calla «${x}»: ${dice}`);
+  assert.deepEqual(['obra', 'tecnicos', 'notas'].map((x) => texto(con(b.c, 'data-parte-resumen', x)[0])), ['Obra de antes · R-9', 'Uno', 'Notas de antes'], '🔴 el parte firmado se enseña vacío');
   con(caja, 'data-parte-sin-subir-quitar')[0].click();
   assert.deepEqual([con(b.c, 'data-parte-sin-subir').length, b.guardado()], [0, []]);
 });

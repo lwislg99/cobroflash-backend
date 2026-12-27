@@ -3891,7 +3891,7 @@
       });
     };
     // SCRUM-2198r · lo recuperado también se lee en su línea plegada.
-    if (Object.keys(escrito.campos).length) ['obra', 'tipo', 'tecnicos', 'notas'].forEach(refrescarResumen);
+    if (sePuedeEscribir && Object.keys(escrito.campos).length) ['obra', 'tipo', 'tecnicos', 'notas'].forEach(refrescarResumen);
     enDuda.forEach(function (nombre) {
       var suyo = escrito.campos[nombre];
       var casilla = contenedor.querySelector(nombre === 'tipo' ? 'input[name="parte-tipo"]' : '[data-parte-campo="' + nombre + '"]');
