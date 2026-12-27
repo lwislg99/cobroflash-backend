@@ -1,5 +1,6 @@
 // src/core/validation/schemas.ts
 import { z } from 'zod';
+import { LOGO_TAMANO } from '../documentos/tamanoDelLogo'; // SCRUM-1921
 import { logoLegible } from '../imagenes/imagenLegible'; // SCRUM-2196
 import { validarNifEspanol } from './nifEspanol'; // SCRUM-575 (CONT-02)
 import { invalidTipoIva, invalidPrefijoSerie } from './fiscalInput'; // SCRUM-217
@@ -488,6 +489,7 @@ export const merchantProfileUpdateSchema = z.object({
   logoUrl: z.string().regex(/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/).max(1_500_000)
     .refine(logoLegible) // SCRUM-2196: el que no se puede leer no entra
     .nullable().optional(),
+  logoTamano: z.number().int().min(LOGO_TAMANO.minimo).max(LOGO_TAMANO.maximo).optional(), // SCRUM-1921
   whatsappPhone: z.string().min(6).max(20).optional(),
   // C1-4: móvil para Bizum manual (default en UI: whatsappPhone)
   bizumPhone: z.string().min(6).max(20).nullable().optional(),

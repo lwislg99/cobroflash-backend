@@ -1,7 +1,7 @@
 // tests/scrum2198m-postgres.test.mjs — SCRUM-2198m
 //
 // Traer instalaciones de un Excel contra un Postgres DESECHABLE (`LIBRO_PG_URL`): dos personas a la vez no duplican, un
-// fallo a mitad no deja nada, deshacer quita solo lo suyo y mil filas caben. Todos los datos son inventados.
+// fallo a mitad no deja nada, deshacer quita solo lo suyo y 2.500 filas caben. Todos los datos son inventados.
 import './_staging-db.mjs';
 import { URL_BANCO } from './_banco-libro.mjs';
 import test, { after } from 'node:test';
@@ -17,8 +17,10 @@ const requiere = createRequire(import.meta.url);
 /** Piden el banco: no las ve el meta-guard. Se corren a mano con `LIBRO_PG_URL`. */
 export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: '  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${merchantId}::int)`;\n', a: '', cae: 'dos a la vez' },
-  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx), IMPORTAR_MS)', a: 'importar(prisma as unknown as Prisma.TransactionClient, merchantId, plan, ctx)', cae: 'un fallo a mitad' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx))', a: 'importar(prisma as unknown as Prisma.TransactionClient, merchantId, plan, ctx)', cae: 'un fallo a mitad' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '    const deAqui = { merchantId, importLote: lote, createdAt: alta, updatedAt: alta };', a: '    const deAqui = { merchantId, importLote: lote };', cae: 'deshacer' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'i.import_lote, i.created_at, i.updated_at\n', a: 'i.import_lote, now(), now()\n', cae: 'dos a la vez' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '      ORDER BY d.orden', a: '      ORDER BY d.orden DESC', cae: 'dos a la vez' },
 ];
 
 const cargar = () => import('../dist/core/db/prisma.js');
@@ -79,6 +81,10 @@ test('CONTRA POSTGRES: dos a la vez no duplican, y otra vez el mismo fichero tam
     await Promise.race([elExcel, new Promise((ok) => setTimeout(ok, 3000))]);
   }, { timeout: 15000 });
   assert.deepEqual([(await elExcel).cuerpo.recuento.creadas, await cuantos()], [0, [3, 3, 2]], '🔴 no ha esperado: está dos veces');
+  const detectores = await prisma.equipment.findMany({ where: { merchantId: m.id, parentId: { not: null } }, orderBy: { id: 'asc' } });
+  const suInstalacion = await prisma.equipment.findFirst({ where: { merchantId: m.id, name: 'Una' } });
+  assert.deepEqual(detectores.map((d) => [d.name, d.type, d.customerId]), [['PIR 1', 'Detector', cliente.id], ['PIR 2', 'Detector', cliente.id], ['Sirena', 'Sirena', cliente.id]]);
+  assert.deepEqual([detectores[0].parentId, detectores[0].importLote, +detectores[0].createdAt, +detectores[0].updatedAt], [suInstalacion.id, suInstalacion.importLote, +suInstalacion.createdAt, +suInstalacion.createdAt]);
   const planes = await prisma.maintenancePlan.findMany({ ...suyo, orderBy: { id: 'asc' } });
   assert.deepEqual(planes.map((p) => [p.proposeQuote, p.nextDueAt.toISOString(), p.lastDoneOn.toISOString().slice(0, 10)]), [[false, '2027-03-15T11:00:00.000Z', '2026-03-15'], [false, '2026-06-15T10:00:00.000Z', '2026-03-15']]);
   const nada = await Promise.all(['quote', 'job', 'invoice', 'charge', 'whatsAppMessage', 'emailMessage', 'customerEvent'].map((t) => prisma[t].count(suyo)));
@@ -95,6 +101,22 @@ test('CONTRA POSTGRES: un fallo a mitad no deja medio lote',
     assert.deepEqual([(await ejecutar(visto)).status, await cuantos()], [500, [0, 0, 0]]);
   } finally { await prisma.$executeRawUnsafe('ALTER TABLE maintenance_plans DROP CONSTRAINT qa_2198m'); }
   assert.equal((await ejecutar(visto)).cuerpo.recuento.creadas, 2, 'y después entra entero');
+}));
+
+test('CONTRA POSTGRES: si se acaba el tiempo a medias de escribir, no queda nada y se dice; después entra entero',
+  { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conEmpresa(async ({ prisma, m, vista, ejecutar, cuantos, pedir }) => {
+  const visto = await vista(FICHERO);
+  // Con las instalaciones y los detectores ya puestos, la base tarda más de los 5 s en poner los planes.
+  await prisma.$executeRawUnsafe(`CREATE FUNCTION qa_2198m_lenta() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.merchant_id = ${m.id} THEN PERFORM pg_sleep(3); END IF; RETURN NEW; END $$`);
+  await prisma.$executeRawUnsafe('CREATE TRIGGER qa_2198m_lenta BEFORE INSERT ON maintenance_plans FOR EACH ROW EXECUTE FUNCTION qa_2198m_lenta()');
+  try {
+    const r = await ejecutar(visto);
+    assert.deepEqual([r.status, r.cuerpo], [503, { error: 'tiempo_agotado' }]);
+  } finally { await prisma.$executeRawUnsafe('DROP FUNCTION qa_2198m_lenta() CASCADE'); }
+  assert.deepEqual([await cuantos(), (await pedir('GET', '/import/lotes')).cuerpo], [[0, 0, 0], { lotes: [] }]);
+  const { lote } = (await ejecutar(visto)).cuerpo;
+  const [suyo] = (await pedir('GET', '/import/lotes')).cuerpo.lotes;
+  assert.deepEqual([suyo.lote, suyo.instalaciones, suyo.detectores, suyo.planes], [lote, 2, 3, 2]);
 }));
 
 test('CONTRA POSTGRES: deshacer quita solo lo del lote sin usar; con visita o editado, se queda; y luego se puede volver a traer',
@@ -116,18 +138,31 @@ test('CONTRA POSTGRES: deshacer quita solo lo del lote sin usar; con visita o ed
   assert.deepEqual((await ejecutar(visto)).cuerpo.recuento, { entrada: 4, creadas: 1, rechazadas: 0, ignoradas: 3 });
 }));
 
-test('CONTRA POSTGRES: mil filas en un .xlsx, con sus detectores',
+test('CONTRA POSTGRES: todo de UN cliente que ya tiene miles, con su sitio cada una, también cabe en los 5 s',
+  { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async (t) => conEmpresa(async ({ prisma, m, cliente, vista, ejecutar, cuantos }) => {
+  await prisma.customerSite.createMany({ data: Array.from({ length: 2499 }, (_, i) => ({ merchantId: m.id, customerId: cliente.id, name: `Tienda ${i}`, address: `Calle Falsa ${i}` })) });
+  // El mismo nombre en todas: lo que las distingue es el contrato. Es lo que más obliga a comparar.
+  const tanda = (letra) => vista(b64('Cliente;Sitio;Alarma;Nº contrato', ...Array.from({ length: 2499 }, (_, i) => `Cliente Inventado;Tienda ${i};Alarma;${letra}-${i}`)));
+  for (const [antes, letra] of ['A', 'B'].entries()) {
+    const visto = await tanda(letra), t0 = performance.now();
+    const r = await ejecutar(visto);
+    t.diagnostic(`tanda ${letra}: ${Math.round(performance.now() - t0)} ms`);
+    assert.deepEqual([r.status, r.cuerpo.recuento?.creadas, (await cuantos())[0]], [200, 2499, 2499 * (antes + 1)]);
+  }
+}));
+
+test('CONTRA POSTGRES: el fichero más grande que se admite, 2.500 filas y 15.000 detectores',
   { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async (t) => conEmpresa(async ({ prisma, m, vista, ejecutar, cuantos, pedir }) => {
-  await prisma.customer.createMany({ data: Array.from({ length: 1000 }, (_, i) => ({ merchantId: m.id, name: `Comercio inventado ${i}` })) });
+  await prisma.customer.createMany({ data: Array.from({ length: 2500 }, (_, i) => ({ merchantId: m.id, name: `Comercio inventado ${i}` })) });
   const libro = await xlsxDe([[1, ['Cliente', 'Dirección', 'Alarma', 'Nº serie', 'Última revisión', 'Periodicidad', 'Detectores']],
-    ...Array.from({ length: 1000 }, (_, i) => [i + 2, [`Comercio inventado ${i}`, `Calle Falsa ${i}`, 'Central', `S-${i}`, 46096, i % 2 ? 'anual' : 'trimestral', '5 PIR; Sirena']])]);
+    ...Array.from({ length: 2499 }, (_, i) => [i + 2, [`Comercio inventado ${i}`, `Calle Falsa ${i}`, 'Central', `S-${i}`, 46096, i % 2 ? 'anual' : 'trimestral', '5 PIR; Sirena']])]);
   const reloj = async (que, f) => { const t0 = performance.now(); const r = await f(); t.diagnostic(`${que}: ${Math.round(performance.now() - t0)} ms`); return r; };
-  const visto = await reloj(`analizar 1.000 filas (${Math.round(libro.length / 1024)} KB)`, () => vista(libro.toString('base64')));
-  assert.deepEqual(visto.v.crear, { instalaciones: 1000, detectores: 6000, planes: 1000 });
+  const visto = await reloj(`analizar 2.500 filas (${Math.round(libro.length / 1024)} KB)`, () => vista(libro.toString('base64')));
+  assert.deepEqual(visto.v.crear, { instalaciones: 2499, detectores: 14994, planes: 2499 });
   const r = await reloj('ejecutar', () => ejecutar(visto));
   assert.equal(r.status, 200, JSON.stringify(r.cuerpo).slice(0, 300));
-  assert.deepEqual(await cuantos(), [1000, 6000, 1000]);
+  assert.deepEqual(await cuantos(), [2499, 14994, 2499]);
   assert.equal((await reloj('ejecutar otra vez', () => ejecutar(visto))).cuerpo.recuento.creadas, 0);
-  assert.equal((await reloj('deshacer', () => pedir('POST', `/import/lote/${r.cuerpo.lote}/deshacer`))).cuerpo.seQuitan.length, 1000);
+  assert.equal((await reloj('deshacer', () => pedir('POST', `/import/lote/${r.cuerpo.lote}/deshacer`))).cuerpo.seQuitan.length, 2499);
   assert.deepEqual(await cuantos(), [0, 0, 0]);
 }));
