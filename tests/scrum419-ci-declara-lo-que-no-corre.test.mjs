@@ -615,6 +615,11 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // Banco porque lo que mide es qué queda escrito en `auth_sessions` y que se encuentra al volver. Sólo el desechable
   // (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
   'scrum2021b-huella-del-token.test.mjs': 1,
+  // SCRUM-1986m: la factura y los plazos de cobro de un presupuesto, por sus rutas. Banco porque lo que mide es la espera
+  // entre dos transacciones, que la hace Postgres y no un doble. Sólo el desechable (LIBRO_PG_URL): crea y borra merchants y
+  // EMITE facturas. Lo autoriza la frase de Luis del 27-dic-2026 15:04:50Z (docs/master/SCRUM-1986.md, 1986m). Los 18 en
+  // memoria corren siempre en scrum1986m-factura-y-plazos.
+  'scrum1986m-factura-y-plazos-postgres.test.mjs': 10,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
