@@ -1651,6 +1651,8 @@ function jobRow(j, container, equipo) {
           ? window.textoDeErrorDeFacturar(data, null) : null;
         if (firmado && firmado !== data.message) showToast(firmado, 'error');
         else avisoDeFallo('No se pudo generar el cobro', err);
+        // SCRUM-1986m · los plazos ya no son los de esta fila: se recarga, para no volver a preguntar con otro importe.
+        if (err && err.status === 409 && err.code === 'trabajo_cambiado' && b.isConnected !== false) { refresh(); return; }
         b.disabled = false; b.textContent = rotulo; // SCRUM-2174 · si no, se queda en «Enviando…» y sin importe
       }
     });

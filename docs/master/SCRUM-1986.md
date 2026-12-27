@@ -344,3 +344,37 @@ A9: sin fallo que generalice — el mismo redondeo al entero que 1986j quitó de
 
 Pruebas: `tests/scrum1986k-porcentaje-en-la-pagina-del-cliente.test.mjs` (3 casos).
 Mutaciones: catálogo → `tests/scrum1986k-porcentaje-en-la-pagina-del-cliente.test.mjs`
+
+## SCRUM-1986m · La factura y los plazos de cobro de un presupuesto siempre cuadran (rama `scrum-1986m-factura-y-plazos-siempre-cuadran`)
+
+**Medido contra:** `origin/main` = `a86fe1b20a41c92a700facfdd3ff2a7d789ea5bb` · 2026-12-27T19:26:52Z
+A9: sin fallo que generalice — es el límite que dejó apuntado el tramo 1986i
+**Skills:** `verifactu` y `yaqu-verifactu-sif`.
+
+**Permiso (regla 40):** Luis, fundador, en la ventana del orquestador el 27-dic-2026 a las 15:04:50 UTC (uuid f8425848-ea3d-4b6d-a66e-668294c9ef63): «sí, arregla el cruce entre emitir la factura y cambiar los plazos de cobro, y súbelo con sus pruebas nuevas». La frase llega por el encargo y contesta a la tarjeta `plan-cobro-cruce-27dic`, que dice «una emitiendo la factura y otra cambiando los plazos» y «Qué autorizas: tocar cómo se comprueba el presupuesto justo antes de emitir. No cambian importes, números ni nada de Hacienda». Por eso entran las cuatro rutas de la tabla. No cubre cambiar lo que exige una prueba, y no se ha hecho. No cambian la numeración, el sellado, la huella, los registros ni ninguna factura ya emitida, ni se toca `src/lib/invoicing.ts`. `facturaDelTrabajo.ts` es del carril J1; lo avisa el orquestador.
+
+**Qué cambia.** Emitir y cambiar los plazos se deciden ahora bajo el mismo cerrojo, el de serie que ya tomaba quien emite:
+
+| pieza | qué hace |
+|---|---|
+| `POST /admin/jobs/:id/facturar` (`facturaDelTrabajo.ts`) | con el cerrojo tomado y antes de pedir número, relee los plazos. Si el presupuesto ya no se cobra de una vez, 409 `trabajo_cambiado` |
+| `POST /admin/quotes/:id/invoice` (`quotesAdmin.routes.ts`) | lo mismo: si los plazos ya no son los que se leyeron, 409 `version_superada` |
+| `POST /admin/jobs/:id/collect-rest` (`jobs.routes.ts`) | lo mismo, 409 `trabajo_cambiado` |
+| `POST /admin/quotes/:id/invoice-manual` (`quotesAdmin.routes.ts`) | lo mismo: si ahora tiene plazos, el 409 `has_billing_plan` que ya daba |
+| `PATCH /admin/quotes/:id/billing-plan` (`quotesAdmin.routes.ts`) | bloquea la fila del presupuesto, toma el cerrojo, relee las facturas y guarda, todo en la misma transacción y en ese orden: mientras espera a su presupuesto no frena las demás facturas del negocio. Un tramo ya facturado sigue dando 409 `tramo_emitido_intocable`. Si el presupuesto no tiene plazos propios y ya hay una factura que vale, da ese mismo 409 con su misma frase; las anuladas y las rectificadas enteras no cuentan |
+
+La relectura de las tres últimas de emitir está en `plazosVigentes.repo.ts`, que solo lee. Todos los códigos y frases existían ya. En `invoice` y `collect-rest` el 409 va sin `message`, y la pantalla pone la frase que ya tenía para cuando no sale: «No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.» en el presupuesto, «No se pudo generar el cobro» en la lista de trabajos y «No se pudo completar la acción» en su ficha.
+
+**Medido por las rutas, en Postgres desechable:** con la factura del trabajo, sale siempre una sola de las dos cosas, en 20 de 20 por cada orden y en 300 de 300 sin fijarlo. Con las otras tres, 10 de 10. La que no sale no deja nada escrito ni gasta número.
+
+**Una factura normal es la misma.** La app de `main` y la de esta rama, con el sellado apagado y encendido. Factura del trabajo: con un plazo propio, sin condiciones guardadas, al aceptar, manual, con un parte, solo con partes por los dos modos, y el rechazo por tramos. Siguiente tramo y cobrar el resto: un pago, 50/50 y a medida, todos los tramos seguidos y uno de más. Factura entera a mano: la primera, la segunda y el rechazo con plazos. Coinciden la respuesta y los 59 campos de la factura, salvo lo que depende del momento (identificadores, fecha de creación, huella y PDF). Guardar los plazos contesta también lo mismo, menos en el caso sin plazos propios que dice la tabla.
+
+**La pantalla.** Cuando la factura no sale porque los plazos ya son otros, la ficha del presupuesto, la del trabajo y la lista de trabajos se recargan, para que el botón y la pregunta enseñen el importe de ahora. El aviso es el de siempre y se queda a la vista. Con cualquier otra respuesta no cambia nada, y no hay textos nuevos.
+
+**Límites:**
+
+- Guardar los plazos espera ahora su turno si ese negocio está emitiendo. Si la espera pasa de 5 segundos, no se guarda nada: 503 `serie_ocupada`, y la pantalla dice el «No se pudo guardar el plan» de siempre. La factura entera a mano da en ese caso el mismo 503 que las demás rutas que emiten.
+- La aceptación del cliente en su página no se modifica aquí.
+
+Pruebas: `tests/scrum1986m-factura-y-plazos.test.mjs` (18 casos), `tests/scrum1986m-la-pantalla-se-recarga.test.mjs` (5) y `tests/scrum1986m-factura-y-plazos-postgres.test.mjs` (10, con banco desechable; declarados en `scrum419`).
+Mutaciones: catálogo → `tests/scrum1986m-factura-y-plazos.test.mjs` y `tests/scrum1986m-la-pantalla-se-recarga.test.mjs`

@@ -123,6 +123,13 @@ export function dobleDeLaBase(respuestas) {
           return clienteGet(nombre, 'el cliente de transacción')(trozos, ...valores);
         };
       }
+      // SCRUM-1986m: guardar los plazos bloquea antes la fila del presupuesto. No mueve datos y aquí hay un solo
+      // proceso: se contesta SÓLO a esa sentencia, y lo demás sigue cayendo en el suelo de abajo.
+      if (nombre === '$queryRaw' && respuestas[nombre] === undefined) {
+        return async (trozos, ...valores) => (
+          Array.isArray(trozos) && /^SELECT "id" FROM "quotes" WHERE "id" = \? AND "merchantId" = \? FOR NO KEY UPDATE$/.test(trozos.join('?'))
+            ? [{ id: valores[0] }] : clienteGet(nombre, 'el cliente de transacción')(trozos, ...valores));
+      }
       return clienteGet(nombre, 'el cliente de transacción');
     },
   });
