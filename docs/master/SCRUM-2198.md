@@ -305,7 +305,7 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 - 🟠 Una sola copia viva por cada lista de serie. Para tener dos variantes de la anual haría falta poder duplicar; no está pedido.
 - 🟠 No se puede archivar ni restaurar una lista desde aquí.
 - 🟠 `GET` no dice qué puntos son de la norma y cuáles práctica habitual. El dato está en el módulo; se añade si la pantalla lo quiere.
-- 🟠 Tres pruebas piden declarar piezas nuevas y siguen en rojo hasta que se autorice: scrum411 (3 exports que usarán las tareas 8 y 9), scrum1185 (las 3 rutas, sin pantalla todavía, y 2 de esos exports) y scrum419 (la prueba nueva que necesita Postgres). La declaración está preparada fuera de la rama; con ella puesta, las tres pasan.
+- Tres pruebas pedían declarar piezas nuevas: scrum411 (3 exports que usarán las tareas 8 y 9), scrum1185 (las 3 rutas, sin pantalla todavía, y 2 de esos exports) y scrum419 (la prueba nueva que necesita Postgres). Declaradas el 27-dic-2026 con el permiso de Luis, fundador, tecleado en la ventana del orquestador a las 02:00:24.823 UTC (uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f): «sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas». Solo se añade: no cambia lo que mira ninguna prueba.
 
 | Aceptación | Dónde se ve |
 |---|---|
