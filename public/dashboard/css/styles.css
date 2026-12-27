@@ -9228,14 +9228,16 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .mant-tabla td.mant-visita__alta { padding: 0 14px 14px; border: 0; }
 }
 @media (max-width: 640px) {
-  /* Los filtros en una línea que se arrastra: en dos o tres dejaban la lista a media pantalla. El corte dice que hay más. */
-  .mant-filtros__botones { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  /* Los seis filtros, todos a la vista: tres por línea. */
+  .mant-filtros__botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
+  .filtro__boton { width: 100%; justify-content: center; gap: 4px; padding: 0 6px; font-size: 13.5px; }
   .mant-filtros__fichas { flex-wrap: nowrap; margin: -4px -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
   .mant-filtros__fichas > * { flex-shrink: 0; }
   .mant-quitar { order: -1; } /* al final quedaría fuera de la vista */
   .mant-filtros__arriba { flex-wrap: wrap; }
   .mant-filtros__arriba .btn { width: 100%; justify-content: center; }
 }
+@media (max-width: 374px) { .mant-filtros__botones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* SCRUM-1637q · «Trabajo nuevo»: lo que `jobNuevoModal.js` llevaba en `style="…"`, con los mismos valores. */
 .modal-overlay .modal.tnm-modal { max-width: 480px; }
