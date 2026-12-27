@@ -1279,6 +1279,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // SCRUM-1938 · fotos del parte y pestaña «Fotos» del trabajo. Sin relación de orden que declarar: sus
   // consumidores (`parteDetailView.js`, `jobDetailView.js`) la buscan en `window` al PINTAR, no al cargar.
   'parteFotos.js',
+  'parteLista.js', // SCRUM-2198
   'parteOficinaView.js',
   'parteTecnicos.js', // SCRUM-2146
   'parteVisita.js',
