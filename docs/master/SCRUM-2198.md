@@ -1052,6 +1052,57 @@ se conserva, y ahí el aviso de siempre es el verdadero.
 - 🟠 «Se guardará solo» es verdad con el parte abierto. Cerrado, sube al volver a abrirlo (límite de 2198r).
 - 🟠 Las líneas también se quedan en el móvil, pero su aviso («No se han podido guardar las líneas — vuelve a intentarlo») es otro texto y no se toca.
 - 🟠 Si la red va tan lenta que la petición caduca, no se sabe si llegó: sigue el aviso de siempre.
+## 2198q · «Traer de un Excel», en «Mantenimientos» (mitad pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198q-pantalla-importar-instalaciones` · 27-dic-2026
+**Medido contra:** `origin/main` = `5fd949a2c98cdea816c94c8650b3475f24019657` · 2026-12-27T18:10:53Z, con `scrum-2198i-pantalla-mantenimientos` ya dentro
+A9: sin fallo que generalice — es una pantalla nueva.
+Mutaciones: catálogo → `tests/scrum2198q-pantalla-importar-instalaciones.test.mjs`
+**Skill UI:** `yaqu-premium-ui`, con `impeccable` y `design:ux-copy` · tokens de `DESIGN.md` y las piezas de los importadores de clientes y de productos
+
+`public/dashboard/js/traerInstalaciones.js`, abierto desde «Instalaciones» y desde «Lo que vence» cuando está vacío. Solo `public/`: del servidor no
+cambia ni una línea. No avisa a nadie y no toca dinero.
+
+- **Cuatro pasos dentro de la pantalla, no en una ventana encima:** Archivo, Columnas, Revisar y Listo. «Atrás» vuelve al paso anterior sin perder lo hecho.
+- **Lo que el Excel no dice se pregunta** (de quién es el nombre, si la fecha es la última o la próxima, cada cuánto) y sin contestar no se sigue.
+- **Se crea lo que se vio:** se manda la huella del archivo y las mismas columnas y meses que se comprobaron, aunque después se toque un campo.
+- **Con 2.500 filas, el tope, se pintan 50**, primero lo que no entra y lo que hay que mirar. Se filtra por cifra, por texto y por lo que le pasa.
+- **Avisos y notas van aparte.** Un aviso dice que algo se queda fuera o hay que comprobarlo; una nota cuenta qué se ha hecho. Juntos marcarían casi todas las filas.
+- **Si faltan las listas** se hace la copia desde aquí y se comprueba otra vez. **Si faltan clientes** se nombran, se abre su importador y al cerrarlo se comprueba otra vez.
+- **Deshacer enseña antes qué se quita y qué se queda, y por qué.** Está en el resultado y, otro día, en «Importaciones anteriores», en el paso Archivo:
+  las cinco últimas y «Ver más». Si no hay ninguna, la lista no sale.
+- **Si se corta la respuesta al crear, se mira en vez de dudar.** Se piden los lotes justo antes de crear y otra vez después, cada 2 segundos hasta 15 (el
+  servidor deshace a los 5). Es nuestro solo si no estaba antes, coincide en cifras y en nombres con lo que se vio, y es el único así. Si no hay ninguno
+  nuevo, no se ha creado. En cualquier otro caso se dice que no se sabe.
+
+Fuera de sus ficheros: `filtroDesplegable.js` gana elegir una sola (`unico`) e `importadorVistaPrevia.js` avisa al cerrarse (`alCerrar`); sin pedirlo, los
+dos hacen lo de siempre. Piezas añadidas a las listas de pruebas, con el permiso citado en 2198i: el fichero y su orden en `_banco-vistas.mjs`, y las dos
+rutas del lote pasan a `retiradas` en `_sin-consumir-declarados.json`.
+
+### Límites
+
+- 🟠 Si dos personas traen a la vez el MISMO Excel y a una se le corta la respuesta, el lote de la otra se da por suyo: el servidor no dice quién lo creó.
+- 🟠 «Importaciones anteriores» lleva la hora del aparato, como el resto del panel, y llega hasta 50: es el tope del servidor.
+- 🟠 Un archivo de más de 1,5 MB, más o menos, no pasa el tope de 2 MB por petición. Se dice que pesa demasiado.
+- 🟠 De una fila que no entra solo se sabe el número y el motivo, y el nombre si es que falta el cliente: el servidor no manda sus datos.
+- 🟠 Al cambiar la fila de títulos se releen los títulos y las muestras, pero el servidor no vuelve a proponer qué es cada columna.
+- 🟠 La dirección de un sitio que no está en YaQu se guarda en la instalación y el sitio no se crea. El servidor lo permitirá con 2198u; la pantalla, en la
+  pieza siguiente.
+
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-traer-instalaciones-de-un-excel.md`, firmada (comentarios 25140 y 25145).
+Los siete de la lista y del corte: `docs/microcopy/2026-12-27-SCRUM-2198-importaciones-anteriores.md`, firmada (comentario 25147).
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Todo lo que el servidor dice de una fila tiene su frase | prueba 1, que lee los códigos de `src/` |
+| Las preguntas paran; una columna repetida o sin cliente, también | pruebas 2 y 3 |
+| Faltan listas o clientes: se resuelve y se comprueba otra vez | pruebas 4 y 5 |
+| Se crea lo que se vio, una vez | prueba 6 |
+| Respuesta cortada: creado, no creado, o no se sabe porque puede ser de otra persona | pruebas 7, 8 y 9 |
+| Topes y tiempo agotado, con su frase | prueba 10 |
+| «Importaciones anteriores», y deshacer con su previa | pruebas 11 y 12 |
+| Muchas filas | prueba 13 con 1.200, y navegador con 2.500 |
+| 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
 
 ## 2198u · Cuatro huecos: tiempo a mano, sitios de una importación, y el DNI de quien firma y del dueño (servidor)
 
