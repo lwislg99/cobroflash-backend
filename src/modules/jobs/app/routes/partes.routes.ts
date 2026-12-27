@@ -33,6 +33,7 @@ import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/
 import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import { Router, type NextFunction, type Response } from 'express';
 import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
@@ -52,7 +53,6 @@ import {
   puedeFirmarTecnico,
   firmasCompletas,
   lineasSinValorar, // SCRUM-1908 (antes, local de este fichero)
-  versionDeContenido, // SCRUM-2198g
   type BloqueParte,
   type EstadoParte,
   type LineaParte,
@@ -62,7 +62,7 @@ import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; /
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
-import { contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto } from '../../domain/listaComprobacion'; // SCRUM-2198g
+import { contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
@@ -667,7 +667,7 @@ router.post('/', async (req: any, res) => {
           lineas: [],
           tecnicos: tecnicosDelTrabajo,
           estado: 'borrador',
-          ...(checklist ? { checklist: checklist as object } : {}),
+          checklist: checklist ?? undefined,
         },
       });
       return { creado, empezado };
@@ -1184,14 +1184,15 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     // primero recibía un 200 de una firma que ya no estaba. Medido el 14-oct-2026. Mismo patrón que
     // la firma del albarán en obra (SCRUM-1302k).
     const firmadoTecnicoAt = new Date();
-    // SCRUM-2198g · si lleva la lista de una revisión, con la firma se mira si queda completa.
+    // SCRUM-2198g · si lleva la lista de una revisión, con la firma se mira si queda completa. Ahí siempre hay
+    // transacción: `huellaParaFirmar` da una huella a todo parte con lista.
     const lista = listaDelParte(parte);
-    const conSuRevision = (db: any, firmar: (tx: any) => Promise<any>): Promise<any> => (lista
-      ? firmarYCompletarRevision(db, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt }, firmar)
-      : firmar(db));
+    const conSuRevision = (tx: Prisma.TransactionClient, firmar: (tx: Prisma.TransactionClient) => Promise<any>): Promise<any> => (lista
+      ? firmarYCompletarRevision(tx, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt }, firmar)
+      : firmar(tx));
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db) => conSuRevision(db, (tx) => tx.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db: Prisma.TransactionClient) => conSuRevision(db, (tx) => tx.parteTrabajo.update({
       where: { id: parte.id, firmadoTecnicoAt: null },
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
@@ -1473,12 +1474,14 @@ router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
     const { parte } = found;
+    // SCRUM-2198g · la lista no puede acabar firmada apuntando a una foto que ya no está: primero se quita del punto.
+    if (parte.estado === 'borrador' && usaLaFoto(parte, Number(req.params.fotoId))) {
+      return res.status(409).json({ error: 'foto_en_la_lista' });
+    }
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const fotoId = Number(req.params.fotoId);
     if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
-    // SCRUM-2198g · la lista no puede acabar firmada apuntando a una foto que ya no está: primero se quita del punto.
-    if (usaLaFoto(parte, fotoId)) return res.status(409).json({ error: 'foto_en_la_lista' });
     const r = await prisma.attachment.deleteMany({
       where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
     });

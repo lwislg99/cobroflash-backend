@@ -23,13 +23,13 @@ export const MUTACIONES_CON_BASE = [
   { fichero: TRABAJO, de: '  await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "jobs" WHERE "id" = ${jobId} AND "merchant_id" = ${merchantId} FOR NO KEY UPDATE`);\n', a: '', cae: 'a la vez' },
   { fichero: TRABAJO, de: 'where: { ...suTrabajo, maintenanceCompletedOn: null }, data', a: 'where: suTrabajo, data', cae: 'a la vez' },
   { fichero: TRABAJO, de: 'where: { merchantId, jobId, firmadoTecnicoAt: { not: null } }', a: 'where: { merchantId, jobId }', cae: 'local cerrado' },
-  { fichero: TRABAJO, de: '=> listaDelParte(v)?.respuestas ?? [])).length > 0) return firmado;', a: '=> listaDelParte(v)?.respuestas ?? [])).length > 999) return firmado;', cae: 'local cerrado' },
+  { fichero: TRABAJO, de: 'if (!revisionCompleta(lista, visitas)) return firmado;', a: 'if (false && !revisionCompleta(lista, visitas)) return firmado;', cae: 'local cerrado' },
   { fichero: LISTA, de: 'where: { id: job.maintenancePlanId, merchantId }', a: 'where: { id: job.maintenancePlanId }', cae: 'otra empresa' },
   { fichero: LISTA, de: 'v.firmadoTecnicoAt ? listaDelParte(v)', a: 'true ? listaDelParte(v)', cae: 'local cerrado' },
   { fichero: LISTA, de: 'const primera = visitas.map(listaDelParte).find((l) => l !== null);', a: 'const primera = null as ListaDelParte | null;', cae: 'local cerrado' },
   { fichero: LISTA, de: 'if (!v.valor.respuestas.every(', a: 'if (false && !v.valor.respuestas.every(', cae: 'local cerrado' },
   { fichero: LISTA, de: "entityType: 'parte', entityId: parte.id }", a: "entityType: 'parte' }", cae: 'fotos' },
-  { fichero: ROUTER, de: 'if (usaLaFoto(parte, fotoId))', a: 'if (false)', cae: 'fotos' },
+  { fichero: ROUTER, de: "if (parte.estado === 'borrador' && usaLaFoto(", a: "if (parte.estado === 'nunca' && usaLaFoto(", cae: 'fotos' },
 ];
 
 const cargar = () => import('../dist/core/db/prisma.js');

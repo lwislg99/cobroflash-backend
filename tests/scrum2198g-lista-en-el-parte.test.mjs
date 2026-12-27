@@ -10,11 +10,12 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
 const PARTE = 'src/modules/jobs/domain/parteTrabajo.ts';
+const LISTAS = 'src/modules/jobs/domain/listaComprobacion.ts';
 const ROUTER = 'src/modules/jobs/app/routes/partes.routes.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PARTE, de: 'return parte.checklist == null ? PARTE_CONTENIDO_VERSION_ACTUAL : 3;', a: 'return 3;', cae: 'un parte SIN lista da la huella de siempre' },
-  { fichero: PARTE, de: 'return parte.checklist == null ? PARTE_CONTENIDO_VERSION_ACTUAL : 3;', a: 'return PARTE_CONTENIDO_VERSION_ACTUAL;', cae: 'cambiar cualquier dato de la lista' },
+  { fichero: LISTAS, de: '(listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL)', a: '3', cae: 'un parte SIN lista da la huella de siempre' },
+  { fichero: PARTE, de: 'if (params.checklist && version !== 3) throw', a: 'if (false) throw', cae: 'cambiar cualquier dato de la lista' },
   { fichero: PARTE, de: '      resultado: r.resultado,\n', a: '', cae: 'cambiar cualquier dato de la lista' },
   { fichero: PARTE, de: 'checklist: listaCanonicaParte(params.checklist),', a: 'checklist: params.checklist,', cae: 'no depende del orden' },
   { fichero: PARTE, de: "  'checklist',\n] as const;", a: '] as const;', cae: 'un parte firmado no admite' },
@@ -22,7 +23,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: ROUTER, de: "filter((c) => c !== 'checklist' || listaDelParte(parte))", a: 'filter(() => true)', cae: 'sin lista, `checklist` se ignora' },
 ];
 
-const { computeParteContentHash: huella, versionDeContenido } = moduloDeDist('../dist/modules/jobs/domain/parteTrabajo.js');
+const { computeParteContentHash } = moduloDeDist('../dist/modules/jobs/domain/parteTrabajo.js');
+const { versionDeContenido } = moduloDeDist('../dist/modules/jobs/domain/listaComprobacion.js');
+const huella = (parte, version = versionDeContenido(parte)) => computeParteContentHash(parte, version);
 const copia = (x) => JSON.parse(JSON.stringify(x));
 
 const LLENO = {
@@ -74,7 +77,7 @@ test('un parte SIN lista da la huella de siempre, y lo sellado con las versiones
 test('cambiar cualquier dato de la lista cambia la huella', () => {
   const base = huella({ ...LLENO, checklist: LISTA() });
   assert.notEqual(base, huella(LLENO));
-  assert.equal(base, huella({ ...LLENO, checklist: LISTA() }, 3));
+  assert.throws(() => computeParteContentHash({ ...LLENO, checklist: LISTA() }), /versión 2/, '🔴 la lista se queda fuera de la huella sin avisar');
   // Cada hoja del JSON, una a una: si mañana nace un dato y no se sella, cae aquí.
   let hojas = 0;
   const recorrer = (nodo, tocar) => {
@@ -162,7 +165,7 @@ test('con el interruptor apagado el parte nace como siempre; encendido, con su l
   for (const [flags, plan] of [[{}, 9], [{ MAINTENANCE_ENABLED: true }, null]]) {
     const r = await abrir(flags, plan);
     assert.equal(r.status, 201);
-    assert.equal('checklist' in banco.creado, false);
+    assert.equal(banco.creado.checklist, undefined);
     assert.equal('checklist' in r.data, false);
   }
   const r = await abrir({ MAINTENANCE_ENABLED: true }, 9);

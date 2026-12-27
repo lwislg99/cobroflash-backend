@@ -314,3 +314,53 @@ Todo en `maintenance.routes.ts`. No cambia el esquema, no manda nada a nadie y n
 | Apagado, las rutas no existen | R1 |
 | Editar no cambia una revisión hecha | `tests/scrum2198e-listas-postgres.test.mjs` |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+---
+
+## 2198g · La lista dentro del parte, lo que se firma y cuándo queda hecha la revisión (tareas 8 y 9, servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198g-lista-en-el-parte` · 27-dic-2026
+**Medido contra:** `origin/main` = `3f3257828d04fd3dc306e750835bd528caa0a748` · 2026-12-27T00:21:29Z, con `scrum-2198e-listas-de-alarmas` (`684c9034b`) y `scrum-2198d-esquema-mantenimientos` (`627220c22`) fusionadas
+A9: sin fallo que generalice — es una pieza nueva, no un defecto.
+Mutaciones: catálogo → `tests/scrum2198g-lista-en-el-parte.test.mjs`
+Mutaciones: con base → `tests/scrum2198g-revision-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Sin rutas nuevas, sin esquema y sin pantalla. Nada de esto crea presupuestos ni facturas, ni manda mensajes.
+
+### Qué hace
+
+| Paso | Cómo queda |
+|---|---|
+| Abrir el parte de una revisión | Nace con su copia: la lista entera con su versión y su norma, la instalación, sus detectores y qué toca contestar |
+| Segunda visita | Copia la lista de la **primera**, no la de la empresa, y trae solo lo que falta. Cuenta lo que firmó el técnico, no los partes a medias |
+| Contestar | `PATCH /admin/partes/:id` con `checklist: { respuestas, piezas }`, entero. Las fotos, por su número: la huella la pone el servidor |
+| Firmar | Versión 3 del sello: la 2 más la lista. Después no se puede cambiar |
+| Terminar | Al firmar el técnico, si entre todas las visitas firmadas no falta nada: día de la revisión en el trabajo, última y próxima en el plan. Una sola vez |
+
+- **Un parte sin lista da la huella de siempre.** Hay cuatro huellas calculadas con el código anterior y fijadas en la prueba, dos por versión.
+- **La próxima** se cuenta en meses de calendario desde el día en que firma el técnico, con la hora de la empresa (en España sin zona, la de Madrid).
+- **Dos visitas firmadas a la vez** se esperan: cerrojo sobre el trabajo antes de firmar. Sin él, ninguna ve la otra y la revisión no acabaría nunca.
+- **Un parte con lista se comprueba siempre al firmar,** aunque quien firma no mande huella: si alguien guardó entre medias, 409 `parte_cambiado`.
+- **Una foto puesta en un punto no se borra** hasta quitarla del punto: 409 `foto_en_la_lista`.
+- El estado del trabajo no cambia.
+
+**Con `MAINTENANCE_ENABLED` apagado** el parte nace sin lista, y un `checklist` en el PATCH se ignora, como cualquier campo que no existe. Si se
+apaga con una revisión a medias, el parte que ya llevaba lista se sigue rellenando y firmando: no se pierde lo escrito.
+
+### Límites
+
+- 🟠 Un parte sin ninguna línea sigue sin poder firmarse, aunque su lista esté contestada. Es la regla de hoy; cambiarla está por decidir.
+- 🟠 El parte copia el nombre y el sitio de cada aparato, y se firman. Taparlos después rompería la huella: misma pregunta que el DNI, sin decidir.
+- 🟠 El nº de contrato no se copia al parte.
+- 🟠 Una avería apuntada («mal», con su nota) cuenta como contestada y no vuelve a salir en la segunda visita.
+- 🟠 Un detector que se da de alta con la revisión empezada entra en la siguiente.
+- La lista no sale en `GET /admin/partes`, solo al abrir el parte.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Un parte sin lista da la misma huella que hoy; los sellados con 1 y 2 se siguen comprobando | `tests/scrum2198g-lista-en-el-parte.test.mjs` |
+| Cambiar una respuesta firmada rompe la huella | La misma, dato a dato, y contra Postgres en `tests/scrum2198g-revision-postgres.test.mjs` |
+| Local cerrado: firmado y sigue pendiente | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Segunda visita: solo salen los puntos que faltan | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Dos firmas a la vez, una sola próxima fecha | `tests/scrum2198g-revision-postgres.test.mjs` |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |

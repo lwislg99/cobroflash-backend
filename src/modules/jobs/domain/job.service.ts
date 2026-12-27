@@ -12,7 +12,7 @@ import { trabajosDeLaSoltada } from './soltarLoFacturado'; // SCRUM-2195
 import { recordAudit } from '../../system/audit.service';
 import { diaNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant'; // SCRUM-2198g
 import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-2198g
-import { faltaEnLaRevision, listaDelParte, type ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
+import { revisionCompleta, type ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
 
 export const JOB_STATES = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'] as const;
 export type JobState = (typeof JOB_STATES)[number];
@@ -128,7 +128,7 @@ export async function firmarYCompletarRevision<T>(
   const visitas = await tx.parteTrabajo.findMany({
     where: { merchantId, jobId, firmadoTecnicoAt: { not: null } }, select: { checklist: true },
   });
-  if (faltaEnLaRevision(lista, visitas.flatMap((v) => listaDelParte(v)?.respuestas ?? [])).length > 0) return firmado;
+  if (!revisionCompleta(lista, visitas)) return firmado;
 
   const merchant = await tx.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } });
   const zona = zonaAlPintar(merchant);

@@ -41,7 +41,6 @@
 // líneas duplicadas son el precio de que romperlo sea IMPOSIBLE en vez de estar vigilado.
 // **Una versión cerrada no se refactoriza.**
 import crypto from 'crypto';
-import type { ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
 
 /** La versión del contenido sellado que se escribe HOY. Nace en 1. */
 // 🔴 SCRUM-653 · 1 → 2. Lo que cambia es QUÉ SE SELLA, y el motivo está en
@@ -49,14 +48,8 @@ import type { ListaDelParte } from './listaComprobacion'; // SCRUM-2198g
 // del documento dependiera de QUIÉN FIRMA PRIMERO. La v:1 se conserva entera e intacta — un parte
 // ya sellado con ella se sigue verificando con ella.
 export const PARTE_CONTENIDO_VERSION_ACTUAL = 2;
-
-/**
- * SCRUM-2198g · la versión con la que se sella ESTE parte: la 3 si lleva lista de comprobación, y si no la de siempre.
- * No es «la nueva para todos»: un parte sin lista tiene que dar, byte a byte, la huella que daba.
- */
-export function versionDeContenido(parte: { checklist?: unknown }): number {
-  return parte.checklist == null ? PARTE_CONTENIDO_VERSION_ACTUAL : 3;
-}
+// SCRUM-2198g · hay una versión 3, SOLO para el parte que lleva lista de comprobación. No es «la nueva para todos»: uno
+// sin lista tiene que dar, byte a byte, la huella que daba. Cuál le toca a cada uno: `versionDeContenido`.
 
 /**
  * LOS DOS BLOQUES, cerrados.
@@ -209,6 +202,23 @@ export function casarLineasPorIdentidad(
   });
 }
 
+/**
+ * SCRUM-2198g · lo que se firma de la lista de comprobación. Escrito aquí entero, y no traído de
+ * `listaComprobacion.ts`, por lo mismo que las líneas: lo que se sella se decide en este fichero.
+ */
+interface ListaFirmada {
+  lista: {
+    id: number; nombre: string; version: number; norma: string | null; fechaNorma: string | null;
+    items: { id: string; seccion: string; texto: string; ambito: string }[];
+  };
+  instalacion: EquipoFirmado | null;
+  elementos: EquipoFirmado[];
+  casillas: { puntoId: string; elementoId: number | null }[];
+  respuestas: { puntoId: string; elementoId: number | null; resultado: string | null; nota: string | null; fotos: { id: number; sha256: string }[] }[];
+  piezas: { elementoId: number | null; descripcion: string; cantidad: number }[];
+}
+interface EquipoFirmado { id: number; nombre: string; ubicacion: string | null }
+
 /** Lo que hace falta para sellar un parte. Todo lo que está aquí, y nada más, entra en el hash. */
 export interface ParteContenidoParams {
   numero: string;
@@ -238,7 +248,7 @@ export interface ParteContenidoParams {
   firmadoPorNombre: string | null;
   firmadoPorCalidad: string | null;
   /** SCRUM-2198g · la lista de comprobación de una revisión. Sin ella no hay versión 3. */
-  checklist?: ListaDelParte | null;
+  checklist?: ListaFirmada | null;
 }
 
 /**
@@ -261,8 +271,8 @@ function lineasCanonicasParte(lineas: LineaParte[]) {
  * SCRUM-2198g · LA LISTA, EN SU FORMA CANÓNICA. Clave a clave y no el objeto tal cual: Postgres devuelve las claves
  * de un JSONB en otro orden, y la huella de un parte intacto saldría distinta al leerlo.
  */
-function listaCanonicaParte(c: ListaDelParte) {
-  const equipo = (e: ListaDelParte['elementos'][number]) => ({ id: e.id, nombre: e.nombre, ubicacion: e.ubicacion });
+function listaCanonicaParte(c: ListaFirmada) {
+  const equipo = (e: EquipoFirmado) => ({ id: e.id, nombre: e.nombre, ubicacion: e.ubicacion });
   return {
     lista: {
       id: c.lista.id,
@@ -294,6 +304,8 @@ function listaCanonicaParte(c: ListaDelParte) {
  * adivinado en un documento firmado coincide por accidente hasta el día que no.
  */
 function contenidoCanonicoParte(params: ParteContenidoParams, version: number): unknown {
+  // SCRUM-2198g · con otra versión la lista se quedaría fuera de la huella sin que nadie se enterara.
+  if (params.checklist && version !== 3) throw new Error(`parteTrabajo: un parte con lista no se sella con la versión ${version}.`);
   const fecha = params.fecha instanceof Date ? params.fecha.toISOString() : String(params.fecha);
 
   if (version === 1) {
@@ -389,7 +401,7 @@ function contenidoCanonicoParte(params: ParteContenidoParams, version: number): 
 /** La huella del CONTENIDO del parte. Sin precios: ver la cabecera. */
 export function computeParteContentHash(
   params: ParteContenidoParams,
-  version: number = versionDeContenido(params),
+  version: number = PARTE_CONTENIDO_VERSION_ACTUAL,
 ): string {
   return crypto.createHash('sha256')
     .update(JSON.stringify(contenidoCanonicoParte(params, version)), 'utf8')

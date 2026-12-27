@@ -8,17 +8,18 @@
 //
 // La lista entra en lo que se firma (`contenidoCanonicoParte`, versión 3).
 import { createHash } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { isFlagEnabled } from '../../../core/flags';
 import {
+  estaCompleta,
   sinContestar,
   validarContestada,
   type Casilla,
   type ListaContestada,
   type PuntoDeLista,
-  type RespuestaPunto,
   type Validado,
 } from './listasDeAlarmas';
+import { PARTE_CONTENIDO_VERSION_ACTUAL } from './parteTrabajo';
 
 /** Lo que se copia de la instalación y de cada detector: si luego se borra, el parte sigue diciendo cuál era. */
 type EquipoCopiado = { id: number; nombre: string; ubicacion: string | null };
@@ -36,12 +37,16 @@ export type ListaDelParte = ListaContestada & {
 export const listaDelParte = (parte: { checklist?: unknown }): ListaDelParte | null =>
   (parte.checklist ?? null) as ListaDelParte | null;
 
+/** La versión con la que se sella ESTE parte: la 3 si lleva lista; si no, la de siempre. */
+export const versionDeContenido = (parte: { checklist?: unknown }): number =>
+  (listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL);
+
 const misma = (a: Casilla, b: Casilla) => a.puntoId === b.puntoId && a.elementoId === b.elementoId;
 const idsDe = (equipos: readonly EquipoCopiado[]) => equipos.map((e) => e.id);
 
-/** Lo que falta de la revisión ENTERA con lo contestado en estas visitas. */
-export const faltaEnLaRevision = (l: ListaDelParte, respuestas: readonly RespuestaPunto[]): Casilla[] =>
-  sinContestar(l.lista.items, idsDe(l.elementos), respuestas);
+/** ¿Está hecha la revisión ENTERA con lo contestado en estas visitas? */
+export const revisionCompleta = (l: ListaDelParte, visitas: readonly { checklist?: unknown }[]): boolean =>
+  estaCompleta(l.lista.items, idsDe(l.elementos), visitas.flatMap((v) => listaDelParte(v)?.respuestas ?? []));
 
 /**
  * La lista con la que nace un parte de este trabajo, o `null` si no lleva: no es una revisión, ya está completa, su
@@ -62,7 +67,7 @@ export async function listaParaLaVisita(
   const primera = visitas.map(listaDelParte).find((l) => l !== null);
   if (primera) {
     const contestado = visitas.flatMap((v) => (v.firmadoTecnicoAt ? listaDelParte(v)?.respuestas ?? [] : []));
-    return { ...primera, casillas: faltaEnLaRevision(primera, contestado), respuestas: [], piezas: [] };
+    return { ...primera, casillas: sinContestar(primera.lista.items, idsDe(primera.elementos), contestado), respuestas: [], piezas: [] };
   }
 
   const plan = await tx.maintenancePlan.findFirst({
@@ -88,7 +93,7 @@ export async function listaParaLaVisita(
     elementos: equipos.filter((e) => e !== instalacion).map(copiar),
     casillas: [], respuestas: [], piezas: [],
   };
-  return { ...lista, casillas: faltaEnLaRevision(lista, []) };
+  return { ...lista, casillas: sinContestar(lista.lista.items, idsDe(lista.elementos), []) };
 }
 
 /** Lo que ve la pantalla: los puntos y detectores de ESTA visita. Sin lista no añade ninguna clave. */
@@ -123,7 +128,7 @@ const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * La huella de cada foto la pone el servidor con los bytes guardados en ESE parte: una que no esté no vale.
  */
 export async function contestarLista(
-  db: Pick<Prisma.TransactionClient, 'attachment'>,
+  db: Pick<PrismaClient, 'attachment'>,
   parte: { id: number; merchantId: number; checklist?: unknown },
   bruto: unknown,
 ): Promise<Validado<ListaDelParte>> {
