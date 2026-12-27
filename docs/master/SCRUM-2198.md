@@ -1244,3 +1244,17 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (com
 | El selector de archivos ofrece exactamente lo que lee el servidor, con un archivo de verdad de cada clase | la prueba «el selector ofrece exactamente…», de 2198q |
 | 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 27-dic-2026 · SCRUM-1762ay · La mutación del tope de detectores, sin tirar el meta-guard
+
+**Medido contra:** `origin/main` = `7e6b0ded339db5f6dcf9d57070c7e713b8ee1682` · 2026-12-27T23:44:43Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+La mutación que quitaba el tope de 15.000 detectores hacía comparar la respuesta entera, con miles de filas, contra un error de una línea: no acababa
+y se llevaba por delante su parte del meta-guard, con todo lo que esa parte juzgaba después. Ahora la mutación cambia el tope a 14.000 y cae por el mismo
+aserto en un segundo. Ninguna comprobación cambia.
+
+- 🟠 Si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
+- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`). Pendiente de decidir.
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs

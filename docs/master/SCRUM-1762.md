@@ -1135,3 +1135,19 @@ En `scrum1762ap` cambia una mutación de su catálogo, no una comprobación: la 
 - Los partes firmados tienen el mismo problema y no se tocan aquí. No probado en yaqu.app ni en el volumen de Railway.
 
 Mutaciones: catálogo → tests/scrum1762aq-albaran-firmado-fijo.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ay · Los avisos en rojo de main
+
+**Medido contra:** `origin/main` = `7e6b0ded339db5f6dcf9d57070c7e713b8ee1682` · 2026-12-27T23:44:43Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, verdes en los que terminaron. De los que solo avisan:
+
+| Aviso | Rojo desde | Causa | Estado |
+|---|---|---|---|
+| Meta-guard, una de sus siete partes muere y el veredicto sale ciego | #4094 (la prueba entró con #4090) | una mutación de `scrum2198m` compara miles de filas y no acaba | arreglado aquí |
+| Meta-guard, `scrum2198p` muda | #4107 a #4113 | su mutación ⑨ se había quedado sin efecto | ya lo arregló SCRUM-2198r |
+| Meta-guard, `scrum1403` muda | #4124 | SCRUM-1762am añade a la ficha del cliente otra llamada a la misma pregunta, y el recuento «al menos dos» ya no nota que falte la de las cifras | **sin tocar**: hay que cambiar el aserto o la ruta |
+| Trinquete de zona, `scrum2198i` | #4115 | la hora de la visita se pinta con la del aparato, no con la de la empresa | **sin tocar**: es de la pantalla |
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
