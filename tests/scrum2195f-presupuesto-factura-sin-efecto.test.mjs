@@ -91,6 +91,8 @@ async function pintar(rol, invoices) {
     return { nodos, html, separadas: todos(r.contenedor).some((n) => String(n.className || '') === 'facturas-con-etiqueta') };
   });
 }
+/** Lo que se lee, trozo a trozo: una etiqueta de más o de menos cambia la lista. */
+const trozos = (html) => html.split(/<[^>]*>/).map((t) => t.trim()).filter(Boolean);
 async function tarjetas(...invoices) {
   return (await pintar('admin', invoices)).map(({ nodos, html }) => {
     return {
@@ -138,11 +140,11 @@ const R1 = (mas) => FACTURA({ id: 2, number: '2026-F-R-001', type: 'R1', status:
 test('SCRUM-2195f · 🔴 la rectificativa dice «Rectificativa» y no dice que esté pagada', async () => {
   for (const mas of [{}, { total: '-20.00', vale: true }]) {
     const [{ html }] = await pintar('admin', [R1(mas)]);
-    assert.ok(html.startsWith('<strong>Rectificativa 2026-F-R-001</strong><br>'), html);
+    assert.deepEqual(trozos(html).slice(0, 2), ['Rectificativa 2026-F-R-001', 'Total:'], html);
   }
   // Manda el tipo, no el signo: una factura normal con total negativo no es una rectificativa.
   const [{ html }] = await pintar('admin', [FACTURA({ type: 'F1', total: '-9.68' })]);
-  assert.ok(html.startsWith('<strong>F-0001</strong> <span class="status-pill status-pill-pending">PENDIENTE</span><br>'), html);
+  assert.deepEqual(trozos(html).slice(0, 3), ['F-0001', 'PENDIENTE', 'Total:'], html);
 });
 
 test('SCRUM-2195f · 🔴 el operario ve su lista como siempre: ni etiquetas ni separación', async () => {
@@ -151,7 +153,9 @@ test('SCRUM-2195f · 🔴 el operario ve su lista como siempre: ni etiquetas ni 
     for (const f of casos) {
       const [{ nodos, html, separadas }] = await pintar(rol, [f]);
       const creada = new Date(f.createdAt).toLocaleString('es-ES');
-      assert.match(html, new RegExp(`^<strong>${f.number}</strong><br>Total: <span class="amount-muted">[^<]+</span><br>Creada: ${creada}$`), rol);
+      const leido = trozos(html);
+      assert.deepEqual([leido[0], leido[1], ...leido.slice(3)], [f.number, 'Total:', `Creada: ${creada}`], `${rol}: ${html}`);
+      assert.doesNotMatch(html, /status-pill/, rol);
       assert.equal(separadas, false, `🔴 ${rol}: cambia la separación de su lista`);
       const cobrar = nodos.some((n) => n.tagName === 'BUTTON' && n.textContent === 'Marcar como pagada');
       assert.equal(cobrar, f.status === 'pending' && f.vale !== false, `${rol}, ${f.status}: solo cambia la rectificada entera`);
