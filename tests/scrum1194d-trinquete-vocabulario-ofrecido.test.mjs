@@ -63,6 +63,8 @@ const arbolDelCaso = (ofrece) => arbolDeMentira({
 // Los 14 pares, declarados al nacer. Clave = `clavePar` (ruta · vocabulario [valores] · fichero).
 // `faltan` es lo que ninguna pantalla llamadora nombra. Uno por línea.
 export const DECLARADOS = [
+  // SCRUM-2198g · la lista de comprobación del parte: el servidor va antes que su pantalla (tarea 10, S4). Al construirla, sale.
+  { par: 'PATCH /admin/partes/:id · CAMPOS_CONTENIDO [obra|referencia|entrada|salida|notas|tipo|desplazamientos|kilometros|tecnicos|lineas|queHayQueHacerPropio|checklist] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'PARCIAL', faltan: ['checklist'], motivo: 'la pantalla es la tarea 10 de SCRUM-2198; mientras, ningún parte lleva lista (MAINTENANCE_ENABLED apagado)' },
   { par: 'POST /admin/quotes/:id/archivar · ESTADOS_ARCHIVABLES [draft|sent|pending_approval|accepted|rejected|expired] · src/modules/quotes/domain/archivado.ts', veredicto: 'PARCIAL', faltan: ['expired'], motivo: 'falso positivo (1194b): la ruta no lee cuerpo y compara con el status GUARDADO; el botón se ofrece en cualquier estado y decide el 409 (vocabulario ensanchado a la FSM entera por SCRUM-1917)' },
   { par: 'POST /admin/onboarding/serie · PROHIBIDOS_SERIE ["|\'|<|>|=] · src/core/validation/fiscalInput.ts', veredicto: 'no nombra NINGUNO', faltan: ['"', "'", '<', '>', '='], motivo: 'no es la forma (1194): es una lista NEGRA de caracteres' },
   { par: 'POST /admin/products · ITEM_KIND [PRODUCTO|SERVICIO] · src/core/validation/schemas.ts', veredicto: 'no nombra NINGUNO', faltan: ['PRODUCTO', 'SERVICIO'], motivo: 'falso positivo (1194): los valores los pone el componente switchTipoArticulo.js' },
