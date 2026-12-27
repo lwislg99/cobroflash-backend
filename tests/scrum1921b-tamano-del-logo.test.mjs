@@ -38,7 +38,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'Math.max(HUECO_DEL_LOGO, img.height * k + AIRE)', a: 'HUECO_DEL_LOGO', cae: 'SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'xTexto: x + img.width * k + SEPARACION', a: 'xTexto: x', cae: 'SCRUM-1921b · 🔴 una línea larga a la derecha se parte antes que meterse debajo del logo' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '.filter((e) => Date.parse(e.desde) <= cuando)', a: '', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
-  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '  if (!Array.isArray(v)) return [];\n', a: '', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
+  { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'if (!Array.isArray(v)) return [];', a: 'if (!Array.isArray(v)) return (v as EleccionDelLogo[]).filter(Boolean);', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: '!Number.isNaN(Date.parse(e.desde))', a: 'true', cae: 'SCRUM-1921b · con qué tamaño se pinta cada documento' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'usada ? [...historial] : historial.slice(0, -1)', a: 'historial.slice(0, -1)', cae: 'SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte' },
   { fichero: 'src/core/documentos/tamanoDelLogo.ts', de: 'h.slice(-MAXIMO_DE_ELECCIONES)', a: 'h', cae: 'SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa sitio la que usa algún documento' },
