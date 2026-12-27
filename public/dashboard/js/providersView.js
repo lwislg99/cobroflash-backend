@@ -188,7 +188,7 @@ function renderProvidersView(container) {
           avisarSinMover('success', 'Proveedor actualizado.');
           await refresh();
         } catch (e) {
-          avisarEnLaEdicion(mensajeDeErrorProveedor(codigoDelFalloProveedor(e), 'Error actualizando.'));
+          avisarEnLaEdicion(mensajeDeErrorProveedor(codigoDelFalloProveedor(e), 'Error actualizando.'), guardado);
         } finally {
           saveBtn.textContent = 'Guardar';
           soltar();
@@ -200,14 +200,13 @@ function renderProvidersView(container) {
     }
 
     // SCRUM-1762z · como en «Editar» de Productos (SCRUM-1762y): el fallo se dice DENTRO de la ventana, que tapa el aviso de la
-    // página. Si la cerraron mientras se guardaba, en la página, que es lo que se ve.
-    function avisarEnLaEdicion(msg) {
+    // página. Si mientras se guardaba la cerraron, o abrieron otro proveedor (SCRUM-1762ag), va en la página: en la de otro, parecería suyo.
+    function avisarEnLaEdicion(msg, guardado = _editingProvider) {
+      if (msg && _editingProvider !== guardado) return avisarSinMover('error', msg);
       const caja = editProviderOverlay.querySelector('#pf-prov-edit-aviso');
-      caja.textContent = msg || '';
+      caja.textContent = msg;
       caja.hidden = !msg;
-      if (!msg) return;
-      if (!editProviderOverlay.parentNode) return setAlert('error', msg);
-      if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
+      if (msg && typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
     }
 
     function openProviderEditModal(it) {
