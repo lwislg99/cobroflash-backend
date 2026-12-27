@@ -1154,6 +1154,8 @@ Cierra el límite que dejó 2198u. La acción de auditoría `tramo_quitado` est�
 - **No sale en ninguna pantalla ni descarga**: el historial del trabajo solo lee las filas de `job`, y la descarga de la empresa no lleva la auditoría. No
   necesita texto.
 - 🟠 Lo que se quitó antes de esto no dejó rastro. No afecta a nadie: ninguna pantalla manda todavía la clave.
+- 🟠 De 2198u: al apuntar con clave, el parte se cierra escribiendo `updatedAt` con el valor leído antes de la transacción. Si alguien lo edita entre medias, esa
+  fecha vuelve atrás (lo editado, no). Hoy nadie la compara en los partes; quien vaya a usarla tiene que contar con esto.
 
 | Aceptación | Dónde se ve |
 |---|---|
