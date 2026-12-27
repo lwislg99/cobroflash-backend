@@ -587,7 +587,7 @@
    * de lo que hay por el camino (la wifi del hotel, un intermediario), y una respuesta cortada a medias no es un «no»: no se sabe.
    */
   function noLoQuiere(e) {
-    if (!e || e.handled === true || e.sinRed === true || e.incierto === true) return false;
+    if (!e || e.sinRed === true || e.incierto === true) return false;
     if (e.status === undefined) return !/^(TypeError|SyntaxError|AbortError)$/.test(e.name || '');
     return e.status === 400 && typeof e.code === 'string' && e.code !== '';
   }
@@ -663,8 +663,7 @@
   }
   /** El servidor dice que ese parte ya no está para quien pregunta. */
   function yaNoEsSuyo(e) {
-    // La prueba caducada también es un 403 (`api.js`, `handled`): el parte sigue siendo suyo.
-    return !!e && e.handled !== true && (e.status === 404 || e.status === 403);
+    return !!e && (e.status === 404 || e.status === 403);
   }
   /** La copia lista para pintar, o `null`. Lleva `copiaDe` (cuándo) y obliga a releer antes de firmar. */
   async function parteDeLaCopia(parteId) {
@@ -1777,7 +1776,7 @@
     // Nombre ÚNICO a propósito: el censo de vocabulario (SCRUM-1194d) sigue un salto por el nombre de la
     // función que envuelve la llamada, y un `guardar` a secas metía como llamadoras a todas las pantallas
     // que tienen otro `guardar`.
-    var guardarPuntosPropios = async function (lista, tecleado, seQuedoAtras, solo) {
+    var guardarPuntosPropios = async function (lista, tecleado, seQuedoAtras, solo, quitado) {
       if (ocupado || (solo && !tecleado)) return;   // dos toques seguidos son UN gesto
       ocupado = true;
       if (movil && tecleado) movil.poner(tecleado);
@@ -1786,7 +1785,8 @@
         // SCRUM-2198r · la lista va ENTERA: el que se quedó atrás se añade a la que haya ahora en YaQu, que otro puede haber tocado.
         if (seQuedoAtras) {
           var hay = puntosPropiosDe(await pedir('/admin/partes/' + parteId));
-          lista = hay.indexOf(tecleado) === -1 ? hay.concat([tecleado]) : hay;
+          if (quitado !== undefined) lista = hay.filter(function (_, j) { return j !== hay.indexOf(quitado); });
+          else lista = hay.indexOf(tecleado) === -1 ? hay.concat([tecleado]) : hay;
         }
         var r = await pedir('/admin/partes/' + parteId, {
           method: 'PATCH',
@@ -1851,7 +1851,7 @@
         b.addEventListener('click', function () {
           var i = Number(b.getAttribute('data-parte-punto-quitar'));
           var lista = puntosPropiosDe(parte).filter(function (_, j) { return j !== i; });
-          guardarPuntosPropios(lista, '');
+          guardarPuntosPropios(lista, '', !!(parte.copiaDe || (movil && movil.leer())), false, puntosPropiosDe(parte)[i]);
         });
       }(quitar[q]));
     }
@@ -3910,8 +3910,6 @@
     var repintarSiSePuedeLeer = async function (fallo, solo) {
       if (!sigueEnPantalla() || (fallo && fallo.handled === true)) return NO_SE_VE;
       if (fallo && (fallo.sinRed === true || fallo.status >= 500)) return false;
-      // SCRUM-2198r · un reintento que nadie ha pedido no cambia la ficha, salvo que el parte ya no se pueda tocar.
-      if (solo && !(fallo && fallo.code === 'parte_locked')) return false;
       var fresco;
       try {
         fresco = await pedir('/admin/partes/' + parteId);
@@ -3922,6 +3920,7 @@
         return true;
       }
       if (!sigueEnPantalla()) return NO_SE_VE;
+      // SCRUM-2198r · un reintento que nadie ha pedido no cambia la ficha, salvo que el parte ya no se pueda tocar.
       if (solo && (seEstaEscribiendo() || hayPadDeFirmaAbierto() || !fresco || (fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok))) return false;
       await renderParteDetailView(contenedor, parteId, o, fresco);
       return true;
