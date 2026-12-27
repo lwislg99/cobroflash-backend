@@ -2658,7 +2658,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     // SCRUM-1762an · el error salía en la caja de la página, detrás de esta ventana: no se leía.
     const avisoAqui = document.createElement('div');
     avisoAqui.className = 'alert';
-    avisoAqui.style.cssText = 'margin-bottom:12px;display:none'; // sin él, el aviso toca los botones
+    avisoAqui.style.display = 'none';
     avisoEnVentana = { ventana: overlay, caja: avisoAqui };
     card.append(avisoAqui, btnRow);
     overlay.appendChild(card);
