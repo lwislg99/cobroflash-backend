@@ -1555,7 +1555,7 @@ async function renderCustomer360View(container, customerId) {
           ? `<a href="${inv.pdfUrl}" target="_blank" class="btn-ghost btn-sm c360-sin-subrayado">PDF</a>`
           : '';
         tr.innerHTML = `
-          <td class="cell-id c360-celda-numero">${escC(inv.number)}</td>
+          <td class="cell-id c360-celda-numero">${escC(inv.number)}${window.distintivosDeFactura(inv).map((d) => ` <span class="status-pill ${d.pillClass}">${escC(d.label)}</span>`).join('')}</td>
           <td class="cell-date c360-celda-fecha">${new Date(inv.createdAt).toLocaleDateString('es-ES')}</td>
           ${sinDinero ? '' : `<td class="cell-amount amount">${fmt(Number(inv.total), inv.currency)}</td>
           <td class="cell-status"><span class="status-pill ${estado.pillClass}">${escC(estado.label)}</span></td>`}

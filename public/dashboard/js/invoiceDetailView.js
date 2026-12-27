@@ -87,6 +87,9 @@ async function fetchInvoiceDetail(id) {
     // SCRUM-1762am · al operario el servidor no le manda ni un importe (`facturaParaElRol.ts`). Sin el total no hay
     // dinero que enseñar: la ficha es número, fecha, cliente, conceptos y cantidades. Ausente no es cero.
     const sinDinero = invoice.total === undefined;
+    // Lo que sí le llega: qué documento es y si está anulada (sí o no; nunca si está cobrada).
+    const esRectificativa = invoice.type === 'R1' || invoice.documento === 'rectificativa';
+    const anulada = st === 'annulled' || invoice.anulada === true;
 
     // SCRUM-885b · el documento del cobro no le ha llegado al cliente (ni email ni WhatsApp). FIJO, y
     // no sólo el toast de «Confirmar Bizum»: 3 s no dan para leerlo. Misma regla y mismo componente
@@ -146,7 +149,7 @@ async function fetchInvoiceDetail(id) {
       badge.textContent = '✓ VeriFactu';
       numLine.appendChild(badge);
     }
-    if (invoice.type === 'R1') {
+    if (esRectificativa) {
       const badge = document.createElement('span');
       badge.style.cssText = 'font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--red-50);color:var(--red-600);border:1px solid var(--red-600)';
       badge.textContent = 'RECTIFICATIVA';
@@ -162,11 +165,11 @@ async function fetchInvoiceDetail(id) {
 
     // SCRUM-153: mapeo canónico (api.js), el mismo que el listado. Antes eran dos ternarios
     // separados que había que acordarse de tocar a la vez, y los dos caían a PENDIENTE.
-    const metaFactura = invoiceStatusMeta(st);
+    const metaFactura = invoiceStatusMeta(anulada ? 'annulled' : st);
     const spanStatus = document.createElement('span');
     spanStatus.className = `status-pill ${metaFactura.pillClass}`;
     spanStatus.textContent = metaFactura.label;
-    if (!sinDinero) stateBlock.appendChild(spanStatus);
+    if (!sinDinero || anulada) stateBlock.appendChild(spanStatus);
 
     // WA-0b: chip de entrega del WhatsApp de la factura (J4)
     const waChipHtml = window.waDeliveryChip && window.waDeliveryChip(invoice.waDelivery);
@@ -312,11 +315,12 @@ async function fetchInvoiceDetail(id) {
         { label: 'Emitida', estado: 'hecho', fecha: fmtPaso(invoice.createdAt) },
         { label: 'Enviada', estado: enviada ? 'hecho' : sinEnviar, fecha: '' },
       ];
-      if (st === 'annulled') pasos.push({ label: 'ANULADA', estado: 'final', fecha: '' });
-      else if (invoice.type === 'R1') pasos.push({ label: 'RECTIFICATIVA', estado: 'final', fecha: '' });
+      if (anulada) pasos.push({ label: 'ANULADA', estado: 'final', fecha: '' });
+      else if (esRectificativa) pasos.push({ label: 'RECTIFICATIVA', estado: 'final', fecha: '' });
       else pasos.push({ label: 'Cobrada', estado: cobrada ? 'hecho' : 'pendiente', fecha: cobrada ? fmtPaso(invoice.paidAt) : '' });
 
-      if (sinDinero) pasos.splice(1); // SCRUM-1762am · la fecha; por dónde va el cobro, no
+      // SCRUM-1762am · la fecha, y si acabó anulada o es una rectificativa; por dónde va el cobro, no.
+      if (sinDinero) pasos.splice(1, pasos[2].estado === 'final' ? 1 : 2);
 
       const prog = document.createElement('ol');
       prog.className = 'j1-prog';

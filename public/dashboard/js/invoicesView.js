@@ -802,6 +802,14 @@ async function fetchInvoices(options = {}) {
             age.textContent = days <= 0 ? 'hoy' : 'hace ' + days + ' día' + (days === 1 ? '' : 's');
             tdNumber.appendChild(age);
           }
+          window.distintivosDeFactura(inv).forEach((d) => { // SCRUM-1762am · la rectificativa y la anulada, sin columna de estado
+            const linea = document.createElement('div');
+            const pill = document.createElement('span');
+            pill.className = `status-pill ${d.pillClass}`;
+            pill.textContent = d.label;
+            linea.appendChild(pill);
+            tdNumber.appendChild(linea);
+          });
           tr.appendChild(tdNumber);
 
           const tdCustomer = document.createElement('td');

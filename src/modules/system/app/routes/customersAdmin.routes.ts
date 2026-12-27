@@ -803,7 +803,8 @@ router.get('/:id/detail', async (req, res) => {
         where: { customerId: id, merchantId: req.merchantId, AND: soloSusFacturas },
         orderBy: { createdAt: 'desc' },
         take: 20,
-        select: { id: true, number: true, status: true, total: true, currency: true, createdAt: true, paidAt: true, pdfUrl: true },
+        // `type`, solo a quien se le dice qué documento es (SCRUM-1762am): al administrador le llega lo de siempre.
+        select: { id: true, number: true, status: true, total: true, currency: true, createdAt: true, paidAt: true, pdfUrl: true, type: seesOnlyOwnJobs(req.userRole) },
       }),
       prisma.expense.aggregate({
         where: { merchantId: req.merchantId, quote: { customerId: id } },

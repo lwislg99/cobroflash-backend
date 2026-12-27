@@ -26,8 +26,8 @@ const LISTA_CERRADA = 'src/core/documentos/facturaParaElRol.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // El total vuelve a viajar en todas las bocas a la vez.
     fichero: 'src/core/documentos/facturaParaElRol.ts',
-    de: 'return { id: f.id, number: f.number, createdAt: f.createdAt };',
-    a: 'return { id: f.id, number: f.number, createdAt: f.createdAt, total: f.total };',
+    de: "anulada: f.status === 'annulled' };",
+    a: "anulada: f.status === 'annulled', total: f.total };",
     cae: 'SCRUM-1762am · 🔴 la lista de lo que sale es cerrada',
   },
   { // El precio de cada línea.
@@ -38,9 +38,39 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   { // El descuento sale como un trabajo más.
     fichero: 'src/core/documentos/facturaParaElRol.ts',
-    de: "concepto === 'Descuento global'",
-    a: 'false',
+    de: "if (concepto === 'Descuento global') return true;",
+    a: '',
     cae: 'SCRUM-1762am · 🔴 la lista de lo que sale es cerrada',
+  },
+  { // En la rectificativa, lo que restaba suma: sin darle la vuelta, el descuento sale como trabajo.
+    fichero: 'src/core/documentos/facturaParaElRol.ts',
+    de: 'Number(l.price) * (esRectificativa ? -1 : 1) > 0',
+    a: 'Number(l.price) > 0',
+    cae: 'SCRUM-1762am · 🔴 de las líneas que solo restan dinero no sale ninguna',
+  },
+  { // Y mirando solo el texto, desaparece la que alguien escribió a mano.
+    fichero: 'src/core/documentos/facturaParaElRol.ts',
+    de: 'if (suma) return false;',
+    a: '',
+    cae: 'SCRUM-1762am · 🔴 de las líneas que solo restan dinero no sale ninguna',
+  },
+  { // El número de la original, en el concepto de su rectificativa.
+    fichero: 'src/core/documentos/facturaParaElRol.ts',
+    de: "if (esRectificativa && concepto.startsWith('Rectificación de la factura ')) return true;",
+    a: '',
+    cae: 'SCRUM-1762am · 🔴 de las líneas que solo restan dinero no sale ninguna',
+  },
+  { // El estado tal cual: dice también si está cobrada.
+    fichero: 'src/core/documentos/facturaParaElRol.ts',
+    de: "anulada: f.status === 'annulled'",
+    a: 'anulada: f.status',
+    cae: 'SCRUM-1762am · 🔴 dice qué documento es y si está anulada, y nada del cobro',
+  },
+  { // La rectificativa vuelve a parecer otro trabajo.
+    fichero: 'src/core/documentos/facturaParaElRol.ts',
+    de: "if (f.type === 'R1') return 'rectificativa';",
+    a: '',
+    cae: 'SCRUM-1762am · 🔴 dice qué documento es y si está anulada, y nada del cobro',
   },
   { // La lista de facturas, entera para todos.
     fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
@@ -105,7 +135,7 @@ const LINEAS = [
   { concept: 'BAÑO', apartado: true, price: 0, qty: 0 },
   { concept: 'Alicatado', qty: 12, price: 4321.09, tax: 0.21, coste: 7, descuento: { tipo: 'percent', valor: 10 } },
   { concept: 'Descuento global', qty: 1, price: -4321.09, tax: 0.21 },
-  { concept: 'Menos anticipo facturado F-1 (01/12/2026) — IVA 21 %', qty: 1, price: -4321.09, tax: 0.21 },
+  { concept: 'Menos anticipo facturado F-1 (2026-12-01) — IVA 21 %', qty: 1, price: -4321.09, tax: 0.21 },
 ];
 const VISIBLES = [{ concept: 'BAÑO', apartado: true }, { concept: 'Alicatado', qty: 12 }];
 
@@ -116,26 +146,53 @@ test('SCRUM-1762am · 🔴 la lista de lo que sale es cerrada: una columna nueva
     customer: { id: 9, name: 'Pepa', phone: '600', email: 'p@x.test', totalDebido: 7654.32 }, demo: true, asignados: [{ id: 1, name: 'Ana' }], lines: LINEAS,
     total: 7654.32, currency: 'EUR', status: 'paid', paidAt: 'HOY', dueDate: 'MAÑANA', qrData: 'importe=7654.32', payToken: 'tok', pdfUrl: 'x', retencion: 15, quote: { total: 7654.32 }, columnaDeMañana: 7654.32,
   };
-  const fila = { id: 5, number: 'F-5', createdAt: 'AYER' };
+  const fila = { id: 5, number: 'F-5', createdAt: 'AYER', documento: 'factura', anulada: false };
   const lista = { ...fila, customerName: 'Pepa', customerPhone: '600', customerEmail: 'p@x.test', customer: { id: 9, name: 'Pepa', phone: '600', email: 'p@x.test' } };
   assert.deepEqual(plano(facturaEnUnaFila(f)), fila);
   assert.deepEqual(plano(facturaDeListaSinDinero(f)), lista);
   assert.deepEqual(plano(facturaDeFichaSinDinero(f)), { ...lista, demo: true, asignados: [{ id: 1, name: 'Ana' }], lines: VISIBLES });
-  // Una rectificativa lleva todas las líneas en negativo: ninguna se cae por el signo.
-  assert.deepEqual(plano(facturaDeFichaSinDinero({ ...f, lines: [{ concept: 'Alicatado', qty: -12, price: 10 }] }).lines), [{ concept: 'Alicatado', qty: -12 }]);
   assert.deepEqual(plano(facturaDeFichaSinDinero({ ...f, lines: null, customer: null }).lines), []);
 });
 
+/** Las líneas de la rectificativa, como las escribe `POST /:id/rectify`: el precio del revés y la cantidad igual. */
+const delReves = (lineas) => lineas.map((l) => ({ ...l, price: -(Number(l.price) || 0) }));
+
+test('SCRUM-1762am · 🔴 de las líneas que solo restan dinero no sale ninguna, y las escritas a mano se quedan', () => {
+  const { facturaDeFichaSinDinero } = listaCerrada();
+  const salen = (type, lines) => plano(facturaDeFichaSinDinero({ type, lines }).lines);
+  // SUELO: es lo que escribe la rectificación de verdad.
+  assert.match(ruta('invoicesAdmin.routes.ts', '/:id/rectify', 'post').texto, /\{ \.\.\.l, price: -\(Number\(l\.price\) \|\| 0\) \}[\s\S]*concept: `Rectificación de la factura \$\{original\.number\}`/, '🔴 CIEGO: la rectificativa ya no se escribe así');
+  assert.deepEqual([salen('F1', LINEAS), salen('R1', delReves(LINEAS))], [VISIBLES, VISIBLES]);
+  // Escritas a mano: suman, o no llevan número y fecha de factura.
+  const aMano = [{ concept: 'Descuento global', qty: 1, price: 30, tax: 0.21 }, { concept: 'Menos anticipo facturado por error', qty: 2, price: -30, tax: 0.21 }];
+  const visibles = aMano.map(({ concept, qty }) => ({ concept, qty }));
+  assert.deepEqual([salen('F1', aMano), salen('R1', delReves(aMano))], [visibles, visibles]);
+  // Límite declarado: a mano y restando, «Descuento global» es igual a la de YaQu.
+  assert.deepEqual(salen('F1', [{ concept: 'Descuento global', qty: 1, price: -30, tax: 0.21 }]), []);
+  // La de una factura sin líneas: solo el total y el número de la original.
+  assert.deepEqual(salen('R1', [{ concept: 'Rectificación de la factura F-1', qty: 1, price: -4321.09, tax: 0 }]), []);
+});
+
+test('SCRUM-1762am · 🔴 dice qué documento es y si está anulada, y nada del cobro', () => {
+  const { facturaEnUnaFila } = listaCerrada();
+  const dice = (f) => { const { documento, anulada } = plano(facturaEnUnaFila({ number: 'F-1', type: 'F1', status: 'paid', ...f })); return [documento, anulada]; };
+  assert.deepEqual(dice({ type: 'R1' }), ['rectificativa', false]);
+  assert.deepEqual([dice({ type: 'JUST' }), dice({ number: 'J-0001' })], [['justificante', false], ['justificante', false]]);
+  assert.deepEqual(dice({ status: 'annulled' }), ['factura', true]);
+  // Cobrada, por cobrar o vencida: la misma respuesta.
+  for (const status of ['paid', 'pending', 'expired', 'uno_nuevo', undefined]) assert.deepEqual(dice({ status }), ['factura', false], String(status));
+});
+
 /** El texto de `router.<metodo>('<ruta>', …)`: por AST, para que un comentario no cuente. */
-function ruta(fichero, direccion) {
+function ruta(fichero, direccion, metodo = 'get') {
   const sf = ts.createSourceFile(fichero, leer(RUTAS + fichero), ts.ScriptTarget.Latest, true);
   let nodo = null;
   const visita = (n) => {
-    if (ts.isCallExpression(n) && n.expression.getText(sf) === 'router.get' && n.arguments[0]?.text === direccion) nodo = n;
+    if (ts.isCallExpression(n) && n.expression.getText(sf) === `router.${metodo}` && n.arguments[0]?.text === direccion) nodo = n;
     ts.forEachChild(n, visita);
   };
   visita(sf);
-  assert.ok(nodo, `🔴 CIEGO: no encuentro router.get('${direccion}') en ${fichero}`);
+  assert.ok(nodo, `🔴 CIEGO: no encuentro router.${metodo}('${direccion}') en ${fichero}`);
   return { argumentos: nodo.arguments.map((a) => a.getText(sf)), texto: ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, nodo, sf) };
 }
 
@@ -219,8 +276,8 @@ test('SCRUM-1762am · CONTROL: el administrador ve los importes en las mismas pa
 
 // ── CON BASE · la app real, por HTTP ─────────────────────────────────────────────────────────────
 
-const pedir = (port, token, direccion) => new Promise((ok, mal) => {
-  const req = http.request({ host: '127.0.0.1', port, path: direccion, method: 'GET', headers: { cookie: `pf_session=${token}` }, agent: false }, (r) => {
+const pedir = (port, token, direccion, method = 'GET') => new Promise((ok, mal) => {
+  const req = http.request({ host: '127.0.0.1', port, path: direccion, method, headers: { cookie: `pf_session=${token}` }, agent: false }, (r) => {
     let crudo = ''; r.setEncoding('utf8');
     r.on('data', (t) => { crudo += t; });
     r.on('end', () => { let cuerpo = null; try { cuerpo = JSON.parse(crudo); } catch { /* no es JSON */ } ok({ status: r.statusCode, crudo, cuerpo }); });
@@ -233,10 +290,10 @@ const pedir = (port, token, direccion) => new Promise((ok, mal) => {
 const PROHIBIDAS = /total|subtotal|price|precio|importe|amount|tax|iva|desc[ou]|retenc|currency|status|paid|due|vence|token|qr|pdf|charge|quote|stage|type|recti|coste|saldo|pend/i;
 const clavesDe = (v) => (Array.isArray(v) ? v.flatMap(clavesDe) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => [k, ...clavesDe(x)]) : []);
 
-async function negocio(cuerpoDelCaso) {
+async function negocio(cuerpoDelCaso, ficha = {}) {
   const { prisma } = await import('../dist/core/db/prisma.js');
   const { app } = await import('../dist/app.js');
-  await withMerchant(prisma, { name: 'QA SCRUM-1762am', email: `qa-1762am-${Date.now()}@test.local` }, async (merchant) => {
+  await withMerchant(prisma, { name: 'QA SCRUM-1762am', email: `qa-1762am-${Date.now()}@test.local`, ...ficha }, async (merchant) => {
     const m = merchant.id;
     const miembro = (name, role) => prisma.teamMember.create({ data: { merchantId: m, name, email: `qa1762am-${name}-${Date.now()}@test.local`, role, status: 'active' } });
     const cliente = await prisma.customer.create({ data: { merchantId: m, name: 'Cliente QA 1762am' } });
@@ -254,7 +311,7 @@ async function negocio(cuerpoDelCaso) {
     const sesion = async (teamMemberId) => {
       const token = crypto.randomBytes(32).toString('hex');
       await prisma.authSession.create({ data: { merchantId: m, teamMemberId, token, type: 'session', expiresAt: new Date(Date.now() + 3600e3) } });
-      return (direccion) => pedir(port, token, direccion);
+      return (direccion, metodo) => pedir(port, token, direccion, metodo);
     };
     try { await cuerpoDelCaso({ prisma, m, miembro, cliente, presupuesto, factura, sesion }); } finally {
       await new Promise((r) => server.close(r));
@@ -327,3 +384,36 @@ test('SCRUM-1762am · 🔴 abrir la factura de un presupuesto asignado no da el 
   const ficha = (await como(`/admin/customers/${e.cliente.id}/detail`)).cuerpo.customer;
   assert.deepEqual([ficha.portalUrl, ficha.portalToken], [null, null], '🔴 la ficha del cliente le da el enlace');
 }));
+
+test('SCRUM-1762am · 🔴 la rectificativa que emite YaQu y la factura anulada se distinguen por cada boca, sin decir nada del cobro', SALTO, () => negocio(async (e) => {
+  const ana = await e.miembro('Ana', 'tecnico');
+  const q = await e.presupuesto({ asignados: { create: [{ teamMemberId: ana.id }] } });
+  const vieja = await e.factura('ZZ-ORIGINAL', { quoteId: q.id });
+  await e.factura('ZZ-ANULADA', { quoteId: q.id, status: 'annulled', paidAt: null });
+  // La original sin líneas, que ella NO abre; su rectificativa sí, porque se la han asignado aparte.
+  const ajena = await e.factura('ZZ-AJENA', { lines: [] });
+  const jefa = await e.sesion((await e.miembro('Jefa', 'admin')).id);
+  const emitida = await jefa(`/admin/invoices/${vieja.id}/rectify`, 'POST');
+  assert.equal(emitida.status, 201, `🔴 CIEGO: no se rectifica: ${emitida.crudo}`);
+  const r1 = emitida.cuerpo;
+  const guardada = await e.prisma.invoice.findUnique({ where: { id: r1.id } });
+  assert.deepEqual([guardada.type, guardada.status, guardada.lines[1].qty, guardada.lines[1].price], ['R1', 'paid', 12, -4321.09], '🔴 CIEGO: la rectificativa ya no se emite así');
+  const suelta = (await jefa(`/admin/invoices/${ajena.id}/rectify`, 'POST')).cuerpo;
+  await e.prisma.invoiceAssignee.create({ data: { invoiceId: suelta.id, teamMemberId: ana.id } });
+
+  const como = await e.sesion(ana.id);
+  const ESPERADO = { 'ZZ-ORIGINAL': ['factura', false], 'ZZ-ANULADA': ['factura', true], [r1.number]: ['rectificativa', false], [suelta.number]: ['rectificativa', false] };
+  const BOCAS = { lista: ['/admin/invoices', (c) => c], cliente: [`/admin/customers/${e.cliente.id}/detail`, (c) => c.invoices], buscador: ['/admin/search?q=Cliente', (c) => c.invoices] };
+  for (const [boca, [direccion, facturas]] of Object.entries(BOCAS)) {
+    const suyas = facturas((await como(direccion)).cuerpo);
+    assert.deepEqual(Object.fromEntries(suyas.map((f) => [f.number, [f.documento, f.anulada]])), ESPERADO, boca);
+    assert.deepEqual(clavesDe(suyas).filter((k) => PROHIBIDAS.test(k)), [], `🔴 ${boca}`);
+    // Al administrador no le llega ninguna clave nueva.
+    assert.deepEqual(clavesDe(facturas((await jefa(direccion)).cuerpo)).filter((k) => k === 'documento' || k === 'anulada'), [], `🔴 ${boca}: administrador`);
+  }
+  const ficha = await como(`/admin/invoices/${r1.id}`);
+  assert.deepEqual([ficha.cuerpo.documento, ficha.cuerpo.anulada, ficha.cuerpo.lines], ['rectificativa', false, VISIBLES]);
+  for (const cifra of ['4321', 'ZZ-ORIGINAL']) assert.ok(!ficha.crudo.includes(cifra), `🔴 la ficha de la rectificativa dice «${cifra}»`);
+  const aparte = await como(`/admin/invoices/${suelta.id}`);
+  assert.deepEqual([(await como(`/admin/invoices/${ajena.id}`)).status, aparte.status, aparte.cuerpo.lines, aparte.crudo.includes('ZZ-AJENA')], [404, 200, [], false], '🔴 nombra una factura que no puede abrir');
+}, { country: 'ES', taxId: 'B12345678', flags: { INVOICING_ES_ENABLED: true }, llevaLibrosPorSii: false }));

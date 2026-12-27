@@ -12,9 +12,22 @@
 
 type Fila = Record<string, unknown>;
 
-/** El número, la fecha y el `id` con el que se abre. Lo que cabe en una fila que cuelga de otro documento. */
+/**
+ * QUÉ DOCUMENTO ES, con las tres palabras de `tipoDeFactura` (jobDocsReparto.js). Sin esto una rectificativa llega con
+ * los mismos conceptos y cantidades que la factura que corrige, y se lee como otro trabajo.
+ */
+function queDocumentoEs(f: Fila): 'rectificativa' | 'justificante' | 'factura' {
+  if (f.type === 'R1') return 'rectificativa';
+  return f.type === 'JUST' || String(f.number ?? '').startsWith('J-') ? 'justificante' : 'factura';
+}
+
+/**
+ * El número, la fecha, el `id` con el que se abre, qué documento es y si está anulada. Lo que cabe en una fila que
+ * cuelga de otro documento. ⚠️ `anulada` es sí o no: el estado tal cual diría también si está cobrada. Quien llame
+ * tiene que traer `type` y `status` de la base.
+ */
 export function facturaEnUnaFila(f: Fila) {
-  return { id: f.id, number: f.number, createdAt: f.createdAt };
+  return { id: f.id, number: f.number, createdAt: f.createdAt, documento: queDocumentoEs(f), anulada: f.status === 'annulled' };
 }
 
 /** El cliente que lleva escrito la factura y, si es anterior a que se escribiera, el de la ficha. */
@@ -26,7 +39,7 @@ function clienteDe(f: Fila) {
   };
 }
 
-/** Una factura de la LISTA: número, fecha y cliente. */
+/** Una factura de la LISTA: su fila y el cliente. */
 export function facturaDeListaSinDinero(f: Fila) {
   return { ...facturaEnUnaFila(f), ...clienteDe(f) };
 }
@@ -34,18 +47,27 @@ export function facturaDeListaSinDinero(f: Fila) {
 /**
  * Las líneas: concepto y cantidad. Las que YaQu añade para restar dinero —el descuento global y los anticipos ya
  * facturados— no son trabajo hecho: no salen, y así tampoco sale el tipo de IVA que llevan escrito en el concepto.
- * Se reconocen por su texto, que escriben `invoiceLines.service.ts` y `finalInvoice.service.ts`, y no por el signo: en
- * una rectificativa van en negativo todas.
+ * Se reconocen por su texto, que escriben `invoiceLines.service.ts` y `finalInvoice.service.ts`, Y por el signo: restan.
+ * Así se queda a la vista la que alguien escribió a mano con un texto parecido. La rectificativa le da la vuelta al
+ * precio de todas (no a la cantidad), y ahí la que restaba suma.
+ * ⚠️ LÍMITE: «Descuento global» escrita a mano y en negativo es igual a la de YaQu, y tampoco sale.
+ *
+ * La rectificativa de una factura sin líneas lleva una sola, con el total y el número de la original: tampoco es trabajo,
+ * y nombraría una factura que quizá no pueda abrir.
  */
-function soloEsDinero(l: Fila): boolean {
+function soloEsDinero(l: Fila, esRectificativa: boolean): boolean {
   const concepto = String(l.concept ?? '');
-  return concepto === 'Descuento global' || concepto.startsWith('Menos anticipo facturado ');
+  if (esRectificativa && concepto.startsWith('Rectificación de la factura ')) return true;
+  const suma = Number(l.price) * (esRectificativa ? -1 : 1) > 0;
+  if (suma) return false;
+  if (concepto === 'Descuento global') return true;
+  return concepto.startsWith('Menos anticipo facturado ') && / \([0-9-]{10}\)/.test(concepto); // «… F-0007 (2026-12-01)»
 }
 
-function lineasSinDinero(lines: unknown) {
+function lineasSinDinero(lines: unknown, esRectificativa: boolean) {
   if (!Array.isArray(lines)) return [];
   return lines
-    .filter((l): l is Fila => !!l && typeof l === 'object' && !soloEsDinero(l as Fila))
+    .filter((l): l is Fila => !!l && typeof l === 'object' && !soloEsDinero(l as Fila, esRectificativa))
     .map((l) => (l.apartado === true ? { concept: l.concept, apartado: true } : { concept: l.concept, qty: l.qty }));
 }
 
@@ -54,5 +76,5 @@ function lineasSinDinero(lines: unknown) {
  * `asignados`, quién la lleva: nombres, que el operario ya leía (SCRUM-597).
  */
 export function facturaDeFichaSinDinero(f: Fila) {
-  return { ...facturaDeListaSinDinero(f), demo: f.demo === true, asignados: f.asignados, lines: lineasSinDinero(f.lines) };
+  return { ...facturaDeListaSinDinero(f), demo: f.demo === true, asignados: f.asignados, lines: lineasSinDinero(f.lines, f.type === 'R1') };
 }

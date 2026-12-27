@@ -130,6 +130,7 @@ router.get('/', async (req, res) => {
         select: {
           id: true, number: true, status: true, total: true, currency: true, createdAt: true,
           customer: { select: { name: true } },
+          type: soloLoSuyo, // SCRUM-1762am · solo a quien se le dice qué documento es
           customerName: true, // SCRUM-1650 · el nombre que quedó escrito en la factura al emitirla
         },
         take: MAX_RESULTS,
