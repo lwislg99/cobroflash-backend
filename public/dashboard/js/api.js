@@ -1756,3 +1756,75 @@ function getProducts(search = "", limit = 20) {
   params.set("limit", String(limit));
   return apiRequest(`/admin/products?${params.toString()}`);
 }
+
+// ═════════════════════════════════════════════════
+// SCRUM-2201 · LA COMA NO SE PIERDE en las casillas `type="number"`
+//
+// Con el navegador en inglés, esas casillas se comen la coma sin avisar: «12,50» entraba como 1250 y
+// se guardaba. Un solo oyente para todo el panel, también para las ventanas que se abren después:
+// la coma entra como punto. En un navegador que ya la entiende no se toca lo que se teclea.
+//
+// Al pegar se mira el número entero: «1.234,56» y «1,234.56» son 1234,56. Lo que no se entiende, o
+// tiene dos lecturas («1,234» en inglés), NO entra: una casilla vacía se ve, otro número no.
+// ═════════════════════════════════════════════════
+(function () {
+  if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+
+  // El idioma de la casilla es el del navegador, no `navigator.language` (medido: pueden ser distintos).
+  const comaPropia = Intl.NumberFormat().format(1.5).includes(',');
+  const SEPARADOR = comaPropia ? ',' : '.';
+
+  // Los enteros, como estaban: años, horas y minutos, desplazamientos, números de serie.
+  const ENTERAS = '[inputmode="numeric"], #libro-anio, #facturas-recibidas-anio, #pp-years';
+  // El descuento de línea pide teclado de enteros, pero admite decimales.
+  const DESCUENTO_DE_LINEA = '.quote-line__dto input';
+  // 🔴 FUERA A PROPÓSITO: la cantidad a facturar de un albarán (`openFacturarParcialSheet`). Es camino de
+  // factura y espera el sí de Luis (SCRUM-2201). Sin él, se queda exactamente como estaba.
+  const CANTIDAD_A_FACTURAR = '[aria-label^="Cantidad a facturar de "]';
+
+  function admiteDecimales(el) {
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return false;
+    if (el.matches(CANTIDAD_A_FACTURAR)) return false;
+    return !el.matches(ENTERAS) || el.matches(DESCUENTO_DE_LINEA);
+  }
+
+  /** Lo que tiene que entrar; `undefined` si el navegador ya lo hace bien, `null` si no se entiende. */
+  function comoDecimal(texto) {
+    const s = texto.replace(/[\s€]/g, '');
+    if (/^-?\d*\.\d*$/.test(s)) return undefined;
+    if (/^-?\d*,\d*$/.test(s)) {
+      if (comaPropia) return undefined;
+      return /^-?[1-9]\d{0,2},\d{3}$/.test(s) ? null : s.replace(',', '.');
+    }
+    const conMiles = /^(-?\d{1,3}(?:\.\d{3})+),(\d*)$/.exec(s) || /^(-?\d{1,3}(?:,\d{3})+)\.(\d*)$/.exec(s);
+    if (conMiles) return conMiles[1].replace(/[.,]/g, '') + SEPARADOR + conMiles[2];
+    if (/^-?\d{1,3}(?:(?:\.\d{3}){2,}|(?:,\d{3}){2,})$/.test(s)) return s.replace(/[.,]/g, '');
+    return null;
+  }
+
+  // `execCommand` y no `value =`: respeta el cursor, la selección y deshacer, y dispara el `input` de siempre.
+  const meter = (texto) => document.execCommand('insertText', false, texto);
+
+  let compuesto = null;
+  document.addEventListener('beforeinput', (e) => {
+    if (!e.data || !/[.,]/.test(e.data) || !admiteDecimales(e.target)) return;
+    // Un teclado que compone la palabra no deja cancelar: se arregla al terminar, abajo.
+    if (!e.cancelable) { compuesto = e.data; return; }
+    const entra = comoDecimal(e.data);
+    if (entra === undefined) return;
+    e.preventDefault();
+    if (entra) meter(entra);
+  }, true);
+
+  document.addEventListener('compositionstart', () => { compuesto = null; }, true);
+  document.addEventListener('compositionend', (e) => {
+    const texto = compuesto;
+    compuesto = null;
+    if (!texto || texto !== e.data || !admiteDecimales(e.target)) return;
+    const entra = comoDecimal(texto);
+    if (entra === undefined) return;
+    // La casilla ya se ha comido la coma: se quita lo que dejó y se pone el número.
+    for (let i = texto.replace(/[^\d.-]/g, '').length; i > 0; i--) document.execCommand('delete');
+    if (entra) meter(entra);
+  }, true);
+})();

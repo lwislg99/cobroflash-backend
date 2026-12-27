@@ -1369,6 +1369,12 @@
 - **Causa:** `Albaran.lineas` es `jsonb` y Postgres devuelve las claves de cada línea en su propio orden; `compararAlta` (`albaranIdempotencia.ts`, SCRUM-358) comparaba el JSON tal cual.
 - **Arreglo (SCRUM-1695):** `compararAlta` ordena las claves de cada línea antes de comparar. Falta verlo en yaqu.app.
 
+### [x] SCRUM-2201 (hallazgo) · Con el navegador en inglés, «12,50» se guardaba como 1250 sin avisar
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, guardando en una base desechable):** con el navegador en inglés, las casillas `type="number"` pierden la coma al teclear y al pegar. «12,50» se guardó como 1250 en el importe de un gasto, el precio de un producto, el de una línea de parte y la cantidad y el precio de un presupuesto; «5,5» entra como 55. En español entra bien.
+- **Causa:** el navegador filtra la coma según SU idioma, antes de que la pantalla la vea. `navigator.language` no lo delata: puede decir «es» con el navegador en inglés.
+- **Arreglo (SCRUM-2201):** un solo oyente en `public/dashboard/js/api.js` mete la coma como punto donde el navegador se la come, y al pegar mira el número entero. Ninguna casilla ni prueba cambiada. Falta verlo en yaqu.app.
+- **Queda PENDIENTE:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`), que es camino de factura y espera el sí de Luis; y `public/admin.html`, que no carga `api.js`. Sin mirar: si alguna cuenta tiene ya importes mal guardados.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
