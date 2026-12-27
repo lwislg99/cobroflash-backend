@@ -20,6 +20,26 @@ const HUECO_DEL_LOGO = 46;
 const AIRE = 6;
 const SEPARACION = 12;
 
+/**
+ * SCRUM-1921d · EL TOPE DE ANCHO, en puntos: los 495 de la hoja menos el texto más largo que cada documento escribe a la
+ * derecha y la separación. Lo mide `tests/scrum1921d-logo-ancho.test.mjs`.
+ */
+export const TOPE_DEL_LOGO = { presupuesto: 280, factura: 250, albaran: 225, parte: 320 } as const;
+
+/**
+ * SCRUM-1921d · DESDE CUÁNDO rige el tope. 🔴 Tiene que ser POSTERIOR al despliegue (regla 29): hasta esta hora todo se
+ * pinta como antes, y lo que se emita o firme antes se queda así para siempre. Una vez servido, no se toca.
+ */
+export const LOGO_CON_TOPE_DESDE = new Date('2026-12-27T19:00:00.000Z');
+
+/** Si un documento se pinta con el tope: manda cuándo se cerró; si sigue abierto, ahora. */
+export function logoConTope(cerradoEl: Date | null | undefined, ahora: Date = new Date()): boolean {
+  return (cerradoEl ?? ahora).getTime() >= LOGO_CON_TOPE_DESDE.getTime();
+}
+
+/** Lo que cada documento escribe a la derecha, a la altura del logo: [cuerpo, texto]. La primera línea va en negrita. */
+export type CabeceraDerecha = ReadonlyArray<readonly [number, string]>;
+
 /** Lo que hay guardado, leído. Lo que no sea un entero dentro de los límites es 100. */
 export function leerTamanoDelLogo(v: unknown): number {
   return typeof v === 'number' && Number.isInteger(v) && v >= LOGO_TAMANO.minimo && v <= LOGO_TAMANO.maximo ? v : LOGO_TAMANO.normal;
@@ -77,9 +97,11 @@ export function pintarLogoElegido(
   caja: readonly [number, number],
   x: number,
   y: number,
+  nuevo?: { conTope?: boolean; tope: number; cabecera: CabeceraDerecha },
 ): { enNormal: boolean; hueco: number; xTexto: number } {
   const deSiempre = { hueco: logo ? HUECO_DEL_LOGO : 0, xTexto: x };
   const pct = leerTamanoDelLogo(tamano);
+  if (logo && nuevo?.conTope) return pintarConTope(doc, logo, pct, caja[1], x, y, nuevo.tope, nuevo.cabecera);
   if (!logo || pct === LOGO_TAMANO.normal) return { enNormal: true, ...deSiempre };
   try {
     exigirImagenLegible(logo); // SCRUM-2196
@@ -90,4 +112,32 @@ export function pintarLogoElegido(
     doc.image(logo, x, y, { fit: [w, h] });
     return { enNormal: false, hueco: Math.max(HUECO_DEL_LOGO, img.height * k + AIRE), xTexto: x + img.width * k + SEPARACION };
   } catch { return { enNormal: false, ...deSiempre }; } // el que no se puede leer no sale, como al 100
+}
+
+/**
+ * SCRUM-1921d · EL TAMAÑO SOBRE LO QUE SE VE AL 100. La línea de siempre lleva `height` y `fit`, y pdfkit con `height` no
+ * mira `fit`: al 100 el logo mide siempre 40 pt de alto (44 en la factura) y lo que dé de ancho. De ahí salen los demás
+ * tamaños, sin tapar nunca lo de la derecha: si al 100 ya lo tapaba, su 100 pasa a ser el tope.
+ */
+function pintarConTope(
+  doc: PDFKit.PDFDocument, logo: Buffer, pct: number, altoNormal: number, x: number, y: number, tope: number, cabecera: CabeceraDerecha,
+): { enNormal: boolean; hueco: number; xTexto: number } {
+  try {
+    exigirImagenLegible(logo);
+    // Abrirla solo la lee y le da número. Se devuelve el número: si no, al 100 el PDF dejaría de salir idéntico.
+    const lector = doc as unknown as { _imageCount: number; openImage(b: Buffer): { width: number; height: number; orientation?: number } };
+    const numero = lector._imageCount;
+    const img = lector.openImage(logo);
+    lector._imageCount = numero;
+    const proporcion = (img.orientation ?? 1) > 4 ? img.height / img.width : img.width / img.height; // una foto girada
+    const anchoNormal = altoNormal * proporcion;
+    const textos = cabecera.map(([cuerpo, t], i) => doc.font(i ? 'Helvetica' : 'Helvetica-Bold').fontSize(cuerpo).widthOfString(t));
+    const tapaba = anchoNormal > doc.page.width - 2 * x - Math.max(...textos);
+    if (pct === LOGO_TAMANO.normal && !tapaba) return { enNormal: true, hueco: HUECO_DEL_LOGO, xTexto: x };
+    const al100 = tapaba ? Math.min(anchoNormal, tope) : anchoNormal;
+    const ancho = Math.min((al100 * pct) / 100, Math.max(tope, al100));
+    const alto = ancho / proporcion;
+    doc.image(logo, x, y, { fit: [ancho, alto] });
+    return { enNormal: false, hueco: Math.max(HUECO_DEL_LOGO, alto + AIRE), xTexto: x + ancho + SEPARACION };
+  } catch { return { enNormal: false, hueco: HUECO_DEL_LOGO, xTexto: x }; } // el que no se puede leer no sale
 }

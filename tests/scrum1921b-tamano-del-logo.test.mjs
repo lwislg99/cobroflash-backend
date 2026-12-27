@@ -23,7 +23,7 @@ process.on('exit', () => { try { fs.rmSync(DISCO, { recursive: true, force: true
 process.env.RAILWAY_VOLUME_MOUNT_PATH = DISCO;
 const require = createRequire(import.meta.url);
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { CAJA_DEL_LOGO, LOGO_TAMANO, MAXIMO_DE_ELECCIONES, anotarTamanoDelLogo, leerHistorialDelLogo, tamanoDelLogoEnDocumento } = require('../dist/core/documentos/tamanoDelLogo.js');
+const { CAJA_DEL_LOGO, LOGO_TAMANO, TOPE_DEL_LOGO, MAXIMO_DE_ELECCIONES, anotarTamanoDelLogo, leerHistorialDelLogo, tamanoDelLogoEnDocumento } = require('../dist/core/documentos/tamanoDelLogo.js');
 const { generateQuotePdf, generateInvoicePdf } = require('../dist/modules/invoicing/infra/pdf/pdf.service.js');
 const { generateAlbaranPdf } = require('../dist/modules/jobs/infra/albaranPdf.service.js');
 const { generatePartePdf } = require('../dist/modules/jobs/infra/partePdf.service.js');
@@ -113,27 +113,31 @@ test('SCRUM-1921b · 100 es lo de siempre: sin dato y con 100 sale el mismo pape
     const con = await pintar(tipo, { logoUrl, logoTamano: 100 });
     const papel = (r) => [r.imagenes, r.rayas, r.textos.map((t) => [t.texto.replace(/\d{9,}/g, '#'), /\d{9,}/.test(t.texto) ? 0 : t.x, t.base, t.cuerpo])];
     assert.deepEqual(papel(con), papel(sin), `🔴 ${tipo}: 100 mueve algo`);
-    const k = Math.min(cajas[tipo][0] / w, cajas[tipo][1] / h);
-    assert.ok(Math.abs(sin.imagenes[0].ancho - w * k) < 0.01, `🔴 ${tipo}: el logo normal ya no cabe en ${cajas[tipo]}`);
+    // SCRUM-1921d · el alto manda: con `height`, pdfkit no mira `fit`.
+    assert.ok(Math.abs(sin.imagenes[0].alto - cajas[tipo][1]) < 0.01, `🔴 ${tipo}: el logo normal ya no mide ${cajas[tipo][1]} pt de alto`);
   }
 });
 
 test('SCRUM-1921b · 🔴 el logo no tapa ningún dato, ni se deforma, en ningún documento ni tamaño', async () => {
-  for (const tipo of Object.keys(DOCUMENTOS)) for (const [nombre, [w, h]] of Object.entries(LOGOS)) {
+  // SCRUM-1921d · con el tope y sin él: lo cerrado antes de que hubiera tope se sigue pintando como entonces.
+  for (const logoConTope of [false, true]) for (const tipo of Object.keys(DOCUMENTOS)) for (const [nombre, [w, h]] of Object.entries(LOGOS)) {
     const logoUrl = pngLiso(w, h);
-    const normal = await pintar(tipo, { logoUrl });
+    const normal = await pintar(tipo, { logoUrl, logoConTope });
+    const al100 = normal.imagenes[0].ancho;
+    const techo = Math.max(TOPE_DEL_LOGO[tipo], al100);
     assert.equal(PASOS.length, 17, '🔴 CIEGO: no recorro todos los pasos de la barra');
     let anterior = 0;
     for (const tamano of PASOS) {
-      const que = `${tipo}, logo ${nombre}, ${tamano}`;
-      const r = tamano === 100 ? normal : await pintar(tipo, { logoUrl, logoTamano: tamano });
+      if (!logoConTope && tamano === 100) continue; // el de siempre sí tapa si es muy ancho: es lo que arregla el tope
+      const que = `${tipo}, logo ${nombre}, ${tamano}, ${logoConTope ? 'con' : 'sin'} tope`;
+      const r = tamano === 100 ? normal : await pintar(tipo, { logoUrl, logoTamano: tamano, logoConTope });
       const [i] = r.imagenes;
       assert.ok(i, `🔴 ${que}: no sale el logo`);
       assert.ok(Math.abs(i.ancho / i.alto - w / h) < 0.01, `🔴 ${que}: deformado`);
-      const k = Math.min(cajaDe(tipo)[0] / w, cajaDe(tipo)[1] / h) * tamano / 100;
+      const k = logoConTope ? Math.min(al100 * tamano / 100, techo) / w : Math.min(cajaDe(tipo)[0] / w, cajaDe(tipo)[1] / h) * tamano / 100;
       assert.ok(Math.abs(i.ancho - w * k) < 0.01, `🔴 ${que}: mide ${i.ancho} pt y tocaban ${w * k}`);
-      assert.ok(i.ancho > anterior, `🔴 ${que}: no crece al mover la barra`);
-      assert.ok(i.ancho <= 180.01 && i.alto <= 70.01, `🔴 ${que}: pasa de los 180 × 70 pt medidos`);
+      assert.ok(i.ancho > anterior || (logoConTope && Math.abs(i.ancho - techo) < 0.01), `🔴 ${que}: no crece al mover la barra`);
+      assert.ok(i.ancho <= (logoConTope ? techo : 180) + 0.01 && i.alto <= 70.01, `🔴 ${que}: pasa de lo medido`);
       anterior = i.ancho;
       for (const t of r.textos.filter((x) => x.pagina === i.pagina)) {
         const pisa = t.x < i.x + i.ancho && t.x + t.ancho > i.x && t.arriba < i.y + i.alto && t.abajo > i.y;
@@ -220,7 +224,7 @@ test('SCRUM-1921b · 🔴 la factura emitida sale con el tamaño de su día, y l
     return { logo: r.imagenes[0], bytes: fs.readFileSync(salida.diskPath) };
   };
   const antes = await emitir(baseConFactura(negocio, new Date('2026-12-09T10:00:00Z')));
-  assert.equal(antes.logo.alto.toFixed(1), '40.0', '🔴 emitida antes de elegir: tenía que salir al 100 (120 × 40 pt)');
+  assert.equal(antes.logo.alto.toFixed(1), '44.0', '🔴 emitida antes de elegir: tenía que salir al 100 (132 × 44 pt)');
   const base = baseConFactura(negocio, new Date('2026-12-11T10:00:00Z'));
   const despues = await emitir(base);
   assert.equal(despues.logo.alto.toFixed(1), '60.0', '🔴 emitida después de elegir: tenía que salir al 150 (180 × 60 pt)');
@@ -288,7 +292,8 @@ test('SCRUM-1921b · 🔴 cada elección se apunta con su fecha, y sólo ocupa s
 });
 
 test('SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue al 150 en presupuesto, albarán y parte', async () => {
-  const fila = { ...NEGOCIO, id: 9922, country: 'ES', timezone: 'Europe/Madrid', logoUrl: pngLiso(900, 300), logoTamano: null, logoTamanoHistorial: null };
+  // Un logo cuadrado mide lo mismo con tope y sin él: esta prueba no depende de en qué día se corre (SCRUM-1921d).
+  const fila = { ...NEGOCIO, id: 9922, country: 'ES', timezone: 'Europe/Madrid', logoUrl: pngLiso(500, 500), logoTamano: null, logoTamanoHistorial: null };
   const cliente = { id: 1, merchantId: 9922, name: 'Cliente de ejemplo', taxId: null };
   const docs = {
     quote: { id: 31, merchantId: 9922, customerId: 1, quoteNumber: 1, total: '121', currency: 'EUR', lines: LINEAS, status: 'sent', acceptedAt: null, createdAt: AT },
@@ -330,15 +335,15 @@ test('SCRUM-1921b · 🔴 firmado al 150, luego 70, luego 120: el firmado sigue 
       Object.assign(docs.quote, { status: 'accepted', acceptedAt: new Date() });
       Object.assign(docs.albaran, { estado: 'firmado', firmadoAt: new Date() });
       Object.assign(docs.parteTrabajo, { estado: 'firmado', firmadoAt: new Date() });
-      assert.deepEqual(await altos(), todos3('55.0'), 'recién firmados, al 150');
+      assert.deepEqual(await altos(), todos3('60.0'), 'recién firmados, al 150');
       await elegir(9922, 70);
-      assert.deepEqual(await altos(), todos3('55.0'), '🔴 al elegir 70, lo firmado al 150 cambia');
+      assert.deepEqual(await altos(), todos3('60.0'), '🔴 al elegir 70, lo firmado al 150 cambia');
       await elegir(9922, 120);
-      assert.deepEqual(await altos(), todos3('55.0'), '🔴 al elegir 120, lo firmado al 150 cambia');
+      assert.deepEqual(await altos(), todos3('60.0'), '🔴 al elegir 120, lo firmado al 150 cambia');
       assert.deepEqual(fila.logoTamanoHistorial.map((e) => e.tamano), [150, 120], 'el 70 no lo usó nadie');
       Object.assign(docs.quote, { status: 'sent', acceptedAt: null });
       docs.albaran.firmadoAt = null; docs.parteTrabajo.firmadoAt = null;
-      assert.deepEqual(await altos(), todos3('44.0'), 'sin firmar: el de hoy');
+      assert.deepEqual(await altos(), todos3('48.0'), 'sin firmar: el de hoy');
     });
   } finally { srv.close(); }
 });
@@ -386,8 +391,8 @@ test('SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone 
       for (const tipo of ['presupuesto', 'factura']) {
         v.nodos().find((x) => x.tagName === 'BUTTON' && x.getAttribute('data-hoja') === tipo).disparar('click');
         const pdf = await posicionesAlPintar(() => (tipo === 'presupuesto'
-          ? generateQuotePdf({ quoteId: ++n, quoteNumber: 1, merchant: { ...NEGOCIO, logoUrl, logoTamano: tamano }, customer: { name: 'Cliente de ejemplo' }, currency: 'EUR', total: '181.50', lines: LINEAS, country: 'ES' })
-          : DOCUMENTOS.factura({ logoUrl, logoTamano: tamano })));
+          ? generateQuotePdf({ quoteId: ++n, quoteNumber: 1, merchant: { ...NEGOCIO, logoUrl, logoTamano: tamano, logoConTope: true }, customer: { name: 'Cliente de ejemplo' }, currency: 'EUR', total: '181.50', lines: LINEAS, country: 'ES' })
+          : DOCUMENTOS.factura({ logoUrl, logoTamano: tamano, logoConTope: true })));
         for (const t of ['Emisor: Tu empresa', 'Cliente: Cliente de ejemplo', 'Material de ejemplo']) {
           const enPantalla = Number(v.nodos().find((x) => x.getAttribute && x.getAttribute('font-size') && x.textContent === t).getAttribute('y'));
           const enPdf = pdf.textos.find((x) => x.texto === t)?.base;

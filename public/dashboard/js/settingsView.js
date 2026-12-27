@@ -45,11 +45,20 @@ const TEXTOS_HOJA = {
 // los ata. `bajadaPorElLogo`: cuánto baja lo que va debajo de la cabecera cuando el logo es alto.
 const LOGO_TAMANO = { minimo: 70, normal: 100, maximo: 150, paso: 5 };
 const LOGO_CAJAS = { presupuesto: [110, 40], factura: [120, 44] };
+// SCRUM-1921d · `TOPE_DEL_LOGO` y lo que queda libre a la izquierda del texto más largo de cada cabecera (el presupuesto,
+// con su «Válido hasta…»). Los ata tests/scrum1921d-logo-ancho.test.mjs, contra el PDF de verdad.
+const LOGO_TOPES = { presupuesto: { tope: 280, libre: 293 }, factura: { tope: 250, libre: 404 } };
 const LOGO_PAUSA_MS = 500; // con las flechas, cada pulsación «suelta» la barra: se guarda al parar
 function bajadaPorElLogo(tipo, tamano, ancho, alto) {
   if (tamano === LOGO_TAMANO.normal || !(ancho > 0) || !(alto > 0)) return 0;
-  const [w, h] = LOGO_CAJAS[tipo];
-  return Math.max(0, 50 + alto * Math.min(w / ancho, h / alto) * tamano / 100 + 6 - HOJAS_DE_EJEMPLO[tipo].finDeCabecera);
+  return Math.max(0, 50 + anchoDelLogo(tipo, tamano, ancho, alto) * alto / ancho + 6 - HOJAS_DE_EJEMPLO[tipo].finDeCabecera);
+}
+// Lo que mide el logo de ancho, en puntos: la misma cuenta que `pintarConTope`.
+function anchoDelLogo(tipo, tamano, ancho, alto) {
+  const { tope, libre } = LOGO_TOPES[tipo];
+  const normal = LOGO_CAJAS[tipo][1] * ancho / alto;
+  const al100 = normal > libre ? tope : normal;
+  return Math.min(al100 * tamano / 100, Math.max(tope, al100));
 }
 // Lo que el PDF escribe DEBAJO de la cabecera, con datos inventados. Cada fila es
 // [x, línea base, cuerpo, ancla ('i' izquierda, 'd' derecha, 'c' centro), negrita, texto], en puntos de un A4
@@ -770,6 +779,9 @@ function renderSettingsView(container) {
       logoDocNumero.textContent = hoja.numero;
       logoDocHoja.classList.toggle("logo-doc__hoja--factura", tipo === "factura");
       logoDocHoja.style.setProperty("--logo-escala", String(logoTamano / 100));
+      const [ancho, alto] = [logoDocImg.naturalWidth, logoDocImg.naturalHeight];
+      // La caja va a escala: aquí se dice cuánto mide antes de escalarla.
+      logoDocHoja.style.setProperty("--logo-ancho", String(ancho > 0 && alto > 0 ? anchoDelLogo(tipo, logoTamano, ancho, alto) * 100 / logoTamano : LOGO_CAJAS[tipo][0]));
       if (logoDocPapel) logoDocPapel.remove();
       logoDocPapel = dibujarHojaDeEjemplo(tipo, fLogoUrl.input.value ? bajadaPorElLogo(tipo, logoTamano, logoDocImg.naturalWidth, logoDocImg.naturalHeight) : 0);
       logoDocHoja.appendChild(logoDocPapel);
