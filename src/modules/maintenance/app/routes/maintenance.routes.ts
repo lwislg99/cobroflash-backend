@@ -1,15 +1,22 @@
 // src/modules/maintenance/app/routes/maintenance.routes.ts — MANT-1 (A15.1)
 // Alta del plan desde el toggle del presupuesto aceptado + cancelación.
 // SCRUM-2198e: las listas de comprobación de las revisiones, bajo `/listas` (de serie, copia de la empresa y edición).
+// SCRUM-2198f: instalaciones, detectores, planes de revisión y lo que vence.
 // Todo tras flag MAINTENANCE_ENABLED (merchant opt-in, OFF): sin flag → 404.
 import { cabeEnColumnaInt, INT_COLUMNA_MAX } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
-import { Router, type RequestHandler } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../../../core/db/prisma';
 import { isFlagEnabled } from '../../../../core/flags';
 import { addMonths } from '../../domain/maintenance.service';
 import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems } from '../../../jobs/domain/listasDeAlarmas'; // SCRUM-2198e
+import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-2198f
+import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
+import {
+  aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, SOLO_REVISIONES, sumarMeses,
+  venceElDia, zonaDeLaEmpresa,
+} from '../../domain/agendaRevisiones';
 import { requireRole } from '../../../../core/http/authMiddleware'; // A12.4 (S1: default admin-only)
 
 const router = Router();
@@ -114,7 +121,7 @@ const soloConMantenimientos: RequestHandler = async (req, res, next) => {
     if (await maintenanceEnabled(req.merchantId)) return next();
     return res.status(404).json({ error: 'not_found' });
   } catch (err) {
-    console.error('[/admin/maintenance/listas]', err);
+    console.error('[/admin/maintenance]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
 };
@@ -227,6 +234,247 @@ router.put('/listas/:id', soloConMantenimientos, requireRole('admin'), async (re
     console.error('[PUT /admin/maintenance/listas/:id]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
+});
+
+// ── SCRUM-2198f · INSTALACIONES, DETECTORES Y PLANES DE REVISIÓN ─────────────────────────────────────
+//
+// Una instalación es un `Equipment` sin padre; un detector, uno con `parentId`. UN SOLO NIVEL: el borrado baja por
+// `parentId` hasta el fondo, y un ciclo lo dejaría dando vueltas.
+// Los errores son códigos (`error` y `details.motivo`): la frase la pone la pantalla.
+
+/** Lo que se le contesta a quien pide algo que no puede ser. Lanzado dentro de la transacción, la deshace. */
+class Rechazo extends Error {
+  constructor(readonly status: number, readonly cuerpo: { error: string; details?: unknown }) { super(cuerpo.error); }
+}
+const noEncontrado = (error = 'not_found') => new Rechazo(404, { error });
+const noVale = (motivo: string, donde: string) => new Rechazo(400, { error: 'validation_error', details: { motivo, donde } });
+
+function contestarFallo(res: Response, ruta: string, err: unknown) {
+  if (err instanceof Rechazo) return res.status(err.status).json(err.cuerpo);
+  console.error(`[${ruta}]`, err);
+  return res.status(500).json({ error: 'internal_error' });
+}
+function leer<T>(esquema: z.ZodType<T>, bruto: unknown): T {
+  const parsed = esquema.safeParse(bruto);
+  if (!parsed.success) throw new Rechazo(400, { error: 'validation_error', details: parsed.error.flatten() });
+  return parsed.data;
+}
+function idDeLaRuta(bruto: unknown): number {
+  const id = Number(bruto);
+  if (!cabeEnColumnaInt(id)) throw new Rechazo(400, { error: 'invalid_id' });
+  return id;
+}
+
+/** Cerrojo por empresa (1759): quién cuelga de quién y qué plan hay se mira y se escribe sin que otro cambie entre medias. */
+const INSTALACIONES_LOCK_NS = 1759;
+const conCerrojo = <T>(merchantId: number, hacer: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(async (tx) => {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${merchantId}::int)`;
+  return hacer(tx);
+});
+
+const idSchema = z.number().int().positive().max(INT_COLUMNA_MAX);
+const textoOpcional = z.string().trim().max(200).nullable().optional().transform((v) => v || (v === undefined ? undefined : null));
+const dia = z.string().refine((s) => /^20\d{2}-\d{2}-\d{2}$/.test(s) && diaExiste(s));
+const paginaSchema = z.coerce.number().int().min(1).max(10_000).default(1);
+
+// Los campos del aparato son los de la ficha del cliente (SCRUM-1833b), más los de la instalación.
+const elementoSchema = equipoCreateSchema.extend({ location: textoOpcional });
+const instalacionSchema = elementoSchema.extend({ customerId: idSchema, customerSiteId: idSchema.nullable().optional(), contractRef: textoOpcional });
+const editarInstalacionSchema = instalacionSchema.omit({ customerId: true }).extend({ parentId: idSchema.nullable() }).partial()
+  .refine((b) => Object.keys(b).length > 0, { message: 'nada_que_cambiar' });
+const listarSchema = z.strictObject({ customerId: z.coerce.number().int().positive().max(INT_COLUMNA_MAX).optional(), pagina: paginaSchema });
+
+const fechaODejar = (v: string | null | undefined) => (v ? aFecha(v) : v);
+const columnasDeEquipo = <T extends { installedOn?: string | null; warrantyUntil?: string | null }>(datos: T) =>
+  ({ ...datos, installedOn: fechaODejar(datos.installedOn) as Date | null | undefined, warrantyUntil: fechaODejar(datos.warrantyUntil) as Date | null | undefined });
+
+/** El sitio tiene que ser de ESE cliente de ESTA empresa: `customer_site_id` no tiene clave ajena que lo diga. */
+async function exigirSitio(tx: Prisma.TransactionClient, merchantId: number, customerId: number, customerSiteId: number | null | undefined) {
+  if (!customerSiteId) return;
+  const sitio = await tx.customerSite.findFirst({ where: { id: customerSiteId, merchantId, customerId }, select: { id: true } });
+  if (!sitio) throw noEncontrado('site_not_found');
+}
+
+/** La ficha entera: la instalación, sus detectores y sus planes. */
+async function fichaDeInstalacion(merchantId: number, id: number) {
+  const [instalacion] = await instalacionesConNombres({ merchantId, id });
+  if (!instalacion) throw noEncontrado();
+  const [elements, planes, zona] = await Promise.all([
+    instalacionesConNombres({ merchantId, parentId: id }),
+    prisma.maintenancePlan.findMany({ where: { merchantId, ...SOLO_REVISIONES, equipmentId: id }, orderBy: { id: 'asc' }, select: COLUMNAS_DE_PLAN }),
+    zonaDeLaEmpresa(merchantId),
+  ]);
+  return { ...instalacion, elements, plans: planes.map((p) => planParaFuera(p, zona)) };
+}
+
+// GET /admin/maintenance/instalaciones — las de la empresa, o las de un cliente
+router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { customerId, pagina } = leer(listarSchema, req.query);
+    const where = { merchantId: req.merchantId, parentId: null, ...(customerId && { customerId }) };
+    const [total, instalaciones] = await Promise.all([
+      prisma.equipment.count({ where }),
+      instalacionesConNombres(where, { take: POR_PAGINA, skip: (pagina - 1) * POR_PAGINA }),
+    ]);
+    const cuantos = await prisma.equipment.groupBy({
+      by: ['parentId'], where: { merchantId: req.merchantId, parentId: { in: instalaciones.map((i) => i.id) } }, _count: { _all: true },
+    });
+    return res.json({
+      total, porPagina: POR_PAGINA,
+      instalaciones: instalaciones.map((i) => ({ ...i, elementCount: cuantos.find((c) => c.parentId === i.id)?._count._all ?? 0 })),
+    });
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
+});
+
+// GET /admin/maintenance/instalaciones/:id — su ficha
+router.get('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await fichaDeInstalacion(req.merchantId, idDeLaRuta(req.params.id)));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones/:id', err); }
+});
+
+// POST /admin/maintenance/instalaciones — alta
+router.post('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const datos = leer(instalacionSchema, req.body);
+    const { id } = await prisma.$transaction(async (tx) => {
+      const cliente = await tx.customer.findFirst({ where: { id: datos.customerId, merchantId: req.merchantId }, select: { id: true } });
+      if (!cliente) throw noEncontrado('customer_not_found');
+      await exigirSitio(tx, req.merchantId, datos.customerId, datos.customerSiteId);
+      return tx.equipment.create({ data: { ...columnasDeEquipo(datos), merchantId: req.merchantId }, select: { id: true } });
+    });
+    return res.status(201).json(await fichaDeInstalacion(req.merchantId, id));
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/instalaciones', err); }
+});
+
+// POST /admin/maintenance/instalaciones/:id/elementos — un detector, sirena o teclado de esa instalación
+router.post('/instalaciones/:id/elementos', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const parentId = idDeLaRuta(req.params.id);
+    const datos = leer(elementoSchema, req.body);
+    const { id } = await conCerrojo(req.merchantId, async (tx) => {
+      const padre = await tx.equipment.findFirst({ where: { id: parentId, merchantId: req.merchantId }, select: { customerId: true, parentId: true } });
+      if (!padre) throw noEncontrado();
+      if (padre.parentId !== null) throw noVale('padre_es_un_elemento', 'parentId');
+      // El cliente lo pone la instalación. El sitio no se repite: es el de ella, y si cambia no hay dos que divergan.
+      return tx.equipment.create({ data: { ...columnasDeEquipo(datos), merchantId: req.merchantId, customerId: padre.customerId, parentId }, select: { id: true } });
+    });
+    const [elemento] = await instalacionesConNombres({ merchantId: req.merchantId, id });
+    return res.status(201).json(elemento);
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/instalaciones/:id/elementos', err); }
+});
+
+// PUT /admin/maintenance/instalaciones/:id — editar una instalación o un detector, y moverlo con `parentId`
+router.put('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const datos = leer(editarInstalacionSchema, req.body);
+    await conCerrojo(req.merchantId, async (tx) => {
+      const laSuya = { id, merchantId: req.merchantId };
+      const actual = await tx.equipment.findFirst({ where: laSuya, select: { customerId: true, parentId: true } });
+      if (!actual) throw noEncontrado();
+      const padreId = datos.parentId === undefined ? actual.parentId : datos.parentId;
+      if (datos.parentId) await exigirPadre(tx, req.merchantId, id, actual.customerId, datos.parentId);
+      if (padreId !== null && datos.customerSiteId) throw noVale('sitio_es_de_la_instalacion', 'customerSiteId');
+      await exigirSitio(tx, req.merchantId, actual.customerId, datos.customerSiteId);
+      await tx.equipment.updateMany({ where: laSuya, data: { ...columnasDeEquipo(datos), ...(padreId !== null && { customerSiteId: null }) } });
+    });
+    return res.json(await fichaDeInstalacion(req.merchantId, id));
+  } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id', err); }
+});
+
+/** Quién puede ser padre: una instalación del mismo cliente. Y quién puede colgar: lo que no tiene ni detectores ni plan. */
+async function exigirPadre(tx: Prisma.TransactionClient, merchantId: number, id: number, customerId: number, parentId: number) {
+  if (parentId === id) throw noVale('padre_de_si_mismo', 'parentId');
+  const padre = await tx.equipment.findFirst({ where: { id: parentId, merchantId, customerId }, select: { parentId: true } });
+  if (!padre) throw noEncontrado('parent_not_found');
+  if (padre.parentId !== null) throw noVale('padre_es_un_elemento', 'parentId');
+  if (await tx.equipment.count({ where: { merchantId, parentId: id } })) throw noVale('tiene_elementos', 'parentId');
+  if (await tx.maintenancePlan.count({ where: { merchantId, equipmentId: id } })) throw noVale('tiene_planes', 'parentId');
+}
+
+const planSchema = z.strictObject({
+  equipmentId: idSchema,
+  checklistId: idSchema,
+  title: z.string().trim().min(1).max(120).optional(),
+  intervalMonths: meses.optional(),
+  maxIntervalMonths: meses.nullable().optional(),
+  lastDoneOn: dia.nullable().optional(),
+  nextDueOn: dia.optional(),
+});
+const editarPlanSchema = z.strictObject({
+  title: z.string().trim().min(1).max(120), intervalMonths: meses, maxIntervalMonths: meses.nullable(), nextDueOn: dia, active: z.boolean(),
+}).partial().refine((b) => Object.keys(b).length > 0, { message: 'nada_que_cambiar' });
+
+const exigirTope = (intervalMonths: number, maxIntervalMonths: number | null) => {
+  if (maxIntervalMonths !== null && maxIntervalMonths < intervalMonths) throw noVale('maximo_menor_que_intervalo', 'maxIntervalMonths');
+};
+
+// POST /admin/maintenance/planes — el plan de revisión de una instalación, con los plazos de su lista si no se dicen otros
+router.post('/planes', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { equipmentId, checklistId, nextDueOn, lastDoneOn, ...dicho } = leer(planSchema, req.body);
+    const merchantId = req.merchantId;
+    const zona = await zonaDeLaEmpresa(merchantId);
+    if (lastDoneOn && lastDoneOn > diaNaturalEn(new Date(), zona)) throw noVale('ultima_en_el_futuro', 'lastDoneOn');
+    const { plan, nuevo } = await conCerrojo(merchantId, async (tx) => {
+      const instalacion = await tx.equipment.findFirst({ where: { id: equipmentId, merchantId }, select: { customerId: true, parentId: true } });
+      if (!instalacion) throw noEncontrado('installation_not_found');
+      if (instalacion.parentId !== null) throw noVale('no_es_instalacion', 'equipmentId'); // la revisión es de la instalación entera
+      const lista = await tx.maintenanceChecklist.findFirst({
+        where: { id: checklistId, merchantId, archivedAt: null }, select: { name: true, intervalMonths: true, maxIntervalMonths: true },
+      });
+      if (!lista) throw noEncontrado('checklist_not_found');
+      // Un plan por instalación y lista, aunque esté pausado: dos toques no dan dos, y el pausado se reanuda.
+      const ya = await tx.maintenancePlan.findFirst({ where: { merchantId, ...SOLO_REVISIONES, equipmentId, checklistId }, select: COLUMNAS_DE_PLAN });
+      if (ya) return { plan: ya, nuevo: false };
+      const intervalMonths = dicho.intervalMonths ?? lista.intervalMonths;
+      const maxIntervalMonths = dicho.maxIntervalMonths === undefined ? lista.maxIntervalMonths : dicho.maxIntervalMonths;
+      exigirTope(intervalMonths, maxIntervalMonths);
+      const vence = nextDueOn ?? (lastDoneOn && sumarMeses(lastDoneOn, intervalMonths));
+      if (!vence) throw noVale('falta_fecha', 'nextDueOn');
+      const creado = await tx.maintenancePlan.create({
+        data: {
+          merchantId, customerId: instalacion.customerId, equipmentId, checklistId, title: dicho.title ?? lista.name,
+          intervalMonths, maxIntervalMonths, lastDoneOn: lastDoneOn ? aFecha(lastDoneOn) : null,
+          nextDueAt: venceElDia(vence, zona),
+          proposeQuote: false, // SIEMPRE: por defecto la columna es `true`, y el aviso diario le haría un presupuesto
+        },
+        select: COLUMNAS_DE_PLAN,
+      });
+      return { plan: creado, nuevo: true };
+    });
+    return res.status(nuevo ? 201 : 200).json(planParaFuera(plan, zona));
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/planes', err); }
+});
+
+// PUT /admin/maintenance/planes/:id — cambiar la fecha o los plazos, pausar (`active: false`) y reanudar
+router.put('/planes/:id', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const { nextDueOn, ...cambios } = leer(editarPlanSchema, req.body);
+    const zona = await zonaDeLaEmpresa(req.merchantId);
+    const plan = await conCerrojo(req.merchantId, async (tx) => {
+      // Solo planes de revisión: mover la fecha de uno de los de antes haría saltar su propuesta de presupuesto.
+      const elSuyo = { id, merchantId: req.merchantId, ...SOLO_REVISIONES };
+      const actual = await tx.maintenancePlan.findFirst({ where: elSuyo, select: COLUMNAS_DE_PLAN });
+      if (!actual) throw noEncontrado();
+      const { intervalMonths, maxIntervalMonths } = { ...actual, ...cambios };
+      exigirTope(intervalMonths, maxIntervalMonths);
+      await tx.maintenancePlan.updateMany({ where: elSuyo, data: { ...cambios, ...(nextDueOn && { nextDueAt: venceElDia(nextDueOn, zona) }) } });
+      return tx.maintenancePlan.findFirst({ where: elSuyo, select: COLUMNAS_DE_PLAN });
+    });
+    if (!plan) throw noEncontrado();
+    return res.json(planParaFuera(plan, zona));
+  } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/planes/:id', err); }
+});
+
+// GET /admin/maintenance/revisiones — vencidas, este mes y próximas
+router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { pagina } = leer(z.strictObject({ pagina: paginaSchema }), req.query);
+    return res.json(await agendaDeRevisiones(req.merchantId, new Date(), pagina));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/revisiones', err); }
 });
 
 function serialize(p: {
