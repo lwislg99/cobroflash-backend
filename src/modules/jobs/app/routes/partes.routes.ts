@@ -65,7 +65,7 @@ import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
 import { algoContestado, contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
 import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; // SCRUM-2198g
-import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
+import { recordAudit, recordAuditOrThrow } from '../../../system/audit.service'; // SCRUM-2046 · SCRUM-2198x
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
 import { esCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado'; // SCRUM-2198u
@@ -1691,15 +1691,33 @@ function leerTiempoAMano(body: any, dia: string, zona: string):
 }
 
 /**
+ * SCRUM-2198x · El parte del que se quitó el tiempo que llegó con esta clave, o `null`. Se fía del rastro porque «Quitar» lo escribe en
+ * la misma transacción que borra. Lo sirve el índice por empresa y acción: solo mira lo quitado en esta empresa.
+ */
+async function parteDelQuitado(db: Pick<typeof prisma, 'auditLog'>, merchantId: number, claveEnvio: string): Promise<number | null> {
+  const fila = await db.auditLog.findFirst({
+    where: { merchantId, action: 'tramo_quitado', meta: { path: ['claveEnvio'], equals: claveEnvio } }, select: { entityId: true },
+  });
+  return fila?.entityId ?? null;
+}
+
+/**
  * SCRUM-2198u · ¿Está ya apuntado el envío con esta clave? `null` = no. Si es el mismo tiempo, del mismo día y en el mismo
  * parte, 201 y la vista; si no, la clave se usó para otra cosa. El día que no se dijo es el de cuando se apuntó. Si después se
  * corrigió (✎), lo que se envió ya no está para compararlo: basta el parte, el día y que sean horas o un rato. Manda lo corregido.
+ * Y si se quitó, tampoco vuelve: 201 y el tiempo del parte tal como está (SCRUM-2198x).
  */
 async function envioYaApuntado(merchantId: number, parteId: number, claveEnvio: string, escrito: any, diaPedido: unknown): Promise<{ code: number; body: Record<string, unknown> } | null> {
   const ya = await prisma.parteTramo.findFirst({
     where: { merchantId, claveEnvio }, select: { parteId: true, inicio: true, fin: true, minutos: true, dia: true, createdAt: true, updatedAt: true },
   });
-  if (!ya) return null;
+  if (!ya) {
+    const suParte = await parteDelQuitado(prisma, merchantId, claveEnvio);
+    if (suParte === null) return null;
+    return suParte === parteId
+      ? { code: 201, body: { tiempo: await tiempoDelParte(merchantId, parteId) } }
+      : { code: 409, body: { error: 'tramo_clave_repetida' } };
+  }
   const zonas = await zonasDe(merchantId);
   const suDia = ya.dia ? ya.dia.toISOString().slice(0, 10) : diaNaturalEn(ya.createdAt, zonas.pintar);
   const leido = leerTiempoAMano(escrito, suDia, zonas.aMano);
@@ -1715,6 +1733,8 @@ async function envioYaApuntado(merchantId: number, parteId: number, claveEnvio: 
 
 /** El parte se firmó entre leerlo y apuntarle el tiempo. */
 class ParteFirmadoError extends Error {}
+/** El tiempo de este envío se quitó mientras se volvía a apuntar. */
+class TramoQuitadoError extends Error {}
 
 // ── POST /admin/partes/:id/tramos — el tiempo a mano: { de, a } o { minutos }, y { dia?, claveEnvio? } ──
 //
@@ -1762,9 +1782,15 @@ router.post('/:id/tramos', async (req: any, res) => {
           const sigue = await tx.parteTrabajo.updateMany({ where: { id: parte.id, merchantId: req.merchantId, estado: parte.estado }, data: { updatedAt: parte.updatedAt } });
           if (sigue.count !== 1) throw new ParteFirmadoError(puedeEditarContenido('firmado').motivo ?? '');
           await tx.parteTramo.create({ data: { ...data, claveEnvio } });
+          // Si lo estaban quitando, el índice único ha hecho esperar a que acabaran: ahora se ve, y esto se deshace.
+          if (await parteDelQuitado(tx, req.merchantId, claveEnvio) !== null) throw new TramoQuitadoError();
         });
       } catch (e: any) {
         if (e instanceof ParteFirmadoError) return res.status(409).json({ error: 'parte_locked', message: e.message });
+        if (e instanceof TramoQuitadoError) {
+          const quitado = await envioYaApuntado(req.merchantId, parte.id, claveEnvio, escrito, diaPedido);
+          if (quitado) return res.status(quitado.code).json(quitado.body);
+        }
         // El mismo envío dos veces a la vez: el otro ha llegado antes, y se contesta lo que contestaría ahora.
         const ya = e?.code === 'P2002' && await envioYaApuntado(req.merchantId, parte.id, claveEnvio, escrito, diaPedido);
         if (!ya) throw e;
@@ -1834,8 +1860,18 @@ router.delete('/:id/tramos/:tramoId', async (req: any, res) => {
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const tramoId = tramoIdDe(req);
     if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
-    const r = await prisma.parteTramo.deleteMany({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
-    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    // SCRUM-2198x · Con su rastro o nada. Dentro, `prisma` ES la transacción.
+    const quitado = await prisma.$transaction(async (prisma) => {
+      const tramo = await prisma.parteTramo.findFirst({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id }, select: { claveEnvio: true } });
+      const r = await prisma.parteTramo.deleteMany({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
+      if (r.count === 0) return false;
+      await recordAuditOrThrow({
+        merchantId: req.merchantId, teamMemberId: req.teamMemberId ?? null, action: 'tramo_quitado', entityType: 'parte', entityId: parte.id,
+        meta: tramo?.claveEnvio ? { claveEnvio: tramo.claveEnvio } : null,
+      }, prisma);
+      return true;
+    });
+    if (!quitado) return res.status(404).json({ error: 'not_found' });
     return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[DELETE /admin/partes/:id/tramos/:tramoId]', err?.message || err);
