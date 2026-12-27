@@ -561,3 +561,49 @@ comunes de los importadores (`leerFichero`, `importadorCatalogo/motor.ts` y `pet
 | Dos personas a la vez no duplican; un fallo no deja medio lote | `tests/scrum2198m-postgres.test.mjs` |
 | La vista previa no escribe y dice fila a fila qué pasará | M3, M5 y M6 |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |
+
+## 2198m bis · La importación cabe en los 5 s de siempre, y la lista de lotes
+
+**Puesto:** S1 · **Rama:** `scrum-2198m-importar-instalaciones` · 27-dic-2026
+**Medido contra:** `origin/main` = `f1765c3c47113c2b4316594e4cadffcd010fa1fc` · 2026-12-27T06:11:02Z, sobre `ca13c6aec`
+A9: el fallo que generaliza (subir el tiempo de una transacción) ya lo caza `tests/scrum728-seccion-critica-de-la-serie.test.mjs`, que es quien lo vio.
+Mutaciones: catálogo → `tests/scrum2198m-importar-instalaciones.test.mjs`
+Mutaciones: con base → `tests/scrum2198m-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+La primera entrega subía el tiempo de la transacción a 60 s. Se quita: vuelven los 5 s. Solo la transacción, contra el Postgres de este PC, con
+seis detectores y un plan por instalación; el peor de cuatro (empresa vacía y con 4.500 instalaciones, dos veces cada una):
+
+| Filas | Importar antes | Importar ahora | Deshacer antes | Deshacer ahora |
+|---|---|---|---|---|
+| 1.000 | 990 ms | 427 ms | 458 ms | 102 ms |
+| 2.500 | 2.251 ms | **1.066 ms** | 787 ms | **205 ms** |
+| 5.000 | 3.952 ms | 1.955 ms (ya no se admite; otras veces, 2.600) | **fallaba** | 426 ms |
+| 2.500, todas de un cliente que ya tiene 2.500 | 9.774 ms | **1.131 ms** | 256 ms | **233 ms** |
+
+- **Lo caro es escribir, no mirar:** cotejar son unos 100 ms. Por eso sigue dentro del cerrojo. La excepción era un cliente con miles de alarmas (una cadena):
+  cada fila se comparaba con todas las suyas, casi 9 s. Ahora solo con las de su mismo número de serie o su mismo nombre. Los detectores se ponen con una sola sentencia, que
+  copia cliente, lote e instante de su instalación.
+- **El tope baja de 5.000 a 2.500 filas** (`demasiadas_filas`, `max: 2500`), **y a 15.000 detectores** (`demasiados_detectores`, `max: 15000`): una celda puede
+  decir «100 PIR».
+- 🔴 **Deshacer un lote de 5.000 filas fallaba siempre** (500): preguntaba por cada detector y pasaba de los 32.767 parámetros que admite Postgres.
+  Ahora lee lo que la empresa tiene apuntado a cualquier aparato y lo cruza aquí.
+- **Si se acaba el tiempo** (o esperando a otra importación): 503 `tiempo_agotado` y no queda nada escrito. Vale para todas las rutas de
+  instalaciones que toman el cerrojo; antes era un 500.
+- **`GET /import/lotes`** → `{ lotes: [{ lote, createdAt, instalaciones, detectores, planes }] }`, del más nuevo al más viejo, 50 como mucho. Lo que
+  queda de cada uno; uno deshecho del todo no sale. Sin columnas ni índices nuevos.
+
+### Límites
+
+- 🟠 Con una fila por detector, partir un Excel grande entre dos filas de la MISMA alarma pierde los del segundo trozo: la alarma ya existe. Se
+  parte entre alarmas.
+- 🟠 Los planes de un lote se cuentan por su instante, porque no lo guardan. Uno añadido después no cuenta.
+- 🟠 No está medido en la base de producción: aquí sobra más de cuatro veces.
+- El censo de scrum1185 tampoco pide declarar esta ruta. En scrum419, la prueba con Postgres pasa de 4 a 6 casos (mismo permiso de arriba).
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Ninguna transacción sube su tiempo | `tests/scrum728-seccion-critica-de-la-serie.test.mjs` |
+| Tiempo agotado a medias: nada escrito y se dice | `tests/scrum2198m-postgres.test.mjs` |
+| El fichero más grande entra y se deshace; y todo de un solo cliente | La misma |
+| Los lotes de la empresa, solo para el administrador | M1 y M11 |
+| Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |

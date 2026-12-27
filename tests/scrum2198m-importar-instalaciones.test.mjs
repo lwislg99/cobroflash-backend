@@ -45,10 +45,23 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'if (faltanListas.length > 0) return { faltanListas };', a: '', cae: 'SCRUM-2198m M7' },
   // ── deshacer ──
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'e.updatedAt.getTime() !== e.createdAt.getTime()', a: 'false', cae: 'SCRUM-2198m M8' },
-  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '{ maintenancePlanId: { in: planes.map((p) => p.id) } }', a: '{ maintenancePlanId: -1 }', cae: 'SCRUM-2198m M8' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '{ maintenancePlanId: { not: null } }', a: '{ maintenancePlanId: -1 }', cae: 'SCRUM-2198m M8' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '...delLote.filter((e) => e.parentId !== null), ', a: '', cae: 'SCRUM-2198m M8' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'tiene_partes: todo.some((e) => conParte.has(e.id)),', a: '', cae: 'SCRUM-2198m M8' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'detectores_anadidos: elementos.some((e) => e.importLote !== lote),', a: '', cae: 'SCRUM-2198m M8' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'plan_anadido: sus.some((p) => p.createdAt.getTime() !== r.createdAt.getTime()),', a: '', cae: 'SCRUM-2198m M8' },
+  // ── los topes y el tiempo ──
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'p.tabla.filas.length > FILAS_MAX', a: 'false', cae: 'SCRUM-2198m M7' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "  if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);\n", a: '', cae: 'SCRUM-2198m M7' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "  if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });\n", a: '', cae: 'SCRUM-2198m M7' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "    if (puestos !== detectores.length) throw new Error('detectores_sin_poner');\n", a: '', cae: 'SCRUM-2198m M7' },
+  // ── los lotes que quedan ──
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.get('/import/lotes', soloConMantenimientos, requireRole('admin'),", a: "router.get('/import/lotes', soloConMantenimientos,", cae: 'SCRUM-2198m M1' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'const delLote = { merchantId, importLote: { not: null } };', a: 'const delLote = { importLote: { not: null } };', cae: 'SCRUM-2198m M11' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'where: { merchantId, ...SOLO_REVISIONES, createdAt:', a: 'where: { ...SOLO_REVISIONES, createdAt:', cae: 'SCRUM-2198m M11' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "_min: { createdAt: 'desc' }", a: "_min: { createdAt: 'asc' }", cae: 'SCRUM-2198m M11' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'take: LOTES_MAX,', a: '', cae: 'SCRUM-2198m M11' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'detectores: l._count._all - suyas,', a: 'detectores: l._count._all,', cae: 'SCRUM-2198m M11' },
 ];
 
 const A = 7, B = 8, APAGADA = 9, BAR = 1, LUNA = 2, OTRO_LUNA = 3, SIN_NIF = 4, DE_B = 5;
@@ -56,7 +69,7 @@ const NIF_BAR = 'B47301213', NIF_NUEVO = '12345678Z';
 let T, escrito, serie;
 const cumple = (v, c) => {
   if (c === null || typeof c !== 'object') return v === c;
-  return Object.entries(c).every(([op, x]) => ({ in: () => x.includes(v), not: () => v !== x })[op]());
+  return Object.entries(c).every(([op, x]) => ({ in: () => x.some((y) => (y instanceof Date ? +y === +v : y === v)), not: () => v !== x })[op]());
 };
 const casa = (f, where) => Object.entries(where).every(([k, c]) => (k === 'OR' ? c.some((o) => casa(f, o)) : c === undefined || cumple(f[k], c)));
 const elige = (f, select) => f && Object.fromEntries(Object.keys(select).map((k) => [k, k === 'customer' ? { name: T.customer.find((c) => c.id === f.customerId)?.name } : f[k]]));
@@ -67,13 +80,32 @@ const NACE = {
 const poner = (tabla, data) => { escrito.push(tabla); const f = { id: ++serie, ...NACE[tabla], ...data }; T[tabla].push(f); return f; };
 const doble = {
   'merchant.findUnique': ({ where }) => ({ id: where.id, country: 'ES', timezone: null, flags: where.id === APAGADA ? {} : { MAINTENANCE_ENABLED: true } }),
-  'equipment.groupBy': () => [],
+  // Los detectores se ponen con una sola sentencia: aquí hace lo mismo que ella, heredar de su instalación. La de verdad la corre
+  // `scrum2198m-postgres.test.mjs`.
+  $executeRaw: (trozos, ...v) => {
+    const sentencia = trozos.join('?');
+    if (sentencia.includes('pg_advisory_xact_lock')) return 0;
+    if (!sentencia.includes('INSERT INTO equipments')) throw new Error(`sentencia que el doble no conoce: ${sentencia}`);
+    const [padres, tipos, nombres, merchantId, importLote] = v;
+    return padres.filter((parentId, i) => {
+      const suya = T.equipment.find((e) => e.id === parentId && e.merchantId === merchantId && e.importLote === importLote);
+      if (suya && nombres[i] !== NO_ENTRA) poner('equipment', { merchantId, customerId: suya.customerId, parentId, type: tipos[i], name: nombres[i], importLote, createdAt: suya.createdAt, updatedAt: suya.updatedAt });
+      return suya && nombres[i] !== NO_ENTRA;
+    }).length;
+  },
 };
+const NO_ENTRA = 'Aparato que la base no pone';
 for (const tabla of ['customer', 'customerSite', 'equipment', 'maintenanceChecklist', 'maintenancePlan', 'job', 'parteTrabajo', 'albaran', 'auditLog', 'quote', 'whatsAppMessage', 'customerEvent', 'invoice']) {
   const suyas = (where) => T[tabla].filter((f) => casa(f, where));
   doble[`${tabla}.findMany`] = ({ where, select }) => suyas(where).map((f) => elige(f, select));
   doble[`${tabla}.findFirst`] = ({ where, select }) => elige(suyas(where)[0], select) ?? null;
   doble[`${tabla}.count`] = ({ where }) => suyas(where).length;
+  doble[`${tabla}.groupBy`] = ({ by: [campo], where, orderBy = [], take }) => {
+    const grupos = [...Map.groupBy(suyas(where), (f) => (f[campo] instanceof Date ? f[campo].getTime() : f[campo])).values()].map((g) => (
+      { [campo]: g[0][campo], _count: { _all: g.length }, _min: { createdAt: new Date(Math.min(...g.map((f) => f.createdAt ?? 0))) } }));
+    if (orderBy[0]) grupos.sort((x, y) => (x._min.createdAt - y._min.createdAt) * (orderBy[0]._min.createdAt === 'desc' ? -1 : 1));
+    return grupos.slice(0, take);
+  };
   doble[`${tabla}.create`] = ({ data }) => poner(tabla, data);
   doble[`${tabla}.createMany`] = ({ data }) => { for (const d of data) poner(tabla, d); return { count: data.length }; };
   doble[`${tabla}.createManyAndReturn`] = ({ data, select }) => data.map((d) => elige(poner(tabla, d), select));
@@ -88,6 +120,7 @@ function leerFila(celdas, { titulos = {}, columna = [] } = {}) {
   return { ...r.datos, dudas: r.dudas };
 }
 const express = requiere('express');
+const { Prisma } = requiere('@prisma/client');
 
 async function pedir(metodo, ruta, cuerpo, { de = A, rol = 'admin' } = {}) {
   const app = express();
@@ -116,6 +149,12 @@ async function traer(fichero, mas = {}, quien) {
   assert.equal(v.status, 200, JSON.stringify(v.cuerpo));
   return pedir('POST', '/import/ejecutar', { fichero, huella: v.cuerpo.huella, mapeo: v.cuerpo.mapeo, ...mas }, quien);
 }
+/** Un fallo que se provoca a propósito no ensucia la salida. */
+async function sinRuido(hacer) {
+  const original = console.error;
+  console.error = () => {};
+  try { return await hacer(); } finally { console.error = original; }
+}
 const deshacer = (lote, quien) => pedir('POST', `/import/lote/${lote}/deshacer`, {}, quien);
 const fila = (r, n) => r.cuerpo.filas.find((f) => f.fila === n);
 const motivos = (f) => f.dudas.map((d) => d.motivo);
@@ -142,7 +181,7 @@ const BUENO = csv(CABEZA,
 
 test('SCRUM-2198m M1 · apagado no existe para nadie; encendido, solo el administrador', async () => {
   const lote = '00000000-0000-4000-8000-000000000000';
-  for (const [metodo, ruta] of [['POST', '/import/analizar'], ['POST', '/import/ejecutar'], ['GET', `/import/lote/${lote}/previa`], ['POST', `/import/lote/${lote}/deshacer`]]) {
+  for (const [metodo, ruta] of [['POST', '/import/analizar'], ['POST', '/import/ejecutar'], ['GET', '/import/lotes'], ['GET', `/import/lote/${lote}/previa`], ['POST', `/import/lote/${lote}/deshacer`]]) {
     for (const rol of ['admin', 'tecnico']) assert.equal((await pedir(metodo, ruta, { fichero: BUENO }, { de: APAGADA, rol })).status, 404, `${ruta} ${rol}`);
     assert.equal((await pedir(metodo, ruta, { fichero: BUENO }, { rol: 'tecnico' })).status, 403, ruta);
   }
@@ -272,7 +311,20 @@ test('SCRUM-2198m M7 · sin la lista de la empresa no se importa nada, y se dice
   const { mapeo, huella } = (await analizar(BUENO)).cuerpo;
   assert.deepEqual([(await pedir('POST', '/import/ejecutar', { fichero: csv('otro'), huella, mapeo })).status, (await pedir('POST', '/import/ejecutar', { fichero: BUENO, huella })).cuerpo.error], [409, 'mapeo_no_valido']);
   assert.equal((await analizar('')).cuerpo.error, 'sin_fichero');
-  assert.deepEqual((await analizar(csv(...Array(5001).fill('a;b')))).cuerpo, { error: 'demasiadas_filas', details: { max: 5000 } });
+  // El mismo tope se dice siempre, también cuando lo corta antes la pieza común (5.000).
+  for (const n of [2501, 5001]) assert.deepEqual((await analizar(csv(...Array(n).fill('a;b')))).cuerpo, { error: 'demasiadas_filas', details: { max: 2500 } }, String(n));
+  const conDetectores = (n) => csv('Cliente;Alarma;Detectores', ...Array.from({ length: n }, (_, i) => `Bar Sol SL;Nave ${i};100 PIR`));
+  assert.deepEqual((await analizar(conDetectores(151))).cuerpo, { error: 'demasiados_detectores', details: { max: 15000 } });
+  assert.equal((await analizar(conDetectores(150))).cuerpo.crear.detectores, 15000, 'CONTROL: en el tope, sí');
+  // Si la base no pone todos los detectores, no se da por hecho.
+  assert.deepEqual(await sinRuido(() => traer(csv('Cliente;Alarma;Detectores', `Bar Sol SL;Nave;${NO_ENTRA}`))), { status: 500, cuerpo: { error: 'internal_error' } });
+  // Se acaba el tiempo de la transacción: se dice, y no es un fallo cualquiera.
+  escrito = [];
+  const original = doble['equipment.createManyAndReturn'];
+  doble['equipment.createManyAndReturn'] = () => { throw new Prisma.PrismaClientKnownRequestError('se acabó', { code: 'P2028', clientVersion: 'x' }); };
+  try {
+    assert.deepEqual(await sinRuido(() => traer(csv('Cliente;Alarma', 'Bar Sol SL;Otra'))), { status: 503, cuerpo: { error: 'tiempo_agotado' } });
+  } finally { doble['equipment.createManyAndReturn'] = original; }
   assert.deepEqual(escrito, []);
 });
 
@@ -324,4 +376,30 @@ test('SCRUM-2198m M10 · un .xlsx de verdad, con membrete, fechas en número y �
   const columnas = v.cuerpo.mapeo.columnas.map((c) => (c === 'ignorar' ? 'nombre' : c));
   const con = await analizar(libro, { mapeo: { ...v.cuerpo.mapeo, columnas } });
   assert.equal(con.cuerpo.filas.find((x) => x.crea).crea.name, 'Nave 2');
+});
+
+test('SCRUM-2198m M11 · los lotes que quedan: los de la empresa, del más nuevo al más viejo, con lo que queda de cada uno', async () => {
+  const lotes = async (quien) => (await pedir('GET', '/import/lotes', undefined, quien)).cuerpo.lotes;
+  assert.deepEqual(await lotes(), []);
+  T.equipment.push({ id: 800, merchantId: A, customerId: BAR, ...NACE.equipment, name: 'A mano', createdAt: new Date() });
+  const primero = (await traer(BUENO)).cuerpo.lote;
+  // Aquel lote es de ayer: así el orden no depende de en qué milisegundo cae cada uno.
+  const ayer = new Date(Date.now() - 86_400_000);
+  for (const f of [...T.equipment, ...T.maintenancePlan]) if (f.id > 1000) Object.assign(f, { createdAt: ayer, updatedAt: ayer });
+  const segundo = (await traer(csv('Cliente;Alarma;Última revisión;Periodicidad;Detectores', 'Bar Sol SL;Nave;15/03/2026;12;PIR, Sirena'))).cuerpo.lote;
+  // Los de otra empresa, con el mismo instante que el de ayer.
+  T.equipment.push({ id: 801, merchantId: B, customerId: DE_B, ...NACE.equipment, name: 'De B', importLote: 'lote-de-b', createdAt: ayer });
+  T.maintenancePlan.push({ id: 802, merchantId: B, equipmentId: 801, proposeQuote: false, createdAt: ayer });
+  escrito = [];
+  const [nuevo, viejo, ...mas] = await lotes();
+  assert.deepEqual([nuevo.lote, nuevo.instalaciones, nuevo.detectores, nuevo.planes, mas], [segundo, 1, 2, 1, []]);
+  assert.deepEqual(viejo, { lote: primero, createdAt: ayer.toISOString(), instalaciones: 2, detectores: 3, planes: 2 });
+  assert.deepEqual((await lotes({ de: B })).map((l) => [l.lote, l.planes]), [['lote-de-b', 1]]);
+  assert.deepEqual(escrito, []);
+  // Deshecho del todo, ya no sale. Y como mucho salen cincuenta, los más nuevos.
+  await deshacer(segundo);
+  assert.deepEqual((await lotes()).map((l) => l.lote), [primero]);
+  for (let i = 0; i < 50; i++) T.equipment.push({ id: 900 + i, merchantId: A, customerId: BAR, ...NACE.equipment, name: 'X', importLote: `lote-${i}`, createdAt: new Date() });
+  const muchos = await lotes();
+  assert.deepEqual([muchos.length, muchos.some((l) => l.lote === primero)], [50, false]);
 });

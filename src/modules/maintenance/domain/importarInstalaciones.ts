@@ -18,8 +18,9 @@ import { PLANTILLAS_DE_ALARMA } from '../../jobs/domain/listasDeAlarmas';
 import { aFecha, REFERENCIA_NUESTRA, SOLO_REVISIONES, sumarMeses, venceElDia } from './agendaRevisiones';
 import { TEXTO_MAX, type AparatoLeido, type InstalacionLeida, type RolInstalacion } from './leerInstalaciones';
 
+const LOTES_MAX = 50;
 type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equipment' | 'maintenanceChecklist'>;
-/** Lo que se lee para saber qué se puede quitar. No pide una transacción: la previa solo lee. */
+/** Lo que se lee para saber qué lotes hay y qué se puede quitar. No pide una transacción: solo lee. */
 type LectorDelLote = Pick<Prisma.TransactionClient, 'equipment' | 'maintenancePlan' | 'job' | 'parteTrabajo' | 'albaran'>;
 export type PlanLeido = Plan<RolInstalacion, InstalacionLeida>;
 /** `mesesSiNoDice`: cada cuánto se revisa lo que el Excel no dice. Lo contesta la persona; sin eso, esas filas van sin plan. */
@@ -49,7 +50,7 @@ const igualado = (v: string | null | undefined) => normalizarCabecera(v ?? '') |
 const junto = (...v: (string | null | undefined)[]) => v.filter(Boolean).join(', ');
 function agrupar<T>(filas: readonly T[], claves: (f: T) => (string | null | undefined)[]) {
   const m = new Map<string, T[]>();
-  for (const f of filas) for (const k of new Set(claves(f))) if (k) m.set(k, [...(m.get(k) ?? []), f]);
+  for (const f of filas) for (const k of new Set(claves(f))) if (k) { const suyas = m.get(k); if (suyas) suyas.push(f); else m.set(k, [f]); }
   return (k: string | null | undefined) => (k ? m.get(k) ?? [] : []);
 }
 
@@ -57,7 +58,8 @@ function agrupar<T>(filas: readonly T[], claves: (f: T) => (string | null | unde
 export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, ctx: Contexto) {
   // Una detrás de otra: dentro de una transacción comparten conexión.
   const clientes = await db.customer.findMany({ where: { merchantId }, select: { id: true, name: true, legalName: true, taxId: true } });
-  const sitios = await db.customerSite.findMany({ where: { merchantId }, select: { id: true, customerId: true, name: true, address: true } });
+  const sitios = (await db.customerSite.findMany({ where: { merchantId }, select: { id: true, customerId: true, name: true, address: true } }))
+    .map((s) => ({ ...s, nombre: igualado(s.name), direccion: igualado(s.address) }));
   const equipos = await db.equipment.findMany({
     where: { merchantId, OR: [{ parentId: null }, { externalRef: { not: null } }] }, orderBy: { id: 'asc' },
     select: {
@@ -71,7 +73,12 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   const porNombre = agrupar(clientes, (c) => [igualado(c.name), igualado(c.legalName)]);
   const porNif = agrupar(clientes, (c) => [nifDe(c.taxId ?? '')]);
   const sitiosDe = agrupar(sitios, (s) => [String(s.customerId)]);
-  const equiposDe = agrupar(equipos.filter((e) => e.parentId === null), (e) => [String(e.customerId)]);
+  // Por cliente y nº de serie, y por cliente y nombre, y ya igualadas: un cliente puede tener miles, y compararlas todas con cada
+  // fila no cabe en los 5 s de la transacción.
+  const instaladas = equipos.filter((e) => e.parentId === null)
+    .map((e) => ({ ...e, nombre: igualado(e.name), serie: igualado(e.serialNumber), contrato: igualado(e.contractRef), lugar: igualado(e.location) }));
+  const porSerie = agrupar(instaladas, (e) => [e.serie && `${e.customerId}|${e.serie}`]);
+  const porSuNombre = agrupar(instaladas, (e) => [`${e.customerId}|${e.nombre}`]);
   const porReferencia = new Map(equipos.map((e) => [e.externalRef, e]));
   const sitioPorId = new Map(sitios.map((s) => [s.id, s]));
 
@@ -96,8 +103,9 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     if (d.sitio === '' && d.direccion === '') return null;
     const suyos = sitiosDe(String(customerId));
     const direcciones = [d.direccion, junto(d.direccion, d.cp, d.ciudad)].map(igualado).filter(Boolean);
-    const porSuNombre = d.sitio === '' ? [] : suyos.filter((s) => igualado(s.name) === igualado(d.sitio));
-    const casan = porSuNombre.length > 0 ? porSuNombre : suyos.filter((s) => s.address && direcciones.includes(igualado(s.address)));
+    const elSuyo = igualado(d.sitio);
+    const deEseNombre = elSuyo ? suyos.filter((s) => s.nombre === elSuyo) : [];
+    const casan = deEseNombre.length > 0 ? deEseNombre : suyos.filter((s) => direcciones.includes(s.direccion));
     if (casan.length === 1) return casan[0];
     dudas.push({ motivo: casan.length > 1 ? 'sitio_dudoso' : 'sitio_no_encontrado', valor: junto(d.sitio, d.direccion, d.cp, d.ciudad) });
     return null;
@@ -163,16 +171,19 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
       return conEsaReferencia.customerId === customerId ? no('ignorada', 'ya_existe', conEsaReferencia.id) : no('rechazada', 'referencia_de_otro_cliente');
     }
     // Dada de alta a mano, o traída antes con otros datos: mismo cliente y mismo nº de serie, o mismo nombre sin que nada lo desmienta.
-    const compatible = (a: string | null | undefined, b: string | null | undefined) => !a || !b || igualado(a) === igualado(b);
-    const parecida = equiposDe(String(customerId)).find((e) => {
+    const compatible = (a: string, b: string) => !a || !b || a === b;
+    const suyo = { nombre: igualado(name), serie: igualado(d.serie), contrato: igualado(d.contrato), sitio: igualado(d.sitio), direccion: igualado(d.direccion), lugar: igualado(lugar) };
+    const deEsaSerie = suyo.serie ? porSerie(`${customerId}|${suyo.serie}`) : [], deEseNombre = porSuNombre(`${customerId}|${suyo.nombre}`);
+    const candidatas = deEsaSerie.length > 0 ? [...deEsaSerie, ...deEseNombre].sort((a, b) => a.id - b.id) : deEseNombre;
+    const parecida = candidatas.find((e) => {
       if ((parecidas.get(e.id) ?? ref) !== ref) return false;
       if (d.referencia && e.externalRef && !e.externalRef.startsWith(REFERENCIA_NUESTRA)) return false;
-      if (d.serie && e.serialNumber && igualado(d.serie) === igualado(e.serialNumber)) return true;
+      if (suyo.serie && suyo.serie === e.serie) return true;
       const suSitio = e.customerSiteId === null ? null : sitioPorId.get(e.customerSiteId);
       const mismoLugar = suSitio
-        ? (d.sitio !== '' && igualado(suSitio.name) === igualado(d.sitio)) || (d.sitio === '' || suSitio.address !== null) && compatible(suSitio.address, d.direccion)
-        : e.importLote === null || compatible(e.location, lugar); // a mano, `location` es «dónde dentro del sitio», no la dirección
-      return igualado(e.name) === igualado(name) && compatible(e.contractRef, d.contrato) && mismoLugar;
+        ? (d.sitio !== '' && suSitio.nombre === suyo.sitio) || (d.sitio === '' || suSitio.address !== null) && compatible(suSitio.direccion, suyo.direccion)
+        : e.importLote === null || compatible(e.lugar, suyo.lugar); // a mano, `location` es «dónde dentro del sitio», no la dirección
+      return e.nombre === suyo.nombre && compatible(e.contrato, suyo.contrato) && mismoLugar;
     });
     if (parecida) {
       parecidas.set(parecida.id, ref);
@@ -254,9 +265,17 @@ export async function importar(tx: Prisma.TransactionClient, merchantId: number,
     });
     for (const c of creadas) ids.set(c.externalRef, c.id);
     const idDe = (i: Instalacion) => { const id = ids.get(i.ref); if (!id) throw new Error('instalacion_sin_id'); return id; };
-    await tx.equipment.createMany({
-      data: instalaciones.flatMap((i) => i.elements.map((e) => ({ ...deAqui, customerId: i.customerId, parentId: idDe(i), type: e.type, name: e.name }))),
-    });
+    // Los detectores son casi todo lo que se escribe (seis por alarma: 30.000). Con `createMany` tardan el triple y no caben en los
+    // 5 s de la transacción. Lo demás lo heredan de su instalación, que es de ESTA empresa y de este lote.
+    const detectores = instalaciones.flatMap((i) => i.elements.map((e) => ({ ...e, parentId: idDe(i) })));
+    const puestos = detectores.length === 0 ? 0 : await tx.$executeRaw`
+      INSERT INTO equipments (merchant_id, customer_id, parent_id, type, name, import_lote, created_at, updated_at)
+      SELECT i.merchant_id, i.customer_id, i.id, d.type, d.name, i.import_lote, i.created_at, i.updated_at
+      FROM unnest(${detectores.map((d) => d.parentId)}::int[], ${detectores.map((d) => d.type)}::text[], ${detectores.map((d) => d.name)}::text[])
+        WITH ORDINALITY AS d(parent_id, type, name, orden)
+      JOIN equipments i ON i.id = d.parent_id AND i.merchant_id = ${merchantId}::int AND i.import_lote = ${lote}
+      ORDER BY d.orden`;
+    if (puestos !== detectores.length) throw new Error('detectores_sin_poner');
     await tx.maintenancePlan.createMany({
       data: instalaciones.flatMap((i) => i.planes.map((p) => ({
         merchantId, customerId: i.customerId, equipmentId: idDe(i), checklistId: p.lista, title: p.title, intervalMonths: p.intervalMonths,
@@ -278,6 +297,26 @@ export async function importar(tx: Prisma.TransactionClient, merchantId: number,
   };
 }
 
+/** Los lotes que quedan en la empresa, del más nuevo al más viejo, y qué queda de cada uno. */
+export async function lotesDeImportacion(db: LectorDelLote, merchantId: number) {
+  const delLote = { merchantId, importLote: { not: null } };
+  const lotes = await db.equipment.groupBy({
+    by: ['importLote'], where: delLote, _count: { _all: true }, _min: { createdAt: true }, orderBy: [{ _min: { createdAt: 'desc' } }, { importLote: 'asc' }], take: LOTES_MAX,
+  });
+  const instalaciones = await db.equipment.groupBy({
+    by: ['importLote'], where: { ...delLote, parentId: null, importLote: { in: lotes.flatMap((l) => l.importLote ?? []) } }, _count: { _all: true },
+  });
+  const planes = await db.maintenancePlan.groupBy({
+    by: ['createdAt'], where: { merchantId, ...SOLO_REVISIONES, createdAt: { in: lotes.flatMap((l) => l._min.createdAt ?? []) } }, _count: { _all: true },
+  });
+  const raices = new Map(instalaciones.map((i) => [i.importLote, i._count._all]));
+  const revisiones = new Map(planes.map((p) => [p.createdAt.getTime(), p._count._all]));
+  return lotes.map((l) => {
+    const suyas = raices.get(l.importLote) ?? 0, creado = l._min.createdAt;
+    return { lote: l.importLote, createdAt: creado, instalaciones: suyas, detectores: l._count._all - suyas, planes: (creado && revisiones.get(creado.getTime())) ?? 0 };
+  });
+}
+
 // ── Deshacer ─────────────────────────────────────────────────────────────────────────────────────────
 
 export type SeQueda = { id: number; name: string; motivos: string[] };
@@ -288,20 +327,23 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
   const delLote = await db.equipment.findMany({ where: { merchantId, importLote: lote }, orderBy: { id: 'asc' }, select: columnas });
   if (delLote.length === 0) return null;
   const raices = delLote.filter((e) => e.parentId === null);
-  const suyos = await db.equipment.findMany({ where: { merchantId, parentId: { in: raices.map((r) => r.id) } }, orderBy: { id: 'asc' }, select: columnas });
+  const anadidos = await db.equipment.findMany({
+    where: { merchantId, parentId: { in: raices.map((r) => r.id) }, OR: [{ importLote: null }, { importLote: { not: lote } }] }, orderBy: { id: 'asc' }, select: columnas,
+  });
   const planes = await db.maintenancePlan.findMany({
     where: { merchantId, equipmentId: { in: raices.map((r) => r.id) } }, select: { id: true, equipmentId: true, createdAt: true, updatedAt: true },
   });
-  const ids = [...new Set([...delLote, ...suyos].map((e) => e.id))];
-  const usan = { where: { merchantId, equipmentId: { in: ids } }, select: { equipmentId: true } } as const;
+  // Lo que la empresa tiene apuntado a CUALQUIER aparato, y se cruza aquí: preguntar por miles de detectores uno a uno pasa de
+  // los 32.767 parámetros que admite Postgres.
+  const usan = { where: { merchantId, equipmentId: { not: null } }, select: { equipmentId: true } } as const;
   const trabajos = await db.job.findMany({
-    where: { merchantId, OR: [{ equipmentId: { in: ids } }, { maintenancePlanId: { in: planes.map((p) => p.id) } }] }, select: { equipmentId: true, maintenancePlanId: true },
+    where: { merchantId, OR: [{ equipmentId: { not: null } }, { maintenancePlanId: { not: null } }] }, select: { equipmentId: true, maintenancePlanId: true },
   });
   const partes = await db.parteTrabajo.findMany(usan);
   const albaranes = await db.albaran.findMany(usan);
 
   const editado = (e: { createdAt: Date; updatedAt: Date }) => e.updatedAt.getTime() !== e.createdAt.getTime();
-  const hijosDe = agrupar(suyos, (e) => [String(e.parentId)]);
+  const hijosDe = agrupar([...delLote.filter((e) => e.parentId !== null), ...anadidos], (e) => [String(e.parentId)]);
   const planesDe = agrupar(planes, (p) => [String(p.equipmentId)]);
   const conTrabajo = new Set(trabajos.flatMap((t) => [`e${t.equipmentId}`, `p${t.maintenancePlanId}`]));
   const conParte = new Set(partes.map((p) => p.equipmentId)), conAlbaran = new Set(albaranes.map((a) => a.equipmentId));
@@ -333,9 +375,10 @@ export async function deshacer(tx: Prisma.TransactionClient, merchantId: number,
   const previa = await previaDeDeshacer(tx, merchantId, lote);
   if (!previa) return null;
   const { seQuitan } = previa;
+  const suyas = seQuitan.map((i) => i.id);
   const susRevisiones = seQuitan.flatMap((i) => i.planes); // planes de REVISIÓN de una alarma, no el plan de la cuenta (scrum337)
   await tx.maintenancePlan.deleteMany({ where: { merchantId, ...SOLO_REVISIONES, id: { in: susRevisiones } } });
-  await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, id: { in: seQuitan.flatMap((i) => i.elementos) } } });
-  await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, id: { in: seQuitan.map((i) => i.id) } } });
+  await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, parentId: { in: suyas } } });
+  await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, id: { in: suyas } } });
   return previa;
 }

@@ -21,7 +21,8 @@ import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsig
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
 import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
-import { cotejar, deshacer, importar, previaDeDeshacer } from '../../domain/importarInstalaciones';
+import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
+import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
 import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
 import { loteValido } from '../../../system/domain/borradoEnBloque';
 import { requireRole } from '../../../../core/http/authMiddleware'; // A12.4 (S1: default admin-only)
@@ -259,6 +260,8 @@ const noVale = (motivo: string, donde: string) => new Rechazo(400, { error: 'val
 function contestarFallo(res: Response, ruta: string, err: unknown) {
   if (err instanceof Rechazo) return res.status(err.status).json(err.cuerpo);
   console.error(`[${ruta}]`, err);
+  // Se acabaron los 5 s de la transacción (o de esperar turno): la base lo ha deshecho todo y se puede volver a intentar.
+  if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });
   return res.status(500).json({ error: 'internal_error' });
 }
 function leer<T>(esquema: z.ZodType<T>, bruto: unknown): T {
@@ -274,10 +277,10 @@ function idDeLaRuta(bruto: unknown): number {
 
 /** Cerrojo por empresa (1759): quién cuelga de quién y qué plan hay se mira y se escribe sin que otro cambie entre medias. */
 const INSTALACIONES_LOCK_NS = 1759;
-const conCerrojo = <T>(merchantId: number, hacer: (tx: Prisma.TransactionClient) => Promise<T>, timeout = 5000) => prisma.$transaction(async (tx) => {
+const conCerrojo = <T>(merchantId: number, hacer: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(async (tx) => {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${merchantId}::int)`;
   return hacer(tx);
-}, { timeout });
+});
 
 const idSchema = z.number().int().positive().max(INT_COLUMNA_MAX);
 const textoOpcional = z.string().trim().max(200).nullable().optional().transform((v) => v || (v === undefined ? undefined : null));
@@ -541,13 +544,21 @@ router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (re
 // El contrato de los otros importadores: el fichero va en base64, «analizar» no escribe y «ejecutar» exige la huella del
 // fichero que se vio. No avisa a nadie.
 
-const IMPORTAR_MS = 60_000; // 5.000 filas; con los 5 s de siempre se desharía a medias de escribir
+/**
+ * Lo que cabe con margen en los 5 s de la transacción, medido: la mitad de filas que los otros importadores, porque cada una
+ * escribe su instalación, su revisión y sus detectores. Y una celda puede traer cien («100 PIR»), así que también se cuentan.
+ */
+const FILAS_MAX = 2500, DETECTORES_MAX = 15_000;
+const demasiadas = (error: 'demasiadas_filas' | 'demasiados_detectores', max: number) => new Rechazo(400, { error, details: { max } });
 const mesesSiNoDiceSchema = z.object({ mesesSiNoDice: meses.nullable().default(null) });
 
 async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
   const { mesesSiNoDice } = leer(mesesSiNoDiceSchema, req.body ?? {});
   const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
-  if (!p.ok) throw new Rechazo(p.status, { error: p.error, ...(p.max && { details: { max: p.max } }) });
+  if (p.ok ? p.tabla.filas.length > FILAS_MAX : p.error === 'demasiadas_filas') throw demasiadas('demasiadas_filas', FILAS_MAX);
+  if (!p.ok) throw new Rechazo(p.status, { error: p.error });
+  const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
+  if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
   return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice } };
 }
@@ -570,7 +581,7 @@ router.post('/import/ejecutar', soloConMantenimientos, requireRole('admin'), asy
   try {
     const { huella, plan, ctx } = await prepararInstalaciones(req, 'ejecutar');
     const merchantId = req.merchantId;
-    const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx), IMPORTAR_MS);
+    const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx));
     if ('faltanListas' in r) throw new Rechazo(409, { error: 'faltan_listas', details: { claves: r.faltanListas } });
     recordAudit({
       merchantId, teamMemberId: req.teamMemberId ?? null, action: 'importacion_ejecutada', entityType: 'equipment',
@@ -578,6 +589,13 @@ router.post('/import/ejecutar', soloConMantenimientos, requireRole('admin'), asy
     });
     return res.json(r);
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/ejecutar', err); }
+});
+
+// GET /admin/maintenance/import/lotes — los que quedan (50 como mucho), del más nuevo al más viejo: para deshacer otro día
+router.get('/import/lotes', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json({ lotes: await lotesDeImportacion(prisma, req.merchantId) });
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/import/lotes', err); }
 });
 
 // GET /admin/maintenance/import/lote/:lote/previa — qué se quitaría y qué no
@@ -593,7 +611,7 @@ router.get('/import/lote/:lote/previa', soloConMantenimientos, requireRole('admi
 router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
     const lote = loteDeLaRuta(req.params.lote);
-    const hecho = await conCerrojo(req.merchantId, (tx: Prisma.TransactionClient) => deshacer(tx, req.merchantId, lote), IMPORTAR_MS);
+    const hecho = await conCerrojo(req.merchantId, (tx: Prisma.TransactionClient) => deshacer(tx, req.merchantId, lote));
     if (!hecho) throw noEncontrado();
     return res.json(paraDeshacer(hecho));
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/lote/:lote/deshacer', err); }
