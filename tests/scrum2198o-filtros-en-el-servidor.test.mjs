@@ -142,7 +142,10 @@ test('SCRUM-2198o O1 · todo es de la empresa: ni filas, ni nombres, ni poblacio
   const r = await rev();
   assert.ok(!/de B|Ciudad B/.test(JSON.stringify(r)), '🔴 sale algo de otra empresa');
   assert.deepEqual(corto(r.opciones.visita), { sin: 2, con: 2 }, '🔴 cuenta la visita de otra empresa');
-  for (const ruta of ['/revisiones/buscar', '/instalaciones']) assert.deepEqual([await pedir(`${ruta}?nada=1`, { de: APAGADA }), (await pedir(ruta, { rol: 'tecnico' })).status], [{ status: 404, cuerpo: { error: 'not_found' } }, 403]);
+  for (const ruta of ['/revisiones/buscar', '/instalaciones']) {
+    for (const rol of ['admin', 'tecnico']) assert.deepEqual(await pedir(`${ruta}?nada=1`, { de: APAGADA, rol }), { status: 404, cuerpo: { error: 'not_found' } }, `${ruta} apagado, ${rol}`);
+    assert.equal((await pedir(ruta, { rol: 'tecnico' })).status, 403);
+  }
 });
 
 test('SCRUM-2198o O2 · cada opción cuenta con los DEMÁS filtros, y sin decir cuándo no salen las pausadas', async () => {
