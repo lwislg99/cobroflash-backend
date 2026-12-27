@@ -1957,6 +1957,7 @@
     cancelar.addEventListener('click', function () {
       confirmar.hidden = true;
       boton.hidden = false;
+      boton.focus({ preventScroll: true }); // SCRUM-1535e · «Cancelar» se esconde con el foco puesto: sin esto se pierde
     });
     // SCRUM-1986h · lo que se iba a emitir ya no es lo que se está viendo. La confirmación se cierra y el botón NO
     // vuelve: el que se ofrezca después nace del repintado, con el parte recién leído. Si no se pudo leer, no hay.
