@@ -44,9 +44,9 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 ---
 
-# Tramo 2 · Una barra para el tamaño del logo (preparado: la base de datos NO está cambiada)
+# Tramo 2 · Una barra para el tamaño del logo
 
-**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T01:58:39Z
+**Medido contra:** `origin/main` = `2eb67156b55ab24316423819d22383a7d2dbd99f` · 2026-12-27T03:51:11Z
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin tokens nuevos. La barra es el primer `type="range"` del
 panel: control nativo, con `accent-color: var(--green-700)` (con `--brand`, Chrome pinta casi negro el tramo sin rellenar).
@@ -54,8 +54,17 @@ panel: control nativo, con `accent-color: var(--green-700)` (con `--brand`, Chro
 **Permiso:** el fundador, 26-dic-2026 18:55:47Z, ventana del orquestador, uuid `bb6e126c-7432-47fd-a156-242c94e8142c`:
 «sí, prepara el tamaño del logo en tres medidas, también en la factura, y enséñame el cambio de la base de datos antes de
 aplicarlo». El 27-dic, en el panel (SCRUM-1921 comentario 25104), pidió una barra en vez de tres medidas: «no se podria en
-vez de elegir estandares poder en el visor elegir tu el tamaño con un slider mas grande o mas pequeño». Es permiso para
-PREPARAR. No se mergea sin su sí a la base y sin las dos casillas puestas en las tres bases.
+vez de elegir estandares poder en el visor elegir tu el tamaño con un slider mas grande o mas pequeño».
+
+**El sí al cambio:** se le pidió en SCRUM-1921 c.25123 (la base, el tamaño en el PDF de la factura y una prueba que cambia
+dónde mira). El fundador contestó en la ventana del orquestador, 2026-12-27T03:41:35Z, uuid
+`c0dc41ee-46ae-4bbf-b036-7388dd0bcbd6`, anotado en SCRUM-1656:
+
+«sí, aplica el cambio de la base de datos del tamaño del logo, que salga también en la factura, corrige esa prueba y apúntalo en las listas, y súbelo»
+
+**La base:** en staging, aplicado y comprobado por el orquestador. En producción va con
+`docs/sql/despliegue/0007-scrum-1921-tamano-del-logo.sql`, en su propia rama (`scrum-1921c-sql-tamano-del-logo`), que entra
+antes que ésta.
 
 ## Lo que hace
 

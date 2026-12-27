@@ -346,6 +346,23 @@ export const CAMBIOS_AUTORIZADOS = [
       a: 'dce859a7c117c70d4cf3f7d46e6dc055b86091bc8c976179c3818a1da37ac92b',
     },
   },
+  {
+    // SCRUM-1921b · el logo, del 70 al 150 % del de siempre. Al 100, y sin dato, el PDF es idéntico byte a byte. Huellas de
+    // `evidencias/SCRUM-1446d/huellas.mjs` sobre origin/main 2eb67156b55ab24316423819d22383a7d2dbd99f (el `de` es el `a` de 2196b).
+    // El c.25123 es donde se le PIDIÓ, con el alcance entero; el sí lo escribió en la ventana del orquestador el
+    // 2026-12-27T03:41:35Z (uuid c0dc41ee-46ae-4bbf-b036-7388dd0bcbd6) y está anotado en SCRUM-1656.
+    firma: 'SCRUM-1921 c.25123',
+    registro: 'docs/master/SCRUM-1921.md',
+    cita: 'sí, aplica el cambio de la base de datos del tamaño del logo, que salga también en la factura, corrige esa prueba y apúntalo en las listas, y súbelo',
+    cuerpo: {
+      de: 'a48dc6cb82df58e70b0f09e3ce0b5319c052a0adcd2d9416f985603ac2b68a7b',
+      a: '38e0f3e5f5b4e6700e7f24265ce7983e0ef1802336351e548a6344e58d45083e',
+    },
+    ambito: {
+      de: 'dce859a7c117c70d4cf3f7d46e6dc055b86091bc8c976179c3818a1da37ac92b',
+      a: '0355d138c9985f46a20311ea540c14a9b346a22b68b69adebb340e9ff690bdf6',
+    },
+  },
 ];
 
 /**
