@@ -11,6 +11,17 @@ import crypto from 'crypto';
 const REHECHO_DESDE_MS = 60 * 60 * 1000;
 
 /**
+ * ¿El papel guardado con ese nombre es de este albarán? Sólo si se escribió después de crearse la fila y de firmarse:
+ * la demo repite números, y uno anterior es de otro. Un segundo de margen, por si el disco redondea la hora.
+ */
+export function guardadoDeEste(ruta: string, a: { createdAt: Date; firmadoAt: Date | null }): boolean {
+  const desde = Math.max(a.createdAt.getTime(), a.firmadoAt?.getTime() ?? 0);
+  try {
+    return fs.statSync(ruta).mtimeMs >= desde - 1000;
+  } catch { return false; } // no está, o no se puede mirar
+}
+
+/**
  * Pasa el PDF recién hecho (`temporal`) a su sitio fijo. Copia con otro nombre y renombra: en `definitivo` sólo aparece
  * entero. Devuelve `false` si no se ha podido, y entonces `temporal` sigue ahí para servirlo.
  *
@@ -19,14 +30,14 @@ const REHECHO_DESDE_MS = 60 * 60 * 1000;
  */
 export async function guardarAlbaranFirmado(p: {
   temporal: string; definitivo: string; pisar: boolean;
-  albaranId: number; merchantId: number; firmadoAt: Date | null;
+  albaranId: number; merchantId: number; createdAt: Date; firmadoAt: Date | null;
 }): Promise<boolean> {
   const copia = `${p.definitivo}.${crypto.randomUUID()}.tmp`;
   const quien = `albaran=${p.albaranId} merchant=${p.merchantId}`;
   try {
     await fs.promises.mkdir(path.dirname(p.definitivo), { recursive: true });
     await fs.promises.copyFile(p.temporal, copia);
-    if (p.pisar || !fs.existsSync(p.definitivo)) {
+    if (p.pisar || !guardadoDeEste(p.definitivo, p)) {
       fs.renameSync(copia, p.definitivo);
       if (!p.firmadoAt || Date.now() - p.firmadoAt.getTime() > REHECHO_DESDE_MS) {
         console.warn(`[albaran-firmado] rehecho después de firmar, con los datos de hoy: ${quien}`);

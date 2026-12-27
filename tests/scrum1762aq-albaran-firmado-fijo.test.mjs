@@ -22,9 +22,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: '    await fs.promises.rm(copia, { force: true }).catch(() => {});\n    return false;', a: '    return false;', cae: 'SCRUM-1762aq · 🔴 disco lleno: se firma, se descarga y se manda igual, y no queda nada a medias' },
   { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: '    return false;', a: '    throw e;', cae: 'SCRUM-1762aq · 🔴 carpeta en la que no se puede escribir: se firma, se descarga y se manda igual' },
   { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: "(${e?.code || 'sin código'})", a: '(${e?.message})', cae: 'SCRUM-1762aq · 🔴 carpeta en la que no se puede escribir: se firma, se descarga y se manda igual' },
-  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'if (p.pisar || !fs.existsSync(p.definitivo)) {', a: 'if (true) {', cae: 'SCRUM-1762aq · 🔴 el perdido, pedido por dos a la vez con la empresa cambiando en medio: queda el primero' },
-  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'if (p.pisar || !fs.existsSync(p.definitivo)) {', a: 'if (!fs.existsSync(p.definitivo)) {', cae: 'SCRUM-1762aq · `force` rehace el que ya estaba guardado' },
+  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'if (p.pisar || !guardadoDeEste(p.definitivo, p)) {', a: 'if (true) {', cae: 'SCRUM-1762aq · 🔴 el perdido, pedido por dos a la vez con la empresa cambiando en medio: queda el primero' },
+  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'if (p.pisar || !guardadoDeEste(p.definitivo, p)) {', a: 'if (!guardadoDeEste(p.definitivo, p)) {', cae: 'SCRUM-1762aq · `force` rehace el que ya estaba guardado' },
   { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: '> REHECHO_DESDE_MS', a: '> Infinity', cae: 'SCRUM-1762aq · 🔴 el perdido se rehace una vez, se queda fijo y el log lo dice sólo con ids' },
+  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'a.firmadoAt?.getTime() ?? 0', a: '0', cae: 'SCRUM-1762aq · 🔴 al firmar no se puede guardar y ya había un papel con ese número: no se sirve el de otro' },
+  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'Math.max(a.createdAt.getTime(), ', a: 'Math.max(0, ', cae: 'SCRUM-1762aq · 🔴 al firmar no se puede guardar y ya había un papel con ese número: no se sirve el de otro' },
+  { fichero: 'src/modules/jobs/infra/albaranFirmadoGuardado.ts', de: 'if (p.pisar || !guardadoDeEste(p.definitivo, p)) {', a: 'if (p.pisar || !fs.existsSync(p.definitivo)) {', cae: 'SCRUM-1762aq · 🔴 al firmar no se puede guardar y ya había un papel con ese número: no se sirve el de otro' },
   { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'const guardado = !deUnSoloUso && await', a: 'const guardado = await', cae: 'SCRUM-1762aq · 🔴 ni el de sin firmar ni el del operario pasan por el volumen' },
   { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'pisar: force || albaran.pdfUrl !== pdfUrl,', a: 'pisar: force,', cae: 'SCRUM-1762aq · 🔴 otro albarán con el mismo número (la demo los repite) no recibe el papel del anterior' },
   { fichero: 'src/modules/jobs/domain/albaran.service.ts', de: 'if (!deUnSoloUso && !force &&', a: 'if (!deUnSoloUso && force &&', cae: 'SCRUM-1762aq · el guardado se sirve sin volver a hacerlo' },
@@ -263,6 +266,29 @@ test('SCRUM-1762aq · 🔴 otro albarán con el mismo número (la demo los repit
   assert.ok(contiene((await bajar()).texto, 'Pedro Anterior'), 'CIEGO: el anterior no se ha guardado');
   fila = { ...BASE, ...FIRMADO };
   assert.ok(contiene((await bajar()).texto, 'Ana Firmante'), '🔴 le llega el papel de otra persona');
+});
+
+test('SCRUM-1762aq · 🔴 al firmar no se puede guardar y ya había un papel con ese número: no se sirve el de otro', async () => {
+  empezar();
+  fs.mkdirSync(path.dirname(FIJO), { recursive: true });
+  const ajeno = Buffer.from('%PDF-1.4 el papel de Pedro Anterior %%EOF');
+  fs.writeFileSync(path.join(VOLUMEN, 'albaranes', path.basename(FIJO)), ajeno);
+  fs.utimesSync(FIJO, new Date(Date.now() - 86_400_000), new Date(Date.now() - 86_400_000));
+  await bajar(); // el sin firmar ya se había bajado, así que la fila tiene su `pdfUrl`
+  await conDiscoLleno(async () => {
+    assert.equal((await firmarEnObra()).status, 200, 'CIEGO: no se ha firmado');
+    assert.ok(fs.readFileSync(FIJO).equals(ajeno), 'CIEGO: el papel del otro ya no está');
+    assert.ok(contiene((await bajar()).texto, 'Ana Firmante'), '🔴 se descarga el papel de otro');
+    assert.ok(contiene(textoDePdf(await mandarPorWhatsApp()), 'Ana Firmante'), '🔴 al cliente le llega el papel de otro');
+  });
+  await bajar();
+  assert.ok(contiene(textoDePdf(FIJO), 'Ana Firmante'), '🔴 con sitio de nuevo, sigue guardado el del otro');
+  // Y sembrado ya firmado con fecha de hace meses (como la demo): manda cuándo se creó la fila.
+  empezar({ ...FIRMADO, pdfUrl: '/admin/albaranes/802/pdf', createdAt: new Date() });
+  fs.mkdirSync(path.dirname(FIJO), { recursive: true });
+  fs.writeFileSync(path.join(VOLUMEN, 'albaranes', path.basename(FIJO)), ajeno);
+  fs.utimesSync(FIJO, new Date(Date.now() - 86_400_000), new Date(Date.now() - 86_400_000));
+  assert.ok(contiene((await bajar()).texto, 'Ana Firmante'), '🔴 al sembrado se le sirve el papel de otro');
 });
 
 test('SCRUM-1762aq · 🔴 ni el de sin firmar ni el del operario pasan por el volumen', async () => {

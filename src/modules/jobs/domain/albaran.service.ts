@@ -6,11 +6,10 @@
 import { logoConTope, tamanoDelLogoEnDocumento } from '../../../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { ZONA_POR_DEFECTO, mesNaturalEn } from '../../../core/zonaDelMerchant'; // SCRUM-643
 import path from 'path';
-import fs from 'fs';
 import crypto from 'crypto';
 import { prisma } from '../../../core/db/prisma';
 import { albaranesDir, albaranesFirmadosDir } from '../../../core/storage/dirs';
-import { guardarAlbaranFirmado } from '../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
+import { guardadoDeEste, guardarAlbaranFirmado } from '../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
 import { generateAlbaranPdf } from '../infra/albaranPdf.service';
 import { papelConIva, type IvaDeUnTipo } from './albaranIva'; // SCRUM-1668b
 import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444l
@@ -825,7 +824,7 @@ export async function ensureAlbaranPdf(
   const diskPath = deUnSoloUso ? nuevoPath : path.join(albaranesFirmadosDir, `${albaran.merchantId}-${albaran.numero}.pdf`);
   const pdfUrl = `/admin/albaranes/${albaran.id}/pdf`;
 
-  if (!deUnSoloUso && !force && albaran.pdfUrl === pdfUrl && fs.existsSync(diskPath)) {
+  if (!deUnSoloUso && !force && albaran.pdfUrl === pdfUrl && guardadoDeEste(diskPath, albaran)) {
     return { diskPath, pdfUrl, numero: albaran.numero, deUnSoloUso };
   }
 
@@ -957,7 +956,7 @@ export async function ensureAlbaranPdf(
     evidencia: (albaran.evidenciaFirma as unknown as FirmaEvidencia | null) ?? null,
   });
   const guardado = !deUnSoloUso && await guardarAlbaranFirmado({
-    temporal: nuevoPath, definitivo: diskPath, albaranId: albaran.id, merchantId: albaran.merchantId, firmadoAt: albaran.firmadoAt,
+    temporal: nuevoPath, definitivo: diskPath, albaranId: albaran.id, merchantId: albaran.merchantId, createdAt: albaran.createdAt, firmadoAt: albaran.firmadoAt,
     pisar: force || albaran.pdfUrl !== pdfUrl, // sin `pdfUrl`, lo que haya con ese nombre es de otro (la demo repite números)
   });
 

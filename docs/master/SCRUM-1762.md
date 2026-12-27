@@ -928,6 +928,7 @@ guarda en el volumen, en su carpeta `albaranes`, y se sirve siempre ese. Decisi�
 | Despliegue y empresa cambiada (nombre, NIF, dirección, logo, zona) | otro papel | el mismo, byte a byte, en la descarga y en el WhatsApp |
 | Perdido antes de este cambio | se rehace en cada despliegue | se rehace una vez y queda fijo; el log lo apunta si pasó más de una hora desde la firma |
 | Volumen lleno o carpeta en la que no se puede escribir | — | se firma, se descarga y se manda igual; el papel no se guarda y el log lo dice |
+| Había un papel de otro albarán con el mismo número (la demo los repite) | se servía el de otro | se reconoce por la hora: el guardado solo vale si es posterior a la firma y a la creación del albarán |
 | Sin firmar y el del operario | de un solo uso | igual; no pasan por el volumen |
 
 Se hace en el disco del servidor, se copia al volumen con otro nombre y se renombra. En el log, solo ids. Sin volumen, la carpeta es la de siempre.
