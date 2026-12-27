@@ -156,6 +156,7 @@ const REGLAS = {
   'parteFotos.js · data-parte-foto-fichero': 'galería · se reduce (obra)',
   'parteFotos.js · data-documento-foto-fichero': 'galería · se reduce (obra)',
   'parteFotos.js · data-trabajo-foto-fichero': 'galería · se reduce (obra)',
+  'parteLista.js · data-lista-fichero': 'galería · se reduce (obra): sube por el mismo camino que la galería del parte (SCRUM-2198)',
   'albaranDetailView.js · input': 'galería · se reduce (obra)',
   'gastosDelTrabajo.js · foto': 'galería · se reduce (ticket)',
   'expensesView.js · exp-receipt': 'galería · se reduce (ticket)',
