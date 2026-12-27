@@ -1340,7 +1340,8 @@ html, body { overflow-x: clip; }
   color: var(--green-700);
   border-color: var(--green-100);
 }
-.alert.warning {
+.alert.warning,
+#po-detalle .alert[data-precios-cerrados] {
   background: #fff7ed;
   color: #b45309;
   border-color: #fed7aa;
@@ -3018,6 +3019,8 @@ owrap) y su columna no baja de
    toca, ni el ancho de columna (la cabecera casa con la línea), ni «Guardar precios» (c.22779). */
 #po-detalle .po-linea > input.po-col-precio { min-height: 44px; }
 /* SCRUM-1998 ③ · el IVA del parte: rótulo y selector en una fila, con el toque de 44 px (AB6). */
+/* SCRUM-1535c · «ya está facturado», a la vista: sin tono, la regla de `.alert` de arriba lo ocultaba. */
+#po-detalle .alert[data-precios-cerrados] { display: block; margin: 0 0 12px; }
 #po-detalle .po-iva { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink); }
 #po-detalle .po-iva > select { min-height: 44px; min-width: 88px; }
 /* El `@media` va DETRÁS de las reglas base: con la misma especificidad gana la última (ya mordió:
@@ -5744,6 +5747,11 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
    como cualquier hija de la hoja. */
 .parte-salida-presupuesto { margin: 12px 0; }
 .parte-salida-presupuesto > .btn { width: 100%; }
+/* SCRUM-1986h · «El parte acaba de cambiar…»: separado de lo que va debajo. En su fila de la ficha del trabajo parte
+   renglón (las celdas heredan `nowrap`) y, en el móvil, no llega a tapar la fecha de al lado. */
+[data-parte-cambiado] { margin-bottom: 12px; }
+td [data-parte-cambiado] { white-space: normal; }
+@media (max-width: 640px) { td [data-parte-cambiado] { max-width: 256px; } }
 /* ══ fin S4 · SCRUM-915b ══ */
 /* ══ S4 · SCRUM-1952 · LA FIRMA, VISTA, Y «DESCARGAR PDF» ══
    Bajo la constancia «Firmado por…» (Verde Tinte), el trazo en su papel: fondo Superficie, borde y radio
@@ -8019,6 +8027,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 }
 .logo-doc__caja { position: absolute; left: calc(50 * var(--pt)); top: calc(50 * var(--pt)); width: calc(110 * var(--pt)); height: calc(40 * var(--pt)); }
 .logo-doc__img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left top; }
+/* SCRUM-1535c · `.view-container img { height: auto }` ganaba a la línea de arriba: un logo cuadrado o alto se salía de su caja. */
+.logo-doc__caja > .logo-doc__img { height: 100%; }
 .logo-doc__titulos { position: absolute; top: calc(50 * var(--pt)); right: calc(50 * var(--pt)); text-align: right; line-height: 1.156; } /* el interlineado de Helvetica en pdfkit */
 .logo-doc__documento { display: block; font-size: calc(18 * var(--pt)); font-weight: 700; color: var(--ink); }
 .logo-doc__numero { display: block; font-size: calc(11 * var(--pt)); color: var(--muted); }
