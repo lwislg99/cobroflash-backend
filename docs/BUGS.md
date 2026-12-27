@@ -1375,6 +1375,11 @@
 - **Arreglo (SCRUM-2201):** un solo oyente en `public/dashboard/js/api.js` mete la coma como punto donde el navegador se la come, y al pegar mira el número entero. Ninguna casilla ni prueba cambiada. Falta verlo en yaqu.app.
 - **Queda PENDIENTE:** la cantidad a facturar de un albarán (`openFacturarParcialSheet`), que es camino de factura y espera el sí de Luis; y `public/admin.html`, que no carga `api.js`. Sin mirar: si alguna cuenta tiene ya importes mal guardados.
 
+### [x] SCRUM-2201e (hallazgo) · Reemplazar un valor y teclear «1.234,56» muy deprisa daba a veces 1,23456
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, sin pausa entre teclas):** tras Ctrl+A o al llegar con Tab, fallaba entre el 13 % y el 40 % de las veces. A 30 ms por tecla, nunca.
+- **Causa:** Chrome entrega el aviso `select` después de la primera cifra, y borraba el apunte de SCRUM-2201b.
+- **Arreglo (SCRUM-2201e):** se compara la hora del aviso con la de la primera cifra. Falta verlo en yaqu.app.
+
 ### [x] SCRUM-2201b (hallazgo) · «1.234,56» tecleado se guardaba como 1,23, también en español
 - **Síntoma (MEDIDO el 27-dic-2026 en Chrome, guardando en una base desechable):** teclear «1.234,56» en el importe de un gasto o en el precio de un producto guardaba 1,23, con el navegador en español y en inglés.
 - **Causa:** la casilla `type="number"` toma el primer punto como decimal y tira la coma que viene después.

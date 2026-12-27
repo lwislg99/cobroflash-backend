@@ -116,3 +116,41 @@ Página de verdad en Chrome, con el envío cortado. Importe que viaja:
 
 Pruebas: `tests/scrum2201d-coma-en-admin.test.mjs` (5 casos).
 Mutaciones: catálogo → `tests/scrum2201d-coma-en-admin.test.mjs`
+
+---
+
+# SCRUM-2201e · Reemplazar un valor y teclear «1.234,56» muy deprisa ya no da 1,23456
+
+**Medido contra:** `origin/main` = `98a4dc5b3c6734c22b471d7866fa5cb03e9587fe` · 2026-12-27T11:53:00Z
+A9: sin fallo que generalice — Chrome entrega el aviso `select` después de la primera tecla
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
+**Permiso:** el ampliado de Luis (24-dic 00:47:20Z, uuid 202e5a87-264d-48ec-8226-1a091c8b3010). No toca emisión.
+
+**Qué fallaba:** al seleccionar un valor y teclear en el acto, el aviso de selección llegaba tras la primera cifra y borraba el apunte de 2201b.
+
+**Qué cambia:** el aviso trae la hora en que se seleccionó. Si es anterior a la primera cifra, no borra nada. Y si al llegar el separador hay algo seleccionado, no se adivina, aunque su aviso no haya llegado.
+
+**El aviso no sobra:** el código puede seleccionar por su cuenta sin tecla, puntero ni foco, y una prueba de main exige que `select` borre.
+
+Aciertos en Chrome, español + inglés, sin pausa entre teclas. En los tres primeros casos, tampoco entre intentos:
+
+| caso | antes | ahora |
+|---|---|---|
+| Ctrl+A y teclear | 174/200 | 200/200 |
+| Ctrl+A, Supr y teclear | 175/200 | 200/200 |
+| casilla vacía, justo después de otra selección | 170/200 | 200/200 |
+| llegar con Tab | 36/60 | 60/60 |
+| seleccionada por el código | 34/60 | 60/60 |
+| a mitad: seleccionada por el código y «,5» | 3/60 | 60/60 |
+| a mitad: Ctrl+A, doble clic, «Seleccionar todo», Mayús+flecha | 60/60 cada uno | 60/60 cada uno |
+
+A 30 y 100 ms, los doce casos aciertan 30 de 30 en cada idioma. Antes solo fallaba «a mitad, seleccionada por el código» a 30 ms (30/60), que daba 1234,5.
+
+**Límites:**
+
+- Los negativos con miles no se reconocen: «-1.234,56» tecleado sigue dando -1,23456. «-12,50» sí va bien.
+- Tras «1.234,5», el primer Ctrl+Z vuelve a «1.234» y el segundo vacía la casilla entera; no va tecla a tecla.
+- Medido en Chrome de escritorio.
+
+Pruebas: `tests/scrum2201e-select-tardio.test.mjs` (3 casos).
+Mutaciones: catálogo → `tests/scrum2201e-select-tardio.test.mjs`
