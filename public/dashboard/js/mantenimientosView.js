@@ -146,44 +146,49 @@
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-filtros-de-mantenimientos.md.
   const FILTROS = {
     // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
-    cuando: 'Cuándo',
+    estado: 'Estado',
+    vence: 'Vence',
     cliente: 'Cliente',
     poblacion: 'Población',
     revision: 'Revisión',
     tecnico: 'Técnico',
     visita: 'Visita',
     tipo: 'Tipo',
-    buscarRevision: 'Buscar alarma, cliente o contrato',
-    activas: 'Todas las activas',
-    todas: 'Todas',
-    todos: 'Todos',
-    vencidas: 'Vencidas',
-    esteMesSolo: 'Este mes',
-    proximas: 'Próximas',
-    pausadas: 'En pausa',
-    puesta: 'Puesta',
+    buscar: 'Buscar',
+    queBuscar: 'Alarma, cliente o contrato',
+    masFiltros: 'Más filtros',
+    masFiltrosPuestos: 'Más filtros · {n}',
+    menosFiltros: 'Menos filtros',
+    vencida: 'Vencida',
+    aPunto: 'A punto',
+    aPuntoDetalle: 'Vence en los próximos 30 días',
+    masAdelante: 'Más adelante',
+    pausada: 'En pausa',
+    conVisita: 'Con visita',
+    sinVisita: 'Sin visita',
     elPropietario: 'El propietario',
     sinPoblacion: 'Sin población',
     quitarTodos: 'Quitar filtros',
+    quitarUno: 'Quitar',
     ordenar: 'Ordenar',
     porUrgencia: 'Lo más urgente',
     porCliente: 'Por cliente',
+    porPoblacion: 'Por población',
     unaVencida: '1 vencida',
     variasVencidas: '{n} vencidas',
     ningunaVencida: 'Ninguna vencida',
-    esteMes: '{n} este mes',
-    unaProxima: '1 próxima',
-    variasProximas: '{n} próximas',
-    enPausa: '{n} en pausa',
+    cuantasAPunto: '{n} a punto',
+    cuantasMasAdelante: '{n} más adelante',
     verUna: 'Ver 1 revisión',
     verVarias: 'Ver {n} revisiones',
     verUnaInstalacion: 'Ver 1 instalación',
     verInstalaciones: 'Ver {n} instalaciones',
     unaInstalacion: '1 instalación',
     variasInstalaciones: '{n} instalaciones',
-    nada: 'Ninguna revisión con esos filtros',
-    nadaInstalaciones: 'Ninguna instalación con esos filtros',
-    vence: 'Vence',
+    nada: 'Ninguna revisión con estos filtros',
+    nadaInstalaciones: 'Ninguna instalación con estos filtros',
+    quitaAlguno: 'Quita alguno para ver más:',
+    filtroPuesto: '{campo}: {valor}',
     instalacionYCliente: 'Instalación y cliente',
     accion: 'Acción',
     hoy: 'Hoy',
@@ -193,8 +198,7 @@
     enDias: 'En {n} días',
     haceMeses: 'Hace {n} meses',
     enMeses: 'En {n} meses',
-    pasaDelPlazo: 'Pasa del plazo máximo',
-    sinPoner: 'Sin poner',
+    plazoSuperado: 'Plazo máximo superado',
     aparatos: 'Aparatos',
   };
 
@@ -377,29 +381,49 @@
 
   // ── LOS FILTROS. Viven en la dirección, detrás del hash: se conservan al volver de una ficha, al recargar y al
   //    mandarle el enlace a otra persona del negocio. ─────────────────────────────────────────────────────────────────
-  // Cada uno: cómo lo llama el servidor, su rótulo, qué dice sin nada puesto y si son tan pocas que no se escribe.
+  // Cada uno: cómo lo llama el servidor, su rótulo y, si se puede escribir en él, con qué nombre viaja lo escrito. El orden
+  // es el de uso. En el móvil, los `extra` esperan detrás de «Más filtros».
+  const CLIENTE = { k: 'clientes', rotulo: 'cliente', texto: 'clienteTexto' };
+  const POBLACION = { k: 'poblaciones', rotulo: 'poblacion', texto: 'poblacionTexto' };
   const DEFINICION = {
-    vence: [['cuando', 'cuando', 'activas', true], ['clientes', 'cliente', 'todos'], ['poblaciones', 'poblacion', 'todas'], ['listas', 'revision', 'todas'],
-      ['tecnicos', 'tecnico', 'todos'], ['visita', 'visita', 'todas', true]],
-    instalaciones: [['clientes', 'cliente', 'todos'], ['poblaciones', 'poblacion', 'todas'], ['tipos', 'tipo', 'todos']],
+    vence: [
+      { k: 'estado', rotulo: 'estado' },
+      { k: 'fechas', rotulo: 'vence' },
+      POBLACION,
+      CLIENTE,
+      { k: 'listas', rotulo: 'revision', texto: 'listaTexto', extra: true },
+      { k: 'tecnicos', rotulo: 'tecnico', texto: 'tecnicoTexto', extra: true },
+      { k: 'visita', rotulo: 'visita', extra: true },
+    ],
+    instalaciones: [POBLACION, CLIENTE, { k: 'tipos', rotulo: 'tipo' }],
   };
   /** El servidor manda códigos donde no hay un nombre escrito por nadie: el nombre lo pone la pantalla. */
   const NOMBRES = {
-    cuando: { vencidas: FILTROS.vencidas, este_mes: FILTROS.esteMesSolo, proximas: FILTROS.proximas, en_pausa: FILTROS.pausadas },
-    visita: { sin: FILTROS.sinPoner, con: FILTROS.puesta },
+    estado: { pasa_del_maximo: FILTROS.plazoSuperado, vencida: FILTROS.vencida, a_punto: FILTROS.aPunto, mas_adelante: FILTROS.masAdelante, en_pausa: FILTROS.pausada },
+    visita: { sin: FILTROS.sinVisita, con: FILTROS.conVisita },
     tecnicos: { 0: FILTROS.elPropietario },
     poblaciones: { '': FILTROS.sinPoblacion },
   };
+  const DETALLES = { a_punto: FILTROS.aPuntoDetalle };
+  const ORDENES = { vence: FILTROS.porUrgencia, poblacion: FILTROS.porPoblacion, cliente: FILTROS.porCliente };
   const nombreDe = (k, valor, suyo) => (NOMBRES[k] && NOMBRES[k][valor]) || suyo || valor;
-  const sinFiltros = () => ({ q: '', orden: 'vence', elegidos: {} });
+  const sinFiltros = () => ({ q: '', orden: 'vence', elegidos: {}, escritos: {}, fechas: { desde: '', hasta: '' } });
   let filtros = { vence: sinFiltros(), instalaciones: sinFiltros() };
-  const hayFiltros = (f) => Boolean(f.q) || Object.values(f.elegidos).some((m) => m.size);
+  const estaPuesto = (f, { k }) => (k === 'fechas' ? Boolean(f.fechas.desde || f.fechas.hasta)
+    : Boolean((f.elegidos[k] && f.elegidos[k].size) || (f.escritos[k] && f.escritos[k].texto)));
+  const hayFiltros = (clave) => Boolean(filtros[clave].q) || DEFINICION[clave].some((d) => estaPuesto(filtros[clave], d));
 
   /** Los filtros puestos, como los pide el servidor. Una población puede llevar coma, así que cada valor va codificado. */
   function consulta(clave) {
     const f = filtros[clave];
-    const partes = DEFINICION[clave].filter(([k]) => f.elegidos[k] && f.elegidos[k].size && !(k === 'visita' && f.elegidos[k].size === 2)) // con y sin: todas
-      .map(([k]) => k + '=' + [...f.elegidos[k].keys()].map(encodeURIComponent).join(','));
+    const partes = [];
+    DEFINICION[clave].forEach(({ k, texto }) => {
+      const puestos = f.elegidos[k];
+      if (puestos && puestos.size && !(k === 'visita' && puestos.size === 2)) partes.push(k + '=' + [...puestos.keys()].map(encodeURIComponent).join(',')); // con y sin: todas
+      if (texto && f.escritos[k] && f.escritos[k].texto) partes.push(texto + '=' + encodeURIComponent(f.escritos[k].texto));
+    });
+    if (f.fechas.desde) partes.push('desde=' + f.fechas.desde);
+    if (f.fechas.hasta) partes.push('hasta=' + f.fechas.hasta);
     if (f.q) partes.push('q=' + encodeURIComponent(f.q));
     if (f.orden !== 'vence') partes.push('orden=' + f.orden);
     return partes;
@@ -424,9 +448,12 @@
     pares.forEach(([k, v]) => {
       if (v === undefined || (!v && k !== 'poblaciones')) return; // `poblaciones=` a secas son las que no tienen
       if (k === 'q') f.q = claro(v);
-      if (k === 'orden' && v === 'cliente') f.orden = v;
+      if (k === 'orden' && Object.prototype.hasOwnProperty.call(ORDENES, v)) f.orden = v;
+      if ((k === 'desde' || k === 'hasta') && pestana === 'vence' && /^\d{4}-\d{2}-\d{2}$/.test(v)) f.fechas[k] = v;
+      const deTexto = DEFINICION[pestana].find((d) => d.texto === k);
+      if (deTexto) f.escritos[deTexto.k] = { texto: claro(v) };
       // El nombre llega con la primera respuesta; hasta entonces, la opción se llama como su valor.
-      if (DEFINICION[pestana].some(([c]) => c === k)) f.elegidos[k] = new Map(v.split(',').map(claro).map((x) => [x, nombreDe(k, x)]));
+      if (k !== 'fechas' && DEFINICION[pestana].some((d) => d.k === k)) f.elegidos[k] = new Map(v.split(',').map(claro).map((x) => [x, nombreDe(k, x)]));
     });
   }
 
@@ -434,39 +461,81 @@
    * La barra de una lista (buscador y filtros) y la lista debajo. `pintarLista(caja, r)`
    * pinta la primera página y devuelve cómo añadir las siguientes; `vacia()` es lo que se ve si no hay nada apuntado.
    */
-  function listaConFiltros(zona, { clave, ruta, buscar, ver, pintarLista, vacia, nada, error, accion }) {
+  function listaConFiltros(zona, { clave, ruta, ver, cifras, ordenes, pintarLista, vacia, nada, error, accion }) {
     const f = filtros[clave];
-    const barra = createElement('div', 'mant-filtros');
-    const arriba = createElement('div', 'mant-filtros__arriba');
-    const q = createElement('input', 'mant-buscar');
+    const barra = createElement('div', 'mant-filtros mant-filtros--' + clave);
+    const buscador = createElement('div', 'filtro filtro--buscar');
+    const q = createElement('input', 'filtro__campo mant-buscar');
     q.type = 'search';
+    q.id = 'mant-buscar';
     q.autocomplete = 'off';
-    q.placeholder = buscar;
-    q.setAttribute('aria-label', buscar);
+    q.placeholder = FILTROS.queBuscar;
     q.value = f.q;
-    const quitar = boton('quitar-filtros', createElement('button', 'mant-quitar', FILTROS.quitarTodos), quitarTodos);
-    arriba.append(q, quitar);
-    const campos = createElement('div', 'mant-filtros__campos');
-    campos.dataset.cuantos = String(DEFINICION[clave].length);
-    barra.append(arriba, campos);
+    const rotuloDeBuscar = createElement('label', 'filtro__rotulo', FILTROS.buscar);
+    rotuloDeBuscar.htmlFor = q.id;
+    buscador.append(rotuloDeBuscar, q);
+    barra.appendChild(buscador);
+    const extras = DEFINICION[clave].filter((d) => d.extra);
+    const mas = boton('mas-filtros', createElement('button', 'mant-mas-filtros', ''), () => { f.todos = !f.todos; pintarMas(); });
+    if (extras.length) barra.appendChild(mas);
+    /** Los que están escondidos pero puestos se cuentan en el botón: una lista corta sin saber por qué confunde. */
+    function pintarMas() {
+      const n = extras.filter((d) => estaPuesto(f, d)).length;
+      mas.textContent = f.todos ? FILTROS.menosFiltros : (n ? poner(FILTROS.masFiltrosPuestos, { n }) : FILTROS.masFiltros);
+      mas.setAttribute('aria-expanded', String(Boolean(f.todos)));
+      barra.classList.toggle('mant-filtros--todos', Boolean(f.todos));
+    }
     const cuerpo = createElement('div', 'mant-cuerpo');
     if (accion) zona.appendChild(accion);
     zona.append(barra, cuerpo);
 
     let total = 0;
-    const desplegables = DEFINICION[clave].map(([k, rotulo, sinNada, corto]) => {
-      if (!f.elegidos[k]) f.elegidos[k] = new Map();
-      const d = window.filtroDesplegable({ clave: k, rotulo: FILTROS[rotulo], vacio: FILTROS[sinNada], corto, elegidos: f.elegidos[k], alCambiar: () => aplicar(), rotuloDeVer: () => ver(total) });
-      campos.appendChild(d.nodo);
-      return [k, d];
+    const desplegables = DEFINICION[clave].map(({ k, rotulo, texto, extra }) => {
+      const comun = { clave: k, rotulo: FILTROS[rotulo], alCambiar: () => aplicar(), rotuloDeVer: () => ver(total) };
+      let d;
+      if (k === 'fechas') d = window.filtroDeFechas({ ...comun, fechas: f.fechas, hoy: hoyEnLaEmpresa() });
+      else {
+        if (!f.elegidos[k]) f.elegidos[k] = new Map();
+        if (texto && !f.escritos[k]) f.escritos[k] = { texto: '' };
+        d = window.filtroDesplegable({ ...comun, escrito: texto && f.escritos[k], elegidos: f.elegidos[k] });
+      }
+      if (extra) d.nodo.classList.add('mant-extra');
+      barra.appendChild(d.nodo);
+      return [k, d, FILTROS[rotulo]];
     });
-    const pintarPuestos = () => { quitar.hidden = !hayFiltros(f); };
+    const quitar = boton('quitar-filtros', createElement('button', 'mant-quitar', FILTROS.quitarTodos), quitarTodos);
+    const pintarPuestos = () => { quitar.hidden = !hayFiltros(clave); pintarMas(); };
+    const trasQuitar = () => aplicar().then(() => enfocar(cuerpo.querySelector('.mant-puestos button, .mant-cifra, .mant-abre')));
     function quitarTodos() {
-      desplegables.forEach(([, d]) => { d.elegidos.clear(); d.pintar(); });
+      desplegables.forEach(([, d]) => d.vaciar());
       f.q = '';
       q.value = '';
-      aplicar();
-      q.focus();
+      trasQuitar();
+    }
+    /** Las cifras de arriba son el mismo filtro que «Estado»: ponen ese, o lo quitan si era el único. */
+    function soloEstado(estado) {
+      const m = f.elegidos.estado;
+      const eraEse = m.size === 1 && m.has(estado);
+      m.clear();
+      if (!eraEse) m.set(estado, nombreDe('estado', estado));
+      desplegables.find(([k]) => k === 'estado')[1].pintar();
+      aplicar().then(() => enfocar(cuerpo.querySelector(`[data-estado="${estado}"]`)));
+    }
+    /** Sin resultados: qué hay puesto, y cada cosa con su ×. */
+    function sinResultados() {
+      const caja = createElement('div', 'mant-ninguna');
+      caja.append(createElement('p', 'mant-ninguna__dice', nada), createElement('p', 'mant-ayuda', FILTROS.quitaAlguno));
+      const puestos = createElement('div', 'mant-puestos');
+      const uno = (campo, valor, alQuitar) => {
+        const b = boton('quitar-uno', createElement('button', 'mant-puesto', poner(FILTROS.filtroPuesto, { campo, valor })), () => { alQuitar(); trasQuitar(); });
+        b.appendChild(createElement('span', 'mant-puesto__x', '×')).setAttribute('aria-hidden', 'true');
+        b.setAttribute('aria-label', `${FILTROS.quitarUno} ${campo}: ${valor}`);
+        puestos.appendChild(b);
+      };
+      if (f.q) uno(FILTROS.buscar, f.q, () => { f.q = ''; q.value = ''; });
+      desplegables.forEach(([, d, rotulo]) => { if (d.resumen()) uno(rotulo, d.resumen(), () => d.vaciar()); });
+      caja.appendChild(puestos);
+      return caja;
     }
     function aplicar() {
       pintarPuestos();
@@ -484,23 +553,36 @@
       total = r.total;
       cuerpo.removeAttribute('aria-busy');
       desplegables.forEach(([k, d]) => {
+        if (d.alResponder) { d.alResponder(); return; } // las fechas no tienen opciones, pero su hoja dice cuántas hay
         const suyas = (r.opciones && r.opciones[k]) || [];
-        const lista = suyas.map((o) => ({ valor: String(o.valor), nombre: nombreDe(k, String(o.valor), o.nombre), n: o.n }));
+        const lista = suyas.map((o) => ({ valor: String(o.valor), nombre: nombreDe(k, String(o.valor), o.nombre), detalle: k === 'estado' ? DETALLES[o.valor] : '', n: o.n }));
         lista.forEach((o) => { if (d.elegidos.has(o.valor)) d.elegidos.set(o.valor, o.nombre); });
         d.ponerOpciones(lista);
       });
       pintarPuestos();
       cuerpo.replaceChildren();
-      barra.hidden = !r.total && !hayFiltros(f);
-      if (!r.total) {
-        cuerpo.appendChild(hayFiltros(f)
-          ? vacio(nada, '', boton('quitar-filtros', createElement('button', 'btn btn-secondary', FILTROS.quitarTodos), quitarTodos))
-          : vacia());
-        return;
-      }
+      barra.hidden = !r.total && !hayFiltros(clave);
+      if (barra.hidden) { cuerpo.appendChild(vacia()); return; }
       const caja = createElement('div', 'data-card mant-caja');
-      const anadir = pintarLista(caja, r, aplicar);
+      const cabecera = createElement('div', 'mant-cabecera');
+      cabecera.append(cifras(r, soloEstado), quitar);
+      caja.appendChild(cabecera);
       cuerpo.appendChild(caja);
+      if (!r.total) { caja.appendChild(sinResultados()); return; }
+      if (ordenes) {
+        const orden = createElement('select', 'mant-orden');
+        orden.setAttribute('aria-label', FILTROS.ordenar);
+        Object.keys(ordenes).forEach((v) => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = ordenes[v];
+          orden.appendChild(o);
+        });
+        orden.value = f.orden;
+        orden.addEventListener('change', () => { f.orden = orden.value; aplicar().then(() => enfocar(cuerpo.querySelector('.mant-orden'))); });
+        cabecera.appendChild(orden);
+      }
+      const anadir = pintarLista(caja, r);
       let pagina = 1;
       if (r.total <= r.porPagina) return;
       const mas = botonVerMas(() => lee(pagina + 1).then((otra) => {
@@ -585,6 +667,8 @@
     const fila = createElement('tr', 'mant-tr');
     fila.dataset.instalacion = String(r.equipmentId);
     const abre = boton('abrir', createElement('button', 'mant-abre', nombre), () => abrirInstalacion(r.equipmentId));
+    const direccion = (i.site && i.site.address) || '';
+    abre.title = [nombre, i.customerName, direccion, r.city].filter(Boolean).join(' · '); // en la fila se recorta
     const cuando = r.active === false
       ? createElement('span', 'badge badge-slate', TEXTOS.enPausa)
       : createElement('span', 'mant-cuanto' + (r.nextDueOn < hoy ? ' mant-cuanto--vencida' : ''), cuantoFalta(r.nextDueOn, hoy));
@@ -600,93 +684,91 @@
         puesta.prepend(createElement('span', 'mant-solo-movil', FILTROS.visita + ' '));
         visita.appendChild(puesta);
         const quien = (r.technicians || []).map((t) => t.name || t).join(', ');
-        if (quien) visita.appendChild(createElement('span', 'mant-segunda mant-dos-lineas', quien));
+        if (quien) visita.appendChild(createElement('span', 'mant-segunda mant-una-linea', quien)).title = quien;
         accion.appendChild(botonDeVisita(r, nombre));
         return;
       }
       if (r.active === false) return;
-      visita.appendChild(createElement('span', 'mant-segunda', FILTROS.sinPoner));
-      const crear = boton('crear-visita', createElement('button', 'mant-accion', VISITA.crear), () => {
+      const raya = createElement('span', 'mant-raya', '–');
+      raya.setAttribute('role', 'img');
+      raya.setAttribute('aria-label', FILTROS.sinVisita);
+      visita.appendChild(raya);
+      const crear = boton('crear-visita', createElement('button', 'mant-crear', VISITA.crear), () => {
         crear.disabled = true;
-        const debajo = createElement('tr', 'mant-tr-alta');
-        const hueco = celda('mant-visita__alta');
-        hueco.colSpan = 6;
-        debajo.appendChild(hueco);
-        fila.after(debajo);
+        const hueco = createElement('div', 'mant-visita__alta');
+        let quitarHueco;
+        const cancelar = () => { quitarHueco(); crear.disabled = false; crear.focus(); };
+        if (window.innerWidth <= 640) quitarHueco = window.hojaInferior({ titulo: VISITA.crear, debajo: [nombre, i.customerName].filter(Boolean).join(' · '), contenido: [hueco], alCerrar: cancelar }).cerrar;
+        else {
+          const debajo = createElement('tr', 'mant-tr-alta');
+          const suCelda = celda('mant-td-alta', hueco);
+          suCelda.colSpan = 6;
+          debajo.appendChild(suCelda);
+          fila.after(debajo);
+          quitarHueco = () => debajo.remove();
+        }
         altaDeVisita(hueco, r, (nueva, yaEstaba) => {
           r.openVisit = nueva;
           r.technicians = nueva.tecnicos || [];
-          debajo.remove();
+          quitarHueco();
           pintarVisita();
           window.showToast(yaEstaba ? VISITA.yaTenia : VISITA.creada, yaEstaba ? 'warn' : undefined);
           enfocar(accion.querySelector('button'));
-        }, () => { debajo.remove(); crear.disabled = false; crear.focus(); });
+        }, cancelar);
       });
       crear.setAttribute('aria-label', `${VISITA.crear}: ${nombre}`);
       accion.appendChild(crear);
     };
     pintarVisita();
-    const tope = avisoDelTope(r, hoy);
     fila.append(
       celda('mant-td-cuando', cuando, createElement('span', 'mant-segunda', enDia(r.nextDueOn))),
       celda('mant-td-quien', abre, clienteYPoblacion(i.customerName, r.city)),
-      celda('mant-td-poblacion', r.city || ''),
-      celda('mant-td-revision', createElement('span', '', r.title), tope && createElement('span', 'mant-tope', FILTROS.pasaDelPlazo)),
+      celda('mant-td-poblacion', r.city || '', direccion && createElement('span', 'mant-segunda mant-una-linea', direccion)),
+      celda('mant-td-revision', createElement('span', '', r.title), r.estado === 'pasa_del_maximo' && createElement('span', 'badge badge-red mant-superado', FILTROS.plazoSuperado)),
       visita, accion,
     );
     return fila;
   }
 
-  /** «60 vencidas» y lo demás. Es el título de la lista, así que cuenta lo que hay en ella: con un filtro, menos. */
-  function cuentas(r) {
-    const elegidas = filtros.vence.elegidos.cuando;
-    const de = (k) => {
-      const o = ((r.opciones && r.opciones.cuando) || []).find((x) => x.valor === k);
-      const seVe = elegidas.size ? elegidas.has(k) : k !== 'en_pausa';
-      return seVe ? (o ? o.n : 0) : null;
+  /**
+   * «60 vencidas · 34 a punto · 306 más adelante»: cuántas hay de cada con los demás filtros. Al pulsar una se ven solo
+   * esas. No se quitan al elegir, para poder pasar de una a otra; las que no se están viendo se apagan.
+   */
+  function cuentas(r, soloEstado) {
+    const elegidas = filtros.vence.elegidos.estado;
+    const caja = createElement('div', 'mant-cuentas');
+    const cifra = (k, texto) => {
+      const o = ((r.opciones && r.opciones.estado) || []).find((x) => x.valor === k);
+      const n = o ? o.n : 0;
+      const puesta = elegidas.has(k);
+      const b = boton('estado', createElement('button', `mant-cifra mant-cifra--${k}` + (n ? '' : ' mant-cifra--cero') + (elegidas.size && !puesta ? ' mant-cifra--apagada' : ''), texto(n)), () => soloEstado(k));
+      b.dataset.estado = k;
+      b.setAttribute('aria-pressed', String(puesta));
+      caja.appendChild(b);
     };
-    const caja = createElement('h2', 'mant-cuentas');
-    const v = de('vencidas');
-    if (v !== null) {
-      caja.appendChild(createElement('span', v ? 'mant-cuentas__vencidas' : 'mant-cuentas__ninguna',
-        v ? (v === 1 ? FILTROS.unaVencida : poner(FILTROS.variasVencidas, { n: v })) : FILTROS.ningunaVencida));
-    }
-    const resto = [];
-    if (de('este_mes')) resto.push(poner(FILTROS.esteMes, { n: de('este_mes') }));
-    if (de('proximas')) resto.push(de('proximas') === 1 ? FILTROS.unaProxima : poner(FILTROS.variasProximas, { n: de('proximas') }));
-    if (de('en_pausa')) resto.push(poner(FILTROS.enPausa, { n: de('en_pausa') }));
-    if (resto.length) caja.appendChild(createElement('span', 'mant-cuentas__resto', resto.join(' · ')));
+    cifra('vencida', (n) => (n ? (n === 1 ? FILTROS.unaVencida : poner(FILTROS.variasVencidas, { n })) : FILTROS.ningunaVencida));
+    cifra('a_punto', (n) => poner(FILTROS.cuantasAPunto, { n }));
+    cifra('mas_adelante', (n) => poner(FILTROS.cuantasMasAdelante, { n }));
     return caja;
   }
 
   function pintarVence(zona) {
     return listaConFiltros(zona, {
       clave: 'vence',
-      ruta: '/admin/maintenance/revisiones',
-      buscar: FILTROS.buscarRevision,
+      ruta: '/admin/maintenance/revisiones/buscar',
       ver: (n) => (n === 1 ? FILTROS.verUna : poner(FILTROS.verVarias, { n })),
+      cifras: cuentas,
+      ordenes: ORDENES,
       nada: FILTROS.nada,
       error: TEXTOS.errorVence,
       vacia: () => vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda,
         boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones'))),
-      pintarLista(caja, r, aplicar) {
-        const cabecera = createElement('div', 'mant-cabecera');
-        const orden = createElement('select', 'mant-orden');
-        orden.setAttribute('aria-label', FILTROS.ordenar);
-        [['vence', FILTROS.porUrgencia], ['cliente', FILTROS.porCliente]].forEach(([v, texto]) => {
-          const o = document.createElement('option');
-          o.value = v;
-          o.textContent = texto;
-          orden.appendChild(o);
-        });
-        orden.value = filtros.vence.orden;
-        orden.addEventListener('change', () => { filtros.vence.orden = orden.value; aplicar().then(() => enfocar(raiz.querySelector('.mant-orden'))); });
-        cabecera.append(cuentas(r), orden);
+      pintarLista(caja, r) {
         const { t, cuerpo } = tabla([['mant-th-cuando', FILTROS.vence], ['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion],
           ['mant-th-revision', FILTROS.revision], ['mant-th-visita', FILTROS.visita], ['mant-th-accion', FILTROS.accion, true]]);
         const anadir = (de) => cuerpo.append(...de.revisiones.map((x) => filaDeRevision(x, de.hoy)));
         anadir(r);
-        caja.append(cabecera, t);
+        caja.appendChild(t);
         return anadir;
       },
     });
@@ -780,7 +862,7 @@
         },
       });
       form.insertBefore(grupo, aviso);
-      form.insertBefore(createElement('p', 'mant-ayuda mant-ancho', VISITA.sinAvisos), aviso);
+      form.insertBefore(createElement('p', 'mant-ayuda mant-ancho mant-sin-avisos', VISITA.sinAvisos), aviso);
       hueco.appendChild(form);
       controles.cuando.focus();
     }, VISITA.errorEquipo);
@@ -817,23 +899,23 @@
     return listaConFiltros(lista, {
       clave: 'instalaciones',
       ruta: '/admin/maintenance/instalaciones',
-      buscar: FILTROS.buscarRevision,
       ver: (n) => (n === 1 ? FILTROS.verUnaInstalacion : poner(FILTROS.verInstalaciones, { n })),
+      cifras(r) {
+        const cuantas = createElement('div', 'mant-cuentas');
+        cuantas.appendChild(createElement('span', 'mant-cuentas__total', r.total === 1 ? FILTROS.unaInstalacion : poner(FILTROS.variasInstalaciones, { n: r.total })));
+        return cuantas;
+      },
       nada: FILTROS.nadaInstalaciones,
       error: TEXTOS.errorInstalaciones,
       accion: nueva,
       vacia: () => vacio(TEXTOS.sinInstalaciones, TEXTOS.sinInstalacionesAyuda, nueva),
       pintarLista(caja, r) {
-        const cabecera = createElement('div', 'mant-cabecera');
-        const cuantas = createElement('h2', 'mant-cuentas');
-        cuantas.appendChild(createElement('span', 'mant-cuentas__ninguna', r.total === 1 ? FILTROS.unaInstalacion : poner(FILTROS.variasInstalaciones, { n: r.total })));
-        cabecera.appendChild(cuantas);
         const { t, cuerpo } = tabla([['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion], ['', TEXTOS.ubicacion],
           ['mant-th-tipo', TEXTOS.tipo], ['mant-th-aparatos', FILTROS.aparatos]]);
         t.classList.add('mant-tabla--instalaciones');
         const anadir = (de) => cuerpo.append(...de.instalaciones.map(filaDeInstalacion));
         anadir(r);
-        caja.append(cabecera, t);
+        caja.appendChild(t);
         return anadir;
       },
     });

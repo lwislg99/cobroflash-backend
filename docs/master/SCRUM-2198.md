@@ -455,6 +455,15 @@ Son `_banco-vistas.mjs`, `_barra-lateral.mjs` y `_sin-consumir-declarados.json`:
 rutas que esperaban pantalla pasan a `retiradas` y entran cinco avisos de «la sonda no ve qué campos lee». Y en `_datos-del-censo.mjs`, la forma de
 `GET /admin/maintenance/revisiones`.
 
+### Salidas de DESIGN.md en esta pantalla
+
+Aceptadas por el orquestador el 27-dic-2026, porque Luis pidió los filtros «más cuadrados»; valen solo aquí:
+
+- Los campos de filtro, las cajas y el botón «Crear visita» de cada fila llevan radio 8, no 12, 16 ni pastilla.
+- El nombre del campo va dentro del recuadro, encima de lo puesto.
+- «Crear visita» de la fila mide 36 px a la vista en ordenador, con 46 de zona de toque; en el móvil, 44.
+- El «?» de ayuda sube junto a las pestañas (en el móvil, a la barra de arriba): abajo tapaba el botón de la última fila.
+
 ### Límites
 
 - 🟠 Tres pruebas cuentan las entradas del menú y piden otro número: `scrum1701`, `scrum819` (con el suelo de `guard-rastro-del-menu.mjs`) y `scrum821`.
