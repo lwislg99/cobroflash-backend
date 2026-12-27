@@ -335,7 +335,7 @@ test('SCRUM-2198q · 🔴 los clientes que no están se nombran, y al volver de 
   await p.calma();
   assert.equal(p.rutas().filter((r) => r === 'POST /import/analizar').length, 3, '🔴 al volver no comprueba otra vez');
   assert.match(p.texto(), /Se van a crear 3 instalaciones/);
-  assert.doesNotMatch(p.texto(), /cliente no está en YaQu/);
+  assert.doesNotMatch(p.texto(), /no está en YaQu/);
 });
 
 test('SCRUM-2198q · 🔴 se crea lo que se vio, una sola vez, y lo que no entró se dice', async () => {
@@ -497,7 +497,7 @@ test('SCRUM-2198y · 🔴 los sitios que faltan se crean solo si se marca la cas
   await p.elegir(...DOS, 'Hotel Luna;Plaza Nueva 3;Garaje;C-5;10/11/2026;3;PIR', 'Hotel Luna;Calle Alta 8;Almacén;C-6;10/11/2026;3;PIR');
   await p.pulsar('seguir');
   assert.equal(p.cual('crear-sitios').checked, false, '🔴 viene marcada');
-  assert.match(p.texto(), /3 filas traen un sitio que no está en YaQu Guardamos la dirección/);
+  assert.match(p.texto(), /3 filas traen un sitio que falta en la ficha de su cliente Guardamos la dirección/);
   assert.match(p.texto(), /Ese sitio no está en la ficha del cliente: guardamos la dirección: Calle Alta 8/);
   assert.equal(p.pedidas.at(-1)[1].crearSitios, false);
 

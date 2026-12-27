@@ -179,8 +179,8 @@
 
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md.
   const SITIOS = {
-    unaSinSitio: '1 fila trae un sitio que no está en YaQu', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
-    variasSinSitio: '{n} filas traen un sitio que no está en YaQu', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
+    unaSinSitio: '1 fila trae un sitio que falta en la ficha de su cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25231)
+    variasSinSitio: '{n} filas traen un sitio que falta en la ficha de su cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25231)
     ayuda: 'Guardamos la dirección en la instalación, pero la visita saldrá sin ella. Si creas el sitio, la llevará.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
     casilla: 'Crear los sitios que faltan en la ficha de cada cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
     seCreaUno: 'Se crea también 1 sitio.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)

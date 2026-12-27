@@ -1234,7 +1234,7 @@ En «Revisar», si alguna fila trae un sitio que no está en la ficha del client
 - 🟠 Al deshacer no se dice qué sitios se quedan ni por qué: el servidor solo da los que se quitan.
 - 🟠 Si el Excel trae el nombre del sitio sin dirección, el sitio se crea sin ella y la visita tampoco la lleva.
 
-Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (comentario 25203).
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (comentario 25203; el 203 y el 204, comentario 25231).
 
 | Aceptación | Dónde se ve |
 |---|---|

@@ -1,6 +1,7 @@
 # Crear los sitios que faltan, en «Traer de un Excel»
 
 **Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — SCRUM-2198 comentario 25203.
+El 203 y el 204, cambiados el mismo día: comentario 25231.
 
 Se pinta en `public/dashboard/js/traerInstalaciones.js`, en el paso «Revisar», en el resultado y al deshacer. Lo que va entre llaves lo pone la
 pantalla. La numeración sigue la de las otras dos fichas de «Traer de un Excel». Detrás del 209, con dos puntos, va el sitio.
@@ -10,11 +11,11 @@ dirección del trabajo sale solo del sitio de la instalación; sin sitio queda v
 
 203.
 
-> 1 fila trae un sitio que no está en YaQu
+> 1 fila trae un sitio que falta en la ficha de su cliente
 
 204.
 
-> {n} filas traen un sitio que no está en YaQu
+> {n} filas traen un sitio que falta en la ficha de su cliente
 
 205.
 
