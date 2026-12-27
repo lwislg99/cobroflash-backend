@@ -165,7 +165,8 @@
     return btoa(bin);
   }
 
-  function abrirImportadorVistaPrevia() {
+  /** `alCerrar` (SCRUM-2198q): quien lo abre desde otra pantalla se entera de que se ha cerrado, haya importado o no. */
+  function abrirImportadorVistaPrevia(opciones) {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = [
@@ -181,7 +182,7 @@
     }));
     document.body.appendChild(overlay);
 
-    const cerrar = function () { overlay.remove(); };
+    const cerrar = function () { overlay.remove(); if (opciones && typeof opciones.alCerrar === 'function') opciones.alCerrar(); };
     overlay.querySelector('#imp-cerrar').onclick = cerrar;
     overlay.addEventListener('click', function (e) { if (e.target === overlay) cerrar(); });
 
