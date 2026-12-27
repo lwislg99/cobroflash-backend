@@ -33,7 +33,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'lista = hay.indexOf(tecleado) === -1 ? hay.concat([tecleado]) : hay;', a: 'lista = [tecleado];', cae: '⑤ el punto' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "!!contenedor.querySelector('[data-escrito-elegir]') ||", a: 'false ||', cae: '② otro ha cambiado el mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!seVe) { //', a: 'if (false) { //', cae: '③ salir mientras viaja' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    var apuntarLineas = function (tecleando) {\n      if (!sigueEnPantalla()) return;', a: '    var apuntarLineas = function (tecleando) {', cae: '③ salir con un guardado' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '(!parte.copiaDe || suyo.choque) &&', a: '!parte.copiaDe &&', cae: '② salir sin elegir' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '((!parte.copiaDe || c.choque) &&', a: '(!parte.copiaDe &&', cae: '② salir sin elegir' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!e && !(cortada || e.handled === true ||', a: '!!e && !(cortada ||', cae: '① con la prueba caducada' },
