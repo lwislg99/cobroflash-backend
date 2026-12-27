@@ -8027,6 +8027,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 }
 .logo-doc__caja { position: absolute; left: calc(50 * var(--pt)); top: calc(50 * var(--pt)); width: calc(110 * var(--pt)); height: calc(40 * var(--pt)); }
 .logo-doc__img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left top; }
+/* SCRUM-1535c · `.view-container img { height: auto }` ganaba a la línea de arriba: un logo cuadrado o alto se salía de su caja. */
+.logo-doc__caja > .logo-doc__img { height: 100%; }
 .logo-doc__titulos { position: absolute; top: calc(50 * var(--pt)); right: calc(50 * var(--pt)); text-align: right; line-height: 1.156; } /* el interlineado de Helvetica en pdfkit */
 .logo-doc__documento { display: block; font-size: calc(18 * var(--pt)); font-weight: 700; color: var(--ink); }
 .logo-doc__numero { display: block; font-size: calc(11 * var(--pt)); color: var(--muted); }
