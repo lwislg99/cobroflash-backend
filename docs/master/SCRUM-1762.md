@@ -1076,7 +1076,6 @@ El Inicio del administrador da el mismo HTML que en `main`, a los dos anchos.
 **Queda, sin tocar:** en «Te esperan en WhatsApp», que los dos ven, un cliente puede salir como «estaba mirando sus pagos pendientes».
 
 Mutaciones: catálogo → tests/scrum1762au-inicio-del-operario.test.mjs
-
 ## 27-dic-2026 · SCRUM-1762ao · Facturar, emitir y cobrar, un envío cada vez
 
 **Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:05:51Z
