@@ -53,6 +53,18 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
 }
 
 /**
+ * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
+ * firmar un parte no completa la revisión (Parte L). Archivarla es decir que no se hizo, y deja crear otra.
+ */
+export async function visitasAbiertas(tx: Pick<Prisma.TransactionClient, 'job'>, merchantId: number, planes: number[]) {
+  const trabajos = await tx.job.findMany({
+    where: { merchantId, maintenancePlanId: { in: planes }, maintenanceCompletedOn: null, archivedAt: null },
+    orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
+  });
+  return new Map(trabajos.map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
+}
+
+/**
  * Las tres listas, sin huecos ni repetidos: vencida es ANTES de hoy; este mes, de hoy al último día; próxima, después.
  * Lo pausado no sale. Cada lista trae su `total`, para que un corte de página no parezca el final.
  */
@@ -80,9 +92,10 @@ export async function agendaDeRevisiones(merchantId: number, ahora: Date, pagina
   // El plan guarda solo el número de la instalación (sin clave ajena): sus nombres se buscan aparte.
   const ids = [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.equipmentId as number));
   const instalaciones = new Map((await instalacionesConNombres({ merchantId, id: { in: ids } })).map((i) => [i.id, i]));
+  const visitas = await visitasAbiertas(prisma, merchantId, [vencidas, esteMes, proximas].flatMap((l) => l.planes.map((p) => p.id)));
   const paraFuera = ({ total, planes }: typeof vencidas) => ({
     total,
-    revisiones: planes.map((p) => ({ ...planParaFuera(p, zona), installation: instalaciones.get(p.equipmentId as number) ?? null })),
+    revisiones: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, installation: instalaciones.get(p.equipmentId as number) ?? null })),
   });
   return { hoy, porPagina: POR_PAGINA, vencidas: paraFuera(vencidas), esteMes: paraFuera(esteMes), proximas: paraFuera(proximas) };
 }
