@@ -144,13 +144,15 @@
     });
     if (m.piezas && !m.piezasAntes) m.piezasAntes = []; // de esas solo se sabe que están: se suman, no quitan ninguna
   }
+  /** SCRUM-2198z · la regla es la del parte (`parteDetailView.js`): la misma para todo lo que se queda en el móvil. */
+  function deOtraCuenta(g) { return typeof window.parteEsDeOtraCuenta === 'function' && window.parteEsDeOtraCuenta(g); }
   function memoriaDe(parteId) {
     if (MEMORIA[parteId]) return MEMORIA[parteId];
     var m = nuevaMemoria();
     var n = idDelParte(parteId);
     try {
       var g = n === null ? null : JSON.parse(window.localStorage.getItem(`yaqu_parte_lista_${n}`) || 'null');
-      if (g && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
+      if (g && !deOtraCuenta(g) && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
         m.cambios = g.cambios || {};
         m.piezas = Array.isArray(g.piezas) ? g.piezas : null;
         m.piezasAntes = Array.isArray(g.piezasAntes) ? g.piezasAntes : null;
@@ -168,6 +170,7 @@
       if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
       window.localStorage.setItem(`yaqu_parte_lista_${n}`, JSON.stringify({
         cambios: m.cambios, piezas: m.piezas, piezasAntes: m.piezasAntes, piezaNueva: m.piezaNueva, guardadoEn: Date.now(),
+        cuenta: (typeof window.cuentaDeEsteMovil === 'function' && window.cuentaDeEsteMovil()) || undefined,
       }));
       return true;
     } catch (e) { return false; }
@@ -177,7 +180,7 @@
   function quedaSinSubir() {
     if (Object.keys(MEMORIA).some(function (id) { return haySinGuardar(MEMORIA[id]) || !!MEMORIA[id].piezaNueva; })) return true;
     return window.parteGuardadoEnEsteMovil('yaqu_parte_lista_', function (g) {
-      return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;
+      return !deOtraCuenta(g) && (Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva);
     });
   }
 

@@ -5929,6 +5929,8 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-lista-elegir:hover { background: var(--neutral-100); }
 /* SCRUM-2198r · lo escrito en el parte que chocó, y lo que no llegó antes de que se firmara. */
 .parte-escrito-choque { margin-top: 8px; }
+.parte-solo-aqui { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 600; color: var(--body); }
+td > .parte-solo-aqui { margin: 4px 0 0; }
 [data-parte-campo][readonly], .parte-linea-unds[readonly], .parte-linea-desc[readonly] { background: var(--neutral-100); color: var(--muted); }
 .parte-ahora:disabled, .parte-quitar-linea:disabled { opacity: .5; cursor: not-allowed; }
 .parte-escrito-choque > .parte-lista-aviso b { display: block; color: var(--ink); }

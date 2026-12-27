@@ -53,3 +53,20 @@ los comprueban, y súbelo».
 
 Sale solo si no hay red, si la copia ha quedado de verdad en el móvil y si se reintenta sola. Un fallo de YaQu, una petición que caduca, el móvil lleno,
 un número a medio escribir, «Quitar» un punto y los botones del tiempo siguen con «No se ha podido guardar el cambio — vuelve a intentarlo».
+
+## 7 · El aviso sin cobertura, también en las líneas (2198z)
+
+En `public/dashboard/js/parteDetailView.js`, detrás de la línea corregida o nueva que no se ha podido mandar.
+
+> Sin conexión. Se queda en este móvil y se guardará solo cuando vuelva.
+
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 (delegación: SCRUM-1656 comentario 21978). La frase del fundador del
+apartado 6 no cubría las líneas. Es el mismo texto con la misma condición: sin red y con la copia guardada de verdad en el móvil. Si falla otra cosa, o
+al quitar una línea con la «×», sigue «No se han podido guardar las líneas — vuelve a intentarlo».
+
+## 8 · Lo que se quedó a medio teclear (2198z)
+
+En `parteDetailView.js`, junto al rótulo de entrada, salida, desplazamientos y kilómetros, y bajo la descripción de una línea. Es el rótulo que ya
+estaba firmado (`estadoFirma.js`, SCRUM-356), y se lee de allí.
+
+> Solo en este móvil
