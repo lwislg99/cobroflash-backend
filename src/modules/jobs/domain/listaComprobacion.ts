@@ -131,16 +131,74 @@ export const usaLaFoto = (parte: { checklist?: unknown }, fotoId: number): boole
 
 const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const VACIO = { resultado: null, nota: null, fotos: [] as number[] };
+const clavePieza = (p: unknown): string => (esObjeto(p) ? JSON.stringify([p.elementoId, String(p.descripcion).replace(/\s+/g, ' ').trim(), p.cantidad]) : JSON.stringify(p));
+
 /**
- * Lo contestado en el PATCH: `{ respuestas: [{ puntoId, elementoId, resultado, nota, fotos: [id] }], piezas }`, entero.
+ * SCRUM-2198p · DOS MÓVILES CON EL MISMO PARTE. Lo que llega se pone SOBRE lo guardado, punto a punto; lo que no llega
+ * se queda como está. `antes` es lo que ese móvil tenía de YaQu en ese punto (`null` = sin contestar): con él, de cada
+ * punto solo cambia lo que tocó, y si otro contestó lo mismo de otra forma no se elige, se dice (`puntos`).
+ * Repetir el mismo envío da lo mismo: con mala cobertura, el móvil no sabe si el anterior llegó.
+ */
+function sobreLoGuardado(l: ListaDelParte, bruto: Record<string, unknown> & { respuestas: unknown[] }) {
+  const guardadas = l.respuestas.map((r) => ({ ...r, fotos: r.fotos.map((f) => f.id) }));
+  const puntos: Casilla[] = [];
+  let malFormado = '';
+  const llegan = bruto.respuestas.map((r, i) => {
+    if (!esObjeto(r) || !('antes' in r) || !Array.isArray(r.fotos)) return r;
+    const { antes, ...nueva } = r;
+    if (antes !== null && !(esObjeto(antes) && Array.isArray(antes.fotos))) { malFormado ||= `respuestas[${i}].antes`; return nueva; }
+    const suya = r as unknown as Casilla;
+    const de = { ...VACIO, ...(antes as Partial<typeof VACIO> | null) };
+    const hay = guardadas.find((g) => misma(g, suya)) ?? VACIO;
+    const campo = (c: 'resultado' | 'nota') => {
+      if (nueva[c] === de[c]) return hay[c];
+      if (hay[c] !== de[c] && hay[c] !== nueva[c] && !puntos.some((p) => misma(p, suya))) puntos.push({ puntoId: suya.puntoId, elementoId: suya.elementoId });
+      return nueva[c];
+    };
+    const fotos = r.fotos as unknown[];
+    const quitadas = de.fotos.filter((id) => !fotos.includes(id));
+    const quedan = hay.fotos.filter((id) => !quitadas.includes(id));
+    const puestas = fotos.filter((id) => !(de.fotos as unknown[]).includes(id) && !(quedan as unknown[]).includes(id));
+    return { ...nueva, resultado: campo('resultado'), nota: campo('nota'), fotos: [...quedan, ...puestas] };
+  });
+  const noLlegan = guardadas.filter((g) => !llegan.some((r) => esObjeto(r) && misma(r as unknown as Casilla, g)));
+
+  const { piezasAntes, ...resto } = bruto;
+  if (piezasAntes !== undefined && !Array.isArray(piezasAntes)) malFormado ||= 'piezasAntes';
+  let piezas = bruto.piezas === undefined ? l.piezas : bruto.piezas;
+  if (Array.isArray(piezas) && Array.isArray(piezasAntes)) {
+    // Por cuenta, no por suma: la misma pieza apuntada otra vez al reintentar no sale dos veces.
+    const cuantas = (ps: readonly unknown[], k: string) => ps.filter((p) => clavePieza(p) === k).length;
+    const todas = [...l.piezas, ...piezas] as unknown[];
+    const vistas = [...new Set(todas.map(clavePieza))];
+    piezas = vistas.flatMap((k) => {
+      const [de, a, hay] = [piezasAntes, piezas as unknown[], l.piezas].map((ps) => cuantas(ps, k));
+      const quedan = a === de ? hay : a > de ? Math.max(hay, a) : Math.min(hay, a);
+      return Array<unknown>(quedan).fill(todas.find((p) => clavePieza(p) === k));
+    });
+  }
+  return { malFormado, puntos, cuerpo: { ...resto, respuestas: [...llegan, ...noLlegan], piezas } };
+}
+
+/**
+ * Lo contestado en el PATCH: `{ respuestas: [{ puntoId, elementoId, resultado, nota, fotos: [id], antes }], piezas, piezasAntes }`.
+ * Basta con los puntos tocados, y `piezas` solo si cambian. Un punto se vacía mandándolo vacío.
  * La huella de cada foto la pone el servidor con los bytes guardados en ESE parte: una que no esté no vale.
  */
 export async function contestarLista(
   db: Pick<PrismaClient, 'attachment'>,
   parte: { id: number; merchantId: number; checklist?: unknown },
-  bruto: unknown,
-): Promise<Validado<ListaDelParte>> {
+  crudo: unknown,
+): Promise<Validado<ListaDelParte> | { ok: false; error: 'punto_cambiado'; puntos: Casilla[] }> {
   const l = listaDelParte(parte) as ListaDelParte;
+  let bruto = crudo;
+  if (esObjeto(crudo) && Array.isArray(crudo.respuestas)) {
+    const m = sobreLoGuardado(l, { ...crudo, respuestas: crudo.respuestas });
+    if (m.malFormado) return { ok: false, error: 'forma_no_valida', donde: m.malFormado };
+    if (m.puntos.length > 0) return { ok: false, error: 'punto_cambiado', puntos: m.puntos };
+    bruto = m.cuerpo;
+  }
   const respuestas = esObjeto(bruto) && Array.isArray(bruto.respuestas) ? bruto.respuestas : [];
   const pedidas = new Set(respuestas.flatMap((r) => (esObjeto(r) && Array.isArray(r.fotos) ? r.fotos : [])));
 
@@ -167,5 +225,7 @@ export async function contestarLista(
   const v = validarContestada(conHuellas, l.lista.items, idsDe(l.elementos));
   if (!v.ok) return v;
   if (!v.valor.respuestas.every((r) => l.casillas.some((c) => misma(c, r)))) return { ok: false, error: 'casilla_no_valida', donde: 'respuestas' };
-  return { ok: true, valor: { ...l, ...v.valor } };
+  // Un punto vaciado no deja rastro: es lo mismo que no haberlo tocado.
+  const contestadas = v.valor.respuestas.filter((r) => r.resultado !== null || r.nota !== null || r.fotos.length > 0);
+  return { ok: true, valor: { ...l, ...v.valor, respuestas: contestadas } };
 }

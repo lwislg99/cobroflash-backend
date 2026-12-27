@@ -1756,3 +1756,127 @@ function getProducts(search = "", limit = 20) {
   params.set("limit", String(limit));
   return apiRequest(`/admin/products?${params.toString()}`);
 }
+
+// ═════════════════════════════════════════════════
+// SCRUM-2201 · LA COMA NO SE PIERDE en las casillas `type="number"`
+//
+// Con el navegador en inglés, esas casillas se comen la coma sin avisar: «12,50» entraba como 1250 y
+// se guardaba. Un solo oyente para todo el panel, también para las ventanas que se abren después:
+// la coma entra como punto. En un navegador que ya la entiende no se toca lo que se teclea.
+//
+// Al pegar se mira el número entero: «1.234,56» y «1,234.56» son 1234,56. Lo que no se entiende, o
+// tiene dos lecturas («1,234» en inglés), NO entra: una casilla vacía se ve, otro número no.
+// ═════════════════════════════════════════════════
+(function () {
+  if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+
+  // El idioma de la casilla es el del navegador, no `navigator.language` (medido: pueden ser distintos).
+  const comaPropia = Intl.NumberFormat().format(1.5).includes(',');
+  const SEPARADOR = comaPropia ? ',' : '.';
+
+  // Los enteros, como estaban: años, horas y minutos, desplazamientos, números de serie.
+  const ENTERAS = '[inputmode="numeric"], #libro-anio, #facturas-recibidas-anio, #pp-years';
+  // El descuento de línea pide teclado de enteros, pero admite decimales.
+  const DESCUENTO_DE_LINEA = '.quote-line__dto input';
+  // 🔴 FUERA A PROPÓSITO: la cantidad a facturar de un albarán (`openFacturarParcialSheet`). Es camino de
+  // factura y espera el sí de Luis (SCRUM-2201). Sin él, se queda exactamente como estaba.
+  const CANTIDAD_A_FACTURAR = '[aria-label^="Cantidad a facturar de "]';
+
+  function admiteDecimales(el) {
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return false;
+    if (el.matches(CANTIDAD_A_FACTURAR)) return false;
+    return !el.matches(ENTERAS) || el.matches(DESCUENTO_DE_LINEA);
+  }
+
+  /** Lo que tiene que entrar; `undefined` si el navegador ya lo hace bien, `null` si no se entiende. */
+  function comoDecimal(texto) {
+    const s = texto.replace(/[\s€]/g, '');
+    if (/^-?\d*\.\d*$/.test(s)) return undefined;
+    if (/^-?\d*,\d*$/.test(s)) {
+      if (comaPropia) return undefined;
+      return /^-?[1-9]\d{0,2},\d{3}$/.test(s) ? null : s.replace(',', '.');
+    }
+    const conMiles = /^(-?\d{1,3}(?:\.\d{3})+),(\d*)$/.exec(s) || /^(-?\d{1,3}(?:,\d{3})+)\.(\d*)$/.exec(s);
+    if (conMiles) return conMiles[1].replace(/[.,]/g, '') + SEPARADOR + conMiles[2];
+    if (/^-?\d{1,3}(?:(?:\.\d{3}){2,}|(?:,\d{3}){2,})$/.test(s)) return s.replace(/[.,]/g, '');
+    return null;
+  }
+
+  // `execCommand` y no `value =`: respeta el cursor, la selección y deshacer, y dispara el `input` de siempre.
+  const meter = (texto) => {
+    metiendo = true;
+    try { return document.execCommand('insertText', false, texto); } finally { metiendo = false; }
+  };
+
+  // SCRUM-2201b · «1.234,56» TECLEADO. El primer punto entra como decimal, así que se leía 1,23456. Al
+  // llegar el OTRO separador ya no hay duda: lo de antes eran miles. La casilla no dice qué se tecleó ni
+  // dónde está el cursor, así que se apunta aparte, y solo mientras se escribe seguido y por el final:
+  // cualquier otra cosa (moverse, seleccionar, deshacer, pegar) borra el apunte y se queda como estaba.
+  let escrito = { el: null, texto: '' };
+  const olvidar = (e) => {
+    // El aviso de selección llega tarde: si es de antes de la primera cifra, no va con lo que se escribe (SCRUM-2201e).
+    if (e && e.type === 'select' && e.timeStamp < escrito.desde) return;
+    escrito = { el: null, texto: '' };
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || /^(Arrow|Home|End|Page|Delete|Tab|Enter|Escape)/.test(e.key || '')) olvidar();
+  }, true);
+  for (const tipo of ['pointerdown', 'focusin', 'select', 'compositionstart']) document.addEventListener(tipo, olvidar, true);
+  document.addEventListener('input', (e) => {
+    // La casilla solo tiene la cifra que se acaba de teclear: se empieza a apuntar.
+    if (e.inputType === 'insertText' && /^\d$/.test(e.data || '') && e.target.value === e.data) escrito = { el: e.target, texto: e.data, desde: e.timeStamp };
+  }, true);
+
+  /** Los miles que ya están escritos, si `separador` viene a decir que lo eran; si no, `null`. */
+  function milesEscritos(el, separador) {
+    if (escrito.el !== el) return null;
+    const miles = separador === ',' ? /^[1-9]\d{0,2}(\.\d{3})+$/ : /^[1-9]\d{0,2}(,\d{3})+$/;
+    if (!miles.test(escrito.texto)) return null;
+    // Y si hay algo seleccionado ahora mismo, aunque su aviso no haya llegado, no se está escribiendo por el final.
+    if (typeof document.getSelection === 'function' && String(document.getSelection())) return null;
+    // Y la casilla tiene que decir eso mismo: el primer separador como decimal y los demás, perdidos.
+    const [primero, ...resto] = escrito.texto.split(/[.,]/);
+    return el.value === `${primero}.${resto.join('')}` ? primero + resto.join('') : null;
+  }
+
+  function apuntar(e) {
+    if (escrito.el !== e.target) return;
+    if (e.inputType === 'insertText' && /^[\d.,]$/.test(e.data || '')) escrito.texto += e.data;
+    else if (e.inputType === 'deleteContentBackward') escrito.texto = escrito.texto.slice(0, -1);
+    else olvidar();
+  }
+
+  let compuesto = null;
+  let metiendo = false;
+  document.addEventListener('beforeinput', (e) => {
+    if (metiendo) return;
+    const miles = e.cancelable && /^[.,]$/.test(e.data || '') && admiteDecimales(e.target) ? milesEscritos(e.target, e.data) : null;
+    if (miles) {
+      e.preventDefault();
+      olvidar();
+      e.target.select();
+      meter(miles + SEPARADOR);
+      return;
+    }
+    apuntar(e);
+    if (!e.data || !/[.,]/.test(e.data) || !admiteDecimales(e.target)) return;
+    // Un teclado que compone la palabra no deja cancelar: se arregla al terminar, abajo.
+    if (!e.cancelable) { compuesto = e.data; return; }
+    const entra = comoDecimal(e.data);
+    if (entra === undefined) return;
+    e.preventDefault();
+    if (entra) meter(entra);
+  }, true);
+
+  document.addEventListener('compositionstart', () => { compuesto = null; }, true);
+  document.addEventListener('compositionend', (e) => {
+    const texto = compuesto;
+    compuesto = null;
+    if (!texto || texto !== e.data || !admiteDecimales(e.target)) return;
+    const entra = comoDecimal(texto);
+    if (entra === undefined) return;
+    // La casilla ya se ha comido la coma: se quita lo que dejó y se pone el número.
+    for (let i = texto.replace(/[^\d.-]/g, '').length; i > 0; i--) document.execCommand('delete');
+    if (entra) meter(entra);
+  }, true);
+})();

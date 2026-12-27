@@ -79,6 +79,7 @@ import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1938: la mis
 import {
   FOTO_MAX_BYTES_PARTE,
   FOTO_MIME_ALLOWLIST_PARTE,
+  FOTOS_MAX_CON_LISTA,
   FOTOS_MAX_POR_PARTE,
   MENSAJES_FOTOS_DEL_PARTE,
   textoDeFoto,
@@ -988,9 +989,11 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
       if (!puntos.ok) return res.status(400).json({ error: puntos.error, message: puntos.message });
       data.queHayQueHacerPropio = puntos.puntos;
     }
-    // SCRUM-2198g · lo contestado en la lista de comprobación, entero. Código y sitio del fallo, sin frase.
+    // SCRUM-2198g · lo contestado en la lista de comprobación, sobre lo que ya hay (SCRUM-2198p). Código y sitio del fallo, sin frase.
     if (pedidos.includes('checklist')) {
       const lista = await contestarLista(prisma, parte, req.body.checklist);
+      // SCRUM-2198p · otro móvil contestó ese punto de otra forma: no se guarda nada y viaja lo que hay, para elegir.
+      if (!lista.ok && 'puntos' in lista) return res.status(409).json({ error: lista.error, puntos: lista.puntos, ...listaParaVer(parte) });
       if (!lista.ok) return res.status(400).json({ error: lista.error, donde: lista.donde });
       data.checklist = lista.valor;
     }
@@ -1070,9 +1073,13 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     // empezó con el parte en borrador no puede acabar escribiendo sobre uno que acaban de firmar. Si no
     // casa se vuelve a empezar, y con el estado nuevo deciden los candados de arriba.
     // SCRUM-1535b · y sólo si sigue con la factura que se leyó (ninguna): facturar no cambia el estado.
+    // SCRUM-2198p · y, si toca la lista, sólo si sigue siendo la que se leyó: el otro móvil pudo guardar entre medias.
+    const laMismaLista = { equals: parte.checklist as Prisma.InputJsonValue };
     let updated;
     try {
-      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado, invoiceId: parte.invoiceId }, data });
+      updated = data.checklist === undefined
+        ? await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado, invoiceId: parte.invoiceId }, data })
+        : await prisma.parteTrabajo.update({ where: { id: parte.id, invoiceId: parte.invoiceId, estado: parte.estado, checklist: laMismaLista }, data });
     } catch (e: any) {
       if (e?.code !== 'P2025' || intento >= REINTENTOS_DEL_GUARDADO) throw e;
       return editarParte(req, res, _next, intento + 1);
@@ -1377,19 +1384,25 @@ router.post('/:id/fotos', async (req: any, res) => {
     }
 
     // SCRUM-382: las que YA están, con sus bytes, ANTES del tope: una repetida no consume plaza.
+    // SCRUM-2198p · los bytes, sólo de las que pesan lo mismo: con treinta fotos, leerlas todas eran 10 MB por subida.
     const yaEstan = await prisma.attachment.findMany({
       where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      select: { id: true },
+    });
+    const mismoPeso = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id, OR: [{ sizeBytes: buffer.length }, { sizeBytes: null }] },
       select: { id: true, data: true },
     });
     // 🔴 IDEMPOTENTE: la misma foto dos veces (el pulgar, el «¿ha subido?» a pleno sol) devuelve la
     // primera, con 200 y sin texto nuevo. El texto que viniera con la repetida NO pisa el guardado:
     // para eso está el PATCH.
-    const duplicada = fotoYaSubida(buffer, yaEstan);
+    const duplicada = fotoYaSubida(buffer, mismoPeso);
     if (duplicada !== null) {
       return res.json({ ok: true, already: true, attachmentId: duplicada, url: `/admin/attachments/${duplicada}` });
     }
-    if (yaEstan.length >= FOTOS_MAX_POR_PARTE) {
-      return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_PARTE.tope });
+    const conLista = listaDelParte(parte) !== null; // SCRUM-2198p
+    if (yaEstan.length >= (conLista ? FOTOS_MAX_CON_LISTA : FOTOS_MAX_POR_PARTE)) {
+      return res.status(409).json({ error: 'max_fotos', message: conLista ? MENSAJES_FOTOS_DEL_PARTE.topeConLista : MENSAJES_FOTOS_DEL_PARTE.tope });
     }
 
     // Patrón MEDIA-1: create + url al endpoint con tenencia.

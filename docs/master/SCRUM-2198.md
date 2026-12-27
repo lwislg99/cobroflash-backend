@@ -764,3 +764,145 @@ Permiso del fundador para guardar el DNI: 26-dic-2026 22:36:31 UTC, uuid 3654134
 | Solo el administrador de su empresa, y con su letra | N1, N2 y N3 |
 | Ni en la auditoría ni en los registros | N4 y N5, y contra Postgres |
 | El nº de autorización va y vuelve; apagado no existe | N6 y N7, y contra Postgres |
+
+## 2198p · Dos móviles con el mismo parte, y treinta fotos en una revisión
+
+**Puesto:** S1 el servidor, S4 la pantalla · **Rama:** `scrum-2198p-pantalla` · 27-dic-2026
+**Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T07:12:56Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198p-dos-moviles-pantalla.test.mjs`
+Mutaciones: con base → `tests/scrum2198p-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+### Dos móviles
+
+El guardado mandaba la lista entera y el último borraba lo del otro. Ahora `PATCH /admin/partes/:id` pone lo que llega **sobre** lo guardado, punto a punto:
+
+| En `checklist` | Qué es |
+|---|---|
+| `respuestas` | Solo los puntos tocados. Lo que no llega se queda como está. Un punto se vacía mandándolo vacío (`resultado` y `nota` a `null`, `fotos: []`) |
+| `respuestas[].antes` | `{ resultado, nota, fotos }` que ese móvil tenía de YaQu en ese punto, o `null` si no había nada |
+| `piezas` · `piezasAntes` | La lista de piezas como queda y como la tenía. Solo si cambian |
+
+- **Del mismo punto se mezcla lo que no choca:** uno marca «mal» y el otro añade una foto, y quedan las dos cosas.
+- **Si dos contestan el mismo punto de otra forma no se elige:** 409 `punto_cambiado`, con `puntos` (cuáles) y `checklist` (lo que hay). No se guarda nada
+  de ese envío.
+- **Repetir el envío da lo mismo.** Sin cobertura el móvil no sabe si el anterior llegó.
+- **A la vez de verdad:** solo se escribe si la lista sigue siendo la que se leyó; si no, se vuelve a leer y a mezclar.
+- Sin `antes`, ese punto se sustituye, como hasta ahora.
+- El sello no cambia. Quien firma sin haber visto lo del otro recibe el 409 `parte_cambiado` de siempre.
+
+### Treinta fotos
+
+Con lista, 30 fotos por parte; sin ella, 10. Cada punto sigue admitiendo 10. El móvil no sube fotos de obra de más de 450 KB; se midió con
+fotos de 606 KB, peores que eso, y con la lista ya en el PDF (2198k):
+
+| Medido con Postgres local, el servidor y el cliente en el mismo proceso | 10 fotos | 30 fotos |
+|---|---|---|
+| PDF del parte | 5,8 MB · +66 MB de memoria · 0,9 s | 17,3 MB · +131 MB · 1,7 s |
+| Tres PDF a la vez | — | +198 MB en total |
+| PDF con capturas de pantalla PNG con transparencia | 1,2 MB · +151 MB · 1,1 s | 3,6 MB · +343 MB · 3,0 s |
+| Subir una más | — | +23 MB |
+
+Cada subida leía los bytes de todas las fotos para ver si estaba repetida (+50 MB con treinta). Ahora lee solo las que pesan lo mismo.
+
+Texto: «Máximo 30 fotos por parte.» (409 `max_fotos` en un parte con lista). Los dos textos nuevos, firmados en `docs/microcopy/2026-12-27-SCRUM-2198-dos-moviles.md`.
+
+### La pantalla
+
+- **Manda solo lo tocado**, y cada punto con lo que había en YaQu al tocarlo por primera vez. Eso va también en la copia del móvil.
+- **Al guardar se pone al día:** lo que contestó el otro aparece en su punto, sin repintar los demás ni mover el foco.
+- **Si chocan**, el punto enseña las dos respuestas y se pulsa la que vale. Hasta entonces cuenta como sin contestar, no se manda, sigue ahí al
+  volver a abrir y «Siguiente» lleva a él. Lo demás de ese envío entra. Las fotos no se eligen: se quedan las de los dos.
+- **A quien está escribiendo la nota no se le quita de debajo:** las dos respuestas salen al dejarla, con la nota entera. El foco va al aviso y
+  no a un botón, para que la barra espaciadora no elija sola.
+- **Una copia del móvil anterior a esto** no dice lo que había. Si en YaQu no hay nada en ese punto, o hay lo mismo, sube. Si hay otra cosa, se
+  pregunta. De sus piezas solo se añaden: no quita ninguna.
+- **Con el pad de firma abierto** la lista puede subir sola al volver la red. Se firma con la huella de lo que se enseñó: si ha cambiado, el
+  servidor dice que no y se vuelve a enseñar.
+- **Si el parte se firmó en otro sitio** y aquí ya se está en otra pantalla, no se pinta encima.
+
+Medido en Chromium con dos móviles a la vez a 390, 768 y 1280: sin desbordes, las dos respuestas de 46 px o más, y todo con el teclado. Un parte
+sin lista da el mismo HTML y la misma foto que `f1765c3c`.
+
+### Límites
+
+- **Cierra dos límites de 2198j**, que arriba siguen escritos como se midieron: las diez fotos por parte (con lista son treinta) y los dos
+  móviles que se pisaban la lista. Sigue en pie que el cupo es el mismo que el de las fotos del trabajo, y que quitar una foto de su punto no la
+  borra del parte ni libera sitio.
+- 🟠 Las líneas, las notas y los demás campos del parte siguen como estaban: el último guardado gana.
+- 🟠 Si un guardado llegó y su respuesta se perdió, y luego se cambia de idea, el móvil pregunta entre lo suyo de antes y lo de ahora. No puede
+  saber que aquello era suyo, y callarlo pisaría a quien contestó lo mismo.
+- 🟠 Firmar no espera a una foto de un punto que se está subiendo, ni avisa si luego no entra.
+- 🟠 «Salir» no pregunta por lo de la lista que no ha subido: se borra con lo demás del móvil. Haría falta un texto.
+- 🟠 Lo que hace el otro se ve al guardar o al volver a abrir, no en el momento.
+- 🟠 El PNG con transparencia es lo caro del PDF, y ya lo era con diez. No se arregla aquí.
+- La prueba con Postgres (tres guardados a la vez) va apuntada en scrum419, con el permiso de Luis citado en 2198f.
+- La mutación de «lo que entra se ve en la ficha nueva» pasa de scrum2198j a la prueba nueva: allí el envío siguiente ya lo repone y no se nota.
+  En su sitio, scrum2198j lleva otra sobre la misma línea: que lo que entra no llegue a ninguna ficha.
+
+## 2198r · Lo escrito en un parte sin cobertura no se pierde al salir
+
+**Puesto:** S4 · **Rama:** `scrum-2198r-nota-sin-red` · 27-dic-2026
+**Medido contra:** `origin/main` = `b0c6ce590535e0d46029a2bbb2491ac7fe2e3f6f` · 2026-12-27T12:41:06Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198r-escrito-sin-red.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198r-escrito-sin-red.test.mjs`
+
+Vale para todos los partes, no solo los de mantenimiento. Sin cambios de servidor.
+
+### Medido en Chromium: escribir sin red, cerrar y volver a abrir
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Notas, obra, referencia, entrada, salida, desplazamientos, kilómetros, técnicos, tipo | Se perdía | Sigue ahí y sube al volver la red |
+| Línea corregida (cantidad y descripción) y línea nueva | Se perdía | Igual |
+| Punto añadido en «Qué hay que hacer» | Se perdía | Igual |
+| Dictado | Se conservaba (SCRUM-1675) | Igual |
+| Tiempo puesto a mano | Se pierde | **Se sigue perdiendo** (ver límites) |
+
+### Qué hace
+
+- **Se guarda en el móvil** con las reglas de la lista (2198j): por parte y por cuenta, siete días, se borra al cerrar sesión, y también si YaQu dice
+  que ese parte ya no es de esa persona. Una prueba caducada, o un 403, un 404 o un 408 que no traiga el código de YaQu, no lo borra. Solo guarda lo que no ha llegado y lo que había antes en ese campo.
+- **Se copia en cada tecla**: cerrar la app con el cursor en la casilla no se lo lleva.
+- **Sube solo** al volver la red y cada 30 segundos, con el parte abierto.
+- **No pisa a otro.** Antes de mandar algo que se quedó atrás se lee el parte. Si ese campo o esa línea ya no es lo que había al escribir, no
+  sube: sale de qué campo es, que ha cambiado, y las dos versiones; esa casilla se cierra hasta que se pulsa la que vale. Sin elegir, se vuelve a preguntar. Lo que no choca sube igual. Un
+  punto nuevo se añade a los que haya.
+- **Un parte firmado o facturado no se toca.** Arriba sale lo que no llegó, que no se ha guardado, y «Quitar».
+- **Lo que YaQu rechaza** por lo que pone se dice y no se vuelve a mandar. Una línea mal corregida no frena a las demás.
+- **Una línea que pudo llegar sin que volviera la respuesta** no se apunta dos veces. Si el móvil sabe que no salió y otro apuntó una igual, son dos.
+- **A quien está escribiendo** no se le repinta la ficha ni se le mueve el cursor. Un reintento que nadie ha pedido no cambia la ficha por un error.
+- **Si se sale con un guardado a medias**, acaba con lo que se escribió: ni lee las casillas de la pantalla nueva ni pinta encima.
+
+«Guardado en YaQu» sale en los campos y las líneas. En la lista de comprobación aún no: va aparte.
+
+Un parte sin nada pendiente (borrador, vacío, firmado y facturado, a 390 y 1280) da el mismo HTML que `main`.
+
+De paso: la copia de la lista (2198j) tampoco se vuelve a escribir después de cerrar sesión.
+
+### Lo que cambió tras la revisión independiente
+
+La primera versión decidía AL PULSAR si algo iba atrasado, y mientras el reintento miraba YaQu eso ya no era verdad: se pisaba lo de otro, en un campo y
+con la «×» de una línea. Ahora lo atrasado se apunta junto a lo escrito, lo hereda lo que se escriba después, y se mira cuando a cada guardado le toca
+el turno. Con eso y con «un reintento no repinta» se van también el aviso que tapaba la pregunta, el error que tapaba la ficha y el cursor perdido.
+
+Además: una cantidad vacía (YaQu la guarda como 0) ya no se queda pendiente; elegir Técnicos no repinta con el parte de memoria, que perdía un «Parar»
+sin subir; el segundo técnico marcado llega al móvil aunque el primero esté viajando; lo guardado en el móvil se comprueba al leerlo; y las preguntas se
+anuncian. El servidor de las pruebas copia ahora las reglas de la ruta.
+
+### Límites
+
+- 🟠 **Tiempo a mano:** `POST /admin/partes/:id/tramos` lo apunta siempre en el día de hoy y no distingue un envío repetido. Subirlo al día siguiente
+  falsearía las horas. Hace falta que el servidor acepte el día y un número de envío. Tampoco se guardan «Empezar a trabajar» ni corregir un tramo.
+- 🟠 Entre leer y guardar pasan milisegundos: si otro guarda justo ahí, gana el último. Cerrarlo pide un guardado condicionado en el servidor.
+- 🟠 Con red, quien guarda desde una pantalla abierta hace rato sigue ganando al anterior, como antes.
+- 🟠 Una línea nueva sin cantidad o sin descripción no se guarda en el móvil. Tampoco un punto nuevo sin pulsar «Añadir».
+- 🟠 Si la conexión se corta justo después de mandar una línea nueva, el navegador dice «sin red» aunque haya llegado: puede salir repetida, a la vista.
+- 🟠 Una línea nueva o un punto cuya respuesta se perdió, y que se corrige antes del siguiente intento, puede quedar dos veces: como llegó y corregida.
+- 🟠 El mismo parte en dos pestañas del mismo móvil, las dos con lo mismo pendiente: gana la última, y una línea nueva puede entrar dos veces.
+- 🟠 Con el parte cerrado no sube nada: hay que volver a abrirlo.
+- 🟠 «Salir» borra lo pendiente sin preguntar, como con la lista. Haría falta un texto.
+- 🟠 El primer aviso sin red sigue siendo «No se ha podido guardar el cambio — vuelve a intentarlo»: no dice que queda en el móvil.

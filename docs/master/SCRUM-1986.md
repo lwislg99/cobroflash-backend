@@ -332,7 +332,7 @@ Mutaciones: catálogo → `tests/scrum1986j-el-plan-suma-cien.test.mjs`
 **Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T08:23:26Z
 A9: sin fallo que generalice — el mismo redondeo al entero que 1986j quitó de la ficha, en su último sitio
 **Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni palabras nuevas: solo el número.
-**Permiso:** pendiente. Es superficie pública y espera la frase de Luis; no se sube sin ella. Va encima de 1986j.
+**Permiso:** escrito por Luis en la ventana del orquestador (2026-12-27T15:04:41Z, uuid 12d5c0fd-079e-422f-898c-93d5bdc7e24f, SCRUM-1656) y transmitido por el orquestador: «sí, sube el arreglo de la firma al girar el móvil en presupuestos y albaranes, y los porcentajes con decimales en la página del cliente».
 
 **Qué fallaba:** en un presupuesto con opciones a elegir, la página que firma el cliente enseña el porcentaje de cada tramo en vez del importe, y lo redondeaba al entero: 33,33 + 33,33 + 33,34 se leía «33% · 33% · 33%», que suma 99.
 

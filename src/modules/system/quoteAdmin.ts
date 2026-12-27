@@ -372,6 +372,7 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
       status: inv.status,         // SCRUM-34: el front ya lo consumía sin viajar (CTAs viejos = SCRUM-35)
       stageLabel: inv.stageLabel, // SCRUM-34: etiqueta del tramo (custom); null en presets
       vale: valen.includes(inv), // SCRUM-2195: `false` = anulada, rectificada entera o su rectificativa
+      type: inv.type, // SCRUM-2195f: para decir «Rectificativa»; al operario se lo quita la ruta
     })),
 
     decision: {
