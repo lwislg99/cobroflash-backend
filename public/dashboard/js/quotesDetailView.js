@@ -1586,27 +1586,32 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // SCRUM-2155 · se pregunta AQUÍ, y no en cada botón: los dos caminos de la ficha acaban en este clic. El
     // importe lo manda el servidor: el de la factura que va a salir (SCRUM-2163) o, si no llega, el de siempre.
     let preguntandoFactura = false;
+    seguirEnMarcha('factura-presupuesto:' + quote.id, btnInvoice, 'Generando…'); // SCRUM-1762ao · la ficha se ha vuelto a pintar
     const importeDeLaFactura = quote.nextStage ? quote.nextStage.amount : quote.total;
     btnInvoice.addEventListener('click', async () => {
       if (preguntandoFactura) return;
       preguntandoFactura = true;
+      tragarElRepetidoDelEnvio(); // SCRUM-1762ao · y al contestar, abajo
       const confirmado = await preguntarAntesDeFacturar({
         titulo: tocaLaSegundaFactura(quote) ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera,
         numero: quote.numeroConRevision || quote.quoteNumber,
         cliente: quote.customer && quote.customer.name,
         importe: fmtQuoteMoney(quote.importeProximaFactura ?? importeDeLaFactura, cur),
       });
+      tragarElRepetidoDelEnvio();
       preguntandoFactura = false;
       if (!confirmado) return;
       btnInvoice.disabled = true;
       const original = btnInvoice.textContent;
       btnInvoice.textContent = 'Generando…';
+      const fin = ponerEnMarcha('factura-presupuesto:' + quote.id);
       try {
         const res = await fetch(`/admin/quotes/${quote.id}/${invoiceEndpoint}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
         });
         const data = await res.json().catch(() => ({}));
+        fin(res.ok);
         if (!res.ok) {
           // SCRUM-151: el mensaje del servidor manda. Antes se pintaba `data.error`, o sea el
           // identificador interno: el usuario leía "Error generando factura:
@@ -1625,6 +1630,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
+        fin(false);
         setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
         irAlAviso(); // SCRUM-1215q · sin red
         btnInvoice.disabled = false;

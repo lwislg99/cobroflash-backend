@@ -1628,20 +1628,25 @@ function jobRow(j, container, equipo) {
       // SCRUM-2169 · crea una factura y manda un WhatsApp: se pregunta antes, como en la ficha del trabajo. Sin
       // confirmar (o sin la pieza cargada) no se crea ni se manda nada.
       const cli = j.customer || {};
+      tragarElRepetidoDelEnvio(); // SCRUM-1762ao · y al contestar, abajo
       const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
         que: 'cobro', canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), antes: window.antesDeCobrar(j), junto: b, donde: caja,
       });
+      tragarElRepetidoDelEnvio();
       if (!confirmado) return;
       const rotulo = b.textContent;
       b.disabled = true; b.textContent = 'Enviando…';
+      const fin = ponerEnMarcha('cobrar:' + j.id);
       try {
         const r = await apiRequest(`/admin/jobs/${j.id}/collect-rest`, { method: 'POST' });
+        fin(true);
         const waSent = waCollectRestSent(r.whatsapp);
         showToast(waSent
           ? `💰 Enlace de cobro enviado (${fmtMoneyEs(r.amount, r.currency)})`
           : 'Cobro creado — el WhatsApp falló, reenvíalo desde Cobros', waSent ? 'ok' : 'warn');
         refresh();
       } catch (err) {
+        fin(false);
         // SCRUM-1205 · CINTURÓN: si aun así llega el 409 `facturacion_no_disponible` (o un `message`
         // con el marcador), sale el texto FIRMADO de SCRUM-1160, nunca el del servidor.
         // `textoDeErrorDeFacturar` devuelve el `message` tal cual cuando es firmado: si lo cambió, es
@@ -1655,7 +1660,7 @@ function jobRow(j, container, equipo) {
       }
     });
     caja.appendChild(cobrarBtn);
-    if (isTecnico) { lockActionForRole(cobrarBtn); caja.appendChild(roleLockedNote()); }
+    if (isTecnico) { lockActionForRole(cobrarBtn); caja.appendChild(roleLockedNote()); } else seguirEnMarcha('cobrar:' + j.id, cobrarBtn, 'Enviando…');
   }
 
   // ── El «⋯»: TODO lo que modifica el Trabajo vive aquí ────────────────────────────────────
