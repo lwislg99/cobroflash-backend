@@ -520,9 +520,8 @@
                     <label for="qq-amount">Importe (sin IVA)</label>
                     <input
                       id="qq-amount"
-                      type="number"
-                      min="0"
-                      step="0.01"
+                      type="text"
+                      inputmode="decimal"
                       placeholder="25.00"
                       required
                     />
@@ -531,10 +530,9 @@
                     <label for="qq-tax">IVA (%)</label>
                     <input
                       id="qq-tax"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.1"
+                      type="text"
+                      inputmode="decimal"
+                      pattern="\s*|\s*(100([.,]0?)?|[0-9]{1,2}([.,][0-9]?)?|[.,][0-9])\s*%?\s*"
                       placeholder="21"
                     />
                   </div>
@@ -768,6 +766,16 @@
       }
 
       // ---------- quick quote ----------
+      // SCRUM-2201d · «12,50» y «1.234,56» son lo que dicen. Lo que no se entiende, o tiene dos lecturas
+      // («1.234»), sale NaN: nunca otro número. A mano, porque esta página no carga `api.js`.
+      function leerDecimal(texto) {
+        const s = texto.trim().replace(/\s*[€%]$/, '');
+        if (/^(\d+[.,]?|\d*[.,]\d{1,2})$/.test(s)) return Number(s.replace(',', '.'));
+        const m = /^([1-9]\d{0,2}(?:\.\d{3})+),(\d{0,2})$/.exec(s) || /^([1-9]\d{0,2}(?:,\d{3})+)\.(\d{0,2})$/.exec(s);
+        if (m) return Number(`${m[1].replace(/[.,]/g, '')}.${m[2]}`);
+        return /^[1-9]\d{0,2}((\.\d{3}){2,}|(,\d{3}){2,})$/.test(s) ? Number(s.replace(/[.,]/g, '')) : NaN;
+      }
+
       async function handleQuickQuote(e) {
         e.preventDefault();
         const statusEl = document.getElementById('qq-status');
@@ -793,7 +801,7 @@
           return;
         }
 
-        const amount = parseFloat(amountStr);
+        const amount = leerDecimal(amountStr);
         if (Number.isNaN(amount) || amount <= 0) {
           setStatus(
             statusEl,
@@ -803,10 +811,10 @@
           return;
         }
 
-        const taxPercent = parseFloat(taxStr || '0');
-        const taxDecimal = Number.isNaN(taxPercent)
-          ? 0
-          : Math.max(0, taxPercent) / 100;
+        // Un IVA que no se entiende ya lo para el navegador con el `pattern` de la casilla.
+        const taxPercent = leerDecimal(taxStr.trim() || '0');
+        if (Number.isNaN(taxPercent)) return;
+        const taxDecimal = taxPercent / 100;
 
         const merchantId = currentMerchant?.id || 1;
         const currency =

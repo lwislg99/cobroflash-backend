@@ -1376,11 +1376,21 @@
 - **La cantidad a facturar de un albarán** (`openFacturarParcialSheet`) se arregló aparte, en SCRUM-2201c.
 - **Queda PENDIENTE:** `public/admin.html`, que no carga `api.js`. Sin mirar: si alguna cuenta tiene ya importes mal guardados.
 
+### [x] SCRUM-2201e (hallazgo) · Reemplazar un valor y teclear «1.234,56» muy deprisa daba a veces 1,23456
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, sin pausa entre teclas):** tras Ctrl+A o al llegar con Tab, fallaba entre el 13 % y el 40 % de las veces. A 30 ms por tecla, nunca.
+- **Causa:** Chrome entrega el aviso `select` después de la primera cifra, y borraba el apunte de SCRUM-2201b.
+- **Arreglo (SCRUM-2201e):** se compara la hora del aviso con la de la primera cifra. Falta verlo en yaqu.app.
+
 ### [x] SCRUM-2201b (hallazgo) · «1.234,56» tecleado se guardaba como 1,23, también en español
 - **Síntoma (MEDIDO el 27-dic-2026 en Chrome, guardando en una base desechable):** teclear «1.234,56» en el importe de un gasto o en el precio de un producto guardaba 1,23, con el navegador en español y en inglés.
 - **Causa:** la casilla `type="number"` toma el primer punto como decimal y tira la coma que viene después.
 - **Arreglo (SCRUM-2201b):** el oyente de `public/dashboard/js/api.js` apunta lo que se escribe seguido y, al llegar el otro separador, sabe que lo de antes eran miles. Falta verlo en yaqu.app.
 - **Queda PENDIENTE:** «1.234» y «1.234.567» sin decimales tienen dos lecturas o no traen señal, y siguen como estaban.
+
+### [x] SCRUM-2201d (hallazgo) · La consola interna mandaba 1250 por «12,50» con el navegador en inglés
+- **Síntoma (MEDIDO el 27-dic-2026 en Chrome, con el envío cortado):** en «Crear presupuesto rápido» de `public/admin.html`, «12,50» viajaba como 1250 y un IVA de «5,2» como 52 %. Un IVA que no era un número viajaba como 0.
+- **Causa:** la misma de SCRUM-2201; esta página no carga `api.js`.
+- **Arreglo (SCRUM-2201d):** las dos casillas son de texto y la página lee el número. Lo que no se entiende no se envía. Falta verlo en yaqu.app.
 
 ---
 

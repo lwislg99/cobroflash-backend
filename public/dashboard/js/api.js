@@ -1809,14 +1809,18 @@ function getProducts(search = "", limit = 20) {
   // dónde está el cursor, así que se apunta aparte, y solo mientras se escribe seguido y por el final:
   // cualquier otra cosa (moverse, seleccionar, deshacer, pegar) borra el apunte y se queda como estaba.
   let escrito = { el: null, texto: '' };
-  const olvidar = () => { escrito = { el: null, texto: '' }; };
+  const olvidar = (e) => {
+    // El aviso de selección llega tarde: si es de antes de la primera cifra, no va con lo que se escribe (SCRUM-2201e).
+    if (e && e.type === 'select' && e.timeStamp < escrito.desde) return;
+    escrito = { el: null, texto: '' };
+  };
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || /^(Arrow|Home|End|Page|Delete|Tab|Enter|Escape)/.test(e.key || '')) olvidar();
   }, true);
   for (const tipo of ['pointerdown', 'focusin', 'select', 'compositionstart']) document.addEventListener(tipo, olvidar, true);
   document.addEventListener('input', (e) => {
     // La casilla solo tiene la cifra que se acaba de teclear: se empieza a apuntar.
-    if (e.inputType === 'insertText' && /^\d$/.test(e.data || '') && e.target.value === e.data) escrito = { el: e.target, texto: e.data };
+    if (e.inputType === 'insertText' && /^\d$/.test(e.data || '') && e.target.value === e.data) escrito = { el: e.target, texto: e.data, desde: e.timeStamp };
   }, true);
 
   /** Los miles que ya están escritos, si `separador` viene a decir que lo eran; si no, `null`. */
@@ -1824,6 +1828,8 @@ function getProducts(search = "", limit = 20) {
     if (escrito.el !== el) return null;
     const miles = separador === ',' ? /^[1-9]\d{0,2}(\.\d{3})+$/ : /^[1-9]\d{0,2}(,\d{3})+$/;
     if (!miles.test(escrito.texto)) return null;
+    // Y si hay algo seleccionado ahora mismo, aunque su aviso no haya llegado, no se está escribiendo por el final.
+    if (typeof document.getSelection === 'function' && String(document.getSelection())) return null;
     // Y la casilla tiene que decir eso mismo: el primer separador como decimal y los demás, perdidos.
     const [primero, ...resto] = escrito.texto.split(/[.,]/);
     return el.value === `${primero}.${resto.join('')}` ? primero + resto.join('') : null;
