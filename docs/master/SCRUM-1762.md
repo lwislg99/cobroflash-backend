@@ -857,3 +857,26 @@ pinta encima de otra pantalla. Lo demás de ese botón se consulta aparte, porqu
 duplicar y marcharse, la copia se abre igual. No probado con un lector de pantalla real ni visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762ak-ficha-del-albaran-un-envio-cada-vez.test.mjs
+## 27-dic-2026 · SCRUM-1762al · La ficha del presupuesto no ofrece al operario lo que el servidor le rechaza
+
+**Medido contra:** `origin/main` = `a9ecbed9e2680f3e808b70d94ca2199806b0596b` · 2026-12-27T14:42:48Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762al-presupuesto-del-operario.test.mjs`
+
+**Permiso de Luis**, en la ventana del coordinador: «sí, quita a los operarios los botones de facturar y de marcar como pagada, cambia esa
+prueba y súbelo» (27-dic-2026 15:04:26Z, 9cd0a39a-09bf-4c08-819f-a152b088c070; SCRUM-1656).
+
+- **Facturar** (los dos botones y su nota), **«Marcar como pagada»** con su «¿Cómo lo has cobrado?», **crear o cancelar el recordatorio de
+  mantenimiento**, **escribir etiquetas** y **los gastos y el margen** son solo de administrador en el servidor: el operario ya no los ve.
+  Las etiquetas puestas y el mantenimiento programado los sigue leyendo. Los gastos ni se piden: contestaban 403 y la ficha decía «No hay
+  datos de gastos.».
+- **Con una de dos facturas cobrada**, donde al jefe se le ofrece la que falta, el operario ve «Ver factura».
+- **«Responsable» con nadie asignado:** la pieza tomaba la lista vacía por un fallo, avisaba en la consola y quitaba el bloque. Ahora dice
+  «Sin asignar», que ya existía. Si la lista no llega, avisa y no pinta el bloque, como antes. La ficha de la factura usa la misma pieza.
+- **La prueba cambiada:** `scrum2195f-presupuesto-factura-sin-efecto` exigía que el operario viera «Marcar como pagada» en una factura viva.
+  Ahora exige que no la vea en ninguna. Es la única comprobación tocada.
+
+El administrador ve la misma ficha que en `main`: comparada en navegador, a 390 y 1280, con respuestas simuladas. Ningún texto nuevo ni
+permiso cambiado. **No hecho:** prueba en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762al-presupuesto-del-operario.test.mjs

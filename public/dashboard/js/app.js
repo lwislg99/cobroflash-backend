@@ -985,6 +985,12 @@ async function firmasSinSubirAlCerrar() {
 // SCRUM-307 (T4) · un «Parar» sin subir también se va con el cierre, y allí el tiempo seguiría corriendo.
 // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24923.
 const TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR = 'Has parado el tiempo de un parte y aún no se ha subido. Si cierras sesión ahora, se pierde la hora a la que paraste. ¿Cerrar sesión?';
+// SCRUM-2198t · y lo escrito, contestado, dictado o fotografiado en un parte. Qué cuenta lo sabe `parteDetailView.js`.
+const TEXTO_PARTE_SIN_SUBIR_AL_CERRAR = 'Hay cosas de un parte sin subir. Si cierras sesión, se pierden.'; // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25174)
+/** `false` también si no se ha podido mirar: «Salir» tiene que funcionar siempre (SCRUM-455). */
+async function cosasDelParteSinSubirAlCerrar() {
+  try { return await window.hayCosasDelParteSinSubir(); } catch (_e) { return false; }
+}
 async function parosSinSubirAlCerrar() {
   try { return (await window.leerParosPendientes()).paros.length; } catch (_e) { return 0; }
 }
@@ -996,6 +1002,8 @@ async function parosSinSubirAlCerrar() {
  * que funcionar siempre (SCRUM-455), y un aviso con un número inventado sería otra mentira.
  */
 async function confirmarCierreConFirmasSinSubir() {
+  // Lo primero: espera a lo que está subiendo, y un «Parar» que no llegue acaba en los paros que se cuentan debajo.
+  const delParte = await cosasDelParteSinSubirAlCerrar();
   let n = await firmasSinSubirAlCerrar();
   let paros = await parosSinSubirAlCerrar();
   // Con red, primero se intenta subirlas: preguntar por algo que se arregla solo es ruido. El
@@ -1009,7 +1017,7 @@ async function confirmarCierreConFirmasSinSubir() {
   const rechazadas = await firmasRechazadasAlCerrar();
   if (typeof window.confirm !== 'function') return true;
   // Una pregunta por cosa, y a la primera que diga que no, no se cierra ni se borra nada.
-  for (const texto of preguntasAlCerrarSesion(n, rechazadas, paros)) {
+  for (const texto of preguntasAlCerrarSesion(n, rechazadas, paros, delParte)) {
     if (!window.confirm(texto)) return false;
   }
   return true;
@@ -1060,19 +1068,25 @@ async function firmasRechazadasAlCerrar() {
  * firmado. Primero las SIN SUBIR, donde cerrar destruye algo que aún se puede salvar; las
  * rechazadas, sólo si a la primera dijo que sí.
  */
-function preguntasAlCerrarSesion(sinSubir, rechazadas, paros) {
+function preguntasAlCerrarSesion(sinSubir, rechazadas, paros, delParte) {
   const preguntas = [];
   if (sinSubir) preguntas.push(textoFirmasSinSubirAlCerrar(sinSubir));
   if (paros) preguntas.push(TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR);
+  if (delParte) preguntas.push(TEXTO_PARTE_SIN_SUBIR_AL_CERRAR);
   if (rechazadas) preguntas.push(textoFirmasRechazadasAlCerrar(rechazadas));
   return preguntas;
 }
 
 let cerrandoSesion = false; // SCRUM-2176 · lo lee `esperarAlServidor`
+let preguntandoSiSeCierra = false; // SCRUM-2198t · otro toque en «Salir» mientras se espera no pregunta dos veces
 
 async function logout() {
   // SCRUM-1302 · ANTES de purgar: después ya no habría cola que contar ni firma que salvar.
-  if (!(await confirmarCierreConFirmasSinSubir())) return;
+  if (cerrandoSesion || preguntandoSiSeCierra) return;
+  preguntandoSiSeCierra = true;
+  try {
+    if (!(await confirmarCierreConFirmasSinSubir())) return;
+  } finally { preguntandoSiSeCierra = false; }
 
   // SCRUM-455 · EL PURGADO VA PRIMERO, y el orden no es indiferente.
   //

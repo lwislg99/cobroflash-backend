@@ -1,5 +1,5 @@
 // src/lib/invoicing.ts
-import { tamanoDelLogoEnDocumento } from '../core/documentos/tamanoDelLogo'; // SCRUM-1921
+import { logoConTope, tamanoDelLogoEnDocumento } from '../core/documentos/tamanoDelLogo'; // SCRUM-1921
 import { direccionDeLaFactura, direccionEnUnaLinea } from '../modules/invoicing/domain/direccionCongelada'; // SCRUM-1787d
 import path from 'path';
 import fs from 'fs';
@@ -143,7 +143,7 @@ export async function ensureInvoicePdf(
       invoiceId: inv.id,          // SCRUM-72
       merchantId: inv.merchantId, // SCRUM-72
       // SCRUM-1921 · el tamaño del logo, según lo elegido ANTES de emitir esta factura; si no, normal (regla 29).
-      merchant: { ...emisor, name: emisor.name, logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt) },
+      merchant: { ...emisor, name: emisor.name, logoTamano: tamanoDelLogoEnDocumento(inv.merchant, inv.createdAt), logoConTope: logoConTope(inv.createdAt) },
       // SCRUM-577: se pasa `legalName`. Hasta hoy NO viajaba, asi que la factura no podia
       // imprimir la denominacion legal aunque el cliente la tuviera rellena.
       //

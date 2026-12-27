@@ -31,9 +31,11 @@ export async function posicionesAlPintar(pintar) {
   };
   P.image = function (src, x, y, o) {
     const img = this.openImage(src);
-    const [cajaW, cajaH] = o.fit || [o.width, o.width * img.height / img.width];
-    const k = Math.min(cajaW / img.width, cajaH / img.height);
-    r.imagenes.push({ pagina: r.paginas, x, y, ancho: img.width * k, alto: img.height * k });
+    // En el orden de pdfkit: con `width` o `height`, no mira `fit` (SCRUM-1921d).
+    const k = o.width || o.height ? null : Math.min(o.fit[0] / img.width, o.fit[1] / img.height);
+    const ancho = k ? img.width * k : o.width || o.height * img.width / img.height;
+    const alto = k ? img.height * k : o.height || o.width * img.height / img.width;
+    r.imagenes.push({ pagina: r.paginas, x, y, ancho, alto });
     return antes.image.call(this, src, x, y, o);
   };
   P.lineTo = function (x, y) { r.rayas.push({ pagina: r.paginas, hasta: x, y }); return antes.lineTo.call(this, x, y); };
