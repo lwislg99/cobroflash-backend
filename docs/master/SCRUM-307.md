@@ -581,3 +581,33 @@ Se parece a T8 (páginas del cliente) en que los píxeles ya dibujados no cambia
 Lo que NO cambia: el servidor, la huella, el formato, la cola sin red ni los textos.
 
 Límites: Chromium emulado, no un móvil físico ni Safari. Con la firma hecha en apaisado, en vertical el recuadro queda bajo (99 px a 390, 77 a 320) hasta que se pulse «Borrar». Lo que se añada ahí sale con el mismo grosor en la imagen, y más fino en la pantalla.
+
+## 19 · T8 · Al girar el móvil, la firma no se recorta en las páginas públicas (27-dic-2026)
+
+**Medido contra:** `origin/main` = `bdc6d68d08b05e9188a266cbe85b579578e7403f` · 2026-12-27T07:11:04Z
+**Skill UI:** cargada (`yaqu-premium-ui`). Solo lógica del lienzo: ni marcado, ni estilos, ni textos nuevos.
+A9: comprobación → `tests/scrum307t8-firma-al-girar.test.mjs`
+Mutaciones: catálogo → `tests/scrum307t8-firma-al-girar.test.mjs`
+
+En la aceptación del presupuesto y en la firma del albarán, si se firmaba en apaisado y se giraba a vertical, se perdía lo que quedaba a la derecha, y así se enviaba. Medido en Chromium con toques, en las dos páginas y en «3 opciones»:
+
+| | Antes | Ahora |
+|---|---|---|
+| Firma de lado a lado en apaisado y se gira a 390 | queda el 79 % de los píxeles | 100 %, idénticos |
+| Lo mismo a 320 | queda el 61 % | 100 % |
+| Once giros seguidos | igual de recortada | 100 % |
+| Se añade un trazo tras girar y se vuelve a la posición de antes | en vertical se perdía hasta el 18 % | 100 % de los dos trazos |
+
+- **Mismo principio que el recuadro del panel** (`signaturePad.js`): los píxeles ya dibujados no se tocan. Allí, desde T9, se encoge el recuadro entero para que quepa en la ventana; aquí el recuadro lo mide la página, así que, si la tinta no cabe, el lienzo crece por dentro lo justo y la firma se ve más pequeña y entera. Al volver a la posición de antes recupera su tamaño.
+- **Si cabe, no cambia nada:** la imagen que se envía mide lo mismo que hasta ahora.
+- **Si no cambia el tamaño del recuadro** (barra del navegador, teclado), el lienzo no se rehace: antes se partía el trazo que se estuviera haciendo.
+- Si cambia la densidad de pantalla con la firma hecha (zoom), la firma sigue en su sitio.
+- «Borrar» devuelve el lienzo a su tamaño normal.
+
+Lo que NO cambia: el servidor, la huella, los textos ni los demás datos que se envían.
+
+Medido: 54 casos (presupuesto, «3 opciones» y albarán; 320, 390, apaisado y 1280; densidad 1, 2 y 3): fallan 45 con el código de main y ninguno con éste. En todos, lo enviado es lo que hay en el lienzo.
+
+Límites: Chromium emulado, no un móvil físico ni Safari. Si se sigue firmando tras girar, la imagen crece: la mayor medida, 1854×685 y 55 KB. Un cambio de tamaño del recuadro con el dedo puesto deja un hueco en ese trazo.
+
+Pruebas: 14 casos, 10 en rojo con el código de main, y 20 mutaciones. No cambia ninguna otra prueba. Permiso, escrito por Luis en la ventana del orquestador (2026-12-27T15:04:41Z, uuid 12d5c0fd-079e-422f-898c-93d5bdc7e24f, SCRUM-1656) y transmitido por el orquestador: «sí, sube el arreglo de la firma al girar el móvil en presupuestos y albaranes, y los porcentajes con decimales en la página del cliente».
