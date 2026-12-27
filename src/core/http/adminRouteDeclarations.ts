@@ -63,9 +63,9 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // SCRUM-1317 · DECISIÓN DE PERMISOS, no un trámite: es la portada del operario, y nace para
   // poder CERRAR `/admin/metrics/home`, que era su Inicio y devuelve el dinero del negocio (lo
   // que se debe, lo cobrado, gastos, beneficio, facturación por cliente). Ésta es una función
-  // propia (`getInicioOperario`), no un recorte de aquélla: tres recuentos de listas que ya
+  // propia (`getInicioOperario`), no un recorte de aquélla: recuentos de listas que ya
   // puede abrir y los últimos presupuestos, que ya ve en Presupuestos. Ni un importe agregado.
-  { method: 'GET', path: '/admin/metrics/inicio', why: 'SCRUM-1317: su portada — los tres recuentos de los globos del menú y los últimos presupuestos, que ya ve en Presupuestos; sin ningún importe agregado del negocio' },
+  { method: 'GET', path: '/admin/metrics/inicio', why: 'SCRUM-1317: su portada — los recuentos de los globos del menú (el de facturas pendientes, no: SCRUM-1762am) y los últimos presupuestos, que ya ve en Presupuestos; sin ningún importe agregado del negocio' },
   // SCRUM-1341 · DECISIÓN DE PERMISOS, no un trámite, y es del fundador («1-B», 1-oct-2026): el
   // Técnico ve la actividad de sus compañeros SIN importes. `/admin/metrics/team` reparte lo
   // COBRADO del mes por persona y se queda en admin, con su 403 exigido. Ésta es una función

@@ -4,6 +4,7 @@ import { requireRole } from '../../../../core/http/authMiddleware';
 import { getWhatsAppMetrics } from '../../../messaging/domain/whatsappLog.service';
 import { prisma } from '../../../../core/db/prisma';
 import { isVerifiedPlatformOwner } from '../../../../core/config/env';
+import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1762am
 import { quienPideDe, whereFacturasVisibles } from '../../../../core/documentos/accesoALaFactura'; // SCRUM-1555, SCRUM-2138
 import { wherePresupuestosVisibles } from '../../../../core/documentos/accesoAlPresupuesto'; // SCRUM-1555
 
@@ -27,11 +28,14 @@ router.get('/inicio', async (req, res) => {
     // SCRUM-1555 · la actividad reciente, sólo de los presupuestos que quien pregunta puede ver.
     // SCRUM-2138, SCRUM-2140 · y los globos de Facturas y de Presupuestos, sólo de lo que le enseña cada lista.
     const quien = quienPideDe(req);
-    return res.json(await getInicioOperario(
+    const inicio = await getInicioOperario(
       req.merchantId,
       await wherePresupuestosVisibles(quien),
       await whereFacturasVisibles(quien),
-    ));
+    );
+    // SCRUM-1762am · cuántas facturas suyas están sin cobrar es estado de cobro: al operario no le viaja.
+    const { pendingCount: _sinCobrar, ...sinCobro } = inicio;
+    return res.json(veEconomiaDelNegocio(req.userRole) ? inicio : sinCobro);
   } catch (err) {
     console.error('[GET /admin/metrics/inicio]', err);
     return res.status(500).json({ error: 'internal_error' });
