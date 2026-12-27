@@ -63,6 +63,20 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: "titulo: '⬆ Importar proveedores desde CSV o Excel'" },
   { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.' },
   { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.' },
+  // SCRUM-2198q: «Traer de un Excel», en «Mantenimientos». Su servidor lee `.xlsx` con el mismo lector (`importadorCatalogo/peticion.ts`).
+  // Textos firmados en SCRUM-2198 c.25140 y c.25145.
+  { fichero: 'public/dashboard/js/mantenimientosView.js', fragmento: "traer: 'Traer de un Excel'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "titulo: 'Traer instalaciones de un Excel'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "formatos: 'Excel (.xlsx), CSV, .ods o Word (.docx). Hasta 2.500 filas.'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "queSube: 'Vale el Excel que ya tienes: da igual el orden de las columnas. Antes de crear nada verás qué hemos entendido.'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "traerClientes: 'Traer clientes de un Excel'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "cadaCuantoAyuda: 'Tu Excel no lo dice. Lo pondremos en todas.'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "noVuelve: 'Lo que se quita no se puede recuperar. Para tenerlo otra vez, vuelve a traer el Excel.'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "traerOtro: 'Traer otro Excel'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "cliente_dudoso: 'Hay más de un cliente que encaja: pon su NIF en el Excel'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "misma_instalacion_con_otra_serie: 'Se repite en el Excel con otro número de serie: no sabemos si es otra'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "sin_nombre_de_instalacion: 'Sin nombre en el Excel: le ponemos este'" },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "entrada.accept = '.xlsx,.csv,.txt,.ods,.docx';" },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
   // SCRUM-1959 (copy con firma nominal del fundador, 4-dic-2026): «Migración desde tus Excel» en la

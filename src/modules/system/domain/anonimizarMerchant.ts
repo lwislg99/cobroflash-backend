@@ -43,12 +43,14 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // suprimido, que pasa a pintar el texto de redacción (como ya hacía con `whatsappPhone`).
   // SCRUM-2167 · `slug` es su dirección web pública (`/p/<slug>`), que suele salir del nombre del negocio.
   // SCRUM-2198 · `licenseNumber` es su nº de autorización: si es un autónomo, lo identifica como el NIF.
-  merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug', 'licenseNumber'],
+  // SCRUM-2198u · `ownerIdentityDoc` es el DNI o NIE del dueño.
+  merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'ownerIdentityDoc', 'slug', 'licenseNumber'],
   // SCRUM-2167 · los EMPLEADOS de la empresa. La fila se conserva —de ella cuelgan asignaciones y firmas—
   // y desaparece quién era. `role` y `status` son el hecho, no la persona. Al irse el correo, tampoco
   // puede pedir un enlace de acceso: ese correo ya no lleva a ninguna cuenta.
   // SCRUM-2198 · `identityDoc` es su DNI o NIE. ⚠️ SIN DECIDIR (del fundador): el DNI que ya vaya DENTRO de un
   // parte firmado, porque taparlo rompe su huella. Aquí sólo se tapa el de la ficha.
+  // SCRUM-2198u · ese DNI ya existe: `parteTrabajo.firmadoTecnicoDni`, en su columna y FUERA de la huella. Sigue sin decidir.
   teamMember: ['name', 'email', 'identityDoc'],
   // SCRUM-1876 · `callbackNote` es la nota libre de «volver a llamar»: puede nombrar a personas. Decisión
   // del fundador, SCRUM-1876 c.22997: «1-Sí».

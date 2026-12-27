@@ -1392,6 +1392,12 @@
 - **Causa:** la misma de SCRUM-2201; esta página no carga `api.js`.
 - **Arreglo (SCRUM-2201d):** las dos casillas son de texto y la página lee el número. Lo que no se entiende no se envía. Falta verlo en yaqu.app.
 
+### [x] SCRUM-1762ap (hallazgo) · Volver a bajar el PDF de un albarán sin firmar daba el de antes
+- **Síntoma (MEDIDO el 27-dic-2026 con las rutas reales de `dist/` y la base doblada, leyendo el texto del PDF):** bajar el PDF, cambiar una línea y volver a bajarlo devolvía la línea vieja. Igual con la dirección y el logo de la empresa. El operario, que baja el papel sin precios, no lo sufría.
+- **Causa:** `ensureAlbaranPdf` (`src/modules/jobs/domain/albaran.service.ts`) servía el fichero guardado si existía, y nadie lo invalidaba al editar. Además se escribía sobre el fichero definitivo: otra petición podía leerlo a medias. Y si al firmar fallaba el PDF, quedaba en su sitio el de antes de firmar, que es el que adjunta el WhatsApp.
+- **Arreglo (SCRUM-1762ap):** solo se guarda el firmado, y aparece con su nombre cuando ya está entero. Sin firmar se hace en cada petición, en un fichero propio que se borra al servirlo. Falta verlo en yaqu.app.
+- **Queda PENDIENTE (decisión aparte):** el firmado que se pierde en un despliegue se rehace con el logo, la dirección, el teléfono y la zona horaria de la empresa y el NIF del cliente de HOY. Medido en `docs/master/SCRUM-1762.md`.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

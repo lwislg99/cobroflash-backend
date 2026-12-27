@@ -15,6 +15,7 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   { method: 'POST', path: '/admin/invoices/:invoiceId/send-email' },
   { method: 'POST', path: '/admin/invoices/:invoiceId/send-reminder' },
   { method: 'GET', path: '/admin/invoices/:invoiceId/dispute-package' },
+  { method: 'GET', path: '/admin/invoices/:invoiceId/pdf' }, // SCRUM-1762am: el operario ve sus facturas sin precio, y el PDF los lleva
   { method: 'POST', path: '/admin/invoices/:invoiceId/payment-anomaly', body: { amount: 1 } },
   // SCRUM-296 (A6): el libro de registro es la facturación ENTERA del negocio — lectura de
   // admin, no trabajo de campo. Con una ruta basta: el montaje entero comparte la instancia.
@@ -49,6 +50,9 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   // SCRUM-2198n: el DNI de un miembro del equipo. Dato personal: ni el suyo ni el de un compañero.
   { method: 'GET', path: '/admin/team/999999/dni' },
   { method: 'PUT', path: '/admin/team/999999/dni', body: { identityDoc: null } },
+  // SCRUM-2198u · y el del dueño.
+  { method: 'GET', path: '/admin/team/propietario/dni' },
+  { method: 'PUT', path: '/admin/team/propietario/dni', body: { ownerIdentityDoc: null } },
   { method: 'POST', path: '/admin/connect/onboard' },
   // SCRUM-597 (DOC-07) · asignar usuarios a un documento es REPARTO DE TRABAJO, y S1 dice que
   // el reparto es del Admin — mismo criterio que el selector de asignados de los Trabajos. Las

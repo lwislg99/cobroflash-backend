@@ -1305,6 +1305,19 @@ function invoiceStatusMeta(status) {
 }
 window.invoiceStatusMeta = invoiceStatusMeta;
 
+// SCRUM-1762am · lo que distingue a una factura cuando el servidor no manda su estado (el operario): si es una
+// rectificativa u otro documento, y si está anulada. Los rótulos son los del trabajo (jobDetailView.js) y los de aquí
+// arriba. Al administrador no le llegan `documento` ni `anulada`: sale vacío y su pantalla no cambia.
+function distintivosDeFactura(inv) {
+  const d = [];
+  if (inv.documento && inv.documento !== 'factura') {
+    d.push({ label: JOBDET_DOC_ROTULO[inv.documento], pillClass: inv.documento === 'rectificativa' ? 'status-pill-rejected' : 'status-pill-draft' });
+  }
+  if (inv.anulada === true) d.push(invoiceStatusMeta('annulled'));
+  return d;
+}
+window.distintivosDeFactura = distintivosDeFactura;
+
 // ── SCRUM-820 · ESTADO DEL PRESUPUESTO → etiqueta + clase, EN UN SOLO SITIO ─────────────────
 //
 // LA VÍCTIMA: el fontanero que abre Presupuestos y lee DRAFT, SENT, ACCEPTED y REJECTED. Y la

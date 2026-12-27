@@ -801,26 +801,30 @@ export function serializeAlbaran(a: any) {
  * con el interruptor que ya existe (`ocultarPreciosEnDocumento`) puesto, en un fichero APARTE —así ni
  * envenena el del negocio ni se le sirve el del negocio desde la caché— y regenerado en cada petición
  * (nadie lo invalida al editar el albarán). El albarán NO se toca: ni el interruptor ni `pdfUrl`.
+ *
+ * SCRUM-1762ap · SÓLO SE GUARDA EL FIRMADO. Sin firmar, lo que imprime puede cambiar en cualquier momento: se
+ * hace en cada petición, en un fichero propio, y quien lo sirve lo borra (`deUnSoloUso`). Así el sin firmar
+ * nunca ocupa el sitio del firmado, y el firmado aparece con su nombre cuando ya está entero.
  */
 export async function ensureAlbaranPdf(
   albaranId: number,
   force = false,
   opciones: { sinPrecios?: boolean } = {},
-): Promise<{ diskPath: string; pdfUrl: string; numero: string }> {
+): Promise<{ diskPath: string; pdfUrl: string; numero: string; deUnSoloUso: boolean }> {
   const albaran = await prisma.albaran.findUnique({ where: { id: albaranId } });
   if (!albaran) throw new Error('albaran_not_found');
   const sinPrecios = opciones.sinPrecios === true;
 
   // SCRUM-48: nombre prefijado con merchantId (mata la colisión entre merchants) y pdfUrl
   // apuntando al endpoint AUTENTICADO (ya no hay estático público /albaranes).
-  const fileName = sinPrecios
-    ? `${albaran.merchantId}-${albaran.numero}-sin-precios.pdf`
-    : `${albaran.merchantId}-${albaran.numero}.pdf`;
-  const diskPath = path.join(albaranesDir, fileName);
+  const deUnSoloUso = sinPrecios || albaran.estado !== 'firmado';
+  const nuevo = `${albaran.merchantId}-${albaran.numero}-${crypto.randomUUID()}.pdf`;
+  const nuevoPath = path.join(albaranesDir, nuevo);
+  const diskPath = deUnSoloUso ? nuevoPath : path.join(albaranesDir, `${albaran.merchantId}-${albaran.numero}.pdf`);
   const pdfUrl = `/admin/albaranes/${albaran.id}/pdf`;
 
-  if (!sinPrecios && !force && albaran.pdfUrl === pdfUrl && fs.existsSync(diskPath)) {
-    return { diskPath, pdfUrl, numero: albaran.numero };
+  if (!deUnSoloUso && !force && albaran.pdfUrl === pdfUrl && fs.existsSync(diskPath)) {
+    return { diskPath, pdfUrl, numero: albaran.numero, deUnSoloUso };
   }
 
   const [merchant, job] = await Promise.all([
@@ -933,7 +937,7 @@ export async function ensureAlbaranPdf(
     // con su `@map("ocultar_precios_en_documento")`. Ese `@map` NO es decorativo — medido:
     // `albaranes` es snake al 100 %, y preguntar en camel falla con 42703.
     ocultarPreciosEnDocumento: sinPrecios || albaran.ocultarPreciosEnDocumento === true, // SCRUM-1744
-    ...(sinPrecios ? { nombreDeArchivo: fileName } : {}),
+    nombreDeArchivo: nuevo, // SCRUM-1762ap
     presupuestoRef: referenciaPresupuesto(
       quoteOrigen ? {
         id: quoteOrigen.id, number: quoteOrigen.quoteNumber ?? quoteOrigen.id,
@@ -950,9 +954,10 @@ export async function ensureAlbaranPdf(
     // SCRUM-68: certificado de evidencias (solo hash/firmante/canal — NUNCA ip/ua).
     evidencia: (albaran.evidenciaFirma as unknown as FirmaEvidencia | null) ?? null,
   });
+  if (!deUnSoloUso) await fs.promises.rename(nuevoPath, diskPath);
 
   if (!sinPrecios && albaran.pdfUrl !== pdfUrl) {
     await prisma.albaran.update({ where: { id: albaranId }, data: { pdfUrl } });
   }
-  return { diskPath, pdfUrl, numero: albaran.numero };
+  return { diskPath, pdfUrl, numero: albaran.numero, deUnSoloUso };
 }

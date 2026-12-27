@@ -368,7 +368,8 @@ router.get('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), as
 router.post('/instalaciones', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
     const datos = leer(instalacionSchema, req.body);
-    const { id } = await prisma.$transaction(async (tx) => {
+    // Con el cerrojo: «Deshacer» una importación no puede borrar su sitio entre mirarlo y crearla (SCRUM-2198u).
+    const { id } = await conCerrojo(req.merchantId, async (tx: Prisma.TransactionClient) => {
       const cliente = await tx.customer.findFirst({ where: { id: datos.customerId, merchantId: req.merchantId }, select: { id: true } });
       if (!cliente) throw noEncontrado('customer_not_found');
       await exigirSitio(tx, req.merchantId, datos.customerId, datos.customerSiteId);
@@ -570,17 +571,17 @@ router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (re
  */
 const FILAS_MAX = 2500, DETECTORES_MAX = 15_000;
 const demasiadas = (error: 'demasiadas_filas' | 'demasiados_detectores', max: number) => new Rechazo(400, { error, details: { max } });
-const mesesSiNoDiceSchema = z.object({ mesesSiNoDice: meses.nullable().default(null) });
+const loQueContesta = z.object({ mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false) }); // SCRUM-2198u: los sitios
 
 async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
-  const { mesesSiNoDice } = leer(mesesSiNoDiceSchema, req.body ?? {});
+  const { mesesSiNoDice, crearSitios } = leer(loQueContesta, req.body ?? {});
   const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
   if (p.ok ? p.tabla.filas.length > FILAS_MAX : p.error === 'demasiadas_filas') throw demasiadas('demasiadas_filas', FILAS_MAX);
   if (!p.ok) throw new Rechazo(p.status, { error: p.error });
   const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
   if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
-  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice } };
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios } };
 }
 function loteDeLaRuta(bruto: unknown): string {
   if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });
@@ -637,8 +638,8 @@ router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('a
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/lote/:lote/deshacer', err); }
 });
 
-const paraDeshacer = ({ seQuitan, seQuedan }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
-  seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan,
+const paraDeshacer = ({ seQuitan, seQuedan, sitios }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
+  seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan, sitios,
 });
 
 // GET /admin/maintenance/revisiones/buscar — SCRUM-2198o: lo que vence y lo pausado en una lista, con sus filtros

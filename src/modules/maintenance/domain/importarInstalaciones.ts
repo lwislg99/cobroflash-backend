@@ -7,6 +7,8 @@
 // · El mismo fichero dos veces no duplica. Cada instalación guarda su referencia (`Equipment.externalRef`, única por
 //   empresa): la del Excel o, si no trae, una nuestra hecha con el cliente, el sitio, el nombre y el contrato.
 // · Todo un fichero entra en UNA transacción y dentro del cerrojo de instalaciones, que lo pone la ruta.
+// · SCRUM-2198u · Un sitio que no está en la ficha del cliente se crea SOLO si se pide (`crearSitios`), con el lote apuntado, y
+//   al deshacer se quita si nadie más lo usa. Sin pedirlo, su dirección se guarda en la instalación, como antes.
 // · Los planes no guardan lote: son los que nacieron en el mismo instante que su instalación (`createdAt`).
 import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -21,16 +23,20 @@ import { TEXTO_MAX, type AparatoLeido, type InstalacionLeida, type RolInstalacio
 const LOTES_MAX = 50;
 type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equipment' | 'maintenanceChecklist'>;
 /** Lo que se lee para saber qué lotes hay y qué se puede quitar. No pide una transacción: solo lee. */
-type LectorDelLote = Pick<Prisma.TransactionClient, 'equipment' | 'maintenancePlan' | 'job' | 'parteTrabajo' | 'albaran'>;
+type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'job' | 'parteTrabajo' | 'albaran'>;
 export type PlanLeido = Plan<RolInstalacion, InstalacionLeida>;
 /** `mesesSiNoDice`: cada cuánto se revisa lo que el Excel no dice. Lo contesta la persona; sin eso, esas filas van sin plan. */
-export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null };
+export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean };
+type SitioNuevo = { name: string; address: string | null; postalCode: string | null; city: string | null };
+type SitioDelCliente = { id: number; name: string } | { nuevo: SitioNuevo };
 
 export type RevisionQueNace = { checklistId: number | null; clave: string | null; intervalMonths: number; lastDoneOn: string | null; nextDueOn: string };
 export type LoQueNace = {
   /** La fila que crea la instalación a la que esta se suma (sus detectores, su otra revisión). `null` = la crea ella. */
   joinsRow: number | null;
   customerId: number; customerName: string; site: { id: number; name: string } | null;
+  /** El que se creará para ella. Solo viaja si se han pedido (`crearSitios`). */
+  newSite?: SitioNuevo | null;
   name: string; location: string | null; contractRef: string | null; externalRef: string | null;
   brand: string | null; modelName: string | null; serialNumber: string | null; installedOn: string | null;
   elements: AparatoLeido[]; plan: RevisionQueNace | null;
@@ -40,7 +46,7 @@ export type FilaCotejada = {
   crea: LoQueNace | null; instalacionId: number | null;
 };
 type Instalacion = {
-  fila: number; ref: string; customerId: number; customerSiteId: number | null; name: string; location: string | null; contractRef: string | null;
+  fila: number; ref: string; customerId: number; customerSiteId: number | null; sitioNuevo: SitioNuevo | null; name: string; location: string | null; contractRef: string | null;
   brand: string | null; modelName: string | null; serialNumber: string | null; installedOn: string | null;
   elements: AparatoLeido[]; planes: (RevisionQueNace & { title: string; maxIntervalMonths: number | null; lista: number })[];
 };
@@ -98,17 +104,33 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     return cual[0];
   }
 
-  /** El sitio del cliente que casa por nombre o, si no, por dirección. Uno que no está no se crea: se dice. */
-  function sitioDe(d: InstalacionLeida, customerId: number, dudas: Duda[]) {
+  /** El sitio del cliente que casa por nombre (con varios, por el nombre Y la dirección) o, si no, por dirección. Uno que no está no se crea: se dice. */
+  function sitioDe(d: InstalacionLeida, customerId: number, dudas: Duda[]): SitioDelCliente | null {
     if (d.sitio === '' && d.direccion === '') return null;
     const suyos = sitiosDe(String(customerId));
     const direcciones = [d.direccion, junto(d.direccion, d.cp, d.ciudad)].map(igualado).filter(Boolean);
     const elSuyo = igualado(d.sitio);
     const deEseNombre = elSuyo ? suyos.filter((s) => s.nombre === elSuyo) : [];
-    const casan = deEseNombre.length > 0 ? deEseNombre : suyos.filter((s) => direcciones.includes(s.direccion));
+    const enEsaDireccion = (deEseNombre.length > 1 ? deEseNombre : suyos).filter((s) => direcciones.includes(s.direccion));
+    const casan = deEseNombre.length === 0 || deEseNombre.length > 1 && enEsaDireccion.length === 1 ? enEsaDireccion : deEseNombre;
     if (casan.length === 1) return casan[0];
+    if (casan.length === 0 && ctx.crearSitios) return { nuevo: sitioQueNace(d, customerId) };
     dudas.push({ motivo: casan.length > 1 ? 'sitio_dudoso' : 'sitio_no_encontrado', valor: junto(d.sitio, d.direccion, d.cp, d.ciudad) });
     return null;
+  }
+
+  /** Los sitios que se crearán, por cliente. Dos filas del mismo sitio son uno; con el mismo nombre y otra dirección, son dos. */
+  const sitiosNuevos = new Map<number, { sitio: SitioNuevo; igual: Record<keyof SitioNuevo, string> }[]>(); // `igual`: ya normalizado; hacerlo en cada comparación no cabía en los 5 s
+  function sitioQueNace(d: InstalacionLeida, customerId: number): SitioNuevo {
+    const deLaFila = { name: d.sitio || d.direccion, address: d.direccion || null, postalCode: d.cp || null, city: d.ciudad || null };
+    const igual = { name: igualado(deLaFila.name), address: igualado(deLaFila.address), postalCode: igualado(deLaFila.postalCode), city: igualado(deLaFila.city) };
+    const suyos = sitiosNuevos.get(customerId) ?? [];
+    const campos = ['address', 'postalCode', 'city'] as const;
+    const clave = d.sitio ? 'name' : 'address';
+    const yaNace = suyos.find((s) => s.igual[clave] === igual[clave] && campos.every((c) => !s.igual[c] || !igual[c] || s.igual[c] === igual[c]));
+    if (!yaNace) { suyos.push({ sitio: deLaFila, igual }); sitiosNuevos.set(customerId, suyos); return deLaFila; }
+    for (const c of campos) { yaNace.sitio[c] ??= deLaFila[c]; yaNace.igual[c] ||= igual[c]; }
+    return yaNace.sitio;
   }
 
   /** La lista que se pasa en la revisión: la copia de la de serie de esos meses o, si no hay de serie, la única propia de esos meses. */
@@ -196,14 +218,16 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     if (primera && d.detectores.length === 0 && d.serie && primera.serialNumber && igualado(d.serie) !== igualado(primera.serialNumber)) {
       return no('rechazada', 'misma_instalacion_con_otra_serie'); // ¿dos alarmas con el mismo nombre, o una con la serie mal? No se adivina
     }
-    const sitio = sitioDe(d, customerId, dudas);
+    const elSitio = sitioDe(d, customerId, dudas);
+    const sitio = elSitio && 'id' in elSitio ? elSitio : null, sitioNuevo = elSitio && 'nuevo' in elSitio ? elSitio.nuevo : null;
     if (!d.nombre && !primera) dudas.push({ motivo: 'sin_nombre_de_instalacion', valor: name });
     const suya: Instalacion = primera ?? {
-      fila: f.fila, ref, customerId, customerSiteId: sitio?.id ?? null, name, contractRef: d.contrato,
+      fila: f.fila, ref, customerId, customerSiteId: sitio?.id ?? null, sitioNuevo, name, contractRef: d.contrato,
       // Sin un sitio al que colgarla, la dirección del Excel se guarda aquí: perderla sería peor.
       location: sitio ? null : lugar || null,
       brand: d.marca, modelName: d.modelo, serialNumber: d.serie, installedOn: d.instalada, elements: [], planes: [],
     };
+    if (suya.sitioNuevo) suya.location = null; // la dirección va en el sitio
     const revision = revisionDe(d, dudas);
     const yaEsta = revision && suya.planes.find((p) => p.intervalMonths === revision.intervalMonths);
     const nueva = yaEsta ? null : revision;
@@ -225,6 +249,7 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
       fila: f.fila, estado: 'importar', motivo: null, dudas, instalacionId: null,
       crea: {
         joinsRow: primera ? primera.fila : null, customerId, customerName: cliente.name, site: sitio && { id: sitio.id, name: sitio.name },
+        ...(ctx.crearSitios && { newSite: suya.sitioNuevo }),
         name: suya.name, location: suya.location, contractRef: d.contrato, externalRef: d.referencia, brand: d.marca, modelName: d.modelo,
         serialNumber: d.serie, installedOn: d.instalada, elements: d.detectores,
         plan: nueva && { checklistId: nueva.checklistId, clave: nueva.clave, intervalMonths: nueva.intervalMonths, lastDoneOn: nueva.lastDoneOn, nextDueOn: nueva.nextDueOn },
@@ -239,12 +264,17 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   return {
     filas, instalaciones,
     recuento: { entrada: contadas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
-    crear: { instalaciones: instalaciones.length, detectores: suma((i) => i.elements.length), planes: suma((i) => i.planes.length) },
+    crear: { instalaciones: instalaciones.length, detectores: suma((i) => i.elements.length), planes: suma((i) => i.planes.length), ...(ctx.crearSitios && { sitios: sitiosQueNacen(instalaciones).length }) },
     clientesNoEncontrados: [...sinCliente.values()],
     /** Las listas de serie que la empresa aún no tiene. Se crean con `POST /listas`; sin ellas no se importa. */
     faltanListas: [...faltanListas],
   };
 }
+
+const mismoSitio = (s: SitioNuevo & { customerId: number }) => JSON.stringify([s.customerId, s.name, s.address, s.postalCode, s.city]);
+/** Los sitios por crear, uno por cada uno distinto, con su cliente. Solo los que usa alguna instalación. */
+const sitiosQueNacen = (instalaciones: readonly Instalacion[]) => [...new Map(
+  instalaciones.flatMap((i) => (i.sitioNuevo ? [{ ...i.sitioNuevo, customerId: i.customerId }] : [])).map((s) => [mismoSitio(s), s] as const)).values()];
 
 /** Crea lo que `cotejar` dice, todo o nada. Se llama con la transacción que ya tiene el cerrojo. */
 export async function importar(tx: Prisma.TransactionClient, merchantId: number, plan: PlanLeido, ctx: Contexto) {
@@ -256,9 +286,19 @@ export async function importar(tx: Prisma.TransactionClient, merchantId: number,
     // El mismo instante en todo y en las dos fechas: así se sabe luego si alguien tocó algo, y qué planes son de aquí.
     const alta = new Date();
     const deAqui = { merchantId, importLote: lote, createdAt: alta, updatedAt: alta };
+    const sitios = sitiosQueNacen(instalaciones);
+    const idDelSitio = new Map(sitios.length === 0 ? [] : (await tx.customerSite.createManyAndReturn({
+      data: sitios.map((s) => ({ ...deAqui, ...s })), select: { id: true, customerId: true, name: true, address: true, postalCode: true, city: true },
+    })).map((s) => [mismoSitio(s), s.id] as const));
+    const sitioDeLa = (i: Instalacion) => {
+      if (!i.sitioNuevo) return i.customerSiteId;
+      const id = idDelSitio.get(mismoSitio({ ...i.sitioNuevo, customerId: i.customerId }));
+      if (!id) throw new Error('sitio_sin_id');
+      return id;
+    };
     const creadas = await tx.equipment.createManyAndReturn({
       data: instalaciones.map((i) => ({
-        ...deAqui, type: 'Alarma', customerId: i.customerId, customerSiteId: i.customerSiteId, name: i.name, location: i.location, contractRef: i.contractRef,
+        ...deAqui, type: 'Alarma', customerId: i.customerId, customerSiteId: sitioDeLa(i), name: i.name, location: i.location, contractRef: i.contractRef,
         externalRef: i.ref, brand: i.brand, modelName: i.modelName, serialNumber: i.serialNumber, installedOn: i.installedOn ? aFecha(i.installedOn) : null,
       })),
       select: { id: true, externalRef: true },
@@ -367,18 +407,32 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
   // Lo que alguien colgó después de otra instalación ya no es de este lote.
   const deAqui = new Set(raices.map((r) => r.id));
   for (const e of delLote) if (e.parentId !== null && !deAqui.has(e.parentId)) seQuedan.push({ id: e.id, name: e.name, motivos: ['movido_a_otra_instalacion'] });
-  return { seQuitan, seQuedan };
+  return { seQuitan, seQuedan, sitios: await sitiosQueSobran(db, merchantId, lote, seQuitan.flatMap((i) => [i.id, ...i.elementos])) };
+}
+
+/** Los sitios que creó el lote, que nadie ha tocado y donde no queda nada al quitar `seVan`. */
+async function sitiosQueSobran(db: LectorDelLote, merchantId: number, lote: string, seVan: readonly number[]) {
+  const suyos = (await db.customerSite.findMany({
+    where: { importLote: lote, merchantId }, orderBy: { id: 'asc' }, select: { id: true, name: true, createdAt: true, updatedAt: true },
+  })).filter((s) => s.updatedAt.getTime() === s.createdAt.getTime());
+  if (suyos.length === 0) return [];
+  const van = new Set(seVan);
+  const ocupados = new Set((await db.equipment.findMany({
+    where: { merchantId, customerSiteId: { in: suyos.map((s) => s.id) } }, select: { id: true, customerSiteId: true },
+  })).filter((e) => !van.has(e.id)).map((e) => e.customerSiteId));
+  return suyos.filter((s) => !ocupados.has(s.id)).map(({ id, name }) => ({ id, name }));
 }
 
 /** Quita lo del lote que nadie ha usado ni tocado; lo demás se queda y se dice. Con la transacción que tiene el cerrojo. */
 export async function deshacer(tx: Prisma.TransactionClient, merchantId: number, lote: string) {
   const previa = await previaDeDeshacer(tx, merchantId, lote);
   if (!previa) return null;
-  const { seQuitan } = previa;
+  const { seQuitan, sitios } = previa;
   const suyas = seQuitan.map((i) => i.id);
   const susRevisiones = seQuitan.flatMap((i) => i.planes); // planes de REVISIÓN de una alarma, no el plan de la cuenta (scrum337)
   await tx.maintenancePlan.deleteMany({ where: { merchantId, ...SOLO_REVISIONES, id: { in: susRevisiones } } });
   await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, parentId: { in: suyas } } });
   await tx.equipment.deleteMany({ where: { merchantId, importLote: lote, id: { in: suyas } } });
+  if (sitios.length > 0) await tx.customerSite.deleteMany({ where: { merchantId, importLote: lote, id: { in: sitios.map((s) => s.id) } } });
   return previa;
 }

@@ -14,7 +14,12 @@ const globalForPrisma = global as unknown as { prisma?: PrismaClient };
 // SCRUM-2198 · EL DNI DEL TÉCNICO NO SALE SI NO SE PIDE POR SU NOMBRE. Las rutas de equipo devuelven la fila
 // entera de `TeamMember`, y ponerle un `select` a cada una dejaría fuera a la siguiente que se escriba. Aquí
 // se omite para todas, también dentro de `$transaction`. Quien lo necesite lo nombra: `select: { identityDoc: true }`.
-const OMITIDO_POR_DEFECTO = { teamMember: { identityDoc: true } } as const;
+// SCRUM-2198u · Igual con el del dueño, que va en la ficha de la empresa, y con el que se copia en el parte al firmar.
+const OMITIDO_POR_DEFECTO = {
+  teamMember: { identityDoc: true },
+  merchant: { ownerIdentityDoc: true },
+  parteTrabajo: { firmadoTecnicoDni: true },
+} as const;
 
 export const prisma: PrismaClient =
   globalForPrisma.prisma ??
