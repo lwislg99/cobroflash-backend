@@ -430,7 +430,7 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 ## 2198i · La pantalla «Mantenimientos» del panel
 
 **Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
-**Medido contra:** `origin/main` = `d0ed8a2bc778fa30fc44e37726d5692d0d38763f` · 2026-12-27T02:42:36Z, con `scrum-2198e-listas-de-alarmas` y `scrum-2198f-instalaciones-y-planes` fusionadas
+**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:09:18Z, con `scrum-2198g-lista-en-el-parte` (`43b2c99af`, lleva la 2198f) fusionada
 A9: sin fallo que generalice — es una pantalla nueva.
 Mutaciones: catálogo → `tests/scrum2198i-pantalla-mantenimientos.test.mjs`
 **Skill UI:** `yaqu-premium-ui`, con `impeccable` · tokens de `DESIGN.md` y piezas que ya había (tarjetas, pestañas, filas y formularios de «Sitios» y «Equipos»)
