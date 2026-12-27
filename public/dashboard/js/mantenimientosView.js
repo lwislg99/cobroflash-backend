@@ -12,116 +12,115 @@
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md. Marca, modelo, serie, fechas, «Guardar»,
   // «Cancelar», «Editar» y el error genérico no están aquí: son los de «Equipos» (`equiposCliente.TEXTOS`), ya firmados.
   const TEXTOS = {
-    // [PENDIENTE microcopy oficial] — propuestos en SCRUM-2198; los firma el orquestador.
-    pestanas: 'Mantenimientos',
-    vence: 'Lo que vence',
-    instalaciones: 'Instalaciones',
-    listas: 'Listas de revisión',
-    volver: '← Volver',
-    verMas: 'Ver más',
+    pestanas: 'Mantenimientos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    vence: 'Lo que vence', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    instalaciones: 'Instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    listas: 'Listas de revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    volver: '← Volver', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    verMas: 'Ver más', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    vencidas: 'Vencidas',
-    esteMes: 'Este mes',
-    proximas: 'Próximas',
-    ningunaVencida: 'No tienes ninguna revisión vencida.',
-    ayudaVence: 'Pulsa una revisión para ver la instalación o cambiarle la fecha.',
-    vencio: 'Venció el {fecha}',
-    venceHoy: 'Vence hoy',
-    venceEl: 'Vence el {fecha}',
-    plazoPasado: 'El plazo máximo acabó el {fecha}',
-    fechaPasada: 'Esta fecha pasa del plazo máximo, que es el {fecha}',
-    nadaQueVenza: 'Aún no hay revisiones apuntadas',
-    nadaQueVenzaAyuda: 'Apunta una instalación y di cuándo le toca. Aquí verás lo que vence.',
-    irAInstalaciones: 'Ir a Instalaciones',
-    errorVence: 'No se ha podido cargar lo que vence.',
+    vencidas: 'Vencidas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    esteMes: 'Este mes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    proximas: 'Próximas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ningunaVencida: 'No tienes ninguna revisión vencida.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ayudaVence: 'Pulsa una revisión para ver la instalación o cambiarle la fecha.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    vencio: 'Venció el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    venceHoy: 'Vence hoy', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    venceEl: 'Vence el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    plazoPasado: 'El plazo máximo acabó el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    fechaPasada: 'Esta fecha pasa del plazo máximo, que es el {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    nadaQueVenza: 'Aún no hay revisiones apuntadas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    nadaQueVenzaAyuda: 'Apunta una instalación y di cuándo le toca. Aquí verás lo que vence.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    irAInstalaciones: 'Ir a Instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    errorVence: 'No se ha podido cargar lo que vence.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    nuevaInstalacion: '+ Nueva instalación',
-    deQueCliente: 'Cliente',
-    todosLosClientes: 'Todos los clientes',
-    sinInstalaciones: 'Aún no hay instalaciones',
-    sinInstalacionesAyuda: 'Apunta la primera: de qué cliente es y dónde está.',
-    sinInstalacionesDelCliente: 'Este cliente no tiene instalaciones.',
-    errorInstalaciones: 'No se han podido cargar las instalaciones.',
-    unAparato: '1 aparato',
-    variosAparatos: '{n} aparatos',
+    nuevaInstalacion: '+ Nueva instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    deQueCliente: 'Cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    todosLosClientes: 'Todos los clientes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinInstalaciones: 'Aún no hay instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinInstalacionesAyuda: 'Apunta la primera: de qué cliente es y dónde está.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinInstalacionesDelCliente: 'Este cliente no tiene instalaciones.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    errorInstalaciones: 'No se han podido cargar las instalaciones.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    unAparato: '1 aparato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    variosAparatos: '{n} aparatos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    buscarCliente: 'Buscar cliente',
-    sitio: 'Sitio',
-    sinSitio: 'Sin sitio',
-    tipo: 'Tipo',
-    nombre: 'Nombre',
-    ubicacion: 'Dónde está',
-    contrato: 'Número de contrato',
-    referencia: 'Referencia',
-    masDatos: 'Más datos',
-    tipoDeInstalacion: 'Alarma',
-    ejemploInstalacion: 'Alarma de la tienda',
-    ejemploUbicacion: 'Cuarto de contadores',
-    faltaNombre: 'Escribe el tipo y el nombre.',
-    editarInstalacion: 'Editar instalación',
-    errorFicha: 'No se ha podido abrir la instalación.',
+    buscarCliente: 'Buscar cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sitio: 'Sitio', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinSitio: 'Sin sitio', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    tipo: 'Tipo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    nombre: 'Nombre', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ubicacion: 'Dónde está', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    contrato: 'Número de contrato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    referencia: 'Referencia', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    masDatos: 'Más datos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    tipoDeInstalacion: 'Alarma', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ejemploInstalacion: 'Alarma de la tienda', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ejemploUbicacion: 'Cuarto de contadores', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    faltaNombre: 'Escribe el tipo y el nombre.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    editarInstalacion: 'Editar instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    errorFicha: 'No se ha podido abrir la instalación.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    revisiones: 'Revisiones',
-    sinRevisiones: 'Esta instalación aún no tiene revisiones. Añade una y saldrá en «Lo que vence».',
-    anadirRevision: '+ Añadir revisión',
-    queRevision: 'Qué revisión le toca',
-    ultimaVez: 'Cuándo se hizo la última',
-    proximaVez: 'Cuándo toca la próxima',
-    proximaAyuda: 'Si la dejas en blanco, se cuenta desde la última.',
-    faltaFecha: 'Pon la fecha de la última o la de la próxima.',
-    ultimaFutura: 'La última revisión no puede ser de un día que aún no ha llegado.',
-    todasPuestas: 'Esta instalación ya tiene todas tus revisiones.',
-    cadaMeses: 'Cada {n} meses',
-    cadaMes: 'Cada mes',
-    maximoMeses: 'máximo {n} meses entre una y otra',
-    maximoMes: 'máximo 1 mes entre una y otra',
-    ultimaHecha: 'Última: {fecha}',
-    enPausa: 'En pausa',
-    enPausaAyuda: 'No sale en «Lo que vence».',
-    cambiarFecha: 'Cambiar fecha',
-    pausar: 'Pausar',
-    reanudar: 'Reanudar',
-    faltaProxima: 'Pon la fecha de la próxima.',
+    revisiones: 'Revisiones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinRevisiones: 'Esta instalación aún no tiene revisiones. Añade una y saldrá en «Lo que vence».', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    anadirRevision: '+ Añadir revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    queRevision: 'Qué revisión le toca', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ultimaVez: 'Cuándo se hizo la última', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    proximaVez: 'Cuándo toca la próxima', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    proximaAyuda: 'Si la dejas en blanco, se cuenta desde la última.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    faltaFecha: 'Pon la fecha de la última o la de la próxima.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ultimaFutura: 'La última revisión no puede ser de un día que aún no ha llegado.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    todasPuestas: 'Esta instalación ya tiene todas tus revisiones.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cadaMeses: 'Cada {n} meses', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cadaMes: 'Cada mes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    maximoMeses: 'máximo {n} meses entre una y otra', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    maximoMes: 'máximo 1 mes entre una y otra', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ultimaHecha: 'Última: {fecha}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    enPausa: 'En pausa', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    enPausaAyuda: 'No sale en «Lo que vence».', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cambiarFecha: 'Cambiar fecha', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    pausar: 'Pausar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    reanudar: 'Reanudar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    faltaProxima: 'Pon la fecha de la próxima.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    aparatos: 'Detectores, sirenas y teclados',
-    sinAparatos: 'Aún no hay ninguno apuntado.',
-    anadirAparato: '+ Añadir aparato',
-    guardarYOtro: 'Guardar y añadir otro',
-    ejemploAparato: 'Detector del pasillo',
-    ejemploSitioAparato: 'Planta baja, junto a la puerta',
-    tiposDeAparato: ['Detector', 'Sirena', 'Teclado', 'Central', 'Contacto de puerta', 'Pulsador de atraco'],
+    aparatos: 'Detectores, sirenas y teclados', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinAparatos: 'Aún no hay ninguno apuntado.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    anadirAparato: '+ Añadir aparato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    guardarYOtro: 'Guardar y añadir otro', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ejemploAparato: 'Detector del pasillo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    ejemploSitioAparato: 'Planta baja, junto a la puerta', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    tiposDeAparato: ['Detector', 'Sirena', 'Teclado', 'Central', 'Contacto de puerta', 'Pulsador de atraco'], // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    tusListas: 'Tus listas',
-    sinListas: 'Aún no tienes ninguna. Haz tu copia de una de serie y cámbiala a tu gusto.',
-    deSerie: 'De serie',
-    deSerieAyuda: 'No se pueden cambiar. Haz tu copia y edítala.',
-    verPuntos: 'Ver los {n} puntos',
-    verUnPunto: 'Ver el punto',
-    hacerCopia: 'Hacer mi copia',
-    yaTienesCopia: 'Ya tienes tu copia.',
-    normaDeReferencia: 'Norma de referencia: {norma}',
-    enCadaAparato: 'Se contesta en cada aparato',
-    errorListas: 'No se han podido cargar las listas.',
+    tusListas: 'Tus listas', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinListas: 'Aún no tienes ninguna. Haz tu copia de una de serie y cámbiala a tu gusto.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    deSerie: 'De serie', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    deSerieAyuda: 'No se pueden cambiar. Haz tu copia y edítala.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    verPuntos: 'Ver los {n} puntos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    verUnPunto: 'Ver el punto', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    hacerCopia: 'Hacer mi copia', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    yaTienesCopia: 'Ya tienes tu copia.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    normaDeReferencia: 'Norma de referencia: {norma}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    enCadaAparato: 'Se contesta en cada aparato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    errorListas: 'No se han podido cargar las listas.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
 
-    nombreDeLista: 'Nombre de la lista',
-    cadaCuantos: 'Cada cuántos meses',
-    maximoEntre: 'Máximo de meses entre una y otra',
-    listaAyuda: 'Los cambios valen para lo que hagas desde ahora. Lo ya hecho y las fechas ya puestas no cambian.',
-    punto: 'Punto {n}',
-    quitar: 'Quitar',
-    quitarPunto: 'Quitar el punto {n}',
-    anadirPunto: '+ Añadir punto',
-    cadaAparatoCasilla: 'Contestarlo en cada aparato',
-    faltaNombreLista: 'Escribe el nombre de la lista.',
-    mesesNoValidos: 'Los meses tienen que ir de 1 a 60.',
-    maximoCorto: 'El máximo no puede ser menor que cada cuántos meses se hace.',
-    puntoVacio: 'Hay un punto sin escribir. Escríbelo o quítalo.',
-    sinPuntos: 'La lista necesita al menos un punto.',
-    demasiadosPuntos: 'Una lista puede tener 100 puntos como mucho.',
-    cambiadaPorOtro: 'Alguien ha cambiado esta lista mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la lista como está ahora.',
-    cargarLaDeAhora: 'Cargar la de ahora',
-    salirSinGuardar: '¿Salir sin guardar los cambios de la lista?',
-    guardado: 'Guardado.',
+    nombreDeLista: 'Nombre de la lista', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cadaCuantos: 'Cada cuántos meses', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    maximoEntre: 'Máximo de meses entre una y otra', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    listaAyuda: 'Los cambios valen para lo que hagas desde ahora. Lo ya hecho y las fechas ya puestas no cambian.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    punto: 'Punto {n}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    quitar: 'Quitar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    quitarPunto: 'Quitar el punto {n}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    anadirPunto: '+ Añadir punto', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cadaAparatoCasilla: 'Contestarlo en cada aparato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    faltaNombreLista: 'Escribe el nombre de la lista.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    mesesNoValidos: 'Los meses tienen que ir de 1 a 60.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    maximoCorto: 'El máximo no puede ser menor que cada cuántos meses se hace.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    puntoVacio: 'Hay un punto sin escribir. Escríbelo o quítalo.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    sinPuntos: 'La lista necesita al menos un punto.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    demasiadosPuntos: 'Una lista puede tener 100 puntos como mucho.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cambiadaPorOtro: 'Alguien ha cambiado esta lista mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la lista como está ahora.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cargarLaDeAhora: 'Cargar la de ahora', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    salirSinGuardar: '¿Salir sin guardar los cambios de la lista?', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    guardado: 'Guardado.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
   };
 
   const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`

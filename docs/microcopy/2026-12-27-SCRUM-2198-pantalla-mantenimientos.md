@@ -1,6 +1,8 @@
 # La pantalla «Mantenimientos» del panel
 
-**Propuesta, pendiente de firma.** Se pinta en `public/dashboard/js/mantenimientosView.js`. Solo la ve el administrador, y solo con el
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-27 — SCRUM-2198 comentario 25124.
+
+Se pinta en `public/dashboard/js/mantenimientosView.js`. Solo la ve el administrador, y solo con el
 interruptor de mantenimientos encendido en su empresa. Hoy está apagado.
 
 ## 1 · El menú, el título de la pantalla y las pestañas

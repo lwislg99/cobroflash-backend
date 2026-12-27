@@ -430,13 +430,14 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 ## 2198i · La pantalla «Mantenimientos» del panel
 
 **Puesto:** S2 · **Rama:** `scrum-2198i-pantalla-mantenimientos` · 27-dic-2026
-**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:09:18Z, con `scrum-2198g-lista-en-el-parte` (`43b2c99af`, lleva la 2198f) fusionada
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:26:26Z, con `scrum-2198g-lista-en-el-parte` (`f6139702f`, lleva la 2198f) fusionada
 A9: sin fallo que generalice — es una pantalla nueva.
 Mutaciones: catálogo → `tests/scrum2198i-pantalla-mantenimientos.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198i-me-mantenimientos.test.mjs`
 **Skill UI:** `yaqu-premium-ui`, con `impeccable` · tokens de `DESIGN.md` y piezas que ya había (tarjetas, pestañas, filas y formularios de «Sitios» y «Equipos»)
 
-`public/dashboard/js/mantenimientosView.js`, con su entrada en el menú, su `case` y su sitio en `HASH_VIEWS`. No toca `src/`, no manda nada a nadie
-y no toca dinero.
+`public/dashboard/js/mantenimientosView.js`, con su entrada en el menú, su `case` y su sitio en `HASH_VIEWS`. De `src/` solo toca `GET /admin/me`, que ahora manda
+`maintenanceEnabled`. No manda nada a nadie y no toca dinero.
 
 - **«Lo que vence»**, que es por donde se entra: vencidas, este mes y próximas. Al pulsar una se abre su instalación.
 - **«Instalaciones»**: la lista, filtrada por cliente si se quiere, el alta y la ficha. En la ficha se editan los datos y los detectores, se añaden
@@ -450,24 +451,24 @@ y no toca dinero.
 
 Las piezas nuevas se apuntan en las listas de pruebas con permiso de Luis, fundador, 2026-12-27T02:00:24.823Z, uuid 8a9b891f-2008-4b33-ac4d-d81dd091ef6f:
 «sí, sube los mantenimientos apagados según se vayan haciendo, y apunta sus piezas nuevas en las listas de pruebas» (SCRUM-1656 comentario 25120).
-Son `_banco-vistas.mjs`, `_barra-lateral.mjs`, `_censo-convenio-microcopy-declarados.json` y `_sin-consumir-declarados.json`: en esta última, las siete
+Son `_banco-vistas.mjs`, `_barra-lateral.mjs` y `_sin-consumir-declarados.json`: en esta última, las siete
 rutas que esperaban pantalla pasan a `retiradas` y entran cinco avisos de «la sonda no ve qué campos lee». Y en `_datos-del-censo.mjs`, la forma de
 `GET /admin/maintenance/revisiones`.
 
 ### Límites
 
-- 🟠 `GET /admin/me` no manda todavía `maintenanceEnabled`: aunque se encienda el interruptor, el menú no sale hasta que `src/app.ts` lo mande.
 - 🟠 Tres pruebas cuentan las entradas del menú y piden otro número: `scrum1701`, `scrum819` (con el suelo de `guard-rastro-del-menu.mjs`) y `scrum821`.
   Cambiar un número no es añadir a una lista, así que no se han tocado y **están en rojo** hasta que se autorice.
 - No se busca una instalación por su nombre: el servidor solo filtra por cliente.
 - Desde aquí no se borra una instalación ni un detector (se hace en la ficha del cliente, en «Equipos»), ni se mueve un detector a otra.
 - En una lista no se crean apartados ni se cambia el orden de los puntos.
 
-Textos: `docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md`, pendientes de firma.
+Textos: `docs/microcopy/2026-12-27-SCRUM-2198-pantalla-mantenimientos.md`, firmados en SCRUM-2198 comentario 25124.
 
 | Aceptación | Dónde se ve |
 |---|---|
 | Apagado, ni menú ni petición; encendido, solo el administrador | prueba 1, y en navegador a 390 y 1280 |
+| `/admin/me` lo dice encendido solo al negocio que lo tiene | `tests/scrum2198i-me-mantenimientos.test.mjs` |
 | Lo que vence, en su grupo y con su fecha; un fallo no se lee como «no hay» | pruebas 2, 3 y 4 |
 | Fecha, pausa, reanudar y revisión nueva | pruebas 5 y 6 |
 | Alta y edición de una instalación | pruebas 7 y 8 |
