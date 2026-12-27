@@ -7,7 +7,6 @@ import path from 'node:path';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const CASO = 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "(inv.total === undefined ? '' : `Total:", a: "(false ? '' : `Total:", cae: 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (invSinCobroCta) {', a: 'if (false) {', cae: 'SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir' },
@@ -43,7 +42,7 @@ async function ficha(rol, factura) {
   };
 }
 
-test(CASO, async () => {
+test('SCRUM-1762as · 🔴 la factura del presupuesto, sin importe y sin huecos, y se puede abrir', async () => {
   for (const rol of ['tecnico', 'contable']) {
     const f = await ficha(rol, LA_DEL_OPERARIO);
     assert.match(f.tarjeta, /F-0007/);

@@ -1018,9 +1018,14 @@ siguiente paso de un presupuesto facturado es abrir la factura. Un rol que no se
 El recordatorio de cobro se reconoce por su título: comparte tipo de evento con el del presupuesto, que sí le llega.
 
 **Lo que sigue diciendo algo:** en la ficha del presupuesto viaja qué plazos están ya facturados, no si están cobrados. Un enlace del
-portal que se dio antes sigue abriendo: es del cliente y no caduca.
+portal que se dio antes sigue abriendo: es del cliente y no caduca. El botón «🔗 Portal» se queda en la ficha del cliente: si el servidor
+se lo niega dice «Error al obtener el portal: », como ya hacía con los clientes de otros; ahora pasa en más.
+
+El administrador recibe lo mismo: 58 respuestas comparadas byte a byte con las de `main` sobre la misma base (de los PDF, solo que
+salen), y 22 pantallas (once, a 390 y 1280) con el mismo HTML.
 
 Cambian, solo en lo que exigía lo contrario: `scrum1317`, `scrum1390e`, `scrum1403`, `scrum1762am`, `scrum2138`, `scrum2140`,
-`scrum2150` y `scrum2195f`. Cada una comprueba también que el administrador lo recibe.
+`scrum2150` y `scrum2195f`. Cada una comprueba también que el administrador lo recibe. El censo
+`_censo-origen-factura` pierde la fila del recuento que ya no mira de quién es la factura.
 
 Mutaciones: catálogo → tests/scrum1762as-operario-sin-cobro.test.mjs y tests/scrum1762as-factura-en-el-presupuesto.test.mjs
