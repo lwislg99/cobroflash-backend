@@ -11,27 +11,25 @@ import { cargarDashboard, todos, clasesDeLasHojas } from './_banco-vistas.mjs';
 import { moduloDeDist } from './_envio-doblado.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const JS = 'public/dashboard/js/parteLista.js';
-const VISTA = 'public/dashboard/js/parteDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: JS, de: "if (!lista) return '';", a: "if (!lista) return '<p></p>';", cae: '① sin lista' },
-  { fichero: JS, de: "(r.resultado !== 'mal' || !!(r.nota && r.nota.trim()))", a: 'true', cae: '② lo que falta' },
-  { fichero: JS, de: 'if (g.repetidos.length === 1) {', a: 'if (false) {', cae: '③ por sección y por detector' },
-  { fichero: JS, de: "if (m.cambios[k] === enviados[k]) delete m.cambios[k];", a: 'delete m.cambios[k];', cae: '④ lo que se toca con un guardado en el aire' },
-  { fichero: JS, de: 'await m.enVuelo; // el de la ficha', a: '// el de la ficha', cae: '④ repintar la ficha' },
-  { fichero: JS, de: 'if (r && r.checklist) vista.parte.checklist', a: 'if (r && r.checklist) parte.checklist', cae: '④ repintar la ficha' },
-  { fichero: JS, de: 'if (suyo) dejarDeReintentar(); else volverAIntentarlo();', a: '', cae: '⑤ sin red' },
-  { fichero: JS, de: 'window.localStorage.setItem(`yaqu_parte_lista_${n}`', a: 'void (`yaqu_parte_lista_${n}`', cae: '⑤ sin red' },
-  { fichero: JS, de: 'TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubirNiCopia', a: 'TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubir', cae: '⑤ si el móvil no deja guardar' },
-  { fichero: JS, de: 'if (perdido) avisar(TEXTOS_LISTA.yaFirmado);', a: '', cae: '⑥ firmado en otro sitio' },
-  { fichero: JS, de: "if (soltadas) { await enviarLista(true); return; }", a: '', cae: '⑦ una foto que ya no está' },
-  { fichero: JS, de: '    casilla_repetida: TEXTOS_LISTA.listaCambiada,\n', a: '', cae: '⑧ cada rechazo' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "if (!lista) return '';", a: "if (!lista) return '<p></p>';", cae: '① sin lista' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "(r.resultado !== 'mal' || !!(r.nota && r.nota.trim()))", a: 'true', cae: '② lo que falta' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (g.repetidos.length === 1) {', a: 'if (false) {', cae: '③ por sección y por detector' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "if (m.cambios[k] === enviados[k]) delete m.cambios[k];", a: 'delete m.cambios[k];', cae: '④ lo que se toca con un guardado en el aire' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'await m.enVuelo; // el de la ficha', a: '// el de la ficha', cae: '④ repintar la ficha' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (r && r.checklist) vista.parte.checklist', a: 'if (r && r.checklist) parte.checklist', cae: '④ repintar la ficha' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (suyo) dejarDeReintentar(); else volverAIntentarlo();', a: '', cae: '⑤ sin red' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'window.localStorage.setItem(`yaqu_parte_lista_${n}`', a: 'void (`yaqu_parte_lista_${n}`', cae: '⑤ sin red' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubirNiCopia', a: 'TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubir', cae: '⑤ si el móvil no deja guardar' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (perdido) avisar(TEXTOS_LISTA.yaFirmado);', a: '', cae: '⑥ firmado en otro sitio' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "if (soltadas) { await enviarLista(true); return; }", a: '', cae: '⑦ una foto que ya no está' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: '    casilla_repetida: TEXTOS_LISTA.listaCambiada,\n', a: '', cae: '⑧ cada rechazo' },
   { fichero: 'public/dashboard/js/parteFotos.js', de: "e.code === 'foto_en_la_lista'", a: 'false', cae: '⑦ borrar de la galería' },
-  { fichero: VISTA, de: '!(window.parteLista && window.parteLista.algoContestado(parte))', a: 'true', cae: '⑨ con un punto contestado' },
-  { fichero: VISTA, de: 'alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); }', a: 'alGuardar: function () {}', cae: '⑨ con un punto contestado' },
-  { fichero: VISTA, de: ' || !!(laLista && laLista.haySinGuardar())', a: '', cae: '⑨ firmar con algo sin subir' },
-  { fichero: VISTA, de: '.concat(window.parteLista ? window.parteLista.paraFirmar(p) : [])', a: '', cae: '⑨ con un punto contestado' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!(window.parteLista && window.parteLista.algoContestado(parte))', a: 'true', cae: '⑨ con un punto contestado' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); }', a: 'alGuardar: function () {}', cae: '⑨ con un punto contestado' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: ' || !!(laLista && laLista.haySinGuardar())', a: '', cae: '⑨ firmar con algo sin subir' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '.concat(window.parteLista ? window.parteLista.paraFirmar(p) : [])', a: '', cae: '⑨ con un punto contestado' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "'queHayQueHacer', 'queHayQueHacerPropio', 'checklist',", a: "'queHayQueHacer', 'queHayQueHacerPropio',", cae: '⑩ la copia' },
 ];
 
@@ -282,7 +280,7 @@ test('2198j ⑦ una foto que ya no está en el parte se quita del punto y lo dem
   const f = await abrir(s);
   f.marcar('bateria/', 'bien');
   await esperar(30);
-  assert.deepEqual(s.checklist.respuestas.map((r) => [r.puntoId, r.fotos.length]), [['red', 0], ['bateria', 0]]);
+  assert.deepEqual(s.checklist.respuestas.map((r) => `${r.puntoId} ${r.fotos.length}`), ['red 0', 'bateria 0']);
   assert.equal(f.aviso(), f.T.fotoQuitada);
 });
 

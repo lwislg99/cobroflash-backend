@@ -430,7 +430,7 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 **Puesto:** S4 · **Rama:** `scrum-2198j-lista-en-pantalla-del-parte` · 27-dic-2026
 **Medido contra:** `origin/main` = `2eb67156b55ab24316423819d22383a7d2dbd99f` · 2026-12-27T03:47:34Z
 **Skill UI:** cargada (`yaqu-premium-ui`, `impeccable`, `design:ux-copy`)
-A9: sin fallo que generalice: es una pantalla nueva.
+A9: sin fallo que generalice — es una pantalla nueva.
 Mutaciones: catálogo → `tests/scrum2198j-lista-en-pantalla.test.mjs` (18, caen las 18)
 
 La hoja del parte enseña la lista solo si el parte la lleva (`public/dashboard/js/parteLista.js`). El servidor no cambia.
