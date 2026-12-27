@@ -15,8 +15,11 @@ import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-219
 import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
 import {
   aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, SOLO_REVISIONES, sumarMeses,
-  venceElDia, zonaDeLaEmpresa,
+  venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
+import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
+import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
+import { recordAudit } from '../../../system/audit.service';
 import { requireRole } from '../../../../core/http/authMiddleware'; // A12.4 (S1: default admin-only)
 
 const router = Router();
@@ -304,7 +307,8 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
     prisma.maintenancePlan.findMany({ where: { merchantId, ...SOLO_REVISIONES, equipmentId: id }, orderBy: { id: 'asc' }, select: COLUMNAS_DE_PLAN }),
     zonaDeLaEmpresa(merchantId),
   ]);
-  return { ...instalacion, elements, plans: planes.map((p) => planParaFuera(p, zona)) };
+  const visitas = await visitasAbiertas(prisma, merchantId, planes.map((p) => p.id));
+  return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null })) };
 }
 
 // GET /admin/maintenance/instalaciones — las de la empresa, o las de un cliente
@@ -467,6 +471,57 @@ router.put('/planes/:id', soloConMantenimientos, requireRole('admin'), async (re
     if (!plan) throw noEncontrado();
     return res.json(planParaFuera(plan, zona));
   } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/planes/:id', err); }
+});
+
+const visitaSchema = z.strictObject({
+  // Con su zona («Z» o «+01:00»): sin ella, las 9:00 las contaría el reloj del servidor.
+  scheduledAt: z.iso.datetime({ offset: true }).refine((s) => /^20\d{2}-/.test(s)),
+  // Obligatoria aunque vaya vacía: vacía es «voy yo», el propietario, que no tiene ficha de técnico.
+  assignedUserIds: z.array(idSchema).max(50),
+});
+
+// POST /admin/maintenance/planes/:id/visitas — SCRUM-2198h: «Crear visita». La revisión pasa a ser un trabajo.
+// No avisa a nadie: ni al cliente ni al técnico. Y no lleva presupuesto: es un trabajo directo, con su fecha y su gente.
+router.post('/planes/:id/visitas', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const datos = leer(visitaSchema, req.body);
+    const merchantId = req.merchantId;
+    const asignados = normalizarAsignados(datos.assignedUserIds);
+    const zona = await zonaDeLaEmpresa(merchantId);
+    const visita = await conCerrojo(merchantId, async (tx: Prisma.TransactionClient) => {
+      const plan = await tx.maintenancePlan.findFirst({ where: { id, merchantId, ...SOLO_REVISIONES }, select: COLUMNAS_DE_PLAN });
+      if (!plan) throw noEncontrado();
+      if (!plan.active) throw new Rechazo(409, { error: 'plan_paused' });
+      const abierta = (await visitasAbiertas(tx, merchantId, [id])).get(id);
+      if (abierta) throw new Rechazo(409, { error: 'visit_already_open', details: abierta });
+      const instalacion = await tx.equipment.findFirst({
+        where: { id: plan.equipmentId as number, merchantId }, select: { id: true, customerId: true, customerSiteId: true },
+      });
+      if (!instalacion) throw noEncontrado('installation_not_found');
+      const suyos = await tx.teamMember.count({ where: { id: { in: asignados }, merchantId, status: { not: 'suspended' } } });
+      if (suyos !== asignados.length) throw new Rechazo(400, { error: 'invalid_assignee' });
+      const sitio = instalacion.customerSiteId === null ? null : await tx.customerSite.findFirst({
+        where: { id: instalacion.customerSiteId, merchantId }, select: { address: true, postalCode: true, city: true },
+      });
+      const { nextDueOn } = planParaFuera(plan, zona);
+      const trabajo = await tx.job.create({
+        data: {
+          merchantId, customerId: instalacion.customerId, equipmentId: instalacion.id,
+          maintenancePlanId: id, maintenanceDueOn: aFecha(nextDueOn), // el día que tocaba: el plan avanza y esto no
+          status: 'agendado', scheduledAt: new Date(datos.scheduledAt),
+          titulo: plan.title, tipoIntervencion: 'MANTENIMIENTO',
+          direccion: normalizarJobDireccion([sitio?.address, sitio?.postalCode, sitio?.city].filter(Boolean).join(', ')),
+          operarioId: req.teamMemberId ?? null, assignedUserId: principalDe(asignados),
+        },
+        select: { id: true, scheduledAt: true },
+      });
+      await escribirAsignados(tx as unknown as ClienteDeAsignacion, trabajo.id, asignados);
+      return { jobId: trabajo.id, scheduledAt: trabajo.scheduledAt, dueOn: nextDueOn };
+    });
+    recordAudit({ merchantId, teamMemberId: req.teamMemberId ?? null, action: 'trabajo_creado', entityType: 'job', entityId: visita.jobId });
+    return res.status(201).json(visita);
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/planes/:id/visitas', err); }
 });
 
 // GET /admin/maintenance/revisiones — vencidas, este mes y próximas
