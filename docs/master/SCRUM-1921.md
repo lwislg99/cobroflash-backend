@@ -46,7 +46,7 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 
 # Tramo 2 · Una barra para el tamaño del logo (preparado: la base de datos NO está cambiada)
 
-**Medido contra:** `origin/main` = `40b2dfcd3457d98648f0791205628fc210cdf459` · 2026-12-27T01:13:19Z
+**Medido contra:** `origin/main` = `85aa8566fcd008ba2b8c870ccfec8e00fcdc11b5` · 2026-12-27T01:44:32Z
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin tokens nuevos. La barra es el primer `type="range"` del
 panel: control nativo, con `accent-color: var(--green-700)` (con `--brand`, Chrome pinta casi negro el tramo sin rellenar).
@@ -87,6 +87,8 @@ logo y cuánto baja lo de debajo), y por eso caen a propósito las pruebas que v
   presupuesto, albarán y parte cerrados antes salen al 100 y los de después al 150. Al cambiar luego a 70, la
   factura emitida conserva PDF, huella y fila.
 - En navegador, a 390 con el dedo y a 1280 con el ratón: un arrastre guarda una vez, cuatro flechas guardan una vez.
+- En ese mismo panel, dentro de `.view-container`, la hoja contra el PDF con logos cuadrado, alto, altísimo y ancho, al 70, 100
+  y 150, en presupuesto y factura: 48 de 48 coinciden y ninguno tapa texto. Sin el arreglo de SCRUM-1535c caían 36.
 
 ## Límites
 
