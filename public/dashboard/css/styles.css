@@ -5900,7 +5900,6 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 .parte-lista-dicho[data-resultado="mal"] { color: var(--danger-ink); }
 .parte-lista-nota-fija { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.45; color: var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .parte-lista-punto-fijo .parte-lista-fotos { flex: 1 1 100%; }
-.parte-lista :is(p, button, input, div)[hidden] { display: none; }
 @media (min-width: 560px) {
   .parte-lista { padding: 20px 20px 0; }
   .parte-lista-barra { margin: 0 -20px; padding-left: 20px; }
