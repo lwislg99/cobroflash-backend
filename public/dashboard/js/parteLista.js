@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  // Firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`, y `puntoCambiado` en
+  // Firmados: `docs/microcopy/2026-12-27-SCRUM-2198-lista-en-pantalla-del-parte.md`, `puntoCambiado` y `guardadoEnYaqu` en
   // `2026-12-27-SCRUM-2198-dos-moviles.md`. Lo que ya existía se LEE de donde está firmado
   // («Quitar», «Añadir», «No se ha podido guardar…» y «📷 Hacer o elegir foto»).
   var TEXTOS_LISTA = {
@@ -46,6 +46,7 @@
     demasiadasPiezas: 'No caben más de 100 piezas.',
     listaCambiada: 'La lista no se ha podido guardar. Sal del parte y vuelve a abrirlo: lo que has marcado sigue en este móvil.',
     puntoCambiado: 'Este punto ha cambiado mientras lo contestabas. Mira lo que hay y elige.',
+    guardadoEnYaqu: 'Guardado en YaQu', // lo usa `parteDetailView.js`; en la lista aún no sale
     paraFirmar: '{bien} bien · {mal} mal · {noAplica} no aplica · {sin} sin contestar',
   };
   var RESULTADOS = [
@@ -162,7 +163,7 @@
   /** Deja en el móvil lo que falta por subir. `false` si el móvil no lo admite: entonces no se dice que está. */
   function copiarAlMovil(parteId, m) {
     var n = idDelParte(parteId);
-    if (n === null) return false;
+    if (n === null || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())) return false;
     try {
       if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
       window.localStorage.setItem(`yaqu_parte_lista_${n}`, JSON.stringify({
