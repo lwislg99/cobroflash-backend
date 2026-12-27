@@ -183,37 +183,3 @@ Hoja de verdad en Chrome, pulsando «Emitir factura» con el envío cortado. Can
 
 Pruebas: `tests/scrum2201-la-coma-no-se-pierde.test.mjs` (el último caso, al revés que antes).
 Mutaciones: catálogo → `tests/scrum2201-la-coma-no-se-pierde.test.mjs`
-# SCRUM-2201d · La consola interna (`admin.html`) tampoco pierde la coma
-
-**Medido contra:** `origin/main` = `758adf9cbc651cac220f79c212df3579dd150cf5` · 2026-12-27T10:40:52Z
-A9: sin fallo que generalice — la misma pérdida de la coma, en la única página que no carga `api.js`
-**Skill UI:** cargada (`yaqu-premium-ui`). Ni estilos ni textos nuevos; las casillas miden lo mismo.
-**Permiso:** el ampliado de Luis (24-dic 00:47:20Z, uuid 202e5a87-264d-48ec-8226-1a091c8b3010). No toca emisión.
-
-**Qué cambia:** el importe y el IVA de «Crear presupuesto rápido» pasan a ser casillas de texto con teclado de decimales, y la página lee el número. No se comparte ningún fichero: cargar `api.js` allí hacía caer pruebas que ya existen.
-
-Página de verdad en Chrome, con el envío cortado. Importe que viaja:
-
-| se teclea | en inglés, antes | en español, antes | ahora, en los dos |
-|---|---|---|---|
-| 12,50 | 1250 | 12,5 | 12,5 |
-| ,5 | 5 | 0,5 | 0,5 |
-| 1.234,56 | no se enviaba | no se enviaba | 1234,56 |
-| 1,234.56 | 1234,56 | no se enviaba | 1234,56 |
-| 1.234 | no se enviaba | no se enviaba | no se envía |
-| 1,234 | 1234 | no se enviaba | no se envía |
-| unos 12 | 12 | 12 | no se envía |
-| 12,5,3 | 1253 | 12,53 | no se envía |
-| IVA 5,2 | 52 % | 5,2 % | 5,2 % |
-| IVA abc | 0 % | 0 % | no se envía |
-
-**Los avisos:** un importe que no se entiende saca el que ya había («El importe debe ser un número mayor que 0.»). Un IVA que no se entiende, o de más de 100, lo para el navegador con su propio mensaje, como ya hacía.
-
-**Límites:**
-
-- Con «1.234» el aviso del importe no explica qué pasa. Uno mejor sería un texto nuevo.
-- Siguen valiendo dos decimales como mucho en el importe y uno en el IVA, igual que antes.
-- Medido en Chrome de escritorio.
-
-Pruebas: `tests/scrum2201d-coma-en-admin.test.mjs` (5 casos).
-Mutaciones: catálogo → `tests/scrum2201d-coma-en-admin.test.mjs`
