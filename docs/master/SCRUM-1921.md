@@ -49,7 +49,7 @@ A9: comprobación → `tests/scrum1921-hoja-de-ejemplo-del-logo.test.mjs`
 **Medido contra:** `origin/main` = `@@SHA@@` · @@FECHA@@
 
 **Skill UI:** cargada (yaqu-premium-ui). La misma pantalla, sin tokens nuevos. La barra es el primer `type="range"` del
-panel: control nativo, con `accent-color: var(--brand)` como las casillas.
+panel: control nativo, con `accent-color: var(--green-700)` (con `--brand`, Chrome pinta casi negro el tramo sin rellenar).
 
 **Permiso:** el fundador, 26-dic-2026 18:55:47Z, ventana del orquestador, uuid `bb6e126c-7432-47fd-a156-242c94e8142c`:
 «sí, prepara el tamaño del logo en tres medidas, también en la factura, y enséñame el cambio de la base de datos antes de

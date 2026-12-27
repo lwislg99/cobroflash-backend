@@ -841,7 +841,8 @@ function renderSettingsView(container) {
         try {
           await updateMerchantProfile({ logoTamano: t });
           logoTamanoGuardado = t;
-          if (logoTamano === t) decirTamano(TEXTOS_HOJA.guardado, false);
+          // Con un logo recién elegido, debajo dice que ESE falta por guardar: dos avisos contrarios, no.
+          if (logoTamano === t && fLogoUrl.input.value === logoGuardado) decirTamano(TEXTOS_HOJA.guardado, false);
         } catch (err) {
           if (logoTamanoPedido !== t) continue;
           if (logoTamano === t) ponerTamano(logoTamanoGuardado);

@@ -46,6 +46,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/css/styles.css', de: 'transform: scale(var(--logo-escala, 1)); transform-origin: left top;', a: 'transform-origin: left top;', cae: 'SCRUM-1921b · 🔴 la hoja de Ajustes enseña cada tamaño donde lo pone el PDF' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'logoTamanoReloj = setTimeout(guardarTamano, LOGO_PAUSA_MS);', a: 'guardarTamano();', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
   { fichero: 'public/dashboard/js/settingsView.js', de: 'if (logoTamanoGuardando || logoTamanoPedido === logoTamanoGuardado) return;', a: 'if (logoTamanoPedido === logoTamanoGuardado) return;', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
+  { fichero: 'public/dashboard/js/settingsView.js', de: 'logoTamano === t && fLogoUrl.input.value === logoGuardado', a: 'logoTamano === t', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
   { fichero: 'public/dashboard/js/settingsView.js', de: '} while (logoTamanoPedido !== t);', a: '} while (false);', cae: 'SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guarda una vez, y manda lo último' },
   { fichero: 'public/dashboard/js/settingsView.js', de: '          if (logoTamano === t) ponerTamano(logoTamanoGuardado);\n', a: '', cae: 'SCRUM-1921b · 🔴 si guardar falla, se dice y la barra vuelve a lo guardado' },
   { fichero: 'public/dashboard/js/settingsView.js', de: '          if (logoTamanoPedido !== t) continue;\n', a: '', cae: 'SCRUM-1921b · 🔴 si guardar falla, se dice y la barra vuelve a lo guardado' },
@@ -290,7 +291,7 @@ test('SCRUM-1921b · 🔴 la barra: con nombre, los límites del servidor, y sal
   assert.deepEqual([v.barra.value, v.barra.getAttribute('aria-valuetext'), v.escala], ['130', '130 %', 1.3], '🔴 no sale lo guardado');
   assert.equal(v.volver.hidden, false);
   const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
-  assert.match(css, /\.logo-doc__barra \{[^}]*height: 44px/, '🔴 la barra no da 44 px de toque');
+  assert.match(css, /\.field \.logo-doc__barra \{[^}]*height: 44px[^}]*padding: 0;/, '🔴 la barra no da 44 px de toque');
   const deHoy = await montar(FICHA);
   assert.deepEqual([deHoy.barra.value, deHoy.escala, deHoy.volver.hidden], ['100', 1, true], '🔴 sin dato no sale el de siempre');
 });
@@ -315,14 +316,20 @@ test('SCRUM-1921b · 🔴 arrastrar mueve la hoja sin guardar; al soltar se guar
   pendientes[1]({}); await espera(); await espera();
   assert.equal(v.estado(), '✓ Guardado.');
   assert.equal(v.barra.value, '90');
+  // Con un logo recién elegido y sin guardar, no se dice «Guardado» encima de «Todavía no está guardado».
+  const logo = v.nodos().find((x) => x.tagName === 'INPUT' && x.value === FICHA.logoUrl);
+  logo.value = pngLiso(200, 100);
+  v.soltar(95); await v.pausa(); pendientes[2]({}); await espera(); await espera();
+  assert.equal(v.estado(), '', '🔴 dice «Guardado» con el logo sin guardar');
+  logo.value = FICHA.logoUrl;
   // Volver al tamaño normal: sin esperar.
   v.volver.disparar('click'); await espera();
-  assert.deepEqual(v.mandado.slice(2), [{ logoTamano: 100 }]);
+  assert.deepEqual(v.mandado.slice(3), [{ logoTamano: 100 }]);
   assert.deepEqual([v.barra.value, v.escala, v.volver.hidden], ['100', 1, true]);
-  pendientes[2]({}); await espera();
+  pendientes[3]({}); await espera();
   // Salir de la barra antes de la pausa no pierde lo elegido.
   v.soltar(110); v.barra.disparar('blur'); await espera();
-  assert.deepEqual(v.mandado.slice(3), [{ logoTamano: 110 }], '🔴 al salir de la barra se pierde lo elegido');
+  assert.deepEqual(v.mandado.slice(4), [{ logoTamano: 110 }], '🔴 al salir de la barra se pierde lo elegido');
 });
 
 test('SCRUM-1921b · 🔴 si guardar falla, se dice y la barra vuelve a lo guardado', async () => {
