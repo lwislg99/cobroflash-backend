@@ -111,7 +111,8 @@ export async function listQuotesAdmin(
 
     let derivedStatus = primaryStatus;
 
-    if (primaryStatus === 'draft' && q.charge) {
+    // SCRUM-1762am · a quien lleva recorte (el operario) no se le dice si hay cobro ni cómo va.
+    if (primaryStatus === 'draft' && q.charge && recorte === null) {
       const cs =
         typeof q.charge.status === 'string'
           ? q.charge.status.toLowerCase()
@@ -136,8 +137,7 @@ export async function listQuotesAdmin(
       currency: q.currency ?? 'EUR',
       totalAmount: q.total,
       status: derivedStatus,
-      method: q.charge?.method ?? null,
-      chargeId: q.charge?.id ?? null,
+      ...(recorte === null ? { method: q.charge?.method ?? null, chargeId: q.charge?.id ?? null } : {}),
       internalNotes: q.internalNotes ?? null,
       // 🔴 SCRUM-595 (DOC-05) · EL QUINTO ESLABON, Y AQUI ES EL QUE MAS FACIL SE PIERDE.
       //
