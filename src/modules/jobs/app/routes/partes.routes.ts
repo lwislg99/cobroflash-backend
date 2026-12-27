@@ -1385,10 +1385,12 @@ router.post('/:id/fotos', async (req: any, res) => {
 
     // SCRUM-382: las que YA están, con sus bytes, ANTES del tope: una repetida no consume plaza.
     // SCRUM-2198p · los bytes, sólo de las que pesan lo mismo: con treinta fotos, leerlas todas eran 10 MB por subida.
-    const suyas = { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id };
-    const yaEstan = await prisma.attachment.findMany({ where: suyas, select: { id: true } });
+    const yaEstan = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      select: { id: true },
+    });
     const mismoPeso = await prisma.attachment.findMany({
-      where: { ...suyas, OR: [{ sizeBytes: buffer.length }, { sizeBytes: null }] },
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id, OR: [{ sizeBytes: buffer.length }, { sizeBytes: null }] },
       select: { id: true, data: true },
     });
     // 🔴 IDEMPOTENTE: la misma foto dos veces (el pulgar, el «¿ha subido?» a pleno sol) devuelve la
