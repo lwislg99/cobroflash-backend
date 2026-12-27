@@ -15,7 +15,7 @@ delete process.env.MAINTENANCE_ENABLED; // el interruptor lo decide el negocio d
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   // ── la empresa ──
-  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'const where = { merchantId: req.merchantId, parentId: null,', a: 'const where: any = { parentId: null,', cae: 'SCRUM-2198f F2' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'const where = { merchantId, parentId: null,', a: 'const where: any = { parentId: null,', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: datos.customerId, merchantId: req.merchantId }', a: 'where: { id: datos.customerId }', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: customerSiteId, merchantId, customerId }', a: 'where: { id: customerSiteId, merchantId }', cae: 'SCRUM-2198f F2' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { id: customerSiteId, merchantId, customerId }', a: 'where: { id: customerSiteId, customerId }', cae: 'SCRUM-2198f F2' },
