@@ -199,7 +199,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       link: llave ? location.origin + "/pay/quote/" + llave : null,
       alCopiar: () => apuntarEnlaceCopiado(quote),
       onEmail: quote.customer && quote.customer.email
-        ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
+        ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" }).catch((e) => {
+          if (e && e.data && e.data.error === 'quote_has_newer_version') avisarALaVista('error', mensajeParaPersona(e, '')); // SCRUM-1762ai · y se va la barra
+          throw e;
+        })
         : null,
       emailDisabledReason: quote.customer && quote.customer.email ? null : "Este cliente no tiene email guardado",
       // S2 · SCRUM-1907b · el correo de respaldo también enseña a quién va antes de salir.
@@ -207,6 +210,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       onRetry: retryFn,
     });
     statusBox.appendChild(bar);
+    irAlAviso(); // SCRUM-1762ai · la barra llega después que el aviso: que se vea entera
   }
 
   // SCRUM-1297 · copiar el enlace es entregar el presupuesto. El enlace ya está en el portapapeles: si el
@@ -224,6 +228,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 
   function setStatus(type, msg) {
+    // SCRUM-1762ai · el lector de pantalla lo dice; al llegar la barra, lee la barra y no otra vez el aviso.
+    if (type) statusBox.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    else statusBox.removeAttribute('role');
+    statusBox.setAttribute('aria-atomic', 'false');
     statusBox.textContent = msg || '';
     statusBox.className = 'alert';
     if (type === 'error') statusBox.classList.add('error');
@@ -231,7 +239,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     statusBox.style.display = type || msg ? 'block' : 'none';
   }
 
-  // Aceptar, rechazar y facturar están muy por debajo de la caja de avisos: sin esto el fallo se pinta
+  // SCRUM-1762aj · casi todo se pulsa por debajo de la caja de avisos: lo que dice esta ficha va por aquí. Sin esto se pinta
   // fuera de la pantalla y parece que el botón no hace nada.
   function irAlAviso() {
     if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
@@ -320,14 +328,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       const r = await apiRequest(`/admin/quotes/${quote.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
       quote.archivedAt = archivar ? ((r && r.archivedAt) || new Date().toISOString()) : null;
       pintarArchivo();
-      setStatus('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
+      avisarALaVista('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): decir «no se pudo» podría ser falso. La
       // ficha se vuelve a leer del servidor, que es quien sabe si quedó archivado.
       if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
       boton.disabled = false;
       // El 409 de archivar trae su motivo para una persona (T10); sin él, el texto de la pantalla.
-      setStatus('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));
+      avisarALaVista('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));
     }
   }
 
@@ -491,12 +499,12 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         if (motivo) {
           // El presupuesto ya no es borrable (o ya no está): no se vuelve a ofrecer.
           quitarEliminar();
-          setStatus('error', motivo);
+          avisarALaVista('error', motivo);
         } else {
           siEliminar.disabled = false;
           noEliminar.disabled = false;
           eliminarBtn.disabled = false;
-          setStatus('error', mensajeParaPersona(err, TEXTOS_ELIMINAR.error));
+          avisarALaVista('error', mensajeParaPersona(err, TEXTOS_ELIMINAR.error));
         }
       }
     });
@@ -611,7 +619,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       ${chosen ? `<div class="pfic-tramo-elegido">Cliente eligió: ${chosen}</div>` : ''}
     `;
     summarySec.appendChild(tierBadge);
-    const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => setStatus('success', texto));
+    const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => avisarALaVista('success', texto));
     if (btnPlantilla) summarySec.appendChild(btnPlantilla); // SCRUM-1545d
   }
 
@@ -781,7 +789,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
           };
-          setStatus('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
+          avisarALaVista('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
           if (data.error !== 'quote_has_newer_version') showWaFallback(quote, () => btnSend.click()); // A20.5 · SCRUM-1444m: la sustituida no se ofrece
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -789,16 +797,18 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         // P3-2/J5: Meta puede rechazar con 200 + sent:false + mensaje legible → reintentar.
         if (!waSendFailed(data)) {
-          setStatus('success', 'Presupuesto enviado por WhatsApp.');
+          showToast('Presupuesto enviado por WhatsApp.'); // SCRUM-1762ai · en la caja se lo llevaba el repintado
           await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`
         } else {
           setStatus('error', data.message || 'No se pudo enviar por WhatsApp — copia el enlace y mándaselo por SMS o llámale.');
+          irAlAviso(); // SCRUM-1762ai · WhatsApp no salió
           showWaFallback(quote, () => btnSend.click()); // A20.5 (incl. 131026: número sin WhatsApp)
           btnSend.disabled = false;
           btnSend.textContent = original;
         }
       } catch (err) {
         setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        irAlAviso(); // SCRUM-1762ai · WhatsApp sin red
         showWaFallback(quote, () => btnSend.click()); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
@@ -837,7 +847,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // SCRUM-126: res.ok cubre las precondiciones (400/404). waSendFailed cubre el
         // soft-fail (siempre 200 + sent:false).
         if (res.ok && !waSendFailed(data)) {
-          setStatus('success', 'Presupuesto enviado por correo.');
+          showToast('Presupuesto enviado por correo.'); // SCRUM-1762ai · en la caja se lo llevaba el repintado
           await renderQuoteDetailView(container, quote.id); // draft → sent
         } else {
           const map = {
@@ -846,11 +856,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             not_found: 'No se encontró el presupuesto.',
           };
           setStatus('error', data.message || map[data.error] || 'No se pudo enviar por correo — inténtalo de nuevo.');
+          irAlAviso(); // SCRUM-1762ai · correo no salió
           btnEmail.disabled = false;
           btnEmail.textContent = original;
         }
       } catch (err) {
         setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        irAlAviso(); // SCRUM-1762ai · correo sin red
         btnEmail.disabled = false;
         btnEmail.textContent = original;
       }
@@ -878,7 +890,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         try {
           await apiRequest(`/admin/quotes/${quote.id}/approve`, { method: 'POST' });
         } catch {
-          setStatus('error', window.TEXTO_ERROR_GENERICO);
+          avisarALaVista('error', window.TEXTO_ERROR_GENERICO);
           siguiente.disabled = false;
           return;
         }
@@ -965,7 +977,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       // pinta en solo lectura con los nombres que ya trae el detalle.
       puedeEditar: window.appUserRole !== 'tecnico' && window.appUserRole !== 'operario',
       pedir: apiRequest,
-      avisar: setStatus,
+      avisar: avisarALaVista,
       alGuardar: () => {},
     });
   }
@@ -1458,14 +1470,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
               // SCRUM-1832 · la frase del servidor antes que su código, como en la ficha de factura.
-              setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
+              avisarALaVista('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
               btnPaid.disabled = false;
               btnPaid.textContent = original;
               return;
             }
             await renderQuoteDetailView(container, quote.id);
           } catch (err) {
-            setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+            avisarALaVista('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
             btnPaid.disabled = false;
             btnPaid.textContent = original;
           }
