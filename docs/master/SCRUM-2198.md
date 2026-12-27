@@ -500,7 +500,7 @@ Permiso del fundador para guardar el DNI: 26-dic-2026 22:36:31 UTC, uuid 3654134
 
 ### Límites
 
-- 🟠 `dni_tecnico_cambiado` es una acción nueva de una lista cerrada (regla 5). La pide el encargo; falta apuntar su visto bueno en SCRUM-1656.
+- `dni_tecnico_cambiado` es una acción nueva de una lista cerrada (regla 5). Aprobada en SCRUM-1656, comentario 25134.
 - 🟠 El propietario no tiene ficha de miembro, así que no tiene dónde guardar su DNI.
 - 🟠 Solo DNI y NIE. Un pasaporte, o un NIF que empiece por K, L o M, no entra: se deja vacío.
 - 🟠 El recorrido lee texto, no lo comprimido. La descarga completa de la empresa lleva el DNI (2198d, solo el administrador), y el PDF del
@@ -512,4 +512,54 @@ Permiso del fundador para guardar el DNI: 26-dic-2026 22:36:31 UTC, uuid 3654134
 | Solo el administrador de su empresa, y con su letra | N1, N2 y N3 |
 | Ni en la auditoría ni en los registros | N4 y N5, y contra Postgres |
 | El nº de autorización va y vuelve; apagado no existe | N6 y N7, y contra Postgres |
+## 2198m · Traer instalaciones de alarma de un Excel (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198m-importar-instalaciones` · 27-dic-2026
+**Medido contra:** `origin/main` = `2467ae90da15ea84bf7e58e98818dbfad635242e` · 2026-12-27T04:01:23Z, sobre `scrum-2198h-crear-visita` (`946b6ba49`)
+A9: sin fallo que generalice — son rutas nuevas.
+Mutaciones: catálogo → `tests/scrum2198m-importar-instalaciones.test.mjs`
+Mutaciones: con base → `tests/scrum2198m-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
+
+Detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el administrador. Sin cambio de esquema. El fichero lo leen las piezas
+comunes de los importadores (`leerFichero`, `importadorCatalogo/motor.ts` y `peticion.ts`), sin tocarlas: mismos formatos, 5.000 filas y huella.
+
+| Ruta, bajo `/admin/maintenance` | Qué hace |
+|---|---|
+| `POST /import/analizar` | La vista previa, fila a fila. No escribe |
+| `POST /import/ejecutar` | Crea instalaciones, detectores y planes. Todo o nada |
+| `GET /import/lote/:lote/previa` · `POST /import/lote/:lote/deshacer` | Qué se quitaría y qué no; y quitarlo |
+
+- **No crea clientes ni sitios, ni avisa a nadie.** El cliente se busca por NIF y, sin él, por nombre. Si no está o puede ser dos, la fila no entra.
+- **Sin duplicados.** Cada instalación guarda su referencia (`externalRef`, única por empresa): la del Excel o, si no trae, una de YaQu hecha con el
+  cliente, el sitio, la dirección, el nombre y el contrato. Esa no se enseña. Una puesta a mano que se parece también cuenta como existente, y se dice.
+- **Un sitio que no está no se crea:** `customer_sites` no guarda de qué lote viene y al deshacer se quedaría suelto. La dirección va a `location`.
+- **Lo dudoso se dice y no se adivina:** una fecha que no se entiende, un «4» que puede ser cada 4 meses o 4 veces al año, «03/04/2026» en un fichero
+  que trae «12/25/2025». Esa fila entra sin su revisión.
+- **Una fila por detector también vale:** se juntan en su instalación. «3 PIR» son tres, numerados, y se dice; «12» a secas no crea ninguno.
+- **Sin la lista anual o trimestral de la empresa no se importa** (409 `faltan_listas`): la instalación quedaría sin revisión y volver a traer el
+  fichero no lo arreglaría.
+- **Deshacer deja lo que alguien ha usado o tocado:** trabajo, parte, albarán, cambio posterior, detector o plan añadido. Los planes no guardan lote:
+  son los que nacieron en el mismo instante que su instalación.
+
+### Límites
+
+- 🟠 La visita saca su dirección del sitio. Una instalación traída sin sitio la lleva en `location`, y su trabajo nace sin dirección.
+- 🟠 Lo que ya existe no se completa: un Excel con más detectores o fechas nuevas no cambia nada en una instalación traída antes.
+- 🟠 Un cambio de nombre aquí **y** de dirección o contrato en el Excel a la vez deja de reconocerla.
+- 🟠 Una celda con dos periodicidades («anual y trimestral») no se entiende. En dos filas, sí.
+- 🟠 Deshacer no queda en la auditoría: su lista de acciones es cerrada y no hay una para esto. Tampoco la hay en la de clientes.
+- 🟠 El alta de un trabajo o de un parte con equipo no toma el cerrojo: uno creado en el mismo instante de deshacer quedaría apuntando a nada.
+- 🟠 El censo de scrum1185 da por usadas `analizar` y `ejecutar` porque confunde su dirección con la de los otros importadores. No las usa nadie aún.
+- Piezas nuevas declaradas en las listas de pruebas: scrum1185 (las 2 rutas del lote, sin pantalla todavía), scrum419 (la prueba nueva que necesita
+  Postgres) y scrum1325b (la fecha con el mes en letras). Permiso de Luis, fundador, tecleado en la ventana del orquestador el 27-dic-2026 a las 02:00:24.823 UTC (uuid
+  8a9b891f-2008-4b33-ac4d-d81dd091ef6f, registrado en SCRUM-1656 comentario 25120): «sí, sube los mantenimientos apagados según se vayan haciendo, y
+  apunta sus piezas nuevas en las listas de pruebas». Solo se añade: no cambia lo que mira ninguna prueba.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| El mismo fichero dos veces: cero duplicados | M4, y contra Postgres |
+| Cero avisos, presupuestos, trabajos y facturas | M3, y contra Postgres |
+| Deshacer quita solo ese lote, y dice lo que no puede | M8, y contra Postgres |
+| Dos personas a la vez no duplican; un fallo no deja medio lote | `tests/scrum2198m-postgres.test.mjs` |
+| La vista previa no escribe y dice fila a fila qué pasará | M3, M5 y M6 |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado y no hay pantalla |

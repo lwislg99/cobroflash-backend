@@ -15,6 +15,8 @@ import { zonaAlPintar } from '../../../core/zonaAlPintar';
 /** Un plan de REVISIÓN: de una instalación y sin propuesta de presupuesto. Los de antes (MANT-1) no entran. */
 export const SOLO_REVISIONES = { equipmentId: { not: null }, proposeQuote: false } as const;
 export const POR_PAGINA = 200;
+/** SCRUM-2198m · Así empieza la referencia que pone YaQu cuando el Excel no trae ninguna. Es interna: no se enseña. */
+export const REFERENCIA_NUESTRA = 'yaqu:';
 
 const MEDIO_DIA_MS = 12 * 60 * 60 * 1000;
 const dos = (n: number) => String(n).padStart(2, '0');
@@ -120,6 +122,7 @@ export async function instalacionesConNombres(
   });
   return filas.map(({ customer, ...f }) => ({
     ...f,
+    externalRef: f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? null : f.externalRef,
     installedOn: deFecha(f.installedOn),
     warrantyUntil: deFecha(f.warrantyUntil),
     customerName: customer.name,
