@@ -1029,3 +1029,50 @@ Cambian, solo en lo que exigía lo contrario: `scrum1317`, `scrum1390e`, `scrum1
 `_censo-origen-factura` pierde la fila del recuento que ya no mira de quién es la factura.
 
 Mutaciones: catálogo → tests/scrum1762as-operario-sin-cobro.test.mjs y tests/scrum1762as-factura-en-el-presupuesto.test.mjs
+## 27-dic-2026 · SCRUM-1762at · El importe del botón de cobrar, entero en el móvil
+
+**Medido contra:** `origin/main` = `f7b4ede15964701fad2d5f61ee5ae775b054aeaf` · 2026-12-27T21:30:38Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762at-importe-a-la-vista.test.mjs`
+
+En la ficha del trabajo, «🪙 Cobrar siguiente tramo: … (importe)» iba en una sola línea y se salía por la derecha: lo que no se leía era el
+importe. Medido en Chromium con las pantallas de yaqu.app, un trabajo simulado y la hoja de esta rama en lugar de la publicada:
+
+| Botón, con 12.345,67 € | Ancho | Antes | Ahora |
+|---|---|---|---|
+| Ficha del trabajo, «Anticipo» (778,03 €) | 360 · 390 · 430 | de 12 a 457 px: cortado | entero, 2 líneas, 61 px de alto |
+| Ficha del trabajo, rótulo de 52 letras | 360 · 390 · 430 | de 12 a 882 px: cortado | entero, 3 líneas, 83 px de alto |
+| Ficha del trabajo, el mismo, móvil echado | 844 | cortado | entero, 2 líneas |
+| Ficha del presupuesto, rótulo de 52 letras | 360 · 390 · 430 | entero | igual |
+| Ficha del presupuesto, rótulo de 47 letras sin espacios | 360 · 390 · 430 | el texto se salía del botón | entero |
+
+A 1280, once capturas de 2600 px de alto (las dos fichas y la lista) son idénticas byte a byte. La lista de Trabajos no lleva este rótulo: ahí dice siempre
+«Cobrar el resto (importe)», y cabe. En Inicio no hay ningún botón de cobro.
+
+**Un efecto:** entre 769 y 1000 px el botón de una línea pasa de 36 a 38 px de alto.
+
+**No hecho:** a 1024 el rótulo de 52 letras se sigue cortando, y a 1280 se lee pero tapa el título del trabajo: ya pasaba, y el escritorio
+se pidió idéntico. La pregunta que sale al pulsar no dice el importe: su texto necesita firma. No probado en un móvil real.
+
+Mutaciones: catálogo → tests/scrum1762at-importe-a-la-vista.test.mjs
+
+## 27-dic-2026 · SCRUM-1762au · El atajo «Pendientes de cobro» del Inicio, solo para el administrador
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T22:43:13Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762au-inicio-del-operario.test.mjs`
+
+Al operario le abría Facturas, que desde SCRUM-1762as ya no le dice cuáles se deben. Se le quita. Ninguna prueba se lo exigía.
+
+| Atajo del Inicio | A dónde lleva | Operario |
+|---|---|---|
+| Nuevo presupuesto | el presupuesto rápido | sí |
+| Añadir cliente | Clientes | sí |
+| Pendientes de cobro | Facturas | ya no |
+
+A 1280 los dos que quedan ocupan la fila entera; a 390, uno debajo del otro, como antes. La hoja de estilos ya lo preveía (SCRUM-1701).
+El Inicio del administrador da el mismo HTML que en `main`, a los dos anchos.
+
+**Queda, sin tocar:** en «Te esperan en WhatsApp», que los dos ven, un cliente puede salir como «estaba mirando sus pagos pendientes».
+
+Mutaciones: catálogo → tests/scrum1762au-inicio-del-operario.test.mjs

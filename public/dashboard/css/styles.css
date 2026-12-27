@@ -7752,6 +7752,12 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-cuerpo--con-rail { grid-template-columns: minmax(0, 1fr); }
 }
 /* ══ fin S2 · SCRUM-1768 ══ */
+/* SCRUM-1762at · «🪙 Cobrar siguiente tramo: … (importe)» se salía por la derecha y no se leía el importe. Parte en líneas dentro de su
+   caja; en la ficha del presupuesto, que ya partía, también un rótulo sin espacios. Hasta 1000 px, donde la ficha del trabajo va en una columna. */
+@media (max-width: 1000px) {
+  .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+  .presupuesto-ficha .btn-primary { overflow-wrap: anywhere; }
+}
 
 /* ══ S2 · SCRUM-1768b · LA FICHA POR PESTAÑAS Y EL DINERO ARRIBA ═════════════════════════════════════════
    Vuelta 2 del formato (c.22113). Las pestañas son las secciones que ya existían (jobDetailView.js,
