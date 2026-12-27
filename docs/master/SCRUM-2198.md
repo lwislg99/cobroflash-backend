@@ -430,7 +430,7 @@ Todo detrás de `MAINTENANCE_ENABLED` (apagado: 404 para todos) y solo para el a
 ## 2198h · «Crear visita»: la revisión pasa a ser un trabajo (mitad servidor)
 
 **Puesto:** S1 · **Rama:** `scrum-2198h-crear-visita` · 27-dic-2026
-**Medido contra:** `origin/main` = `c91d6883edad5f4a4dd1b79498ad9d8236c26004` · 2026-12-27T03:05:17Z, con `scrum-2198g-lista-en-el-parte` (`43b2c99af`) fusionada
+**Medido contra:** `origin/main` = `47b0243ce62fb3103a3e62b07bafbe9765865172` · 2026-12-27T03:25:40Z, con `scrum-2198g-lista-en-el-parte` (`f6139702f`) fusionada
 A9: sin fallo que generalice — es una ruta nueva.
 Mutaciones: catálogo → `tests/scrum2198h-crear-visita.test.mjs`
 Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_BASE`)
@@ -447,8 +447,9 @@ Mutaciones: con base → `tests/scrum2198h-postgres.test.mjs` (`MUTACIONES_CON_B
   sus técnicos y ese apunte.
 - La fecha lleva su zona; sin ella se rechaza. La lista de técnicos es obligatoria y puede ir vacía: es el propietario, que no tiene ficha de técnico.
 - Piezas nuevas declaradas, con el mismo permiso del fundador que cita la sección 2198f: en scrum1185, la ruta, sin pantalla todavía; en
-  scrum419, la prueba con Postgres; en scrum761, las dos columnas que esta alta escribe y que los trabajos del demo no llevan, porque nacen
-  de un presupuesto (`ensureJobForQuote` tampoco las escribe).
+  scrum419, la prueba con Postgres.
+- `scripts/seed-video.mjs` escribe ahora a `null` el técnico y el día de revisión de sus trabajos (lo pide scrum761, que no se toca): nacen de
+  un presupuesto, y es la misma fila que deja `ensureJobForQuote`.
 
 ### Límites
 

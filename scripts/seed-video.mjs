@@ -582,6 +582,8 @@ async function seed() {
             direccion: client.address,
             totalAceptado: total.toFixed(2),
             totalCobrado: cobradoJob.toFixed(2),
+            // Sin técnico ni revisión: es la misma fila que deja el camino real de un presupuesto (`ensureJobForQuote`).
+            assignedUserId: null, maintenanceDueOn: null,
             createdAt, updatedAt: decidedAt ?? createdAt,
           },
         });
