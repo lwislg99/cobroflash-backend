@@ -974,8 +974,10 @@ Sí del fundador: 27-dic-2026 15:03:31Z, 5c580a4e-4398-4dc5-9e99-10f2e224bf8e (S
 ### Límites
 
 - 🔴 **SIN DECIDIR (del fundador): el DNI de un parte ya firmado cuando la empresa pide borrar sus datos.** Hoy se queda. Está en `SIN_DECIDIR` de
-  `scrum497` con su pregunta. Esa prueba cuenta las pendientes y dice 101: con esta son 102. El número no se ha tocado, así que **sale en rojo** hasta que
-  se autorice o se decida. Como va fuera de la huella, taparlo no la rompería.
+  `scrum497` con su pregunta. Esa prueba cuenta las pendientes: sube de 101 a 102. Lo cubre la tarjeta que contestó, que autorizaba «apuntarlos en las listas
+  de pruebas que vigilan la base y el borrado de empresas» y decía: «En los partes ya firmados está sin decidir: antes de encender Mantenimientos para
+  una empresa de verdad te preguntaré eso» (frase del 27-dic-2026 15:03:31.547Z, uuid 5c580a4e-4398-4dc5-9e99-10f2e224bf8e). El 102 es ese apunte, no
+  una decisión. Como va fuera de la huella, taparlo no la rompería.
 - 🟠 El DNI copiado no sale todavía en el PDF: pide texto aprobado.
 - 🟠 Si se corrige o se quita un tramo antes de que llegue su repetición, la repetición da 409 (corregido) o lo vuelve a apuntar (quitado).
 - 🟠 Si no queda ninguna instalación del lote, ya no se puede deshacer, y un sitio que se quedara hay que quitarlo en la ficha del cliente.

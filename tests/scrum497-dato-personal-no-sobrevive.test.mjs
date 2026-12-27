@@ -348,8 +348,14 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
     + '  o a `FUERA_DE_ANONIMIZADO` y baja este número a mano, en el mismo commit.\n'
     + '  Si no, el censo ha dejado de verlos y «cero pendientes» significa «no supe mirar».');
 
-  assert.equal(reparto.sinDecidir.length, 101,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 101 (` +
+  // 102 · SCRUM-2198u: la tarjeta «base-datos-cuatro-27dic» que contestó el fundador autorizaba «apuntarlos en las listas de
+  // pruebas que vigilan la base y el borrado de empresas», y decía del DNI: «En los partes ya firmados está sin decidir: antes de
+  // encender Mantenimientos para una empresa de verdad te preguntaré eso». Su frase: 27-dic-2026 15:03:31.547Z,
+  // uuid 5c580a4e-4398-4dc5-9e99-10f2e224bf8e. Este número apunta la pregunta; NO la contesta.
+  assert.equal(reparto.sinDecidir.length, 102,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 102 (` +
+    'SCRUM-2198u sumó, el 27-dic-2026 y sobre 101, `parteTrabajo.firmadoTecnicoDni`, el DNI del técnico copiado al firmar una revisión: ' +
+    'columna nueva, SIN decidir —decide el fundador, antes de encender Mantenimientos para una empresa de verdad—; ' +
     'SCRUM-2167 restó, el 23-dic-2026 y sobre 104, `teamMember.name`, `teamMember.email` y `merchant.slug`, que ya se tapan; ' +
     'SCRUM-2063 sumó, el 21-dic-2026 y sobre 103, `quoteRequest.urgenteMotivo`, el porqué de la urgencia que escribe el cliente final: ' +
     'columna nueva de texto libre, misma pregunta que `job.notes`, SIN decidir —decide el fundador—; ' +
