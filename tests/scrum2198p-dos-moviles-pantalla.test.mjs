@@ -150,7 +150,7 @@ test('2198p ③ el mismo punto de dos formas: nada se pierde, se ven las dos y v
     await b.marcar('red', 'bien');
     assert.deepEqual(s.dicho().red, ['mal', 'Fundida'], 'lo del otro sigue en YaQu');
     assert.match(texto(b.fila('red')), new RegExp(CHOQUE.slice(0, 40)));
-    assert.deepEqual(b.ofrece('red'), [['suya', 'Mal Fundida'], ['mia', 'Bien Solo en este móvil']]);
+    assert.deepEqual(b.ofrece('red'), [['suya', 'Mal Guardado en YaQu Fundida'], ['mia', 'Bien Solo en este móvil']]);
     assert.equal(b.faltan(), 'Faltan 3 de 3', 'sin elegir no está contestado');
     assert.equal(con(b.c, 'data-parte-campo-no-guardado').length, 1, '«Firmar» lo cuenta');
     assert.equal(enElMovil(b).cambios['red/'].resultado, 'bien', 'y lo mío sigue en el móvil');
@@ -205,7 +205,7 @@ test('2198p ③ escribiendo la nota no se quita de debajo: se enseña al salir',
   nota.disparar('input');
   b.b.ctx.document.activeElement = null;
   con(b.c, 'data-parte-lista')[0]._oyentes.focusout.forEach((f) => f({ target: nota })); // el banco no hace subir este gesto
-  assert.deepEqual(b.ofrece('red').map((x) => x[1]), ['Bien', 'Mal Solo en este móvil Sin luz']);
+  assert.deepEqual(b.ofrece('red').map((x) => x[1]), ['Bien Guardado en YaQu', 'Mal Solo en este móvil Sin luz']);
 });
 
 test('2198p ④ cambiar de idea con el guardado en el aire no es un choque conmigo mismo', async () => {
@@ -230,7 +230,7 @@ test('2198p ④ una respuesta que se pierde por el camino: repetirla entra, y ca
   await m.marcar('red', 'mal');
   m.movil.sePierdeLaVuelta = false;
   await m.marcar('red', 'no_aplica');
-  assert.deepEqual(m.ofrece('red').map((x) => x[1]), ['Mal', 'No aplica Solo en este móvil']);
+  assert.deepEqual(m.ofrece('red').map((x) => x[1]), ['Mal Guardado en YaQu', 'No aplica Solo en este móvil']);
 });
 
 test('2198p ④ repintar con un guardado en el aire: lo que entra se ve en la ficha nueva', async () => {
@@ -269,7 +269,7 @@ test('2198p ⑤ sin red: lo que había se guarda al primer toque, y dura aunque 
   await a.marcar('red', 'no_aplica');
   b.movil.sinRed = false;
   const c = await abrir(s, b.movil);
-  assert.deepEqual(c.ofrece('red').map((x) => x[1]), ['No aplica', 'Mal Solo en este móvil']);
+  assert.deepEqual(c.ofrece('red').map((x) => x[1]), ['No aplica Guardado en YaQu', 'Mal Solo en este móvil']);
   assert.deepEqual(s.dicho().red, ['no_aplica', null]);
 });
 

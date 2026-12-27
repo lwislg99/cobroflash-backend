@@ -121,6 +121,12 @@ const CLAVES_LOCALES = [
       + 'quien la está revisando, no para quien coja el móvil después de cerrar sesión.',
   },
   {
+    // SCRUM-2198r · lo escrito en un parte que aún no ha subido (`parteDetailView.js`).
+    patron: /^yaqu_parte_escrito_/, almacen: 'localStorage', purga: true,
+    motivo: 'SE PURGA: son las notas, la dirección de la obra y lo que se hizo en casa de un cliente. Está aquí hasta '
+      + 'que suba, para quien lo escribió, no para quien coja el móvil después de cerrar sesión.',
+  },
+  {
     patron: /^yaqu_sesion_sin_cobertura$/, almacen: 'localStorage', purga: true,
     motivo: 'SCRUM-918 · SE PURGA: es la copia de la última respuesta de /admin/me —nombre, negocio, '
       + 'rol— para poder arrancar la app SIN RED. Tras cerrar sesión no debe arrancar nada: quien '
@@ -952,6 +958,7 @@ window.olvidarRechazoDeFirma = olvidarRechazoDeFirma;
 window.guardarAlbaranPrecargado = guardarAlbaranPrecargado;
 window.leerAlbaranesPrecargados = leerAlbaranesPrecargados;
 // SCRUM-307 (T3) · las copias de los partes
+window.cuentaDeEsteMovil = cuentaDeEsteMovil; // SCRUM-2198r
 window.guardarCopiaDeParte = guardarCopiaDeParte;
 window.apuntarEnLaCopia = apuntarEnLaCopia;
 window.leerCopiaDeParte = leerCopiaDeParte;
