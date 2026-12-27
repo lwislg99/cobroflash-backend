@@ -166,6 +166,7 @@ const SIN_DECIDIR = Object.freeze({
   'parteTrabajo.firmadoPorNombre': 'el nombre de quien FIRMA el parte de trabajo por el cliente: ¿se redacta como customer.name?',
   'parteTrabajo.firmadoTecnicoNombre': 'el nombre del TÉCNICO que firma el parte: misma pregunta que teamMember.name',
   'albaran.signatureUrl': 'la firma MANUSCRITA del cliente (data-URI): ¿la conserva la prueba de entrega o se borra con la baja?',
+  'parteTrabajo.firmadoTecnicoDni': 'SCRUM-2198u: el DNI del TÉCNICO copiado en un parte de revisión al firmarlo. ¿Se tapa como teamMember.identityDoc o se conserva con el parte firmado? No entra en su huella',
   'parteTrabajo.signatureUrl': 'la firma MANUSCRITA del cliente en el parte: misma pregunta que albaran.signatureUrl',
   'parteTrabajo.signatureTecnicoUrl': 'la firma MANUSCRITA del técnico: misma pregunta que albaran.signatureUrl y teamMember.name',
   'quote.signatureUrl': 'la firma MANUSCRITA del cliente al aceptar, dentro de un presupuesto que puede estar sellado (regla 29)',
@@ -643,9 +644,10 @@ test('SCRUM-497 · CONTROL: la supresión sigue cubriendo merchant y customer, n
   // SCRUM-1569d suma `bizumPhone`, `iban` y `clabe` a `merchant` y `mobile` a `customer` (c.20142).
   // SCRUM-1876d suma `callbackNote` a `customer` (SCRUM-1876 c.22997).
   // SCRUM-2167 suma `slug` a `merchant` y los dos del empleado.
+  // SCRUM-2198u suma `ownerIdentityDoc` (el DNI del dueño) a `merchant` (permiso del fundador, 27-dic-2026 15:03:31Z).
   // SCRUM-2198 suma `licenseNumber` a `merchant` e `identityDoc` (el DNI) al empleado (permiso del fundador, 27-dic-2026).
   assert.deepEqual([...CAMPOS_PERSONALES.merchant],
-    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug', 'licenseNumber'],
+    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'ownerIdentityDoc', 'slug', 'licenseNumber'],
     '🔴 han cambiado los campos personales de `merchant`.');
   assert.deepEqual([...CAMPOS_PERSONALES.customer],
     ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],

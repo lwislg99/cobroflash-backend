@@ -24,7 +24,7 @@
 -- ajenas ni valores de enum. Y no reporta columnas de MÁS en la base: que la base vaya por
 -- delante del código es el orden seguro de un cambio aditivo, no un problema.
 --
--- Columnas esperadas: 659. Tablas: 41.
+-- Columnas esperadas: 664. Tablas: 41.
 
 WITH esperado (tabla, columna) AS (
   VALUES
@@ -161,6 +161,7 @@ WITH esperado (tabla, columna) AS (
     ('customer_sites','created_at'),
     ('customer_sites','customer_id'),
     ('customer_sites','id'),
+    ('customer_sites','import_lote'),
     ('customer_sites','merchant_id'),
     ('customer_sites','name'),
     ('customer_sites','phone'),
@@ -459,6 +460,7 @@ WITH esperado (tabla, columna) AS (
     ('merchants','notify_email_on_quote_accepted'),
     ('merchants','notify_email_weekly_digest'),
     ('merchants','onboarding_completed'),
+    ('merchants','owner_identity_doc'),
     ('merchants','plan'),
     ('merchants','plan_expires_at'),
     ('merchants','profile_years'),
@@ -483,8 +485,10 @@ WITH esperado (tabla, columna) AS (
     ('merchants','trade'),
     ('merchants','updated_at'),
     ('merchants','whatsapp_phone'),
+    ('parte_tramos','clave_envio'),
     ('parte_tramos','creado_por'),
     ('parte_tramos','created_at'),
+    ('parte_tramos','dia'),
     ('parte_tramos','fin'),
     ('parte_tramos','id'),
     ('parte_tramos','inicio'),
@@ -507,6 +511,7 @@ WITH esperado (tabla, columna) AS (
     ('partes_trabajo','firmado_por_calidad'),
     ('partes_trabajo','firmado_por_nombre'),
     ('partes_trabajo','firmado_tecnico_at'),
+    ('partes_trabajo','firmado_tecnico_dni'),
     ('partes_trabajo','firmado_tecnico_nombre'),
     ('partes_trabajo','id'),
     ('partes_trabajo','invoice_id'),

@@ -15,7 +15,7 @@ import {
 // del bug era idéntica y no hay motivo para que el contrato difiera.
 import { sendSuccessBody, sendFailureBody } from '../../../../lib/sendOutcome';
 import { getTeamOverview } from '../../domain/teamOverview.service'; // SCRUM-136 (hub Equipo)
-import { dniQueSeGuarda, guardarDni, leerDni } from '../../domain/dniDelTecnico'; // SCRUM-2198n
+import { dniQueSeGuarda, guardarDni, guardarDniDelDueno, leerDni, leerDniDelDueno } from '../../domain/dniDelTecnico'; // SCRUM-2198n
 import { mantenimientosEncendidos } from '../../../maintenance/domain/mantenimientosEncendidos';
 import { requestIp } from '../../../system/audit.service';
 
@@ -176,6 +176,26 @@ function falloDelDni(res: Response, ruta: string, err: any) {
   console.error(`[${ruta}]`, err?.name ?? 'error', err?.code ?? '');
   return res.status(500).json({ error: 'internal_error' });
 }
+
+// SCRUM-2198u · El del DUEÑO, que no es un miembro: las mismas reglas y la misma forma. Van antes que `/:id/dni`.
+// GET /admin/team/propietario/dni → { ownerIdentityDoc: string | null }
+router.get('/propietario/dni', async (req, res, next) => {
+  try {
+    if (!(await mantenimientosEncendidos(req.merchantId))) return next();
+    return res.set('Cache-Control', 'no-store').json({ ownerIdentityDoc: await leerDniDelDueno(req.merchantId) });
+  } catch (err) { return falloDelDni(res, 'GET el DNI del dueño', err); }
+});
+
+// PUT /admin/team/propietario/dni { ownerIdentityDoc }
+router.put('/propietario/dni', async (req, res, next) => {
+  try {
+    if (!(await mantenimientosEncendidos(req.merchantId))) return next();
+    const nuevo = dniQueSeGuarda(req.body?.ownerIdentityDoc);
+    if (!nuevo.ok) return res.status(400).json({ error: 'invalid_identity_doc' });
+    await guardarDniDelDueno({ merchantId: req.merchantId, dni: nuevo.dni, teamMemberId: req.teamMemberId ?? null, ip: requestIp(req) });
+    return res.set('Cache-Control', 'no-store').json({ ownerIdentityDoc: nuevo.dni });
+  } catch (err) { return falloDelDni(res, 'PUT el DNI del dueño', err); }
+});
 
 // GET /admin/team/:id/dni → { identityDoc: string | null }
 router.get('/:id/dni', async (req, res, next) => {

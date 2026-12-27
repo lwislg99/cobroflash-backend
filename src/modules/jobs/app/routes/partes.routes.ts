@@ -68,7 +68,9 @@ import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; 
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
-import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia, instanteDelParo, zonaDelTramo, type ZonasDeTramos } from '../../domain/parteTramos'; // SCRUM-1939
+import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia, instanteDelParo, zonaDelTramo, leerDiaDelTiempo, claveDeEnvioValida, type ZonasDeTramos } from '../../domain/parteTramos'; // SCRUM-1939
+import { dniDeQuienFirma } from '../../../team/domain/dniDelTecnico'; // SCRUM-2198u
+import { mantenimientosEncendidos } from '../../../maintenance/domain/mantenimientosEncendidos'; // SCRUM-2198u
 import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
 import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
 import { ordenarDictadoConElCerebro } from '../../domain/dictadoConElCerebro'; // SCRUM-1996 ①
@@ -1145,6 +1147,7 @@ async function respuestaTrasFirmaAjena(
 // familiar»—. El técnico es un empleado identificado del merchant; ofrecerle una ranura de
 // «calidad» sería ofrecerle declarar que firma en nombre del cliente.
 router.post('/:id/firmar-tecnico', async (req: any, res) => {
+  let dni: string | null = null;
   try {
     const found = await findParte(req);
     if (!found.ok) {
@@ -1199,6 +1202,13 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     // transacción: `huellaParaFirmar` da una huella a todo parte con lista.
     const lista = listaDelParte(parte);
     const zona = lista ? await zonaDeLaEmpresa(req.merchantId) : '';
+    // SCRUM-2198u · y en ese parte se copia el DNI de quien firma, si consta: el de su ficha puede cambiar después.
+    if (lista && await mantenimientosEncendidos(req.merchantId)) {
+      dni = await dniDeQuienFirma({
+        merchantId: req.merchantId, teamMemberId: req.teamMemberId ?? null, nombre: nombre.nombre,
+        soloElMismo: seesOnlyOwnJobs(req.userRole), esElDueno: req.body?.firmaElTitular === true,
+      });
+    }
     const conSuRevision = (tx: Prisma.TransactionClient, firmar: (tx: Prisma.TransactionClient) => Promise<any>): Promise<any> => (lista
       ? firmarYCompletarRevision(tx, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt, zona }, firmar)
       : firmar(tx));
@@ -1213,6 +1223,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
         estado: estadoTrasFirmar(parte.estado as EstadoParte),
         firmadoTecnicoAt,
         firmadoTecnicoNombre: nombre.nombre,
+        ...(dni !== null && { firmadoTecnicoDni: dni }),
         signatureTecnicoUrl: signatureData,
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
@@ -1226,7 +1237,9 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     }
     return res.json({ ...serializeParteParaElTecnico(updated), ...listaParaVer(updated) });
   } catch (err: any) {
-    console.error('[POST /admin/partes/:id/firmar-tecnico]', err?.message || err);
+    // Prisma escribe en el error lo que se iba a guardar: el DNI no va al registro.
+    const queFallo = String(err?.message || err);
+    console.error('[POST /admin/partes/:id/firmar-tecnico]', dni ? queFallo.replaceAll(dni, '[dni]') : queFallo);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
@@ -1548,7 +1561,7 @@ async function tiempoDelParte(merchantId: number, parteId: number, aMano?: strin
   const zonas = await zonasDe(merchantId);
   const filas = await prisma.parteTramo.findMany({
     where: { merchantId, parteId },
-    select: { id: true, inicio: true, fin: true, minutos: true, origen: true, createdAt: true },
+    select: { id: true, inicio: true, fin: true, minutos: true, origen: true, createdAt: true, dia: true },
   });
   return vistaDeTramos(filas, aMano ? { ...zonas, aMano } : zonas, new Date());
 }
@@ -1672,7 +1685,35 @@ function leerTiempoAMano(body: any, dia: string, zona: string):
   return { ok: true, data: { inicio: instanteEnPared(dia, de, zona), fin: instanteEnPared(dia, a, zona) } };
 }
 
-// ── POST /admin/partes/:id/tramos — el tiempo a mano, del día de HOY ─────────────────────────
+/**
+ * SCRUM-2198u · ¿Está ya apuntado el envío con esta clave? `null` = no. Si es el mismo tiempo, del mismo día y en el mismo
+ * parte, 201 y la vista; si no, la clave se usó para otra cosa. El día que no se dijo es el de cuando se apuntó.
+ */
+async function envioYaApuntado(merchantId: number, parteId: number, claveEnvio: string, escrito: any, diaPedido: unknown): Promise<{ code: number; body: Record<string, unknown> } | null> {
+  const ya = await prisma.parteTramo.findFirst({
+    where: { merchantId, claveEnvio }, select: { parteId: true, inicio: true, fin: true, minutos: true, dia: true, createdAt: true },
+  });
+  if (!ya) return null;
+  const zonas = await zonasDe(merchantId);
+  const suDia = ya.dia ? ya.dia.toISOString().slice(0, 10) : diaNaturalEn(ya.createdAt, zonas.pintar);
+  const leido = leerTiempoAMano(escrito, suDia, zonas.aMano);
+  const esElMismo = ya.parteId === parteId && (diaPedido ?? suDia) === suDia && leido.ok
+    && ('minutos' in leido.data
+      ? leido.data.minutos === ya.minutos
+      : leido.data.inicio.getTime() === ya.inicio?.getTime() && leido.data.fin.getTime() === ya.fin?.getTime());
+  return esElMismo
+    ? { code: 201, body: { tiempo: await tiempoDelParte(merchantId, parteId) } }
+    : { code: 409, body: { error: 'tramo_clave_repetida' } };
+}
+
+/** El parte se firmó entre leerlo y apuntarle el tiempo. */
+class ParteFirmadoError extends Error {}
+
+// ── POST /admin/partes/:id/tramos — el tiempo a mano: { de, a } o { minutos }, y { dia?, claveEnvio? } ──
+//
+// SCRUM-2198u · Sin `dia`, el de hoy. Con él, de hoy a siete días atrás en la hora del negocio. `claveEnvio` la pone el
+// móvil cuando apunta sin cobertura: si ese envío ya está apuntado, 201 sin escribir nada, AUNQUE el parte se haya
+// firmado entretanto; si la clave ya se usó para otra cosa, 409. Uno nuevo en un parte firmado se niega siempre.
 router.post('/:id/tramos', async (req: any, res) => {
   try {
     const found = await findParte(req);
@@ -1680,20 +1721,49 @@ router.post('/:id/tramos', async (req: any, res) => {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
     const { parte } = found;
+    const claveEnvio = req.body?.claveEnvio ?? null;
+    if (claveEnvio !== null && !claveDeEnvioValida(claveEnvio)) return res.status(400).json({ error: 'tramo_clave_invalida' });
+    const escrito = { de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos };
+    const diaPedido = req.body?.dia ?? null;
+    if (claveEnvio !== null) {
+      const ya = await envioYaApuntado(req.merchantId, parte.id, claveEnvio, escrito, diaPedido);
+      if (ya) return res.status(ya.code).json(ya.body);
+    }
     const candado = puedeEditarContenido(parte.estado as EstadoParte);
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const zonas = await zonasDe(req.merchantId);
-    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zonas.pintar), zonas.aMano);
+    const hoy = diaNaturalEn(new Date(), zonas.pintar);
+    const dia = diaPedido === null ? hoy : leerDiaDelTiempo(diaPedido, hoy);
+    if (dia === null) return res.status(400).json({ error: 'tramo_dia_invalido' });
+    const leido = leerTiempoAMano(escrito, dia, zonas.aMano);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
-    await prisma.parteTramo.create({
-      data: {
-        merchantId: req.merchantId,
-        parteId: parte.id,
-        ...leido.data,
-        origen: 'manual',
-        creadoPor: req.teamMemberId ?? null,
-      },
-    });
+    const data = {
+      merchantId: req.merchantId,
+      parteId: parte.id,
+      ...leido.data,
+      origen: 'manual',
+      creadoPor: req.teamMemberId ?? null,
+      ...(diaPedido !== null && { dia: new Date(`${dia}T00:00:00Z`) }),
+    };
+    if (claveEnvio === null) {
+      await prisma.parteTramo.create({ data });
+    } else {
+      try {
+        await prisma.$transaction(async (tx) => {
+          // Cerrado para quien firme hasta que esto acabe: lo que sube tarde no puede colarse en un parte recién firmado.
+          const [ahora] = await tx.$queryRaw<{ estado: string }[]>`SELECT estado FROM partes_trabajo WHERE id = ${parte.id} AND merchant_id = ${req.merchantId} FOR SHARE`;
+          const sigue = puedeEditarContenido(ahora?.estado as EstadoParte);
+          if (!sigue.ok) throw new ParteFirmadoError(sigue.motivo ?? '');
+          await tx.parteTramo.create({ data: { ...data, claveEnvio } });
+        });
+      } catch (e: any) {
+        if (e instanceof ParteFirmadoError) return res.status(409).json({ error: 'parte_locked', message: e.message });
+        // El mismo envío dos veces a la vez: el otro ha llegado antes, y se contesta lo que contestaría ahora.
+        const ya = e?.code === 'P2002' && await envioYaApuntado(req.merchantId, parte.id, claveEnvio, escrito, diaPedido);
+        if (!ya) throw e;
+        return res.status(ya.code).json(ya.body);
+      }
+    }
     return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/tramos]', err?.message || err);
