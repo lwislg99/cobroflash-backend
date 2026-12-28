@@ -49,8 +49,8 @@ const COLUMNAS_DE_CUOTA = {
 type FilaDeCuota = Prisma.MaintenanceFeeGetPayload<{ select: typeof COLUMNAS_DE_CUOTA }>;
 
 const deFecha = (f: Date | null) => f?.toISOString().slice(0, 10) ?? null;
-const cuotaParaFuera = ({ id: _id, ...c }: FilaDeCuota) => ({
-  ...c, firstPeriodStart: deFecha(c.firstPeriodStart), endsOn: deFecha(c.endsOn), updatedAt: c.updatedAt.toISOString(),
+const cuotaParaFuera = ({ id: _id, ...cuota }: FilaDeCuota) => ({
+  ...cuota, firstPeriodStart: deFecha(cuota.firstPeriodStart), endsOn: deFecha(cuota.endsOn), updatedAt: cuota.updatedAt.toISOString(),
 });
 type CuotaParaFuera = ReturnType<typeof cuotaParaFuera>;
 

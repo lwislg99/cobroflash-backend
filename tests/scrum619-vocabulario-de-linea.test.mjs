@@ -226,6 +226,8 @@ const ESTRECHAMIENTOS = Object.freeze({
   // concepto. La cuota solo guarda esas cuatro claves (`cuotaSchema`), así que no se pierde nada.
   'src/modules/invoicing/domain/facturaDeLaCuota.ts': 1,
   // SCRUM-2198an · el esquema de la cuota: declara esas cuatro claves y rechaza (no pierde) cualquier otra.
+  // SCRUM-2198ak (28-dic-2026) · el esquema de la cuota: declara esas cuatro claves y rechaza (no pierde) cualquier otra.
+  // Permiso del fundador para apuntar las cuotas en estas listas: 2026-12-28T18:58:14.329Z (SCRUM-2198 c.25369).
   'src/modules/maintenance/domain/cuotaDeInstalacion.ts': 1,
   'src/modules/invoicing/domain/facturaSuelta.ts': 1,
   'src/modules/invoicing/domain/finalInvoice.service.ts': 2,
