@@ -951,7 +951,8 @@ router.post('/:id/send-email', async (req, res) => {
     if (await estaSustituido(quote, quote.merchant)) return res.status(409).json(rechazoDelEnvioSustituido(quote.merchant)); // SCRUM-1444m
 
     const { sendQuoteEmail } = await import('../../../messaging/domain/email.service');
-    await sendQuoteEmail({ quoteId: id, prisma });
+    const enviado = await sendQuoteEmail({ quoteId: id, prisma });
+    if (enviado?.repetido) return res.json(sendSuccessBody()); // SCRUM-2202: ya salió, y su apunte ya está hecho
 
     // SCRUM-1465 · EL CORREO YA SALIÓ. Lo que sigue es el apunte, y si falla NO puede caer en el
     // `catch` de abajo: ese `catch` contesta «no se pudo enviar», el profesional reintenta y el

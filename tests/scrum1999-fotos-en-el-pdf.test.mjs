@@ -21,6 +21,7 @@ import { lineasDePdf } from './_texto-del-pdf.mjs';
 import { soloCodigo } from './_solo-codigo.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { png, imagenes as IMAGENES } from './_imagenes-de-prueba.mjs';
+import { tablaDeReservas } from './_reserva-de-envio.mjs'; // SCRUM-2202
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const imp = (p) => import(pathToFileURL(path.join(RAIZ, 'dist', p)).href);
@@ -273,7 +274,7 @@ test('SCRUM-1999 ⑥ el correo rehace el PDF si la marca se ha tocado, y nunca a
   const esElViejo = (b) => textos(b).includes('EL PAPEL VIEJO');
   const adjunto = async (docFields, { rompe = false } = {}) => {
     const quote = fila({ docFields, merchant: MERCHANT, customer: CLIENTE, decisionTokenExpiresAt: null });
-    const db = {
+    const db = { ...tablaDeReservas(), // SCRUM-2202
       quote: { findUnique: async () => quote, findFirst: async () => quote, update: async () => quote },
       merchant: { findUnique: async () => MERCHANT }, customer: { findFirst: async () => CLIENTE, findUnique: async () => CLIENTE },
       attachment: { findMany: async () => { if (rompe) throw new Error('sin base'); return [{ data: jpeg(), texto: 'Foto del correo' }]; } },
