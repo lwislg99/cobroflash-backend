@@ -148,7 +148,7 @@ test('2198af A4b · la vieja cerrada no tapa a la nueva ni vuelve a estorbar cua
     (await visitasAbiertas(prisma, A, [PLAN])).get(PLAN)?.jobId ?? null,
     (await buscarRevisiones(A, new Date('2026-12-28T10:00:00Z'), { orden: 'vence', pagina: 1 })).revisiones.map((r) => r.technicians.map((t) => t.name).join())[0],
   ];
-  Object.assign(T.maintenancePlan[0], { customerId: 1, title: 'Revisión', intervalMonths: 12, maxIntervalMonths: 14, active: true, lastDoneOn: null, nextDueAt: new Date('2027-01-10T11:00:00Z') });
+  Object.assign(T.maintenancePlan[0], { customerId: 1, proposeQuote: false, title: 'Revisión', intervalMonths: 12, maxIntervalMonths: 14, active: true, lastDoneOn: null, nextDueAt: new Date('2027-01-10T11:00:00Z') });
   T.teamMember = [{ id: 51, merchantId: A, name: 'Vieja' }, { id: 52, merchantId: A, name: 'Nueva' }];
   T.job = [trabajo(5, { status: 'cerrado', assignedUserId: 51 }), trabajo(9, { merchantId: B, maintenancePlanId: PLAN })];
   assert.deepEqual(await visto(), [5, 'Vieja'], 'sola, la cerrada cuenta; la de otra empresa no la quita');
