@@ -495,8 +495,8 @@ router.delete('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('ad
 
 // ── SCRUM-2198an · LOS PERIODOS DE LA CUOTA Y SU FACTURA ─────────────────────────────────────────────
 //
-// 🔴 Con `MAINTENANCE_ENABLED` puesto, estas facturas llevarían los recordatorios automáticos por WhatsApp de cualquier otra: no se
-// le enciende a nadie hasta que `invoiceReminder.service.ts` (J2) las excluya. Ver `facturaDeLaCuota.ts`.
+// 🔴 Facturar contesta 409 aunque `MAINTENANCE_ENABLED` esté puesto, mientras los recordatorios automáticos no excluyan estas facturas:
+// `LOS_RECORDATORIOS_LAS_EXCLUYEN`, en `facturaDeLaCuota.ts`.
 
 // GET /admin/maintenance/instalaciones/:id/cuota/periodos — qué toca facturar, con su importe, y si no se puede, por qué
 router.get('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'), verPeriodos);
@@ -512,13 +512,13 @@ router.put('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRo
     const id = idDeLaRuta(req.params.id);
     const { closedAs, ...dias } = leer(cierreSchema, { periodStart: req.body?.periodStart, periodEnd: req.body?.periodEnd, closedAs: req.body?.closedAs });
     const merchantId = req.merchantId;
-    const hoy = diaNaturalEn(new Date(), await zonaDeLaEmpresa(merchantId));
+    const zona = await zonaDeLaEmpresa(merchantId);
     await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       await exigirInstalacion(tx, merchantId, id);
       const cuota = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId: id }, select: { id: true } });
       if (!cuota) throw new Rechazo(409, { error: 'sin_cuota' });
       await conLaCuotaSujeta(tx, merchantId, [cuota.id], async (tx: Prisma.TransactionClient) => {
-        const ahora = await leerPeriodos(tx, merchantId, id, hoy);
+        const ahora = await leerPeriodos(tx, merchantId, id, zona);
         const periodo = ahora?.periodos.find((p) => p.periodStart === dias.periodStart && p.periodEnd === dias.periodEnd);
         if (!periodo || ahora?.feeId !== cuota.id) throw new Rechazo(409, { error: 'cuota_cambiada' });
         if (periodo.state === 'baja') throw new Rechazo(409, { error: 'periodo_no_facturable', details: { state: periodo.state, dueOn: null } });
@@ -716,7 +716,7 @@ router.delete('/planes/:id/revisiones-de-fuera/:revisionId', soloConMantenimient
 // GET /admin/maintenance/planes/:id/historial — las hechas: firmadas en YaQu y de fuera, cada una con su origen
 router.get('/planes/:id/historial', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id));
+    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id), await zonaDeLaEmpresa(req.merchantId));
     if (!historial) throw noEncontrado();
     return res.json(historial);
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/planes/:id/historial', err); }

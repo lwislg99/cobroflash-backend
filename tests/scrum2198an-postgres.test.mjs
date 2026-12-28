@@ -14,6 +14,7 @@ import http from 'node:http';
 import express from 'express';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { reqDeSesion } from './_arnes-de-router.mjs';
+import { abrirElCandado } from './_candado-de-la-cuota.mjs';
 
 /** Se comprueban con un banco delante: sin `LIBRO_PG_URL` estas pruebas se saltan. */
 export const MUTACIONES_CON_BASE = [
@@ -32,6 +33,7 @@ let serie = 0;
 /** Una empresa que factura, con una instalación y su cuota anual desde hace 30 meses: hay tres periodos que tocan. */
 async function conCuota(hacer) {
   const { prisma } = await cargar();
+  abrirElCandado();
   const [mantenimientos, facturas, clientes] = await Promise.all(['maintenance/app/routes/maintenance', 'system/app/routes/invoicesAdmin', 'system/app/routes/customersAdmin'].map(ruta));
   const alta = {
     name: 'QA 2198an', email: `qa-2198an-${process.pid}-${Date.now()}-${++serie}@test.local`, country: 'ES', llevaLibrosPorSii: false,

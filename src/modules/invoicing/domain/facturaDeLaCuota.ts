@@ -8,9 +8,7 @@
 // apagado con sus pruebas nuevas». Y 2026-12-28T18:58:14.329Z, uuid 8e3ca690-07f0-4c1b-b407-c216a36b6815, para el origen nuevo y las listas
 // de pruebas que lo nombran.
 //
-// 🔴 NO SE PUEDE ENCENDER PARA NADIE TODAVÍA. «Sin recordatorios automáticos» es parte del permiso, y `invoiceReminder.service.ts` (J2)
-// aún los manda a los 7 y a los 14 días de cualquier factura pendiente, también de éstas. Con `MAINTENANCE_ENABLED` puesto en una
-// empresa, estas rutas existen para ella. Hasta que ese fichero excluya las facturas que tienen un periodo, no se le pone a ninguna.
+// 🔴 NO EMITE TODAVÍA PARA NADIE, tampoco con `MAINTENANCE_ENABLED` puesto: lo cierra `LOS_RECORDATORIOS_LAS_EXCLUYEN`, aquí debajo.
 //
 // · Solo se factura lo que TOCA (`periodosDeCuota.ts`), y lo que se estaba viendo: el cuerpo trae el periodo, el importe y la versión de la
 //   cuota. Si algo ya no coincide, 409 y no se factura.
@@ -43,6 +41,13 @@ import { sellarTrasEmision, SELLADO_HECHO } from './selladoEstado';
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS } from './lineasFacturables';
 import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from './cerrojoSaturado';
 
+/**
+ * 🔴 EL CANDADO. «Sin recordatorios automáticos» es parte del permiso, y `invoiceReminder.service.ts` (J2) aún los manda a los 7 y a los 14
+ * días de cualquier factura pendiente. Se pone a `true` en el MISMO cambio en que ese fichero deje fuera las facturas que tienen un
+ * `maintenanceFeePeriod`: si se pone antes, cae `scrum2198an-candado-recordatorios`. No lo abre ninguna variable, empresa ni petición.
+ */
+const LOS_RECORDATORIOS_LAS_EXCLUYEN: boolean = false;
+
 /** Lo que no se puede facturar, con su código. Lanzado dentro de la transacción, la deshace: ni factura ni número. */
 class NoSeFactura extends Error {
   constructor(readonly status: 400 | 404 | 409, readonly cuerpo: { error: string; details?: unknown }) { super(cuerpo.error); }
@@ -72,6 +77,7 @@ type Empresa = Prisma.MerchantGetPayload<{ select: typeof COLUMNAS_DE_LA_EMPRESA
 
 /** Lo que impide facturar esta cuota sea cual sea el periodo; `null` si nada. Los mismos portones que la factura suelta (reglas 24 y SII). */
 function loQueLoImpide(empresa: Empresa, cuota: Leida): string | null {
+  if (!LOS_RECORDATORIOS_LAS_EXCLUYEN) return 'facturacion_no_disponible';
   if (getEmissionMode(empresa) === 'receipt') return motivoSiiSinEmision(empresa) ?? 'facturacion_no_disponible';
   if (cuota.faltaElPrimerDia) return 'falta_primer_dia';
   try {
@@ -97,7 +103,7 @@ async function laInstalacion(db: LectorDeInstalacion, merchantId: number, equipm
 async function laEmpresa(merchantId: number) {
   const empresa = await prisma.merchant.findUnique({ where: { id: merchantId }, select: COLUMNAS_DE_LA_EMPRESA });
   if (!empresa) throw new NoSeFactura(404, { error: 'not_found' });
-  return { empresa, hoy: diaNaturalEn(new Date(), zonaAlPintar(empresa)), currency: empresa.defaultCurrency || 'EUR' };
+  return { empresa, zona: zonaAlPintar(empresa), currency: empresa.defaultCurrency || 'EUR' };
 }
 
 const COLUMNAS_DE_FACTURA = { id: true, number: true, total: true, currency: true, status: true } as const;
@@ -106,14 +112,14 @@ const facturaParaFuera = (f: Prisma.InvoiceGetPayload<{ select: typeof COLUMNAS_
 /** LO QUE TOCA FACTURAR de una instalación: sus periodos con su estado, el importe de cada uno y, si no se puede, por qué. Solo lee. */
 export async function loQueTocaFacturar(merchantId: number, equipmentId: number) {
   await laInstalacion(prisma, merchantId, equipmentId);
-  const { empresa, hoy, currency } = await laEmpresa(merchantId);
-  const cuota = await leerPeriodos(prisma, merchantId, equipmentId, hoy);
-  if (!cuota) return { today: hoy, blockedBy: 'sin_cuota', amount: null, updatedAt: null, periods: [] };
+  const { empresa, zona, currency } = await laEmpresa(merchantId);
+  const cuota = await leerPeriodos(prisma, merchantId, equipmentId, zona);
+  if (!cuota) return { today: diaNaturalEn(new Date(), zona), blockedBy: 'sin_cuota', amount: null, updatedAt: null, periods: [] };
   const facturas = new Map((await prisma.invoice.findMany({
     where: { merchantId, id: { in: cuota.periodos.flatMap((p) => p.invoiceId ?? []) } }, select: COLUMNAS_DE_FACTURA,
   })).map((f) => [f.id, facturaParaFuera(f)]));
   return {
-    today: hoy, blockedBy: loQueLoImpide(empresa, cuota), amount: { ...importeDe(cuota.lines), currency }, updatedAt: cuota.updatedAt,
+    today: cuota.hoy, blockedBy: loQueLoImpide(empresa, cuota), amount: { ...importeDe(cuota.lines), currency }, updatedAt: cuota.updatedAt,
     periods: cuota.periodos.map(({ invoiceId, ...p }) => ({ ...p, invoice: invoiceId === null ? null : facturas.get(invoiceId) ?? null })),
   };
 }
@@ -140,9 +146,9 @@ function exigirQueToque(empresa: Empresa, cuota: Leida | null, visto: Visto) {
 async function facturarCuota(args: { merchantId: number; equipmentId: number; visto: Visto; actor: ActorAudit }) {
   const { merchantId, equipmentId, visto, actor } = args;
   const { customerId } = await laInstalacion(prisma, merchantId, equipmentId);
-  const { empresa, hoy, currency } = await laEmpresa(merchantId);
+  const { empresa, zona, currency } = await laEmpresa(merchantId);
   // En frío, para no hacer cola por algo que ya se sabe que no. Lo que vale es la segunda vez, con la cuota sujeta.
-  const { cuota: { feeId } } = exigirQueToque(empresa, await leerPeriodos(prisma, merchantId, equipmentId, hoy), visto);
+  const { cuota: { feeId } } = exigirQueToque(empresa, await leerPeriodos(prisma, merchantId, equipmentId, zona), visto);
 
   // Congelados FUERA de la tx, como las gemelas (SCRUM-729 / SCRUM-665).
   const clienteCongelado = await congelarCliente(prisma, merchantId, customerId);
@@ -154,7 +160,7 @@ async function facturarCuota(args: { merchantId: number; equipmentId: number; vi
     return conLaCuotaSujeta(tx, merchantId, [feeId], async (tx: Prisma.TransactionClient) => {
       // La instalación sigue ahí y es del mismo cliente (se pueden juntar dos fichas de cliente).
       if ((await laInstalacion(tx, merchantId, equipmentId)).customerId !== customerId) throw no('cuota_cambiada');
-      const { cuota, periodo } = exigirQueToque(empresa, await leerPeriodos(tx, merchantId, equipmentId, hoy), visto);
+      const { cuota, periodo } = exigirQueToque(empresa, await leerPeriodos(tx, merchantId, equipmentId, zona), visto);
       if (cuota.feeId !== feeId) throw no('cuota_cambiada'); // la quitaron y pusieron otra: la sujeta es la vieja
       const lines = lineasDeLaCuota(cuota.lines, periodo);
       const { total } = importeDe(lines); // SCRUM-624 · del mismo desglose que se guarda

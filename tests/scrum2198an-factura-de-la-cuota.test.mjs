@@ -4,7 +4,7 @@
 //
 // Las rutas de `dist/` sobre la base en memoria con estado que DESHACE la transacción que falla (`_banco-volver-a-facturar.mjs`). El reloj
 // está parado en el 28-dic-2026. Dos a la vez y las esperas las decide el motor: `scrum2198an-postgres.test.mjs`.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +12,9 @@ import ts from 'typescript';
 import { AJENO, CLIENTE, NEGOCIO, base, empezar, pedir } from './_banco-volver-a-facturar.mjs';
 import { requiere, rutaDe } from './_banco-emision-con-estado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
+import { abrirElCandado } from './_candado-de-la-cuota.mjs';
+
+abrirElCandado();
 
 const { conceptoConPeriodo, leerPeriodos } = requiere(rutaDe('dist/modules/maintenance/domain/periodosDeCuota.js'));
 
@@ -23,7 +26,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'if (cuota.endsOn && p.periodStart > cuota.endsOn)', a: 'if (false)', cae: 'SCRUM-2198an A3' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'dentro(r.hecha) || dentro(r.tocaba)', a: 'dentro(r.hecha)', cae: 'SCRUM-2198an A4' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'candidatos.filter((p) => p.intervalMonths === largo)', a: 'candidatos', cae: 'SCRUM-2198an A4' },
-  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: '(await historialDelPlan(db, merchantId, id))?.done ?? []', a: '((await historialDelPlan(db, merchantId, id))?.done ?? []).filter((h) => h.signed)', cae: 'SCRUM-2198an A4' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: '(await historialDelPlan(db, merchantId, id, zona))?.done ?? []', a: '((await historialDelPlan(db, merchantId, id, zona))?.done ?? []).filter((h) => h.signed)', cae: 'SCRUM-2198an A4' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.post('/instalaciones/:id/cuota/facturar', soloConMantenimientos, requireRole('admin'),", a: "router.post('/instalaciones/:id/cuota/facturar', soloConMantenimientos,", cae: 'SCRUM-2198an B1' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.get('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'),", a: "router.get('/instalaciones/:id/cuota/periodos', requireRole('admin'), soloConMantenimientos,", cae: 'SCRUM-2198an B1' },
   { fichero: 'src/modules/invoicing/domain/facturaDeLaCuota.ts', de: 'where: { id: equipmentId, merchantId, parentId: null }', a: 'where: { id: equipmentId, parentId: null }', cae: 'SCRUM-2198an B1' },
@@ -39,10 +42,28 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/soltarLoFacturado.ts', de: '...(await soltarPeriodosDeCuota(tx, merchantId, invoiceId)),', a: '', cae: 'SCRUM-2198an C2' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: "updateMany({ where: { merchantId, invoiceId }, data: { invoiceId: null } })", a: "updateMany({ where: { invoiceId }, data: { invoiceId: null } })", cae: 'SCRUM-2198an C2' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'for (const p of seQuedan) await conFila(tx, merchantId, feeId, p);', a: '', cae: 'SCRUM-2198an D1' },
-  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'if (elPedido === null || elPedido < desde) return', a: 'if (elPedido === null) return', cae: 'SCRUM-2198an D1' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'if (elPedido < desde) {', a: 'if (false) {', cae: 'SCRUM-2198an D1' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: ' || filas.some((f) => deFecha(f.periodStart) < primero)', a: '', cae: 'SCRUM-2198an D2' },
   { fichero: 'src/modules/maintenance/domain/cuotaDeInstalacion.ts', de: 'if (!r.conHistoria && c.firstPeriodStart', a: 'if (c.firstPeriodStart', cae: 'SCRUM-2198an D2' },
   { fichero: 'src/modules/system/customerAdmin.ts', de: 'throw new InstalacionConFacturas();', a: 'void 0;', cae: 'SCRUM-2198an D3' },
+  { fichero: 'src/modules/maintenance/domain/revisionDeFuera.ts', de: 'dueOn: diaNaturalEn(new Date(f.apunte.antes.nextDueAt), zona)', a: 'dueOn: null', cae: 'SCRUM-2198an A5' },
+  { fichero: 'src/modules/maintenance/domain/revisionDeFuera.ts', de: 'dueOn: diaNaturalEn(new Date(f.apunte.antes.nextDueAt), zona)', a: 'dueOn: f.apunte.antes.nextDueAt.slice(0, 10)', cae: 'SCRUM-2198an A5' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'candidatos.some((p) => p.intervalMonths === cadaCuanto) ? cadaCuanto : ', a: '', cae: 'SCRUM-2198an A6' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'mes(masDias(p.periodEnd, 1)) - mes(p.periodStart) === intervalMonths', a: 'periodoNumero(p.periodStart, intervalMonths, 0).periodEnd === p.periodEnd', cae: 'SCRUM-2198an A7' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: "if (!esDeEsteRitmo(p, cuota.intervalMonths)) return sinDia('de_otro_ritmo');", a: '', cae: 'SCRUM-2198an D4' },
+  { fichero: 'src/modules/invoicing/domain/facturaDeLaCuota.ts', de: 'payMethods: formasDePagoACongelar({ presupuesto: null, merchant: empresa, importe: Number(total), moneda: currency }) ?? undefined,', a: '', cae: 'SCRUM-2198an B6' },
+  { fichero: 'src/modules/invoicing/domain/facturaDeLaCuota.ts', de: "currency: empresa.defaultCurrency || 'EUR'", a: "currency: 'EUR'", cae: 'SCRUM-2198an B6' },
+  { fichero: 'src/modules/invoicing/domain/facturaDeLaCuota.ts', de: '(await sellarTrasEmision(factura, empresa, prisma)).estado === SELLADO_HECHO', a: 'Boolean(SELLADO_HECHO && sellarTrasEmision)', cae: 'SCRUM-2198an B6' },
+  { fichero: 'src/modules/invoicing/domain/facturaDeLaCuota.ts', de: 'zona: zonaAlPintar(empresa)', a: "zona: zonaAlPintar && 'UTC'", cae: 'SCRUM-2198an B7' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'elMayor([hoy, ...cogidas.map((f) => deFecha(f.periodStart))])', a: 'hoy', cae: 'SCRUM-2198an D7' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: '...suyos.map((p) => p.periodEnd), ...finDeLoCogido]', a: '...suyos.map((p) => p.periodEnd)]', cae: 'SCRUM-2198an D7' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: '.filter((p) => !antes.endsOn || p.periodStart <= antes.endsOn)', a: '', cae: 'SCRUM-2198an D7' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'await quitar(filas.filter((f) => deFecha(f.periodStart) >= corte));', a: '', cae: 'SCRUM-2198an D7' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'if (cogidoHasta !== null && elPedido <= cogidoHasta)', a: 'if (false)', cae: 'SCRUM-2198an D5' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'if (partido) return { noAntesDe: masDias(partido.periodEnd, 1) };', a: '', cae: 'SCRUM-2198an D5' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'const corte = elPedido < desde ? elPedido : desde;', a: 'const corte = desde;', cae: 'SCRUM-2198an D5' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'conHistoria: seQuedan.length > 0 || filas.some((f) => deFecha(f.periodStart) < corte) };', a: 'conHistoria };', cae: 'SCRUM-2198an D6' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'await conLaCuotaSujeta(tx, merchantId, [cuota.id], async (tx: Prisma.TransactionClient) => {', a: 'await ((_t: unknown, _m: number, _c: number[], hacer: (t: Prisma.TransactionClient) => Promise<void>) => hacer(tx))(tx, merchantId, [cuota.id], async (tx: Prisma.TransactionClient) => {', cae: 'SCRUM-2198an E1' },
 ];
 
 const HOY = '2026-12-28', INST = 31, DET = 32, INST_AJENA = 33;
@@ -51,8 +72,9 @@ const de = (f) => f.toISOString().slice(0, 10);
 const LINEAS = [{ concept: 'Mantenimiento de la alarma', qty: 1, price: 100, tax: 0.21 }, { concept: 'Conexión con la central', qty: 1, price: 50.125, tax: 0.21 }];
 const V1 = '2026-12-01T10:00:00.000Z';
 
-test.beforeEach((t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 28, 11) });
+test.afterEach(() => mock.timers.reset());
+test.beforeEach(() => {
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 28, 11) });
   empezar();
   for (const m of base.tablas.merchant) m.flags = { INVOICING_ES_ENABLED: true, MAINTENANCE_ENABLED: true };
   const eq = (id, merchantId, parentId = null) => ({ id, merchantId, customerId: CLIENTE, parentId, name: `Nº ${id}`, type: 'alarma' });
@@ -78,12 +100,13 @@ const estados = (r) => r.cuerpo.periods.map((p) => [p.periodStart, p.state]);
 const es = (r, estado, que) => { assert.equal(r.estado, estado, `${que ?? ''} ${JSON.stringify(r.cuerpo)}`); return r.cuerpo; };
 
 /** Los periodos de una cuota a día `hoy`, sin nada facturado, por la misma lectura que usan las rutas. */
-async function periodosA(hoy, { firstPeriodStart, endsOn = null, ...c }) {
+async function periodosA(hoy, { firstPeriodStart, endsOn = null, filas = [], ...c }) {
+  mock.timers.setTime(d(hoy).getTime());
   const db = {
     maintenanceFee: { findFirst: async () => ({ id: 1, lines: [], updatedAt: new Date(0), billWhen: 'al_empezar', ...c, firstPeriodStart: firstPeriodStart && d(firstPeriodStart), endsOn: endsOn && d(endsOn) }) },
-    maintenanceFeePeriod: { findMany: async () => [] },
+    maintenanceFeePeriod: { findMany: async () => filas },
   };
-  return (await leerPeriodos(db, NEGOCIO, INST, hoy)).periodos;
+  return (await leerPeriodos(db, NEGOCIO, INST, 'Europe/Madrid')).periodos;
 }
 
 // ── A · QUÉ PERIODO Y CUÁNDO ─────────────────────────────────────────────────────────────────────────
@@ -147,6 +170,44 @@ test('SCRUM-2198an A4 · tras la revisión: cuenta la del plan más largo, hecha
   assert.deepEqual(estados(await ver()).map((x) => x[1]), ['esperando_revision', 'toca', 'esperando_revision']);
   base.tablas.customerEvent.push(deFuera(2, '2025-06-02'));
   assert.deepEqual(estados(await ver()).map((x) => x[1]), ['toca', 'toca', 'esperando_revision']);
+});
+
+test('SCRUM-2198an A5 · tras la revisión: una de fuera hecha tarde cuenta también para el periodo en que tocaba, como la firmada', async () => {
+  cuota({ billWhen: 'tras_revision', firstPeriodStart: '2025-01-01' });
+  base.tablas.maintenancePlan.push({ id: 1, merchantId: NEGOCIO, customerId: CLIENTE, equipmentId: INST, intervalMonths: 12, active: true, lastDoneOn: d('2026-01-15'), nextDueAt: new Date(V1), proposeQuote: false });
+  const apuntada = (nextDueAt) => { base.tablas.customerEvent = [{ id: 1, merchantId: NEGOCIO, customerId: CLIENTE, type: 'revision_de_fuera', title: 'Revisión', detail: null, createdAt: new Date(), meta: { planId: 1, doneOn: '2026-01-15', how: 'remote', doneBy: { kind: 'owner', id: null, name: null }, claveEnvio: 'a', antes: { lastDoneOn: null, nextDueAt }, despues: { nextDueAt: V1 } } }]; };
+  apuntada('2025-11-10T11:00:00.000Z');
+  assert.deepEqual(estados(await ver()).map((x) => x[1]), ['toca', 'toca', 'esperando_revision']);
+  // El día que tocaba se lee en la hora de la empresa: esto ya es 1 de enero de 2025 en Madrid.
+  apuntada('2024-12-31T23:30:00.000Z');
+  assert.equal(estados(await ver())[0][1], 'toca');
+  apuntada('2026-01-15T11:00:00.000Z');
+  assert.equal(estados(await ver())[0][1], 'esperando_revision', 'SUELO: si tocaba en 2026, la de 2025 sigue sin hacer');
+});
+
+test('SCRUM-2198an A6 · tras la revisión, con dos planes: cuenta el que va al ritmo de la cuota, y si no lo hay el más largo', async () => {
+  cuota({ billWhen: 'tras_revision', intervalMonths: 3, firstPeriodStart: '2026-01-01' });
+  const plan = (id, intervalMonths) => ({ id, merchantId: NEGOCIO, customerId: CLIENTE, equipmentId: INST, intervalMonths, active: true, lastDoneOn: null, proposeQuote: false });
+  const visita = (id, maintenancePlanId, dia) => ({ id, merchantId: NEGOCIO, maintenancePlanId, maintenanceDueOn: d(dia), maintenanceCompletedOn: d(dia) });
+  base.tablas.maintenancePlan.push(plan(1, 12), plan(2, 3));
+  base.tablas.job.push(visita(1, 1, '2026-05-05'), visita(2, 2, '2026-02-10'), visita(3, 2, '2026-08-10'), visita(4, 2, '2026-11-10'));
+  assert.deepEqual(estados(await ver()).map((x) => x[1]), ['toca', 'esperando_revision', 'toca', 'toca', 'esperando_revision']);
+  base.tablas.maintenancePlan[1].intervalMonths = 1;
+  assert.deepEqual(estados(await ver()).map((x) => x[1]), ['esperando_revision', 'toca', 'esperando_revision', 'esperando_revision', 'esperando_revision'], 'sin uno trimestral, la anual');
+});
+
+test('SCRUM-2198an A7 · un periodo es «de otro ritmo» por sus meses, no por sus días: 31, febrero y bisiesto', async () => {
+  let vistos = 0;
+  for (const desde of ['2024-01-31', '2024-02-29', '2023-08-30', '2026-12-31', '2027-02-28', '2025-07-01']) for (const meses of [1, 2, 3, 6, 12, 24]) {
+    const suyos = await periodosA('2032-01-01', { firstPeriodStart: desde, intervalMonths: meses });
+    const filas = suyos.map((p) => ({ periodStart: d(p.periodStart), periodEnd: d(p.periodEnd), invoiceId: null, closedAs: null }));
+    for (const ahora of [1, 2, 3, 6, 12, 24]) {
+      const { length } = (await periodosA('2032-01-01', { firstPeriodStart: '2040-01-01', intervalMonths: ahora, filas })).filter((p) => p.periodStart < '2040-01-01' && (p.state === 'de_otro_ritmo') !== (ahora !== meses));
+      assert.equal(length, 0, `desde ${desde}, de cada ${meses} a cada ${ahora}`);
+      vistos += filas.length;
+    }
+  }
+  assert.ok(vistos > 1000, '🔴 CIEGO');
 });
 
 // ── B · EMITIR ───────────────────────────────────────────────────────────────────────────────────────
@@ -252,6 +313,27 @@ test('SCRUM-2198an B5 · 🔴 si falla a mitad no queda nada: ni factura, ni nú
   assert.equal(es(await emitir(VISTO), 201).factura.number, 'F260001', 'SUELO: y la siguiente no deja hueco');
 });
 
+test('SCRUM-2198an B6 · 🔴 sale con las formas de pago de hoy, en la moneda de la empresa, y pasa por el sellado', async () => {
+  cuota();
+  Object.assign(base.tablas.merchant[0], { iban: 'ES9121000418450200051332', defaultCurrency: 'GBP' });
+  assert.equal((await ver()).cuerpo.amount.currency, 'GBP');
+  assert.equal(es(await emitir(VISTO), 201).factura.currency, 'GBP');
+  const [f] = facturas();
+  assert.deepEqual([f.payMethods, f.currency], [['transfer'], 'GBP']);
+  assert.equal(f.vfEstado, 'no_aplica', 'nace pendiente de sellar: con el sellado apagado, acaba en «no aplica» y con su documento');
+  assert.ok(f.pdfSha256, 'el documento queda guardado al emitir');
+});
+
+test('SCRUM-2198an B7 · 🔴 hoy es el día de la empresa, no el de UTC', async () => {
+  cuota();
+  mock.timers.setTime(Date.parse('2026-12-24T22:59:00Z'));
+  assert.deepEqual([(await ver()).cuerpo.today, estados(await ver())[1]], ['2026-12-24', ['2027-01-01', 'aun_no']]);
+  es(await emitir({ ...VISTO, ...DE_2027 }), 409);
+  mock.timers.setTime(Date.parse('2026-12-24T23:01:00Z')); // en Madrid ya es 25
+  assert.deepEqual([(await ver()).cuerpo.today, estados(await ver())[1]], ['2026-12-25', ['2027-01-01', 'toca']]);
+  es(await emitir({ ...VISTO, ...DE_2027 }), 201);
+});
+
 // ── C · CERRAR SIN FACTURA, Y SOLTAR AL ANULAR ───────────────────────────────────────────────────────
 
 test('SCRUM-2198an C1 · «facturado fuera» y «no se cobra» lo cierran, se pueden deshacer, y uno facturado no se toca', async () => {
@@ -311,7 +393,7 @@ test('SCRUM-2198an D1 · 🔴 con algo facturado, el intervalo nuevo empieza don
   assert.deepEqual([fee.intervalMonths, fee.firstPeriodStart], [3, '2027-01-01']);
   assert.deepEqual(filas(), [['2024-01-01', '2024-12-31', null, null], ['2025-01-01', '2025-12-31', una, null], ['2026-01-01', '2026-12-31', null, null]]);
   assert.deepEqual((await ver()).cuerpo.periods.map((p) => [p.periodStart, p.periodEnd, p.state]), [
-    ['2024-01-01', '2024-12-31', 'toca'], ['2025-01-01', '2025-12-31', 'facturado'], ['2026-01-01', '2026-12-31', 'toca'], ['2027-01-01', '2027-03-31', 'toca'],
+    ['2024-01-01', '2024-12-31', 'de_otro_ritmo'], ['2025-01-01', '2025-12-31', 'facturado'], ['2026-01-01', '2026-12-31', 'de_otro_ritmo'], ['2027-01-01', '2027-03-31', 'toca'],
   ]);
 });
 
@@ -330,7 +412,92 @@ test('SCRUM-2198an D2 · sin nada facturado se empieza de cero; con historia, au
   assert.deepEqual(estados(await ver()).slice(0, 4).map((x) => x[0]), ['2025-01-01', '2025-07-01', '2026-01-01', '2026-07-01'], 'siguen los cuatro atrasados');
   // Y la baja puede caer dentro de lo ya facturado, antes del primer día de lo que venía.
   es(await guardar(PUT({ intervalMonths: 3, firstPeriodStart: '2027-01-01', endsOn: '2026-09-30' })), 200);
-  assert.deepEqual(estados(await ver()).slice(-2), [['2026-07-01', 'toca'], ['2027-01-01', 'baja']]);
+  assert.deepEqual(estados(await ver()).slice(-2), [['2026-07-01', 'de_otro_ritmo'], ['2027-01-01', 'baja']]);
+});
+
+test('SCRUM-2198an D4 · 🔴 un periodo de otro ritmo no se factura con el precio de ahora, tampoco si se anula su factura; se cierra, o vuelve con su ritmo', async () => {
+  cuota({ firstPeriodStart: '2025-01-01' });
+  const DE_2025 = P('2025-01-01', '2025-12-31');
+  const { factura } = es(await emitir({ ...VISTO, ...DE_2025 }), 201);
+  es(await guardar(PUT({ intervalMonths: 1, lines: [{ ...LINEAS[0], price: 15 }] })), 200);
+  const visto = (p) => ({ ...p, total: '18.15', updatedAt: base.tablas.maintenanceFee[0].updatedAt.toISOString() });
+  const NO = { error: 'periodo_no_facturable', details: { state: 'de_otro_ritmo', dueOn: null } };
+  assert.deepEqual(es(await emitir(visto(DE_2026)), 409), NO);
+  es(await pedir(FAC, 'post', '/:id/annul', { ...DE(factura.id), body: { motivo: 'error_sin_operacion' } }), 200);
+  assert.deepEqual(es(await emitir(visto(DE_2025)), 409), NO, 'soltado por la anulación, tampoco');
+  assert.equal(facturas().length, 1);
+  assert.equal(es(await cerrar({ ...DE_2025, closedAs: 'fuera_de_yaqu' }), 200).periods[0].state, 'fuera_de_yaqu');
+  assert.equal(es(await emitir(visto(P('2027-01-01', '2027-01-31'))), 201, 'SUELO: el del ritmo de ahora sí').factura.total, '18.15');
+  es(await guardar(PUT({ intervalMonths: 12, firstPeriodStart: '2027-02-01' })), 200);
+  assert.deepEqual(estados(await ver()).slice(0, 2), [['2025-01-01', 'fuera_de_yaqu'], ['2026-01-01', 'toca']], 'con su ritmo y su precio otra vez, sí');
+});
+
+test('SCRUM-2198an D5 · 🔴 un primer día puesto tarde por error se puede adelantar hasta lo último cobrado, sin pisar ni perder días', async () => {
+  cuota({ firstPeriodStart: '2025-01-01' });
+  es(await emitir({ ...VISTO, ...P('2025-01-01', '2025-12-31') }), 201);
+  const una = facturas()[0].id;
+  const DE_2025 = ['2025-01-01', '2025-12-31', una, null], LIBRE_2026 = ['2026-01-01', '2026-12-31', null, null];
+  const pon = (firstPeriodStart, mas) => guardar(PUT({ firstPeriodStart, ...mas }));
+  es(await pon('2028-01-01'), 200, 'más tarde vale: el hueco es a propósito');
+  assert.deepEqual([filas(), estados(await ver())], [[DE_2025, LIBRE_2026], [['2025-01-01', 'facturado'], ['2026-01-01', 'toca'], ['2028-01-01', 'aun_no']]]);
+  assert.deepEqual(es(await pon('2025-12-31'), 409), { error: 'fee_start_before_billed', details: { from: '2026-01-01' } }, 'lo cobrado no se pisa');
+  assert.deepEqual(es(await pon('2026-06-01'), 409).details, { from: '2027-01-01' }, 'en medio de uno sin cobrar dejaría sus primeros meses sin cobrar');
+  assert.equal(es(await pon('2027-01-01'), 200).fee.firstPeriodStart, '2027-01-01');
+  assert.deepEqual([filas(), estados(await ver())], [[DE_2025, LIBRE_2026], [['2025-01-01', 'facturado'], ['2026-01-01', 'toca'], ['2027-01-01', 'toca']]]);
+
+  // Hasta el día siguiente a lo cobrado, y con otro ritmo: lo que estaba sin cobrar se cuenta otra vez, por trimestres.
+  es(await pon('2028-01-01'), 200);
+  es(await pon('2026-01-01', { intervalMonths: 3 }), 200);
+  assert.deepEqual(filas(), [DE_2025]);
+  const { periods } = (await ver()).cuerpo;
+  assert.deepEqual(periods.map((p) => [p.periodStart, p.state]), [['2025-01-01', 'facturado'], ['2026-01-01', 'toca'], ['2026-04-01', 'toca'], ['2026-07-01', 'toca'], ['2026-10-01', 'toca'], ['2027-01-01', 'toca']]);
+  for (let n = 1; n < periods.length; n++) assert.equal(d(periods[n].periodStart) - d(periods[n - 1].periodEnd), 86_400_000, 'seguidos');
+});
+
+test('SCRUM-2198an D6 · si al adelantar el primer día no queda nada de antes, la baja no puede ser anterior', async () => {
+  cuota({ firstPeriodStart: '2025-01-01' });
+  es(await cerrar({ ...P('2025-01-01', '2025-12-31'), closedAs: 'fuera_de_yaqu' }), 200);
+  es(await guardar(PUT({ intervalMonths: 3 })), 200);
+  es(await cerrar({ ...P('2025-01-01', '2025-12-31'), closedAs: null }), 200);
+  assert.equal(es(await guardar(PUT({ intervalMonths: 3, firstPeriodStart: '2024-01-01', endsOn: '2023-12-31' })), 400).details.motivo, 'hasta_antes');
+  es(await guardar(PUT({ intervalMonths: 3, firstPeriodStart: '2024-01-01' })), 200);
+  assert.deepEqual([filas(), estados(await ver())[0]], [[], ['2024-01-01', 'toca']]);
+});
+
+test('SCRUM-2198an D7 · 🔴 al cambiar el ritmo cuentan los cerrados por adelantado, no los de después de la baja, y el libre que sobra se va', async () => {
+  const una = ['2026-01-01', '2026-12-31', null, null], CERRADO_2027 = ['2027-01-01', '2027-12-31', null, 'fuera_de_yaqu'];
+  const deCero = (extra) => { base.tablas.maintenanceFee = []; base.tablas.maintenanceFeePeriod = []; cuota(extra); };
+  const pasaA = async (firstPeriodStart) => es(await guardar(PUT({ intervalMonths: 3, firstPeriodStart })), 200).fee.firstPeriodStart;
+  cuota();
+  es(await cerrar({ ...DE_2027, closedAs: 'fuera_de_yaqu' }), 200);
+  assert.equal(await pasaA('2026-01-01'), '2028-01-01', 'el de 2027 ya estaba cerrado');
+  assert.deepEqual(filas(), [una, CERRADO_2027]);
+
+  // Con la baja puesta después: 2027 no se crea por ser posterior, pero está cerrado y sigue contando.
+  deCero();
+  es(await cerrar({ ...DE_2027, closedAs: 'fuera_de_yaqu' }), 200);
+  base.tablas.maintenanceFee[0].endsOn = d('2026-06-30');
+  assert.equal(await pasaA('2026-01-01'), '2028-01-01');
+
+  // Cerrado y vuelto a abrir: es una fila libre que aún no ha empezado. Si se quedara, taparía el primer trimestre de 2027.
+  deCero();
+  es(await cerrar({ ...DE_2026, closedAs: 'no_se_cobra' }), 200);
+  for (const closedAs of ['fuera_de_yaqu', null]) es(await cerrar({ ...DE_2027, closedAs }), 200);
+  assert.equal(filas().length, 2);
+  assert.equal(await pasaA('2026-01-01'), '2027-01-01');
+  assert.deepEqual((await ver()).cuerpo.periods.map((p) => [p.periodStart, p.periodEnd]), [['2026-01-01', '2026-12-31'], ['2027-01-01', '2027-03-31']]);
+
+  // Tras una baja en 2025 no se deja 2026 como atrasado: si el contrato vuelve, lo nuevo empieza donde acabó lo cobrado.
+  deCero({ firstPeriodStart: '2025-01-01', endsOn: '2025-06-30' });
+  es(await cerrar({ ...P('2025-01-01', '2025-12-31'), closedAs: 'fuera_de_yaqu' }), 200);
+  assert.equal(await pasaA('2025-01-01'), '2026-01-01');
+  assert.equal(filas().length, 1);
+
+  // Una fila puesta a mano dos años por delante: lo de en medio también se queda, o dejaría un hueco sin cobrar.
+  deCero();
+  base.tablas.maintenanceFeePeriod.push({ id: 1, merchantId: NEGOCIO, feeId: 70, periodStart: d('2028-01-01'), periodEnd: d('2028-12-31'), invoiceId: null, closedAs: 'no_se_cobra' });
+  assert.equal(await pasaA('2026-01-01'), '2029-01-01');
+  assert.deepEqual(filas().map((f) => f[0]), ['2026-01-01', '2027-01-01', '2028-01-01']);
 });
 
 test('SCRUM-2198an D3 · no se borra una instalación con un periodo facturado; con la factura anulada, sí', async () => {
@@ -346,19 +513,21 @@ test('SCRUM-2198an D3 · no se borra una instalación con un periodo facturado; 
 
 // ── E · LA PUERTA ────────────────────────────────────────────────────────────────────────────────────
 
-test('SCRUM-2198an E1 · 🔴 nadie escribe periodos sin tener la cuota sujeta', () => {
+test('SCRUM-2198an E1 · 🔴 nadie escribe periodos sin tener la cuota sujeta, ni llama sin ella a quien los escribe', () => {
   const raiz = path.resolve(import.meta.dirname, '..');
+  /** Las que escriben, o llaman a otra que escribe, y dejan que la sujete quien las llama. */
+  const LA_PIDEN_SUJETA = ['conFila', 'tomarPeriodo', 'cerrarPeriodo', 'recolocarPeriodos', 'guardarSujeta', 'quitarSujeta'];
   const escrituras = [];
   for (const rel of fs.readdirSync(path.join(raiz, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.ts'))) {
     const texto = fs.readFileSync(path.join(raiz, 'src', rel), 'utf8');
-    if (!texto.includes('maintenanceFeePeriod')) continue;
+    if (!/maintenanceFeePeriod|periodosDeCuota|cuotaDeInstalacion/.test(texto)) continue;
     const sf = ts.createSourceFile(rel, texto, ts.ScriptTarget.Latest, true);
     (function mira(n, sujeta, dentroDe) {
       if (ts.isFunctionDeclaration(n) && n.name) dentroDe = n.name.text;
       if (ts.isCallExpression(n)) {
         const que = n.expression.getText(sf);
         if (que === 'conLaCuotaSujeta' || que === 'conSuFila') sujeta = true;
-        if (/\.maintenanceFeePeriod\.(create|update|upsert|delete)/.test(que)) escrituras.push([rel.replaceAll('\\', '/').split('/').at(-1), dentroDe, sujeta]);
+        if (/\.maintenanceFeePeriod\.(create|update|upsert|delete)/.test(que) || LA_PIDEN_SUJETA.includes(que)) escrituras.push([rel.replaceAll('\\', '/').split('/').at(-1), dentroDe, sujeta]);
       }
       ts.forEachChild(n, (h) => mira(h, sujeta, dentroDe));
     })(sf, false, null);
@@ -366,6 +535,7 @@ test('SCRUM-2198an E1 · 🔴 nadie escribe periodos sin tener la cuota sujeta',
   const sueltas = [...new Set(escrituras.filter(([, , sujeta]) => !sujeta).map(([f, en]) => `${f}:${en}`))].sort();
   // Las que no la cogen ellas: su comentario dice que se llaman con la cuota sujeta, y quien las llama es quien la sujeta.
   // La de `customerAdmin` borra antes la cuota, y eso la sujeta igual (`scrum2198an-postgres`, P5).
-  assert.deepEqual(sueltas, ['cuotaDeInstalacion.ts:quitarSujeta', 'customerAdmin.ts:desligarYBorrarEquipo', 'periodosDeCuota.ts:cerrarPeriodo', 'periodosDeCuota.ts:conFila', 'periodosDeCuota.ts:recolocarPeriodos', 'periodosDeCuota.ts:tomarPeriodo']);
+  assert.deepEqual(sueltas, ['cuotaDeInstalacion.ts:guardarSujeta', 'cuotaDeInstalacion.ts:quitarSujeta', 'customerAdmin.ts:desligarYBorrarEquipo', 'periodosDeCuota.ts:cerrarPeriodo', 'periodosDeCuota.ts:conFila', 'periodosDeCuota.ts:recolocarPeriodos', 'periodosDeCuota.ts:tomarPeriodo']);
+  assert.deepEqual(sueltas.map((s) => s.split(':')[1]).filter((f) => f !== 'desligarYBorrarEquipo').sort(), [...LA_PIDEN_SUJETA].sort(), 'cada una de ésas se vigila también donde la llaman');
   assert.ok(escrituras.some(([, , sujeta]) => sujeta), '🔴 CIEGO: no ve ninguna escritura con la cuota sujeta');
 });
