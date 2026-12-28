@@ -15,29 +15,24 @@ import { cargarDashboard, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
-const L = 'public/dashboard/js/parteLista.js';
-const C = 'public/dashboard/js/colaDeFirmas.js';
-const P = 'public/dashboard/js/parteDetailView.js';
-const R = 'src/modules/jobs/app/routes/partes.routes.ts';
-const D = 'src/modules/jobs/domain/listaComprobacion.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: L, de: 'return hayQueMandar(m) ? m : null;', a: 'return null;', cae: '② todo sin subir' },
-  { fichero: L, de: 'if (o.alCambiar) o.alCambiar();', a: '', cae: '② todo sin subir' },
-  { fichero: L, de: 'var perdido = quedaAlgoDistinto(lista, m);', a: 'var perdido = haySinGuardar(m);', cae: '④ se cierra YaQu' },
-  { fichero: L, de: "if (sonIguales(c, x)) delete m.cambios[claveDe(x)];", a: 'if (true) delete m.cambios[claveDe(x)];', cae: '⑧ lo que se cambia' },
-  { fichero: L, de: "{ cambios: losQueViajan(m) }", a: '{ cambios: m.cambios }', cae: '⑨ un punto por elegir' },
-  { fichero: C, de: "e.code === 'punto_cambiado' || e.status === 400", a: 'false', cae: '⑥ otra persona contestó' },
-  { fichero: C, de: "if (!e || e.code !== 'parte_locked') throw e;", a: 'throw e;', cae: '③ las dos firmas' },
-  { fichero: C, de: "if (!e || e.code !== 'parte_locked') throw e;", a: '', cae: '⑤ la red se va' },
-  { fichero: C, de: "if (!r || !r.checklist) throw", a: 'if (false) throw', cae: '⑤ la red se va' },
-  { fichero: C, de: 'for (const fn of [...oyentesDeRechazos])', a: 'for (const fn of [])', cae: '⑥ otra persona contestó' },
-  { fichero: C, de: 'if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);', a: '', cae: '① unas guardadas' },
-  { fichero: P, de: 'if (listaDeLoQueSeEnsena) cuerpo.lista = listaDeLoQueSeEnsena;', a: '', cae: '① unas guardadas' },
-  { fichero: P, de: '...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),', a: '', cae: '① unas guardadas' },
-  { fichero: P, de: 'o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));', a: 'false) }));', cae: '⑩ con otra cosa del parte' },
-  { fichero: R, de: "=== huellaQueSeVio(cuerpo.huella) ? huellaDelParte(parte) : '';", a: "? huellaDelParte(parte) : '';", cae: '⑦ la oficina cambia' },
-  { fichero: D, de: 'if (!vista.ok || dice(vista.valor) !== dice(hay)) return null;', a: '', cae: '⑦ nunca se sella' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'return hayQueMandar(m) ? m : null;', a: 'return null;', cae: '② todo sin subir' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (o.alCambiar) o.alCambiar();', a: '', cae: '② todo sin subir' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'var perdido = quedaAlgoDistinto(lista, m);', a: 'var perdido = haySinGuardar(m);', cae: '④ se cierra YaQu' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "if (sonIguales(c, x)) delete m.cambios[claveDe(x)];", a: 'if (true) delete m.cambios[claveDe(x)];', cae: '⑧ lo que se cambia' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: "{ cambios: losQueViajan(m) }", a: '{ cambios: m.cambios }', cae: '⑨ un punto por elegir' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "e.code === 'punto_cambiado' || e.status === 400", a: 'false', cae: '⑥ otra persona contestó' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!e || e.code !== 'parte_locked') throw e;", a: 'throw e;', cae: '③ las dos firmas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!e || e.code !== 'parte_locked') throw e;", a: '', cae: '⑤ la red se va' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!r || !r.checklist) throw", a: 'if (false) throw', cae: '⑤ la red se va' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'for (const fn of [...oyentesDeRechazos])', a: 'for (const fn of [])', cae: '⑥ otra persona contestó' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);', a: '', cae: '① unas guardadas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (listaDeLoQueSeEnsena) cuerpo.lista = listaDeLoQueSeEnsena;', a: '', cae: '① unas guardadas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),', a: '', cae: '① unas guardadas' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));', a: 'false) }));', cae: '⑩ con otra cosa del parte' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "=== huellaQueSeVio(cuerpo.huella) ? huellaDelParte(parte) : '';", a: "? huellaDelParte(parte) : '';", cae: '⑦ la oficina cambia' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'if (!vista.ok || dice(vista.valor) !== dice(hay)) return null;', a: '', cae: '⑦ nunca se sella' },
 ];
 
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -177,20 +172,20 @@ function sinSellar() {
   assert.deepEqual([base.fila.firmadoAt, base.fila.firmadoTecnicoAt, base.fila.contenidoHash, base.fila.estado], [null, null, null, 'borrador'], '🔴 ha quedado firmado algo que no se vio');
 }
 
-for (const quien of ['tecnico', 'cliente']) {
-  test(`2198ae ① unas guardadas y otras no: firma el ${quien} sin red y entra al volver, con lo que se vio`, async () => {
-    const { m, dice } = await contestadoAMedias(quien);
-    assert.match(m.cuenta(), /3 bien.*0 sin contestar/, 'el pad cuenta lo que se ve');
-    assert.equal(m.pads[0].albaran.aviso, m.T.listaSinGuardarAlFirmar);
-    assert.match(dice, NO_HACE_FALTA);
-    await m.vuelveLaRed();
-    assert.deepEqual(salidas.slice(0, 2), [['patch', '', 200], ['post', RUTA_DE[quien], 200]], 'primero las respuestas, después la firma');
-    assert.deepEqual(dicho(), TODO);
-    assert.ok(base.fila[CAMPO_DE[quien]]);
-    assert.equal(m.movil.cola.size, 0);
-    assert.equal(m.movil.almacen.yaqu_parte_lista_7, undefined);
-  });
+async function firmaYEntra(quien) {
+  const { m, dice } = await contestadoAMedias(quien);
+  assert.match(m.cuenta(), /3 bien.*0 sin contestar/, 'el pad cuenta lo que se ve');
+  assert.equal(m.pads[0].albaran.aviso, m.T.listaSinGuardarAlFirmar);
+  assert.match(dice, NO_HACE_FALTA);
+  await m.vuelveLaRed();
+  assert.deepEqual(salidas.slice(0, 2), [['patch', '', 200], ['post', RUTA_DE[quien], 200]], 'primero las respuestas, después la firma');
+  assert.deepEqual(dicho(), TODO);
+  assert.ok(base.fila[CAMPO_DE[quien]]);
+  assert.equal(m.movil.cola.size, 0);
+  assert.equal(m.movil.almacen.yaqu_parte_lista_7, undefined);
 }
+test('2198ae ① unas guardadas y otras no: firma el técnico sin red y entra al volver, con lo que se vio', () => firmaYEntra('tecnico'));
+test('2198ae ① unas guardadas y otras no: firma el cliente sin red y entra al volver, con lo que se vio', () => firmaYEntra('cliente'));
 
 test('2198ae ② todo sin subir: no es un parte vacío, y se firma', async () => {
   empezar();
@@ -265,22 +260,25 @@ test('2198ae ⑥ otra persona contestó ese punto de otra forma: la firma no sub
   assert.equal(m.aviso(), null);
 });
 
-for (const [que, cambio] of Object.entries({
+const CAMBIOS = {
   'otro punto': { checklist: { respuestas: [{ puntoId: 'red', elementoId: null, resultado: 'no_aplica', nota: null, fotos: [], antes: { resultado: 'bien', nota: null, fotos: [] } }] } },
   'una pieza': { checklist: { respuestas: [], piezas: [{ elementoId: null, descripcion: 'Batería', cantidad: 1 }], piezasAntes: [] } },
   'las notas': { notas: 'De la oficina' },
   'las líneas': { lineas: [{ bloque: 'materiales', unds: 1, descripcion: 'Batería' }] },
-})) {
-  test(`2198ae ⑦ la oficina cambia ${que} mientras: 409 y no se firma`, async () => {
-    const { m } = await contestadoAMedias('cliente');
-    await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify(cambio) });
-    salidas.length = 0;
-    await m.vuelveLaRed();
-    assert.ok(salidas.some((s) => s[0] === 'post' && s[2] === 409), JSON.stringify(salidas));
-    sinSellar();
-    assert.equal(m.aviso(), m.T.firmaRechazada);
-  });
+};
+async function laOficinaCambia(que) {
+  const { m } = await contestadoAMedias('cliente');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify(CAMBIOS[que]) });
+  salidas.length = 0;
+  await m.vuelveLaRed();
+  assert.ok(salidas.some((s) => s[0] === 'post' && s[2] === 409), JSON.stringify(salidas));
+  sinSellar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
 }
+test('2198ae ⑦ la oficina cambia otro punto mientras: 409 y no se firma', () => laOficinaCambia('otro punto'));
+test('2198ae ⑦ la oficina cambia una pieza mientras: 409 y no se firma', () => laOficinaCambia('una pieza'));
+test('2198ae ⑦ la oficina cambia las notas mientras: 409 y no se firma', () => laOficinaCambia('las notas'));
+test('2198ae ⑦ la oficina cambia las líneas mientras: 409 y no se firma', () => laOficinaCambia('las líneas'));
 
 test('2198ae ⑦ nunca se sella lo que no se vio: la ruta, con cada pieza de la prueba cambiada', async () => {
   const { m } = await contestadoAMedias('tecnico');
