@@ -3343,15 +3343,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           bz.className = 'btn-secondary btn-sm job-toolbar-btn-44';
           bz.textContent = '📲 Confirmar Bizum recibido';
           let armed = false;
+          let caduca; // SCRUM-1762bj · el reloj de la pregunta en curso, como en la ficha de la factura (SCRUM-1762bh)
           bz.addEventListener('click', async (ev) => {
             tragarClicRepetido(ev)(); // SCRUM-1762ao · un doble clic no contesta a la pregunta
             if (!armed) {
               armed = true;
               bz.className = 'btn-primary btn-sm job-toolbar-btn-44';
               bz.textContent = `¿Has recibido ${amountTxt} de ${custName} en tu Bizum? Sí, confirmar`;
-              setTimeout(() => { if (armed) { armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido'; } }, 6000);
+              caduca = setTimeout(() => { if (armed) { armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido'; } }, 6000);
               return;
             }
+            clearTimeout(caduca); // contestada: este reloj quitaba el «Confirmando…», y si falla y se vuelve a preguntar, la pregunta nueva
             bz.disabled = true;
             bz.textContent = 'Confirmando…';
             const fin = ponerEnMarcha('bizum:' + inv.chargeId);

@@ -1804,6 +1804,12 @@ async function submitQuickQuote() {
       return;
     }
 
+    // SCRUM-1762bj · la ventana se cerró mientras se creaba: ya no hay dónde preguntar si se envía, así que no se envía, y se dice.
+    if (btn.isConnected === false) {
+      showToast('Tu presupuesto está guardado, pero no se ha enviado. Lo tienes en Presupuestos.', 'warn'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25329)
+      return;
+    }
+
     // 🔴 S2 · SCRUM-1907b · «Crear y enviar» crea y envía en el MISMO clic. Lo creado ya está guardado;
     // lo que sale hacia el cliente se confirma aquí, con su nombre y su teléfono, ANTES del POST de envío.
     // Cancelar (o no poder pintar la confirmación) = no se envía: el presupuesto queda en borrador y se
