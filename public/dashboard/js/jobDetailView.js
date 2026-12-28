@@ -944,7 +944,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const refresh = () => renderJobDetailView(container, job.id);
   // SCRUM-1762bf · lo mismo, si se sigue en esta ficha: la respuesta que llega tarde no se pinta encima de otra pantalla, y su fallo sale flotando.
   // Lo que cobra o factura sigue con `refresh`.
-  const refrescar = () => (sigueEnLaFicha(container, page) ? refresh() : undefined);
+  // SCRUM-1762bl · y sin cortar lo que se esté escribiendo: se espera a salir del campo. Lo que la ficha haya dicho mientras tanto se conserva.
+  const refrescar = (() => {
+    const refresh = () => {
+      const dicho = statusBox.textContent;
+      return repintarAlSoltar(container, () => renderJobDetailView(container, job.id, undefined, statusBox.textContent !== dicho ? statusBox.textContent : undefined));
+    };
+    const refrescar = () => (sigueEnLaFicha(container, page) ? refresh() : undefined);
+    return refrescar;
+  })();
   const decirFallo = (texto) => avisarSiNoSeVe(setStatus('error', texto));
 
   // ── SCRUM-317 (G2) · el Trabajo se llama por su nombre ───────────────────────────────
@@ -978,10 +986,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   };
 
   const nombreCliente = (job.customer?.name || '').trim();
-  const nombreTrabajo = (job.titulo || '').trim();
+  let nombreTrabajo = (job.titulo || '').trim();
   // SCRUM-424: el valor actual de la dirección de la obra, para el campo de «Datos» y para saber
   // si al salir del campo hay algo que guardar. NO se pinta en la cabecera: eso es el rail.
-  const direccionObra = (job.direccion || '').trim();
+  let direccionObra = (job.direccion || '').trim();
 
   // La referencia del presupuesto de origen, si lo hay. Un Trabajo puede no tenerlo
   // (`Job.quoteId` es `Int?`), y por eso pasa por `unirCon` como una parte más: si falta, no
@@ -1542,7 +1550,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       refrescar();
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-      if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refresh(); else avisarQueNoSeSabe(); return; }
+      if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refrescar(); else avisarQueNoSeSabe(); return; }
       archivando = false;
       boton.disabled = false;
       decirFallo(mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
@@ -1629,7 +1637,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } catch (err) {
         cerrarConfirmacion();
         // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-        if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refresh(); else avisarQueNoSeSabe(); return; }
+        if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refrescar(); else avisarQueNoSeSabe(); return; }
         eliminando = false;
         const textoMotivo = mensajeParaPersona(err, '');
         if (err && err.status === 409 && err.code === 'trabajo_con_documentos' && textoMotivo) {
@@ -1718,7 +1726,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   // la línea sale SIEMPRE, abierta y con su campo; el técnico la sigue leyendo como antes (y sin tarea,
   // sin línea). Se guarda al salir del campo y SOLO si cambió, como el nombre del trabajo de abajo.
   // Lista BLANCA (SCRUM-147): el campo es del admin; un rol desconocido cae del lado del que lee.
-  const tarea = typeof job.queHayQueHacer === 'string' ? job.queHayQueHacer.trim() : '';
+  let tarea = typeof job.queHayQueHacer === 'string' ? job.queHayQueHacer.trim() : '';
   const editaTarea = window.appUserRole === 'admin';
   const lineaTarea = (tarea || editaTarea)
     ? construirLineaPlegable(document, { clave: 'tarea', rotulo: ROTULO_TAREA })
@@ -1743,9 +1751,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     lineaTarea.cuerpo.appendChild(campoTarea);
     lineaTarea.cuerpo.appendChild(ayudaTarea);
     campoTarea.addEventListener('blur', async () => {
-      if (campoTarea.value.trim() === tarea) return; // nada que guardar
+      const nueva = campoTarea.value.trim();
+      if (nueva === tarea) return; // nada que guardar
       try {
-        await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ queHayQueHacer: campoTarea.value }) });
+        await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ queHayQueHacer: campoTarea.value }) }));
+        tarea = nueva; // SCRUM-1762bl · el campo puede seguir a la vista: lo siguiente se compara con lo guardado
         refrescar();
       } catch {
         campoTarea.value = tarea; // se deshace lo tecleado: mentir sería peor
@@ -1814,7 +1824,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     const nuevo = nombreInput.value.trim();
     if (nuevo === nombreTrabajo) return; // nada que guardar
     try {
-      await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { titulo: nuevo } });
+      await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { titulo: nuevo } }));
+      nombreTrabajo = nuevo;
       refrescar(); // la cabecera y las migas se recalculan desde el dato, no a mano
     } catch {
       nombreInput.value = nombreTrabajo; // se deshace lo tecleado: mentir sería peor
@@ -1865,7 +1876,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     const nueva = dirInput.value.trim();
     if (nueva === direccionObra) return; // nada que guardar
     try {
-      await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { direccion: nueva } });
+      await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { direccion: nueva } }));
+      direccionObra = nueva;
       refrescar(); // el rail se repinta desde el dato: el bloque DÓNDE aparece solo
     } catch (e) {
       dirInput.value = direccionObra; // se deshace lo tecleado: mentir sería peor
@@ -2040,6 +2052,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         showToast('✓ Tipo de trabajo actualizado.');
         syncTipoCollapsed();
         tipoCollapse(); // SCRUM-31 (F6): reflejar el nuevo valor y volver a plegar
+        if (page.isConnected === false) refrescar(); // SCRUM-1762bl · se fue y ha vuelto: la ficha que ve se leyó antes
       } catch (e) {
         tipoActual = prev;
         paintTipoCards();
@@ -4829,9 +4842,10 @@ function pintarNotasInternas(body, job) {
   // cada visita — escrituras que nadie pidió sobre un campo que otra pantalla también toca.
   ta.addEventListener('blur', () => {
     if ((job.notes || '') === ta.value) return;
-    apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ notes: ta.value }) })
-      .then(() => { job.notes = ta.value; showToast('✓ Notas guardadas'); })
-      .catch(() => showToast('No se pudieron guardar las notas', 'error'));
+    guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ notes: ta.value }) }))
+      .then(() => { ta.removeAttribute('data-sin-guardar'); job.notes = ta.value; showToast('✓ Notas guardadas'); })
+      // SCRUM-1762bl · lo escrito se queda en el campo: un repintado que esperara se lo llevaría.
+      .catch(() => { ta.setAttribute('data-sin-guardar', ''); showToast('No se pudieron guardar las notas', 'error'); });
   });
 
   body.appendChild(sec);
