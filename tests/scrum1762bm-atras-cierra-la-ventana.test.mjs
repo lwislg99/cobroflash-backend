@@ -12,7 +12,7 @@ const leer = (f) => fs.readFileSync(RAIZ + f, 'utf8').replace(/\r\n/g, '\n');
 const PIEZA = 'public/dashboard/js/ventanaYAtras.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '      window.history.go(1);\n', a: '', cae: 'SCRUM-1762bm ① · sin nada escrito, «Atrás» cierra la ventana y la pantalla se queda; el siguiente ya cambia' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '      window.history.go(vuelta);\n', a: '', cae: 'SCRUM-1762bm ① · sin nada escrito, «Atrás» cierra la ventana y la pantalla se queda; el siguiente ya cambia' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '    e.stopImmediatePropagation();\n', a: '', cae: 'SCRUM-1762bm ① · sin nada escrito, «Atrás» cierra la ventana y la pantalla se queda; el siguiente ya cambia' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '    if (boton) boton.click();\n', a: '', cae: 'SCRUM-1762bm ① · sin nada escrito, «Atrás» cierra la ventana y la pantalla se queda; el siguiente ya cambia' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '    clearTimeout(plazo);\n    volverA = null;', a: '    volverA = null;', cae: 'SCRUM-1762bm ① · sin nada escrito, «Atrás» cierra la ventana y la pantalla se queda; el siguiente ya cambia' },
@@ -27,7 +27,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "n.tagName !== 'DIALOG' && ", a: '', cae: 'SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "|| APARTE.test('#' + deDonde) ", a: '', cae: 'SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: ' || !laDeEncima()) return;', a: ') return;', cae: 'SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba' },
-  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "window.history.pushState(null, '', volverA); alVolver();", a: 'alVolver();', cae: 'SCRUM-1762bm ⑥ · si no hay nada delante a lo que volver, la dirección se repone igual' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "movido === 0 || ", a: "", cae: 'SCRUM-1762bm ⑥ · un enlace o una dirección nueva llevan a su sitio aunque haya una ventana abierta' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "window.dispatchEvent(new Event('hashchange')); ", a: "", cae: 'SCRUM-1762bm ⑥ · un enlace o una dirección nueva llevan a su sitio aunque haya una ventana abierta' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "vuelta = movido === null ? 1 : -movido;", a: "vuelta = 1;", cae: 'SCRUM-1762bm ⑧ · «Adelante» y dos «Atrás» muy seguidos también dejan la pantalla donde estaba' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "      window.history.go(-movido); // otro", a: "      // otro", cae: 'SCRUM-1762bm ⑧ · «Adelante» y dos «Atrás» muy seguidos también dejan la pantalla donde estaba' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "movido * vuelta < 0", a: "true", cae: 'SCRUM-1762bm ⑧ · «Adelante» y dos «Atrás» muy seguidos también dejan la pantalla donde estaba' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "      volverA = null;\n      return;", a: "      volverA = null;", cae: 'SCRUM-1762bm ⑧ · «Adelante» y dos «Atrás» muy seguidos también dejan la pantalla donde estaba' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: "  cancelar.setAttribute('data-cierra-ventana', '');", a: ' ', cae: 'SCRUM-1762bm ⑦ · las ventanas sin ✕ dicen cuál es su botón, y la pieza se carga antes que el router' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: "    cancelBtn.setAttribute('data-cierra-ventana', '');", a: '   ', cae: 'SCRUM-1762bm ⑦ · las ventanas sin ✕ dicen cuál es su botón, y la pieza se carga antes que el router' },
   { fichero: 'public/dashboard/js/homeView.js', de: 'btn-sm" data-cierra-ventana>', a: 'btn-sm">', cae: 'SCRUM-1762bm ⑦ · las ventanas sin ✕ dicen cuál es su botón, y la pieza se carga antes que el router' },
@@ -35,7 +40,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 /** Un panel con historial: `pila` son las direcciones, `pintadas` lo que habría pintado el router. */
-function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
+function panel(pila = ['#home', '#jobs'], { moderno = true, en = pila.length - 1 } = {}) {
   const oyen = [];
   const pendientes = [];
   const vigias = [];
@@ -55,9 +60,11 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
     return n;
   };
   const body = nodo();
-  let i = pila.length - 1;
+  let i = en;
+  const alCambiar = [];
+  const avisa = (de, navigationType) => { for (const f of alCambiar) f({ from: { index: de }, navigationType }); };
   const p = {
-    nodo, body, pila, pintadas: [], relojes,
+    pendientes, nodo, body, pila, pintadas: [], relojes,
     donde: () => pila[i],
     ventana({ campos = [], clase = 'modal-overlay', atr = {} } = {}) {
       const cerrar = nodo({ tagName: 'BUTTON', clase: 'modal-close', alPulsar: () => v.quita() });
@@ -79,9 +86,23 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
       const oldURL = 'https://yaqu.app/dashboard/' + pila[i];
       i += n;
       ctx.location.hash = pila[i];
+      avisa(i - n, 'traverse');
+      p.cambia(oldURL);
+      while (pendientes.length) p.mueve(pendientes.shift());
+    },
+    cambia(oldURL) {
       let parado = false;
       const e = { type: 'hashchange', oldURL, stopImmediatePropagation() { parado = true; } };
       for (const f of oyen) { if (parado) break; f(e); }
+    },
+    /** Un enlace, o la dirección escrita a mano: una pantalla nueva, sin nada delante. */
+    enlace(h) {
+      const oldURL = 'https://yaqu.app/dashboard/' + pila[i];
+      pila.splice(i + 1, pila.length, h);
+      i += 1;
+      ctx.location.hash = h;
+      avisa(i - 1, 'push');
+      p.cambia(oldURL);
       while (pendientes.length) p.mueve(pendientes.shift());
     },
     atras() { p.mueve(-1); return p; },
@@ -90,8 +111,7 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
   const ctx = {
     location: { hash: pila[i] },
     history: {
-      go(n) { if (!goRoto) pendientes.push(n); },
-      pushState(_, __, h) { pila.splice(i + 1, pila.length, h); i += 1; ctx.location.hash = h; },
+      go(n) { pendientes.push(n); },
     },
     document: { body },
     addEventListener(t, f) { assert.equal(t, 'hashchange', `🔴 la pieza se queda oyendo «${t}» desde que carga`); oyen.push(f); },
@@ -99,6 +119,9 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
     setTimeout(f) { relojes.set(relojes.size + 1, f); return relojes.size; },
     clearTimeout(id) { relojes.delete(id); },
   };
+  if (moderno) ctx.navigation = { get currentEntry() { return { index: i }; }, addEventListener(t, f) { assert.equal(t, 'currententrychange'); alCambiar.push(f); } };
+  ctx.Event = class { constructor(type) { this.type = type; } };
+  ctx.dispatchEvent = (e) => p.cambia(e.oldURL);
   ctx.window = ctx;
   const lista = leer('public/dashboard/js/api.js').match(/^const VENTANA_ABIERTA = .*$/m);
   assert.ok(lista, '🔴 CIEGO: api.js ya no dice qué es una ventana');
@@ -110,8 +133,8 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
 const campo = (p, mas = {}) => p.nodo({ tagName: 'INPUT', type: 'text', value: '', defaultValue: '', ...mas });
 
 test('SCRUM-1762bm ① · sin nada escrito, «Atrás» cierra la ventana y la pantalla se queda; el siguiente ya cambia', () => {
-  for (const forma of [{}, { clase: '', atr: { role: 'dialog' } }]) {
-    const p = panel();
+  for (const [forma, moderno] of [[{}, true], [{}, false], [{ clase: '', atr: { role: 'dialog' } }, true]]) {
+    const p = panel(['#home', '#jobs'], { moderno });
     const v = p.ventana(forma);
     p.atras();
     assert.equal(v.abierta(), false, '🔴 con «Atrás» la ventana se queda encima');
@@ -194,13 +217,34 @@ test('SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como
   }
 });
 
-test('SCRUM-1762bm ⑥ · si no hay nada delante a lo que volver, la dirección se repone igual', () => {
-  const p = panel(['#home', '#jobs'], { goRoto: true });
+test('SCRUM-1762bm ⑥ · un enlace o una dirección nueva llevan a su sitio aunque haya una ventana abierta', () => {
+  for (const moderno of [true, false]) {
+    const p = panel(['#home', '#jobs'], { moderno });
+    const v = p.ventana();
+    p.enlace('#quotes-detail/236');
+    if (moderno) assert.equal(p.relojes.size, 0, '🔴 el enlace espera para nada');
+    p.pasa();
+    assert.deepEqual([p.donde(), p.pintadas, v.cerrar.clics], ['#quotes-detail/236', ['#quotes-detail/236'], 0], `🔴 ${moderno ? '' : 'sin saber de dónde viene, '}el enlace no lleva a su pantalla`);
+    v.quita();
+    p.atras();
+    assert.deepEqual(p.pintadas, ['#quotes-detail/236', '#jobs'], '🔴 después de un enlace, «Atrás» ya no va a la anterior');
+  }
+});
+
+test('SCRUM-1762bm ⑧ · «Adelante» y dos «Atrás» muy seguidos también dejan la pantalla donde estaba', () => {
+  const p = panel(['#home', '#jobs', '#quotes-list', '#expenses'], { en: 1 });
   const v = p.ventana();
-  p.atras();
-  assert.equal(p.relojes.size, 1, '🔴 CIEGO: no hay plazo que esperar');
-  p.pasa();
-  assert.deepEqual([p.donde(), v.abierta(), p.pintadas], ['#jobs', false, []], '🔴 la dirección se queda en otra pantalla que la que se ve');
+  p.mueve(1);
+  assert.deepEqual([p.donde(), v.abierta(), p.pintadas], ['#jobs', false, []], '🔴 «Adelante» con una ventana abierta cambia la pantalla de debajo');
+  const q = panel(['#home', '#jobs', '#expenses']);
+  const w = q.ventana();
+  q.pendientes.push(-1); // el segundo, antes de que el primero se haya deshecho
+  q.atras();
+  assert.deepEqual([q.donde(), w.abierta(), q.pintadas, w.cerrar.clics], ['#expenses', false, [], 1], '🔴 dos «Atrás» muy seguidos dejan otra pantalla');
+  const r = panel(['#home', '#jobs', '#quotes-list', '#expenses'], { en: 1, moderno: false });
+  r.ventana();
+  r.mueve(1);
+  assert.deepEqual(r.pintadas, [r.donde()], '🔴 en un navegador viejo, la pantalla que se ve no es la de la dirección');
 });
 
 test('SCRUM-1762bm ⑦ · las ventanas sin ✕ dicen cuál es su botón, y la pieza se carga antes que el router', () => {

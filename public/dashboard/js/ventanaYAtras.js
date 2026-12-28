@@ -7,7 +7,9 @@
 //   · Con algo escrito, una foto elegida o un trazo de firma: no se mueve nada. Para salir está su botón, que es quien lo tira.
 //   · Con un envío en marcha: cerrar no lo para; el resultado se lee igual, como al cerrarla con su botón.
 //
-// No se apila nada en el historial al abrir: se deja que «Atrás» ocurra, se vuelve hacia delante y el router no se entera. Por eso este fichero
+// Solo cuenta moverse por el historial («Atrás», «Adelante»). Un enlace, una dirección escrita a mano o el propio panel van a donde piden.
+//
+// No se apila nada en el historial al abrir: se deja que «Atrás» ocurra, se deshace y el router no se entera. Por eso este fichero
 // se carga ANTES que `app.js` y que las vistas: su oyente de `hashchange` tiene que ser el primero.
 (function () {
   // Facturas y clientes no entran aquí: la ventana de cliente ya se cierra sola con la dirección (SCRUM-2034).
@@ -50,16 +52,36 @@
     if (boton) boton.click();
   }
 
+  // Cuánto se ha movido el historial en el último cambio: -1 es «Atrás», 0 es ir a un sitio nuevo. `null`: este navegador no lo dice.
+  const historial = window.navigation && typeof window.navigation.addEventListener === 'function' ? window.navigation : null;
+  let movido = null;
+  let vuelta = 1;
+  if (historial) {
+    historial.addEventListener('currententrychange', (e) => {
+      movido = e.navigationType === 'traverse' && e.from ? historial.currentEntry.index - e.from.index : 0;
+    });
+  }
+
   window.addEventListener('hashchange', (e) => {
     const ahora = window.location.hash;
     if (volverA === null) {
       const deDonde = String((e && e.oldURL) || '').split('#')[1];
-      if (!deDonde || APARTE.test('#' + deDonde) || !laDeEncima()) return;
+      if (!deDonde || movido === 0 || APARTE.test('#' + deDonde) || !laDeEncima()) return;
       volverA = '#' + deDonde;
-      window.history.go(1);
-      // Dos «Atrás» muy seguidos, o nada delante a lo que volver: se repone la dirección a mano.
-      plazo = setTimeout(() => { window.history.pushState(null, '', volverA); alVolver(); }, 600);
-    } else if (ahora === volverA) alVolver();
+      vuelta = movido === null ? 1 : -movido;
+      window.history.go(vuelta);
+      // Si no hay a dónde volver, es que no era «Atrás»: que el router pinte la pantalla pedida.
+      plazo = setTimeout(() => { volverA = null; window.dispatchEvent(new Event('hashchange')); }, 600);
+    } else if (ahora === volverA) {
+      alVolver();
+    } else if (movido === null) {
+      // Ha caído en otra pantalla y no se sabe hacia dónde se iba: se pinta la que dice la dirección.
+      clearTimeout(plazo);
+      volverA = null;
+      return;
+    } else if (movido * vuelta < 0) {
+      window.history.go(-movido); // otro «Atrás» muy seguido: también se deshace
+    }
     e.stopImmediatePropagation();
   });
 

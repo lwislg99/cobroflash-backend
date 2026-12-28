@@ -1617,9 +1617,12 @@ Medido en yaqu.app con la cuenta de QA, solo lectura, con `history.back()`, a 39
 | Factura: anular | se queda encima de otra pantalla | igual: no se toca |
 | Ficha de cliente: editar y fusionar | se queda encima de otra pantalla | igual: no se toca |
 | Clientes: nuevo y editar | se cierra y se pierde lo escrito | igual: no se toca |
+| «Adelante» con una ventana abierta | cambia la pantalla de debajo | como «Atrás»: se cierra, o no se mueve si hay algo escrito |
+| Un enlace, una dirección escrita a mano o una pantalla que abre el propio panel, con la ventana abierta | va a donde pide, con la ventana encima | igual, en el momento |
 
-Una pieza, `ventanaYAtras.js`, para todas. No apila nada en el historial al abrir: deja que «Atrás» ocurra, vuelve hacia delante y el router no se
-entera. Cierra con el botón de la propia ventana, así que el foco vuelve a donde volvía. Sin textos nuevos.
+Una pieza, `ventanaYAtras.js`, para todas. No apila nada en el historial al abrir: deja que «Atrás» ocurra, lo deshace y el router no se
+entera. Solo cuenta moverse por el historial, y eso lo dice el navegador (`navigation`). El que no lo dice, sin esa función, prueba a volver: si no hay
+a dónde, pinta la pantalla pedida a los 0,6 s, y «Adelante» se queda como antes. Cierra con el botón de la propia ventana, así que el foco vuelve a donde volvía. Sin textos nuevos.
 
 **Límites:** recién abierto el panel, sin pantalla anterior, «Atrás» sale de YaQu con la ventana abierta, como antes. Si la pantalla cambia por
 código, y no con «Atrás», la ventana sigue quedándose encima. «Presupuesto generado» no tiene botón de cierre: con «Atrás» se queda, sobre su
