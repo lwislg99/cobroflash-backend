@@ -117,7 +117,7 @@ const HUELLAS_CONGELADAS = Object.freeze({
   'src/modules/invoicing/domain/emisorCongelado.ts': 'f82c1d146a9e5c15',
   'src/modules/invoicing/domain/emission.service.ts': 'fb326e3f1fb6f79f',
   'src/modules/invoicing/domain/encolarRemision.ts': '9250c4d15ce607c2',
-  'src/modules/invoicing/domain/invoiceNumber.service.ts': '0e2da9b2b42c04e2', // recongelada: SCRUM-1980 F2 por SCRUM-1585 c.21290 (origen 'C7-trabajo', mismo patrón que 'C7-parte' de SCRUM-1780 c.22280; commit aislado para el GO del fundador con el diff delante; el PR no se mergea sin ese GO)
+  'src/modules/invoicing/domain/invoiceNumber.service.ts': '352b92a50e761da3', // recongelada: SCRUM-2198an por SCRUM-1585 c.21290 (origen 'C7-mantenimiento'; permiso del fundador 2026-12-28T18:58:14.329Z, uuid 8e3ca690-07f0-4c1b-b407-c216a36b6815); era 0e2da9b2b42c04e2: SCRUM-1980 F2 por SCRUM-1585 c.21290 (origen 'C7-trabajo', mismo patrón que 'C7-parte' de SCRUM-1780 c.22280; commit aislado para el GO del fundador con el diff delante; el PR no se mergea sin ese GO)
   'src/modules/invoicing/domain/selladoEstado.ts': 'cab71947910edd81', // recongelada: SCRUM-2117 por SCRUM-1585 c.21290 (era d7419e27e7450aa1); antes, al juntar SCRUM-665e (congelar el PDF al emitir) con el 1779d de main: GO SCRUM-665 c.21182, orden de recongelar c.21584 ③, entrada c.21943, por SCRUM-1585 c.21290; pegado lo que imprimió el mensaje de error sobre el árbol fusionado (23-nov-2026)
   'src/modules/invoicing/domain/tipoDocumento.ts': '09a9e00aeb1068de',
   'src/modules/invoicing/domain/vat.service.ts': '91d10ea9159cdc0c',
