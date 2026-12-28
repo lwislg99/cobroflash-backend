@@ -1443,3 +1443,17 @@ Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
 - 🟠 Un «mal» sin decir qué falla cuenta como sin contestar, también en este aviso.
 - 🟠 Quien tenga abierto el panel de antes verá un error al terminar una revisión a medias hasta que recargue.
 - 🟠 Si el servidor rechaza el paro (400), el tiempo vuelve a correr, se dice, y la firma guardada espera hasta que se pare bien.
+
+## 2198ag · Un trabajo cerrado tampoco cuenta como visita abierta
+
+**Puesto:** S4 · **Rama:** `scrum-2198ag-cerrado-tambien` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:42:00Z
+A9: comprobación → `tests/scrum2198h-crear-visita.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`
+
+**Decisión de Luis:** «HUECO: su frase, con fecha y dónde la dijo». Sin ella, esta rama no se sube.
+
+Cambia lo que exigía H4 de `scrum2198h`: con el trabajo cerrado, crear otra visita daba 409. Ahora, cerrado a medias, se puede crear otra, y la agenda, la
+ficha y el buscador dejan de enseñar la vieja. La revisión sigue pendiente. Con la visita abierta, archivada o completada, H4 exige lo mismo que antes.
+
+Sustituye a la regla de 2198af («cerrado cuenta si es el último de su revisión») y quita su límite.
