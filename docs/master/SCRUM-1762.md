@@ -1602,7 +1602,7 @@ Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
 
 ## 28-dic-2026 · SCRUM-1762bl · El repintado no corta lo que se está escribiendo
 
-**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:45:00Z
+**Medido contra:** `origin/main` = `f3e8b20c0b6881e43465b44b02eded0322008036` · 2026-12-28T17:31:00Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762bl-no-se-corta-lo-escrito.test.mjs`
 
