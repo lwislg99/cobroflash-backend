@@ -100,17 +100,18 @@ const aparato = (name: string): AparatoLeido =>
  * son: no se crean doce aparatos sin nombre.
  */
 function leerDetectores(celda: string, dudas: Duda[]): AparatoLeido[] {
+  const roles: RolInstalacion[] = ['detectores'];
   return celda.split(/[;,|\n]|\s[+/]\s/).map((t) => t.trim()).filter((t) => !estaVacia(t)).flatMap((trozo) => {
-    if (/^\d+$/.test(trozo)) { if (trozo !== '0') dudas.push({ motivo: 'detectores_solo_numero', valor: trozo }); return []; }
-    if (trozo.length > TEXTO_MAX) { dudas.push({ motivo: 'texto_demasiado_largo', valor: trozo.slice(0, TEXTO_MAX) }); return []; }
+    if (/^\d+$/.test(trozo)) { if (trozo !== '0') dudas.push({ motivo: 'detectores_solo_numero', valor: trozo, roles }); return []; }
+    if (trozo.length > TEXTO_MAX) { dudas.push({ motivo: 'texto_demasiado_largo', valor: trozo.slice(0, TEXTO_MAX), roles }); return []; }
     const m = /^(\d{1,3})(\s*)(\p{L}.*)$/u.exec(trozo); // «3 PIR» o «3x PIR»; «2ª planta» no es una cantidad
     const conX = m !== null && m[3].toLowerCase().startsWith('x ');
     const cuantos = m && (conX || m[2] !== '') ? Number(m[1]) : 0;
     if (!m || cuantos === 0) return [aparato(trozo)];
     const que = conX ? m[3].slice(2).trim() : m[3];
     if (cuantos === 1) return [aparato(que)];
-    if (cuantos > COPIAS_MAX) { dudas.push({ motivo: 'demasiados_detectores', valor: trozo }); return []; }
-    dudas.push({ motivo: 'detectores_numerados', valor: trozo });
+    if (cuantos > COPIAS_MAX) { dudas.push({ motivo: 'demasiados_detectores', valor: trozo, roles }); return []; }
+    dudas.push({ motivo: 'detectores_numerados', valor: trozo, roles });
     return Array.from({ length: cuantos }, (_, i) => aparato(`${que} ${i + 1}`));
   });
 }
@@ -167,15 +168,16 @@ export function fichaDeInstalaciones(): Ficha<RolInstalacion, InstalacionLeida> 
           if (v === '') return null;
           const r = leerFecha(v, mesDia);
           if ('dia' in r) return r.dia;
-          dudas.push({ motivo: r.motivo, valor: v });
+          dudas.push({ motivo: r.motivo, valor: v, roles: [rol] });
           return null;
         };
         const nif = nifDe(celda('nif'));
-        if (celda('nif') !== '' && nif === null) dudas.push({ motivo: 'nif_no_valido', valor: celda('nif') });
-        if (celda('cliente') === '' && nif === null) return { motivo: 'sin_cliente', dudas };
-        if (ROLES.some((r) => r !== 'detectores' && celda(r).length > TEXTO_MAX)) return { motivo: 'texto_demasiado_largo', dudas };
+        if (celda('nif') !== '' && nif === null) dudas.push({ motivo: 'nif_no_valido', valor: celda('nif'), roles: ['nif'] });
+        if (celda('cliente') === '' && nif === null) return { motivo: 'sin_cliente', dudas, roles: ['cliente', 'nif'] };
+        const largas = ROLES.filter((r) => r !== 'detectores' && celda(r).length > TEXTO_MAX);
+        if (largas.length > 0) return { motivo: 'texto_demasiado_largo', dudas, roles: largas };
         const cada = celda('periodicidad') === '' ? null : leerPeriodicidad(celda('periodicidad'), titulo('periodicidad'));
-        if (cada && 'motivo' in cada) dudas.push({ motivo: cada.motivo, valor: celda('periodicidad') });
+        if (cada && 'motivo' in cada) dudas.push({ motivo: cada.motivo, valor: celda('periodicidad'), roles: ['periodicidad'] });
         const instalada = fecha('instalada'), ultima = fecha('ultima'), proxima = fecha('proxima');
         return {
           datos: {
