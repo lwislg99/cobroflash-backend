@@ -1583,3 +1583,28 @@ también queda en borrador y no se dice.
 **Límite:** no visto en yaqu.app ni en un iPhone.
 
 Mutaciones: catálogo → tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bl · El repintado no corta lo que se está escribiendo
+
+**Medido contra:** `origin/main` = `aa515a309cb15cb9eff1ae33fa006db8f35b063a` · 2026-12-28T15:45:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bl-no-se-corta-lo-escrito.test.mjs`
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Ficha: se cambia la tarea y se sigue escribiendo en la dirección | se pierde el campo, no se guarda lo que se escribe después y la «n» abre «Trabajo nuevo» | se sigue escribiendo; al salir se guarda entera y la ficha se pone al día una vez |
+| Lista: se cambia un estado y se escribe en el filtro «Técnico» | igual | se sigue escribiendo; al salir, la lista se pone al día |
+| Ficha: se cobra con el foco en un campo | se repinta al momento | igual |
+| Lista: no llega la respuesta del cambio de estado | «No se pudo guardar», y la fila con el estado de antes | «No hemos podido confirmar si se ha hecho…», y la fila con el del servidor |
+| Ficha: se cambia el tipo de trabajo, se va y vuelve antes de la respuesta | queda marcado el viejo | el nuevo |
+| Presupuesto rápido: se cierra la ventana con la pregunta de envío puesta | queda en borrador sin decirlo | lo dice |
+
+El repintado que espera es uno, y se tira si la pantalla cambia. No adelanta al guardado del campo del que se sale, ni a la pulsación, la pregunta o el envío que venga detrás.
+Cobrar, facturar, marcar pagada y confirmar Bizum no esperan nunca. Las peticiones son las mismas, salvo que volver a escribir lo de antes en un campo recién guardado ahora también se guarda.
+Sin texto nuevo: dos usos más de textos aprobados, en `docs/microcopy/2026-12-28-SCRUM-1762-rapido-sin-enviar.md` y `docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`.
+
+**Límites:** no visto en yaqu.app ni en un iPhone. Si se cobra con un campo a medias, el repintado se lo lleva, como hasta hoy.
+
+Mutaciones: catálogo → tests/scrum1762bl-no-se-corta-lo-escrito.test.mjs
