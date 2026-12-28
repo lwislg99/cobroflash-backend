@@ -1623,6 +1623,6 @@ entera. Cierra con el botón de la propia ventana, así que el foco vuelve a don
 
 **Límites:** recién abierto el panel, sin pantalla anterior, «Atrás» sale de YaQu con la ventana abierta, como antes. Si la pantalla cambia por
 código, y no con «Atrás», la ventana sigue quedándose encima. «Presupuesto generado» no tiene botón de cierre: con «Atrás» se queda, sobre su
-pantalla, y se quita tocando fuera. La confirmación de consolidar albaranes no entra: sigue como antes. No visto en un móvil de verdad.
+pantalla, y se quita tocando fuera. La confirmación de consolidar albaranes y la hoja de los filtros no entran: siguen como antes. No visto en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762bm-atras-cierra-la-ventana.test.mjs

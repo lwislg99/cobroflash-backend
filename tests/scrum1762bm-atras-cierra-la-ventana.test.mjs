@@ -24,6 +24,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '/display:\\s*none/.test(c.oldValue)) apuntar(c.target)', a: '/display:\\s*none/.test(c.oldValue)) {}', cae: 'SCRUM-1762bm ③ · lo que la ventana ya traía puesto no cuenta como escrito, ni al volver a enseñarla' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: '.filter((n) => esVentana(n) && seVe(n)).pop()', a: '.filter((n) => esVentana(n) && seVe(n)).shift()', cae: 'SCRUM-1762bm ④ · con dos ventanas, «Atrás» quita la de encima; una escondida no cuenta' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: 'esVentana(n) && seVe(n)', a: 'esVentana(n)', cae: 'SCRUM-1762bm ④ · con dos ventanas, «Atrás» quita la de encima; una escondida no cuenta' },
+  { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "n.tagName !== 'DIALOG' && ", a: '', cae: 'SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "|| APARTE.test('#' + deDonde) ", a: '', cae: 'SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: ' || !laDeEncima()) return;', a: ') return;', cae: 'SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba' },
   { fichero: 'public/dashboard/js/ventanaYAtras.js', de: "window.history.pushState(null, '', volverA); alVolver();", a: 'alVolver();', cae: 'SCRUM-1762bm ⑥ · si no hay nada delante a lo que volver, la dirección se repone igual' },
@@ -42,8 +43,7 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
   const nodo = (props = {}, hijos = []) => {
     const n = {
       nodeType: 1, tagName: 'DIV', clase: '', atr: {}, style: {}, children: hijos, _oyentes: {}, clics: 0,
-      classList: { contains: (c) => n.clase.split(' ').includes(c) },
-      getAttribute: (a) => (a in n.atr ? n.atr[a] : null),
+      matches: (sel) => (sel.includes('.modal-overlay') && n.clase === 'modal-overlay') || (sel.includes('[role="dialog"]') && n.atr.role === 'dialog') || n.tagName === 'DIALOG',
       addEventListener(t, f) { (n._oyentes[t] ||= []).push(f); },
       todos: () => n.children.flatMap((h) => [h, ...h.todos()]),
       querySelectorAll: () => n.todos().filter((h) => ['INPUT', 'TEXTAREA'].includes(h.tagName)),
@@ -100,7 +100,9 @@ function panel(pila = ['#home', '#jobs'], { goRoto = false } = {}) {
     clearTimeout(id) { relojes.delete(id); },
   };
   ctx.window = ctx;
-  vm.runInNewContext(leer(PIEZA), ctx);
+  const lista = leer('public/dashboard/js/api.js').match(/^const VENTANA_ABIERTA = .*$/m);
+  assert.ok(lista, '🔴 CIEGO: api.js ya no dice qué es una ventana');
+  vm.runInNewContext(`${lista[0]}\n${leer(PIEZA)}`, ctx);
   assert.equal(oyen.length, 1, '🔴 CIEGO: la pieza no oye el cambio de dirección');
   oyen.push(() => p.pintadas.push(ctx.location.hash)); // el router, que se carga después
   return p;
@@ -180,6 +182,7 @@ test('SCRUM-1762bm ④ · con dos ventanas, «Atrás» quita la de encima; una e
 
 test('SCRUM-1762bm ⑤ · sin ventana, y en facturas y clientes, todo sigue como estaba', () => {
   const p = panel();
+  p.body.children.push(p.nodo({ tagName: 'DIALOG' })); // la hoja de los filtros la cierra el navegador
   p.atras();
   p.mueve(1);
   assert.deepEqual(p.pintadas, ['#home', '#jobs'], '🔴 sin ventana, «Atrás» y «Adelante» no llevan a su pantalla');

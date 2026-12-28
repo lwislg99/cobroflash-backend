@@ -17,7 +17,8 @@
   let plazo = 0;
 
   const hijos = (n) => Array.from((n && n.children) || []);
-  const esVentana = (n) => n.classList.contains('modal-overlay') || hijos(n).some((h) => h.getAttribute('role') === 'dialog');
+  // Qué es una ventana lo dice `VENTANA_ABIERTA` (api.js). La hoja de los filtros, un `dialog`, ya la cierra el navegador.
+  const esVentana = (n) => n.tagName !== 'DIALOG' && [n, ...hijos(n)].some((x) => x.matches(VENTANA_ABIERTA));
   const seVe = (n) => !(n.style && n.style.display === 'none');
   const laDeEncima = () => hijos(document.body).filter((n) => esVentana(n) && seVe(n)).pop() || null;
   const camposDeTexto = (n) => Array.from(n.querySelectorAll('input, textarea'))
