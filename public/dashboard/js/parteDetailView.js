@@ -5624,6 +5624,7 @@
      */
     var decirElRechazoAqui = async function () {
       if (!sigueEnPantalla()) return;
+      if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
       laRechazo = false;
       await avisarDeUnRechazo(parte, avisar);
       var guardadas = await firmasGuardadasAqui();

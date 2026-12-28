@@ -137,9 +137,11 @@ test('1762bn A · con el recuadro abierto no se toca nada debajo: se dice al cer
   const m = montar();
   await m.abrir();
   await m.firmarSinRed('cliente');
+  const firmas = m.ve('[data-parte-firmas]');
   m.e.huella = 'h1';
   await m.vuelveLaRed();
-  assert.equal(m.e.lecturas, 1, 'no se ha vuelto a pedir la ficha');
+  assert.equal(m.ve('[data-parte-firmas]'), firmas, 'no se ha repintado la ficha');
+  assert.equal(m.dice(), null, 'ni se ha puesto nada debajo del recuadro');
   assert.equal(m.vistas.length, 0, 'ni se ha movido la página');
   await m.cerrarRecuadro();
   assert.equal(m.dice(), m.b.ctx.PARTE_TEXTOS.firmaRechazada);
