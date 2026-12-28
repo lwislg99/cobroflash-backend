@@ -104,6 +104,27 @@ export function algoContestado(parte: { checklist?: unknown }): boolean {
   return l.casillas.some((c) => !pendientes.some((p) => misma(p, c)));
 }
 
+/**
+ * SCRUM-2198ae · UNA FIRMA DADA CON RESPUESTAS QUE AÚN NO ESTABAN EN YAQU. El móvil manda la lista que tenía de YaQu
+ * (`antes`) y la que enseñó al firmar (`vista`). Devuelve la de antes si lo que hay ahora es exactamente lo que se enseñó;
+ * si no, `null`. Que el resto del parte siga igual lo comprueba la ruta, con esa lista y la huella que viaja con la firma.
+ */
+export async function listaDeAntesDeSubir(
+  db: Pick<PrismaClient, 'attachment'>,
+  parte: { id: number; merchantId: number; checklist?: unknown },
+  crudo: unknown,
+): Promise<ListaDelParte | null> {
+  const hay = listaDelParte(parte);
+  if (!hay || !esObjeto(crudo)) return null;
+  const vacia = { ...parte, checklist: { ...hay, respuestas: [], piezas: [] } };
+  const vista = await contestarLista(db, vacia, crudo.vista);
+  // Las piezas se comparan sin su orden: al juntarlas, `sobreLoGuardado` pone seguidas las iguales.
+  const dice = (l: ListaDelParte) => JSON.stringify([l.respuestas.map((r) => [r.puntoId, r.elementoId, r.resultado, r.nota, r.fotos.map((f) => [f.id, f.sha256])]), l.piezas.map(clavePieza).sort()]);
+  if (!vista.ok || dice(vista.valor) !== dice(hay)) return null;
+  const antes = await contestarLista(db, vacia, crudo.antes);
+  return antes.ok ? antes.valor : null;
+}
+
 /** Lo que ve la pantalla: los puntos y detectores de ESTA visita. Sin lista no añade ninguna clave. */
 export function listaParaVer(parte: { checklist?: unknown }) {
   const l = listaDelParte(parte);
