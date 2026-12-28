@@ -810,9 +810,9 @@ window.fmtMoneyEsOAusente = fmtMoneyEsOAusente;
  * Para preguntar cómo se lee un precio escrito «1.234»: `fmtMoneyEs` pintaría «1,23 €», que no es lo que pone en
  * el archivo. Mismas opciones y mismo agrupado que las demás; lo único suyo es el máximo de decimales.
  */
-function fmtMoneyEsSinRedondear(n, currency = 'EUR') {
+function fmtMoneyEsSinRedondear(n, currency = 'EUR', decimales = 3) { // SCRUM-2198ak · 4 en el precio por unidad de una cuota
   const safe = numeroSeguroDeDinero(n);
-  const opts = { ...opcionesDeDinero(currency), maximumFractionDigits: 3 };
+  const opts = { ...opcionesDeDinero(currency), maximumFractionDigits: decimales };
   try {
     return new Intl.NumberFormat('es-ES', { ...opts, ...AGRUPA_SIEMPRE }).format(safe);
   } catch {

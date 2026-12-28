@@ -9,6 +9,7 @@ import { moduloDeDist } from './_envio-doblado.mjs';
 
 const { calcVatBreakdown } = moduloDeDist('../dist/modules/invoicing/domain/vat.service.js');
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "fmtMoneyEsSinRedondear(l.price, 'EUR', 4)", a: "fmtMoneyEsSinRedondear(l.price, 'EUR')", cae: 'SCRUM-2198ak V1' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'window.uiErrorState(hueco, CUOTA.errorCargar,', a: 'ver(null); void (', cae: 'SCRUM-2198ak V1' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (!ficha.parentId) pintarCuota(zona, id, cuota);', a: 'pintarCuota(zona, id, cuota);', cae: 'SCRUM-2198ak V1' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (/^[1-9]\\d{0,2}(\\.\\d{3})+(,\\d*)?$/.test(t))", a: 'if (false)', cae: 'SCRUM-2198ak V2' },
@@ -67,6 +68,7 @@ test('SCRUM-2198ak V1 · se ve la cuota con su total; sin cuota se ofrece ponerl
   const t = p.dice();
   for (const trozo of ['1.220,50 €', '12 × 3,125 € · IVA 21 %', '37,50 €', 'Sin IVA 1.268,00 €', 'IVA 21 % 264,18 €', 'IVA 4 % 0,40 €', 'Total cada 12 meses 1.532,58 €', 'Al empezar el periodo', 'Va incluida en la cuota']) assert.ok(t.includes(trozo), `falta «${trozo}» en: ${t}`);
   assert.match(t, /Falta decir desde cuándo/);
+  assert.match((await abrir({ ...CUOTA, lines: [linea('Aviso', 100, 0.1234)] })).dice(), /100 × 0,1234 €/, 'se ven los cuatro decimales que se guardan');
   assert.match((await abrir(null)).dice(), /aún no tiene cuota.*Añadir cuota/);
   const caida = await abrir(null, { leer: () => no(500, 'internal_error') });
   assert.match(caida.dice(), /No se ha podido cargar la cuota.*Reintentar/);
@@ -79,7 +81,15 @@ test('SCRUM-2198ak V1 · se ve la cuota con su total; sin cuota se ofrece ponerl
 test('SCRUM-2198ak V2 · lo escrito a la española se guarda como número, con el IVA en fracción', async () => {
   const p = await editar(await abrir(null));
   await p.escribe('concepto', ' Cuota anual ');
-  for (const [texto, vale] of [['1.220,5', 1220.5], ['1.220', 1220], ['220.50', 220.5], ['0,1234', 0.1234], ['1220', 1220], ['1 220,50 €', 1220.5], [',5', 0.5]]) {
+  for (const [texto, vale] of [
+    ['1.220,5', 1220.5],
+    ['1.220', 1220],
+    ['220.50', 220.5],
+    ['0,1234', 0.1234],
+    ['1220', 1220],
+    ['1 220,50 €', 1220.5],
+    [',5', 0.5],
+  ]) {
     await p.escribe('precio', texto);
     await p.escribe('cada', '12'); await p.escribe('cuando', 'tras_revision'); await p.escribe('desde', '2027-01-01'); await p.escribe('bateria', 'no');
     await p.enviar();
