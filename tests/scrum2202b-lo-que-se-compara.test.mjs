@@ -28,7 +28,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'papel, await', a: 'await', cae: 'el correo que salió sin adjunto' },
   { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'pdfGuardado && huellaDelPapel(pdfGuardado)', a: '!!pdfGuardado', cae: 'el correo con otro papel vuelve a salir' },
   { fichero: 'src/modules/messaging/domain/email.service.ts', de: "seHaTocadoLaMarcaDeFotos(quote.docFields) ? 'se rehace' : ", a: '', cae: 'el correo que rehace su papel sale una vez' },
-  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "const sinFecha = pdf.toString('latin1').replace(/\\(D:\\d{14}Z\\)|\\/ID \\[[^\\]]*\\]/g, '');", a: "const sinFecha = pdf.toString('latin1');", cae: 'volver a pintar el mismo papel no es otro correo' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "const sinFecha = pdf.toString('latin1').replace(/\\(.:\\d{14}.\\)|\\[<[^>]*> <[^>]*>\\]/g, '');", a: "const sinFecha = pdf.toString('latin1');", cae: 'volver a pintar el mismo papel no es otro correo' },
   { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: "internalNotes: 'no_se_ve'", a: "internalNotes: 'enlace'", cae: 'lo que pasa entre dos envíos' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "enviar(() => { como = 'sin_respuesta'; })", a: 'enviar(() => {})', cae: 'si algo falla cuando ya podía haber salido' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "let como: ComoAcabo = 'no_salio';", a: "let como: ComoAcabo = 'sin_respuesta';", cae: 'si falla la preparación, se puede repetir' },

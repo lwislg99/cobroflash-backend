@@ -262,7 +262,7 @@ async function rehacerPdfDelPresupuesto(prisma: PrismaClient, q: { id: number; m
  * sale de ella: volver a pintar el mismo papel no lo hace otro.
  */
 function huellaDelPapel(pdf: Buffer): string {
-  const sinFecha = pdf.toString('latin1').replace(/\(D:\d{14}Z\)|\/ID \[[^\]]*\]/g, '');
+  const sinFecha = pdf.toString('latin1').replace(/\(.:\d{14}.\)|\[<[^>]*> <[^>]*>\]/g, '');
   return crypto.createHash('sha256').update(sinFecha, 'latin1').digest('hex');
 }
 
