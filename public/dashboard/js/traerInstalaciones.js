@@ -201,55 +201,55 @@
 
   // SCRUM-2198ap · las cuotas de mantenimiento que trae el archivo. Ficha: docs/microcopy/2026-12-28-SCRUM-2198-cuotas-desde-el-*.md.
   const CUOTAS = {
-    llevanIva: '¿Las cuotas llevan el IVA incluido?', // [PENDIENTE microcopy oficial]
-    conIva: 'Sí, llevan el IVA', // [PENDIENTE microcopy oficial]
-    sinIva: 'No, son sin IVA', // [PENDIENTE microcopy oficial]
-    queIva: '¿Qué IVA lleva la cuota?', // [PENDIENTE microcopy oficial]
-    iva: '{iva} %', // [PENDIENTE microcopy oficial]
-    cadaCuanto: '¿Cada cuánto se factura la cuota?', // [PENDIENTE microcopy oficial]
-    cadaCuantoAyuda: 'No lo dice ninguna columna. El importe de cada fila será el de cada factura.', // [PENDIENTE microcopy oficial]
-    cuando: '¿Cuándo se factura?', // [PENDIENTE microcopy oficial]
+    llevanIva: '¿Las cuotas llevan el IVA incluido?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    conIva: 'Sí, llevan el IVA', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    sinIva: 'No, son sin IVA', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    queIva: '¿Qué IVA lleva la cuota?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    iva: '{iva} %', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cadaCuanto: '¿Cada cuánto se factura la cuota?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cadaCuantoAyuda: 'No lo dice ninguna columna. El importe de cada fila será el de cada factura.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuando: '¿Cuándo se factura?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
     alEmpezar: 'Al empezar el periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     alAcabar: 'Al acabar el periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     trasRevision: 'Después de la revisión', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
-    queDiaEs: 'En «Facturado hasta» pone {fecha}. ¿Ese día ya está facturado?', // [PENDIENTE microcopy oficial]
-    cubierto: 'Sí: lo siguiente se factura desde el {dia}', // [PENDIENTE microcopy oficial]
-    empieza: 'No: ese día empieza lo siguiente, el {dia}', // [PENDIENTE microcopy oficial]
-    unaFilaAsi: 'Hay 1 fila así.', // [PENDIENTE microcopy oficial]
-    variasFilasAsi: 'Hay {n} filas así. La respuesta vale para todas.', // [PENDIENTE microcopy oficial]
-    antesContesta: 'Antes, contesta lo que falta de las cuotas.', // [PENDIENTE microcopy oficial]
-    tambienUna: 'Se pone también 1 cuota.', // [PENDIENTE microcopy oficial]
-    tambienVarias: 'Se ponen también {n} cuotas.', // [PENDIENTE microcopy oficial]
-    deLasTuyas: 'De ellas, {n} en instalaciones que ya tenías sin cuota.', // [PENDIENTE microcopy oficial]
-    soloUna: 'Se va a poner 1 cuota', // [PENDIENTE microcopy oficial]
-    soloVarias: 'Se van a poner {n} cuotas', // [PENDIENTE microcopy oficial]
-    enLasTuyas: 'En instalaciones que ya tenías sin cuota.', // [PENDIENTE microcopy oficial]
-    sinFactura: 'Poner una cuota no hace ninguna factura.', // [PENDIENTE microcopy oficial]
-    ponerUna: 'Poner 1 cuota', // [PENDIENTE microcopy oficial]
-    ponerVarias: 'Poner {n} cuotas', // [PENDIENTE microcopy oficial]
-    poniendo: 'Poniendo…', // [PENDIENTE microcopy oficial]
-    enLaFila: 'Cuota de {total} con IVA, {cada}', // [PENDIENTE microcopy oficial]
-    desde: 'Se factura desde el {fecha}', // [PENDIENTE microcopy oficial]
-    seCompleta: 'Ya la tienes: solo se le pone la cuota', // [PENDIENTE microcopy oficial]
-    puestaTambien: 'Se ha puesto también 1 cuota.', // [PENDIENTE microcopy oficial]
-    puestasTambien: 'Se han puesto también {n} cuotas.', // [PENDIENTE microcopy oficial]
-    puestaUna: 'Se ha puesto 1 cuota', // [PENDIENTE microcopy oficial]
-    puestasVarias: 'Se han puesto {n} cuotas', // [PENDIENTE microcopy oficial]
-    una: '1 cuota', // [PENDIENTE microcopy oficial]
-    varias: '{n} cuotas', // [PENDIENTE microcopy oficial]
-    loQueQueda: '{instalaciones}, {detectores}, {revisiones} y {cuotas}', // [PENDIENTE microcopy oficial]
-    seQuitaTambien: 'También se quita 1 cuota que puso esta importación.', // [PENDIENTE microcopy oficial]
-    seQuitanTambien: 'También se quitan {n} cuotas que puso esta importación.', // [PENDIENTE microcopy oficial]
-    seQuitaUna: 'Se quita 1 cuota. Su instalación se queda.', // [PENDIENTE microcopy oficial]
-    seQuitanVarias: 'Se quitan {n} cuotas. Sus instalaciones se quedan.', // [PENDIENTE microcopy oficial]
-    quitarUna: 'Quitar 1 cuota', // [PENDIENTE microcopy oficial]
-    quitarVarias: 'Quitar {n} cuotas', // [PENDIENTE microcopy oficial]
-    seQuedaUna: '1 cuota se queda, porque ya se ha usado o cambiado:', // [PENDIENTE microcopy oficial]
-    seQuedanVarias: '{n} cuotas se quedan, porque ya se han usado o cambiado:', // [PENDIENTE microcopy oficial]
-    quitadaTambien: 'También se ha quitado 1 cuota.', // [PENDIENTE microcopy oficial]
-    quitadasTambien: 'También se han quitado {n} cuotas.', // [PENDIENTE microcopy oficial]
-    quitadaUna: 'Se ha quitado 1 cuota.', // [PENDIENTE microcopy oficial]
-    quitadasVarias: 'Se han quitado {n} cuotas.', // [PENDIENTE microcopy oficial]
+    queDiaEs: 'En «Facturado hasta» pone {fecha}. ¿Ese día ya está facturado?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cubierto: 'Sí: lo siguiente se factura desde el {dia}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    empieza: 'No: ese día empieza lo siguiente, el {dia}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    unaFilaAsi: 'Hay 1 fila así.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    variasFilasAsi: 'Hay {n} filas así. La respuesta vale para todas.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    antesContesta: 'Antes, contesta lo que falta de las cuotas.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    tambienUna: 'Se pone también 1 cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    tambienVarias: 'Se ponen también {n} cuotas.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    deLasTuyas: 'De ellas, {n} en instalaciones que ya tenías sin cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    soloUna: 'Se va a poner 1 cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    soloVarias: 'Se van a poner {n} cuotas', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    enLasTuyas: 'En instalaciones que ya tenías sin cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    sinFactura: 'Poner una cuota no hace ninguna factura.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    ponerUna: 'Poner 1 cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    ponerVarias: 'Poner {n} cuotas', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    poniendo: 'Poniendo…', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    enLaFila: 'Cuota de {total} con IVA, {cada}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    desde: 'Se factura desde el {fecha}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seCompleta: 'Ya la tienes: solo se le pone la cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    puestaTambien: 'Se ha puesto también 1 cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    puestasTambien: 'Se han puesto también {n} cuotas.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    puestaUna: 'Se ha puesto 1 cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    puestasVarias: 'Se han puesto {n} cuotas', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    una: '1 cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    varias: '{n} cuotas', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    loQueQueda: '{instalaciones}, {detectores}, {revisiones} y {cuotas}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seQuitaTambien: 'También se quita 1 cuota que puso esta importación.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seQuitanTambien: 'También se quitan {n} cuotas que puso esta importación.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seQuitaUna: 'Se quita 1 cuota. Su instalación se queda.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seQuitanVarias: 'Se quitan {n} cuotas. Sus instalaciones se quedan.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    quitarUna: 'Quitar 1 cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    quitarVarias: 'Quitar {n} cuotas', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seQuedaUna: '1 cuota se queda, porque ya se ha usado o cambiado:', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    seQuedanVarias: '{n} cuotas se quedan, porque ya se han usado o cambiado:', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    quitadaTambien: 'También se ha quitado 1 cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    quitadasTambien: 'También se han quitado {n} cuotas.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    quitadaUna: 'Se ha quitado 1 cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    quitadasVarias: 'Se han quitado {n} cuotas.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
   };
 
   // Los papeles del servidor (`ROLES` en leerInstalaciones.ts), en el orden en que se buscan. La prueba compara los dos.
@@ -272,12 +272,12 @@
     modelo: 'Modelo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     serie: 'Número de serie', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     instalada: 'Fecha de instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
-    cuota: 'Cuota de mantenimiento', // [PENDIENTE microcopy oficial]
-    cuota_conexion: 'Cuota de conexión con la central', // [PENDIENTE microcopy oficial]
-    iva: 'IVA de la cuota', // [PENDIENTE microcopy oficial]
-    cada_factura: 'Cada cuánto se factura', // [PENDIENTE microcopy oficial]
-    facturado_hasta: 'Facturado hasta', // [PENDIENTE microcopy oficial]
-    bateria: 'Batería incluida en la cuota', // [PENDIENTE microcopy oficial]
+    cuota: 'Cuota de mantenimiento', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_conexion: 'Cuota de conexión con la central', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    iva: 'IVA de la cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cada_factura: 'Cada cuánto se factura', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    facturado_hasta: 'Facturado hasta', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    bateria: 'Batería incluida en la cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
   };
 
   /** Por qué una fila no entra. Lo que no está aquí es de los otros importadores, ya firmado. */
@@ -310,27 +310,27 @@
     texto_demasiado_largo: 'Un detector pasa de 200 letras: no se crea', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     dato_distinto_en_otra_fila: 'Otra fila de esta instalación dice otra cosa: vale la primera', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     fechas_distintas_en_otra_fila: 'Otra fila de esta instalación trae otras fechas: valen las primeras', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
-    cuota_sin_importe: 'Sin cuota: no trae importe', // [PENDIENTE microcopy oficial]
-    cuota_a_cero: 'Sin cuota: el importe es 0', // [PENDIENTE microcopy oficial]
-    cuota_importe_no_se_entiende: 'Sin cuota: no se entiende el importe', // [PENDIENTE microcopy oficial]
-    cuota_importe_dudoso: 'Sin cuota: el importe puede llevar miles o decimales', // [PENDIENTE microcopy oficial]
-    cuota_con_mas_de_dos_decimales: 'Sin cuota: el importe tiene más de dos decimales', // [PENDIENTE microcopy oficial]
-    cuota_demasiado_alta: 'Sin cuota: el importe es demasiado alto', // [PENDIENTE microcopy oficial]
-    cuota_sin_iva: 'Sin cuota: no dice el IVA', // [PENDIENTE microcopy oficial]
-    cuota_iva_no_admitido: 'Sin cuota: ese IVA no se entiende o no existe', // [PENDIENTE microcopy oficial]
-    cuota_sin_cada: 'Sin cuota: no dice cada cuánto se factura', // [PENDIENTE microcopy oficial]
-    cuota_cada_no_se_entiende: 'Sin cuota: no se entiende cada cuánto se factura', // [PENDIENTE microcopy oficial]
-    cuota_de_otro_periodo: 'Sin cuota: el título de la columna dice otro periodo, y se factura', // [PENDIENTE microcopy oficial]
-    cuota_fecha_no_se_entiende: 'Sin cuota: no se entiende hasta cuándo está facturada', // [PENDIENTE microcopy oficial]
-    cuota_fecha_dudosa: 'Sin cuota: «facturado hasta» puede ser día/mes o mes/día', // [PENDIENTE microcopy oficial]
-    cuota_bateria_no_se_entiende: 'Sin cuota: no se entiende si lleva la batería', // [PENDIENTE microcopy oficial]
-    cuota_en_un_aparato: 'Sin cuota: en YaQu es un aparato de otra instalación', // [PENDIENTE microcopy oficial]
-    cuota_instalacion_dudosa: 'Sin cuota: se parece a más de una instalación tuya. Pon su número de serie', // [PENDIENTE microcopy oficial]
-    cuota_sin_facturado_hasta: 'Cuota sin fecha: no dice hasta cuándo está facturada', // [PENDIENTE microcopy oficial]
-    cuota_fecha_lejos: 'Comprueba el año de «facturado hasta». Se facturaría desde el', // [PENDIENTE microcopy oficial]
-    cuota_desde_fin_de_mes: 'Se factura desde un fin de mes: comprueba que ese día no está ya facturado', // [PENDIENTE microcopy oficial]
-    cuota_no_cuadra: 'Con ese IVA el importe no sale justo. La factura sumará', // [PENDIENTE microcopy oficial]
-    cuota_distinta_en_otra_fila: 'Otra fila de esta instalación trae otra cuota: vale la primera', // [PENDIENTE microcopy oficial]
+    cuota_sin_importe: 'Sin cuota: no trae importe', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_a_cero: 'Sin cuota: el importe es 0', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_importe_no_se_entiende: 'Sin cuota: no se entiende el importe', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_importe_dudoso: 'Sin cuota: el importe puede llevar miles o decimales', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_con_mas_de_dos_decimales: 'Sin cuota: el importe tiene más de dos decimales', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_demasiado_alta: 'Sin cuota: el importe es demasiado alto', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_sin_iva: 'Sin cuota: no dice el IVA', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_iva_no_admitido: 'Sin cuota: ese IVA no se entiende o no existe', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_sin_cada: 'Sin cuota: no dice cada cuánto se factura', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_cada_no_se_entiende: 'Sin cuota: no se entiende cada cuánto se factura', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_de_otro_periodo: 'Sin cuota: el título de la columna dice otro periodo, y se factura', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_fecha_no_se_entiende: 'Sin cuota: no se entiende hasta cuándo está facturada', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_fecha_dudosa: 'Sin cuota: «facturado hasta» puede ser día/mes o mes/día', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_bateria_no_se_entiende: 'Sin cuota: no se entiende si lleva la batería', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_en_un_aparato: 'Sin cuota: en YaQu es un aparato de otra instalación', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_instalacion_dudosa: 'Sin cuota: se parece a más de una instalación tuya. Pon su número de serie', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_sin_facturado_hasta: 'Cuota sin fecha: no dice hasta cuándo está facturada', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_fecha_lejos: 'Comprueba el año de «facturado hasta». Se facturaría desde el', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_desde_fin_de_mes: 'Se factura desde un fin de mes: comprueba que ese día no está ya facturado', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_no_cuadra: 'Con ese IVA el importe no sale justo. La factura sumará', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_distinta_en_otra_fila: 'Otra fila de esta instalación trae otra cuota: vale la primera', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
   };
 
   const NOTAS = {
@@ -338,7 +338,7 @@
     sin_nombre_de_instalacion: 'Sin nombre en el Excel: le ponemos este', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     sitio_no_encontrado: 'Ese sitio no está en la ficha del cliente: guardamos la dirección', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     existe_una_parecida: 'Se parece a una que ya tienes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
-    ya_tiene_cuota: 'Ya tiene cuota: no se cambia', // [PENDIENTE microcopy oficial]
+    ya_tiene_cuota: 'Ya tiene cuota: no se cambia', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
   };
 
   /** Por qué una instalación no se quita al deshacer. */
@@ -350,8 +350,8 @@
     plan_anadido: 'le habéis añadido una revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     editada: 'la habéis cambiado', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     movido_a_otra_instalacion: 'está en otra instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
-    cuota_facturada: 'su cuota ya tiene algo facturado o cerrado', // [PENDIENTE microcopy oficial]
-    cuota_cambiada: 'le habéis cambiado la cuota', // [PENDIENTE microcopy oficial]
+    cuota_facturada: 'su cuota ya tiene algo facturado o cerrado', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
+    cuota_cambiada: 'le habéis cambiado la cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25390)
   };
 
   const FILAS_POR_TANDA = 50;

@@ -1,6 +1,6 @@
 # Las cuotas de mantenimiento que trae un Excel de instalaciones
 
-**Pendiente de firma.** Propuesto el 2026-12-28. SCRUM-2198ap.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25390.
 
 Se pinta en `public/dashboard/js/traerInstalaciones.js`, dentro de «Traer instalaciones de un Excel». Solo la ve el administrador, y solo con
 el interruptor de mantenimientos encendido en su empresa. Hoy está apagado. Si el Excel no trae ninguna cuota, no se lee nada de esto.
