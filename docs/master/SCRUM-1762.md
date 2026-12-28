@@ -1300,3 +1300,30 @@ Las peticiones no cambian, nada se repite solo y no hay textos nuevos.
 - No visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs
+## 28-dic-2026 · SCRUM-1762bb · Cerrar el «⋯» tocando fuera ya no pulsa lo que hay debajo
+
+**Medido contra:** `origin/main` = `41aa1ab4e658d503af06dbb557b3e2ec3f285a87` · 2026-12-28T09:31:43Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bb-el-toque-no-atraviesa.test.mjs`
+
+En el móvil el «⋯» sale con una capa gris detrás. La capa se quitaba al apoyar el dedo, y el toque acababa en lo que hubiera debajo: un «Cobrar
+el resto», o el propio «⋯», que reabría. Ahora se quita al terminar el toque, como en las demás ventanas del panel. Si el dedo se arrastra no
+hay toque que esperar, y se cierra en cuanto el navegador lo da por arrastre. Con ratón (desde 641 px) no cambia nada.
+
+Medido en Edge a 390 con toque, las pantallas de Trabajos de verdad y datos inventados:
+
+| | Antes | Ahora |
+|---|---|---|
+| Tocar fuera, encima de «Cobrar el resto» (lista y ficha) | cierra y lo pulsa | solo cierra |
+| Tocar fuera, encima de un botón inventado que envía sin preguntar | cierra y envía: 1 petición | solo cierra: 0 peticiones |
+| El toque siguiente sobre ese botón | llega | llega |
+| Volver a tocar el «⋯» | se reabre, 20 de 20 | se cierra, 20 de 20, y el siguiente lo abre |
+| Escape, elegir una opción, arrastrar arriba, abajo o de lado | cierra | cierra |
+
+A 1280 con ratón, antes y ahora salen igual.
+
+**Quién más:** todos los «⋯» del panel usan este menú, así que el arreglo vale para todos. Ninguna otra ventana con capa se quita al apoyar el dedo.
+
+**Límite:** dos toques muy seguidos son dos toques: el primero cierra y el segundo pulsa lo de debajo. No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bb-el-toque-no-atraviesa.test.mjs

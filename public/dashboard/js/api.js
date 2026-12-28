@@ -1421,6 +1421,9 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     if ((panel && panel.contains(e.target)) || trigger.contains(e.target)) return;
     close(false);
   };
+  // SCRUM-1762bb · en el móvil, tocar la capa gris la cierra con el `click`, lo último del toque. Cerrando al apoyar el dedo, el `click` caía
+  // en lo de debajo: un «Cobrar», o el propio «⋯», que reabría. Al arrastrar no hay `click`: el navegador manda `pointercancel`.
+  const onCapa = (e) => { if (e.target === overlay) close(false); };
   const onKey = (e) => {
     if (!panel) return;
     const i = items.indexOf(document.activeElement);
@@ -1458,6 +1461,8 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     if (mobile) {
       overlay = document.createElement('div');
       overlay.className = 'modal-overlay';
+      overlay.addEventListener('click', onCapa);
+      overlay.addEventListener('pointercancel', onCapa);
       panel = document.createElement('div');
       panel.className = 'modal overflow-sheet';
       overlay.appendChild(panel);
@@ -1482,9 +1487,8 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     }
     trigger.setAttribute('aria-expanded', 'true');
     overflowOpenClose = () => close(false);
-    document.addEventListener('pointerdown', onDocPointer, true);
     document.addEventListener('keydown', onKey, true);
-    if (!mobile) { window.addEventListener('scroll', onScroll, true); window.addEventListener('resize', onScroll, true); }
+    if (!mobile) { document.addEventListener('pointerdown', onDocPointer, true); window.addEventListener('scroll', onScroll, true); window.addEventListener('resize', onScroll, true); }
     focusItem(0);
   }
 
