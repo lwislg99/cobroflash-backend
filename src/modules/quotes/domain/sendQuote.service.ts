@@ -12,10 +12,11 @@ import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { BASE_URL } from '../../../core/config/env';
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
-import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444h
+import { contenidoQueSeEnvia, numeroQueImprimeElPapel } from './revision'; // SCRUM-1444h
 import { estaSustituido, rechazoDelEnvioSustituido, type ERROR_VERSION_NO_VIGENTE } from './versionMasReciente'; // SCRUM-1444m
 import { metaDeEntrega } from './entregaPorEnlace'; // SCRUM-1297
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
+import { comoAcaboElWhatsApp, unEnvioCadaVez } from '../../messaging/domain/unEnvioCadaVez'; // SCRUM-2202
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 export type SendQuoteResult =
@@ -83,43 +84,56 @@ export async function sendQuoteWhatsAppToCustomer(
   // oficial del master K1); si no, plantilla quote_decision_es como siempre.
   const businessName = nombreQueFirma(quote.merchant); // SCRUM-2049: el mismo que en el recordatorio
   const displayNum = numeroQueImprimeElPapel(quote); // SCRUM-1444h: el del papel, con su revisión
-  // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
-  // misma fuga (SCRUM-72/74/85/87/90). Generado perezosamente aquí, en el primer
-  // envío real del presupuesto.
-  const decisionToken = await ensureQuoteDecisionToken(quote.id, prisma);
-  const result = await sendWhatsAppWindowFirst({
-    to,
-    merchantId: quote.merchantId, // J3: respeta waOptOut
-    customerId: quote.customerId,
-    windowText:
-      `Hola ${quote.customer.name ?? 'Cliente'} 👋\n` +
-      `${businessName} te ha preparado tu presupuesto:\n` +
-      `📄 *Presupuesto #${displayNum}* · *${formatMoneyEs(quote.total, quote.currency)}*\n` +
-      `Ábrelo, revísalo y fírmalo desde aquí 👇\n` +
-      `${BASE_URL}/pay/quote/${decisionToken}`,
-    // A23: en ventana → botón-enlace "Ver y firmar" (sin URL cruda)
-    windowCta: {
-      bodyText:
+  // SCRUM-2202 · un envío cada vez. La llave del enlace se crea DENTRO: sólo la hace el que manda.
+  const envio = await unEnvioCadaVez({
+    merchantId: quote.merchantId, tipo: 'presupuesto_whatsapp', documentoId: quote.id, destino: to,
+    contenido: [displayNum, businessName, quote.customer.name, opciones.sinPlantilla === true, contenidoQueSeEnvia(quote)],
+  }, async () => {
+    // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
+    // misma fuga (SCRUM-72/74/85/87/90). Generado perezosamente aquí, en el primer
+    // envío real del presupuesto.
+    const decisionToken = await ensureQuoteDecisionToken(quote.id, prisma);
+    const resultado = await sendWhatsAppWindowFirst({
+      to,
+      merchantId: quote.merchantId, // J3: respeta waOptOut
+      customerId: quote.customerId,
+      windowText:
         `Hola ${quote.customer.name ?? 'Cliente'} 👋\n` +
-        `*${businessName}* te ha preparado tu presupuesto:\n` +
-        `📄 *Presupuesto #${displayNum}* · *${formatMoneyEs(quote.total, quote.currency)}*`,
-      buttonText: 'Ver y firmar',
-      url: `${BASE_URL}/pay/quote/${decisionToken}`,
-    },
-    template: buildQuoteDecision({
-      customerName: quote.customer.name ?? 'Cliente',
-      businessName,
-      quoteNumber: displayNum,
-      // SCRUM-931: en bruto. La forma la da el builder, la misma que el texto libre de arriba —
-      // antes esta línea mandaba `419.87 EUR` mientras `windowText` mandaba `419,87 €`, así que el
-      // MISMO cliente leía el MISMO presupuesto en dos formatos según si su ventana estaba abierta.
-      amount: Number(quote.total),
-      currency: quote.currency,
-      decisionToken, // SCRUM-95: token opaco, no el id global
-    }),
-    sinPlantilla: opciones.sinPlantilla === true, // SCRUM-195
-    log: { customerId: quote.customerId, relatedType: 'quote', relatedId: quote.id }, // WA-0b
+        `${businessName} te ha preparado tu presupuesto:\n` +
+        `📄 *Presupuesto #${displayNum}* · *${formatMoneyEs(quote.total, quote.currency)}*\n` +
+        `Ábrelo, revísalo y fírmalo desde aquí 👇\n` +
+        `${BASE_URL}/pay/quote/${decisionToken}`,
+      // A23: en ventana → botón-enlace "Ver y firmar" (sin URL cruda)
+      windowCta: {
+        bodyText:
+          `Hola ${quote.customer.name ?? 'Cliente'} 👋\n` +
+          `*${businessName}* te ha preparado tu presupuesto:\n` +
+          `📄 *Presupuesto #${displayNum}* · *${formatMoneyEs(quote.total, quote.currency)}*`,
+        buttonText: 'Ver y firmar',
+        url: `${BASE_URL}/pay/quote/${decisionToken}`,
+      },
+      template: buildQuoteDecision({
+        customerName: quote.customer.name ?? 'Cliente',
+        businessName,
+        quoteNumber: displayNum,
+        // SCRUM-931: en bruto. La forma la da el builder, la misma que el texto libre de arriba —
+        // antes esta línea mandaba `419.87 EUR` mientras `windowText` mandaba `419,87 €`, así que el
+        // MISMO cliente leía el MISMO presupuesto en dos formatos según si su ventana estaba abierta.
+        amount: Number(quote.total),
+        currency: quote.currency,
+        decisionToken, // SCRUM-95: token opaco, no el id global
+      }),
+      sinPlantilla: opciones.sinPlantilla === true, // SCRUM-195
+      log: { customerId: quote.customerId, relatedType: 'quote', relatedId: quote.id }, // WA-0b
+    });
+    return { como: comoAcaboElWhatsApp(resultado), resultado };
   });
+  if (envio.repetido) {
+    // Ya hay uno igual: si salió, se contesta lo mismo que contestó él, y su apunte ya está hecho.
+    if (envio.elPrimero === 'salio') return { ok: true, sent: true, to, quoteId: quote.id };
+    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: 'envio_repetido' };
+  }
+  const result = envio.resultado;
 
   if (!result.ok) {
     const reason = (result as { reason?: string }).reason;
