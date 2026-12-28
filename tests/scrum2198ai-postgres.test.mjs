@@ -15,20 +15,18 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 
 const requiere = createRequire(import.meta.url);
-const LISTA = 'src/modules/jobs/domain/listaComprobacion.ts';
-const RUTAS = 'src/modules/jobs/app/routes/partes.routes.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: LISTA, de: "|| parte.estado !== 'borrador') return parte;", a: ') return parte;', cae: 'tras firmar' },
-  { fichero: LISTA, de: 'if (!l || !llevaLosDatosDeLasFichas(parte) ||', a: 'if (!l ||', cae: 'abierto antes' },
-  { fichero: LISTA, de: 'if (otras.some((o) => listaDelParte(o))) return parte;', a: '', cae: 'segunda visita' },
-  { fichero: LISTA, de: 'const copiada = await guardarLaFicha(tx, abierta, alDia) ? listaDelParte(alDia) as ListaDelParte : primera;', a: 'const copiada = primera;', cae: 'segunda visita' },
-  { fichero: LISTA, de: "estado: 'borrador', checklist: { equals: leido.checklist as Prisma.InputJsonValue } }", a: "estado: 'borrador' }", cae: 'guardado colado' },
-  { fichero: LISTA, de: 'where: { merchantId, id: { in: ids } }', a: 'where: { id: { in: ids } }', cae: 'otra empresa' },
-  { fichero: RUTAS, de: 'conSuRevision(db, async (tx) => (await dejarLaFicha(tx, found.parte, parte),', a: 'conSuRevision(db, async (tx) => (', cae: 'tras firmar' },
-  { fichero: RUTAS, de: 'async (db) => (await dejarLaFicha(db, found.parte, parte),', a: 'async (db) => (', cae: 'dos firmas en momentos' },
-  { fichero: RUTAS, de: 'equals: found.parte.checklist as Prisma.InputJsonValue };', a: 'equals: parte.checklist as Prisma.InputJsonValue };', cae: 'contestar' },
-  { fichero: RUTAS, de: 'huella: huellaDelParte(alDia),', a: 'huella: huellaDelParte(found.parte),', cae: 'tras firmar' },
-  { fichero: RUTAS, de: 'select: { firmadoTecnicoDni: true } }))?.firmadoTecnicoDni ?? null', a: 'select: { firmadoTecnicoNombre: true } }))?.firmadoTecnicoNombre ?? null', cae: 'tras firmar' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: "|| parte.estado !== 'borrador') return parte;", a: ') return parte;', cae: 'tras firmar' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'if (!l || !llevaLosDatosDeLasFichas(parte) ||', a: 'if (!l ||', cae: 'abierto antes' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'if (otras.some((o) => listaDelParte(o))) return parte;', a: '', cae: 'segunda visita' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'const copiada = await guardarLaFicha(tx, abierta, alDia) ? listaDelParte(alDia) as ListaDelParte : primera;', a: 'const copiada = primera;', cae: 'segunda visita' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: "estado: 'borrador', checklist: { equals: leido.checklist as Prisma.InputJsonValue } }", a: "estado: 'borrador' }", cae: 'guardado colado' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'where: { merchantId, id: { in: ids } }', a: 'where: { id: { in: ids } }', cae: 'otra empresa' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conSuRevision(db, async (tx) => (await dejarLaFicha(tx, found.parte, parte),', a: 'conSuRevision(db, async (tx) => (', cae: 'tras firmar' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'async (db) => (await dejarLaFicha(db, found.parte, parte),', a: 'async (db) => (', cae: 'dos firmas en momentos' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'equals: found.parte.checklist as Prisma.InputJsonValue };', a: 'equals: parte.checklist as Prisma.InputJsonValue };', cae: 'contestar' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'huella: huellaDelParte(alDia),', a: 'huella: huellaDelParte(found.parte),', cae: 'tras firmar' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'select: { firmadoTecnicoDni: true } }))?.firmadoTecnicoDni ?? null', a: 'select: { firmadoTecnicoNombre: true } }))?.firmadoTecnicoNombre ?? null', cae: 'tras firmar' },
 ];
 const opciones = { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' };
 
@@ -155,7 +153,9 @@ test('sin firmar se copia otra vez de la ficha; tras firmar, cambiarla no mueve 
   assert.equal(await c.papel(p.id), papel, '🔴 la ficha de ahora ha cambiado un papel firmado');
   assert.equal((await c.ver(p.id)).huella, huella);
   assert.deepEqual(await c.fila(p.id), firmado);
-  assert.ok(!JSON.stringify(await c.ver(p.id)).includes('X1234567L'), '🔴 el DNI sale al abrir el parte');
+  const abierto = JSON.stringify(await c.ver(p.id));
+  assert.match(abierto, /"firmadoTecnicoNombre":"Teo"/, 'CIEGO');
+  assert.doesNotMatch(abierto, /X1234567L/, '🔴 el DNI sale al abrir el parte');
 }));
 
 test('dos firmas en momentos distintos con la ficha cambiada en medio: valen las dos, con la misma huella', opciones, async () => {
@@ -212,7 +212,9 @@ test('un parte abierto antes, sin estos datos, sigue como estaba: huella 3, pape
   await bien(c.tecnico(p.id, { huella }));
   const f = await c.fila(p.id);
   assert.deepEqual([f.contenidoVersion, f.contenidoHash, 'autorizacion' in f.checklist], [3, huella, false]);
-  assert.doesNotMatch(await c.papel(p.id), /No consta|Marca y modelo|Número de serie|autorización|X1234567L/);
+  const papel = await c.papel(p.id);
+  assert.match(papel, /Firmado por: \nTeo/, 'CIEGO');
+  assert.doesNotMatch(papel, /No consta|Marca y modelo|Número de serie|autorización|X1234567L/);
   await bien(c.cliente(p.id, { huella }));
   assert.equal((await c.fila(p.id)).contenidoHash, huella);
 }));

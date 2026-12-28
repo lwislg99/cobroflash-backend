@@ -13,21 +13,18 @@ const { generatePartePdf } = moduloDeDist('../dist/modules/jobs/infra/partePdf.s
 const { computeParteContentHash } = moduloDeDist('../dist/modules/jobs/domain/parteTrabajo.js');
 const { versionDeContenido } = moduloDeDist('../dist/modules/jobs/domain/listaComprobacion.js');
 
-const DOMINIO = 'src/modules/jobs/domain/parteTrabajo.ts';
-const LISTA_PDF = 'src/modules/jobs/infra/partePdfLista.ts';
-const PDF = 'src/modules/jobs/infra/partePdf.service.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'llevaLosDatosDeLasFichas(parte) ? 4 :', a: 'listaDelParte(parte) ? 4 :', cae: 'la versión la dice la copia' },
-  { fichero: DOMINIO, de: 'marca: e.marca ?? null, modelo', a: 'modelo', cae: 'cambiar cualquier dato' },
-  { fichero: DOMINIO, de: 'serie: e.serie ?? null,', a: '', cae: 'cambiar cualquier dato' },
-  { fichero: DOMINIO, de: '    autorizacion: c.autorizacion,\n', a: '', cae: 'cambiar cualquier dato' },
-  { fichero: DOMINIO, de: 'if (version === 4 || params.checklist?.autorizacion !== undefined)', a: 'if (version === 4)', cae: 'la versión la dice la copia' },
-  { fichero: LISTA_PDF, de: "if (l.autorizacion !== undefined && l.elementos.length) {", a: 'if (l.elementos.length) {', cae: 'firmado antes' },
-  { fichero: LISTA_PDF, de: 'if (conNorma && l.instalacion && l.autorizacion !== undefined) {', a: 'if (conNorma && l.instalacion) {', cae: 'firmado antes' },
-  { fichero: LISTA_PDF, de: "      if (salta) doc.addPage();\n      if (salta || i === 0) banda(", a: "      if (salta) doc.addPage();\n      if (i === 0) banda(", cae: '45 aparatos' },
-  { fichero: LISTA_PDF, de: "filter(Boolean).join(' ') || R.noConsta;", a: "filter(Boolean).join(' ');", cae: 'sin datos' },
-  { fichero: PDF, de: 'rotuloValor(R.nif, dni || R.lista.noConsta)', a: 'rotuloValor(R.nif, dni || \'\')', cae: 'el DNI del técnico' },
-  { fichero: PDF, de: 'if (dni !== undefined) rotuloValor', a: 'if (true) rotuloValor', cae: 'firmado antes' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'marca: e.marca ?? null, modelo', a: 'modelo', cae: 'cambiar cualquier dato' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'serie: e.serie ?? null,', a: '', cae: 'cambiar cualquier dato' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: '    autorizacion: c.autorizacion,\n', a: '', cae: 'cambiar cualquier dato' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'if (version === 4 || params.checklist?.autorizacion !== undefined)', a: 'if (version === 4)', cae: 'la versión la dice la copia' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: "if (l.autorizacion !== undefined && l.elementos.length) {", a: 'if (l.elementos.length) {', cae: 'firmado antes' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: 'if (conNorma && l.instalacion && l.autorizacion !== undefined) {', a: 'if (conNorma && l.instalacion) {', cae: 'firmado antes' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: "      if (salta) doc.addPage();\n      if (salta || i === 0) banda(", a: "      if (salta) doc.addPage();\n      if (i === 0) banda(", cae: '45 aparatos' },
+  { fichero: 'src/modules/jobs/infra/partePdfLista.ts', de: "filter(Boolean).join(' ') || R.noConsta;", a: "filter(Boolean).join(' ');", cae: 'sin datos' },
+  { fichero: 'src/modules/jobs/infra/partePdf.service.ts', de: 'rotuloValor(R.nif, dni || R.lista.noConsta)', a: 'rotuloValor(R.nif, dni || \'\')', cae: 'el DNI del técnico' },
+  { fichero: 'src/modules/jobs/infra/partePdf.service.ts', de: 'if (dni !== undefined) rotuloValor', a: 'if (true) rotuloValor', cae: 'firmado antes' },
 ];
 
 function flujos(buf) {
@@ -114,7 +111,9 @@ test('con datos: la central, la tabla de aparatos, el nº de autorización y el 
     assert.ok(r.includes(visto), `🔴 no sale «${visto}»\n${r.join('\n')}`);
   }
   assert.equal(r.filter((x) => x.includes('00000000T')).length, 1);
-  assert.doesNotMatch(r.join('\n'), /certifica|cumpl|homologa|oficial|conform/i);
+  const papel = r.join('\n');
+  assert.match(papel, /Norma de referencia/, 'CIEGO');
+  assert.doesNotMatch(papel, /certifica|cumpl|homologa|oficial|conform/i);
 });
 
 test('sin datos se dice «No consta»; sin nº de autorización no sale su línea, y sin aparatos no sale la tabla', async () => {
