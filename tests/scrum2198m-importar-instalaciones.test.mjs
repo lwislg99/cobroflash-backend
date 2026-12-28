@@ -52,7 +52,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'plan_anadido: sus.some((p) => p.createdAt.getTime() !== r.createdAt.getTime()),', a: '', cae: 'SCRUM-2198m M8' },
   // ── los topes y el tiempo ──
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'p.tabla.filas.length > FILAS_MAX', a: 'false', cae: 'SCRUM-2198m M7' },
-  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "  if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);\n", a: '', cae: 'SCRUM-2198m M7' },
+  // SCRUM-1762ay · quitar el tope del todo hace caer el mismo aserto, pero compara miles de filas y no acaba: tiraba el meta-guard.
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'DETECTORES_MAX = 15_000', a: 'DETECTORES_MAX = 14_000', cae: 'SCRUM-2198m M7' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "  if (esCerrojoSaturado(err)) return res.status(ESTADO_CERROJO_SATURADO).json({ error: 'tiempo_agotado' });\n", a: '', cae: 'SCRUM-2198m M7' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "    if (puestos !== detectores.length) throw new Error('detectores_sin_poner');\n", a: '', cae: 'SCRUM-2198m M7' },
   // ── los lotes que quedan ──
