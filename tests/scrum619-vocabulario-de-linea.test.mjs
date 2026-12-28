@@ -222,6 +222,9 @@ const ESTRECHAMIENTOS = Object.freeze({
   // `{concept, qty: 1, price, tax}` con el precio al cliente que pone el profesional (no el coste). Las
   // del parte llegan ya en esa forma de `lineasDelParteParaFactura`. No se pierde nada facturable.
   'src/modules/invoicing/domain/facturaDelTrabajo.ts': 1,
+  // SCRUM-2198ak (28-dic-2026) · el esquema de la cuota: declara esas cuatro claves y rechaza (no pierde) cualquier otra.
+  // Permiso del fundador para apuntar las cuotas en estas listas: 2026-12-28T18:58:14.329Z (SCRUM-2198 c.25369).
+  'src/modules/maintenance/domain/cuotaDeInstalacion.ts': 1,
   'src/modules/invoicing/domain/facturaSuelta.ts': 1,
   'src/modules/invoicing/domain/finalInvoice.service.ts': 2,
   // SCRUM-887 (17-sep-2026) · la línea NEGATIVA del descuento global (caso B). No reconstruye una

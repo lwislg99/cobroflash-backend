@@ -1473,7 +1473,7 @@
           const li = createElement('li', 'cuota-linea');
           const dice = createElement('div', 'cuota-linea__dice');
           dice.append(createElement('span', 'cuota-linea__concepto', l.concept), createElement('span', 'cuota-linea__detalle', poner(CUOTA.porUnidad, {
-            cantidad: escribirNumero(l.qty, 0), precio: escribirNumero(l.price, 2) + ' €', iva: window.fmtTipoIvaEs(l.tax),
+            cantidad: escribirNumero(l.qty, 0), precio: window.fmtMoneyEsSinRedondear(l.price, 'EUR', 4), iva: window.fmtTipoIvaEs(l.tax),
           })));
           li.append(dice, createElement('span', 'cuota-linea__importe', window.fmtMoneyEs(aCentimos(l.qty * l.price))));
           lista.appendChild(li);
