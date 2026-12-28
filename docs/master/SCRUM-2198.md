@@ -1244,3 +1244,56 @@ Textos: `docs/microcopy/2026-12-27-SCRUM-2198-crear-los-sitios.md`, firmada (com
 | El selector de archivos ofrece exactamente lo que lee el servidor, con un archivo de verdad de cada clase | la prueba «el selector ofrece exactamente…», de 2198q |
 | 320, 390, 768 y 1280 sin desbordes y con controles de 44 px | navegador, contra la ruta de verdad con datos inventados |
 | Comprobado en yaqu.app | NO HECHO → el interruptor está apagado |
+
+## 2198z · Lo que quedaba de lo escrito sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198z-lo-que-quedaba-sin-cobertura` · 27-dic-2026
+**Medido contra:** `origin/main` = `2332799cbf79a8670c0019f209172542773c9077` · 2026-12-27T23:24:10Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198z-lo-que-quedaba-sin-cobertura.test.mjs`
+
+Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada caso se vio fallar antes de arreglarlo.
+
+1. **«Quitar» un punto** que falla, y otra vez con la red de vuelta: se llevaba el que añadió otro. La lista va entera. Ahora, si el anterior falló, se
+   relee antes de mandarla, también al añadir. Corrige a 2198r, que solo releía con un punto añadido pendiente.
+2. **Un número a medio teclear no sube solo.** Entrada, salida, desplazamientos, kilómetros y cantidades: si la app se cierra con el cursor dentro,
+   «1» puede ser la mitad de «12». Vuelve a su casilla con «Solo en este móvil» y sube cuando se pasa por ella y se sale. No se cuela al corregir otra
+   línea ni al firmar, y el cuadro de firma avisa de que hay un cambio sin guardar. Los textos siguen subiendo solos.
+3. **No se pregunta contra lo propio.** Si se perdió la respuesta y se siguió escribiendo, YaQu tiene lo que mandó este móvil: se manda lo nuevo. Si hay
+   algo de otro, se pregunta. En los campos y en las líneas.
+4. Lo que se escribe en la casilla de un punto mientras viaja un «Quitar» se queda.
+5. **Un parte firmado por otro** se dice aunque el cursor esté en una casilla. Antes decía que lo volvía a intentar hasta salir de ella.
+6. **«Salir» no pregunta** por lo escrito en un parte ya firmado: no va a subir, y se dijo al abrirlo.
+7. **La lista y lo dictado** se guardan con su cuenta, como lo demás. Lo de otra ni se enseña ni se pregunta. Una copia de antes, sin cuenta, vale.
+8. **El aviso «Sin conexión…» también en las líneas**, corregidas y nuevas, con la condición de 2198w. Y si vuelve la red pero falla otra cosa, deja de
+   decir que no la hay, en líneas y en campos.
+9. **Los avisos de entrada, salida, desplazamientos y kilómetros** se leían juntos al final, los cuatro iguales. Ahora cada uno va debajo de su pareja de
+   casillas y empieza por el nombre de la suya, el mismo que lleva la casilla. Lo vio QA en 2198w. El nombre lo pinta la hoja de estilos: el texto del
+   aviso, lo que cuenta «Firmar» y el `role="alert"` de cada uno no cambian.
+
+**Segunda revisión independiente (dijo «todavía no»: dos pérdidas de texto nuevas).** Reproducida en rojo antes de arreglarla.
+
+10. **Firmado por otro, nada escrito desaparece.** El dictado, el punto sin añadir y la fila nueva a medias salen en la caja «El parte ya está firmado.
+    Esto que escribiste no se ha guardado», y siguen ahí hasta «Quitar» o siete días. Con el cursor en el dictado o en el punto no se repinta: se dice al
+    salir. Si el parte se vuelve a poder tocar, cada cosa vuelve a su casilla y no sube sola. Corrige a SCRUM-1675, que borraba lo dictado: ahora deja
+    su sitio y pasa a lo escrito, que se purga igual al cerrar sesión.
+11. **Dos cuentas en un móvil.** La copia de la lista y la del dictado van en el nombre de siempre, salvo que ahí esté la de otra persona: entonces, en uno
+    con la cuenta puesta. Nadie ve, sube, pisa ni borra lo de otro. El nombre de siempre se queda porque lo leen pruebas que ya existen. Las de otro que
+    han caducado se quitan al abrir el parte.
+12. **«Sin conexión» no se queda puesto** con la red de vuelta: si en YaQu hay otra cosa, o si espera a que se salga de su casilla, dice el aviso de siempre.
+13. **La cantidad de una línea nueva** a la que se ha vuelto no sube a medias al llegarle el turno ni tras releer. Y si se cambió mientras viajaba, sube sola
+    al reabrir (se quedaba marcada como a medias).
+14. **Lo corregido que viaja con una línea nueva o con una «×»** también cuenta como mandado por este móvil: no se pregunta contra ello.
+15. «Solo en este móvil» se quita de una cantidad que vuelve a la de YaQu.
+
+### Límites
+
+- 🟠 **La lista de comprobación** sí pregunta contra lo que mandó este mismo móvil: `scrum2198p-dos-moviles-pantalla` (④ y ⑤) lo exige, y se queda así.
+- 🟠 Un rechazo que no es un 400 (un 413, por ejemplo) se sigue intentando cada 30 s con el parte abierto. Dejar de guardarlo perdería lo escrito si el
+  rechazo es de un intermediario.
+- 🟠 «Salir» sí pregunta por un parte que otro ha firmado y que no se ha vuelto a abrir en este móvil: aquí aún no se sabe.
+- 🟠 **Notas, campos y líneas de otra cuenta** se siguen borrando al abrir ese parte con otra, como en main: lo exige `scrum2198r` ① («ni en otra cuenta»).
+- 🟠 **«Salir» borra también lo de otra cuenta**, como en main. Es el borrado del cierre de sesión (SCRUM-455, art. 32 RGPD): dejarlo pide decisión del fundador.
+- 🟠 De la lista de comprobación, al firmar otro, se dice que lo último no se ha guardado, pero no qué era. Como en main.
+- 🟠 Con lo de otra cuenta guardado y sin saber aún quién ha entrado, lo dictado no se copia al móvil.

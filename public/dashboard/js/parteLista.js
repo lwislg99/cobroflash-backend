@@ -144,10 +144,17 @@
     });
     if (m.piezas && !m.piezasAntes) m.piezasAntes = []; // de esas solo se sabe que están: se suman, no quitan ninguna
   }
+  /** SCRUM-2198z · la regla es la del parte (`parteDetailView.js`): la misma para todo lo que se queda en el móvil. */
+  function deOtraCuenta(g) { return typeof window.parteEsDeOtraCuenta === 'function' && window.parteEsDeOtraCuenta(g); }
+  /** La copia de esta cuenta no pisa la de otra: el sitio lo dice la ficha, que guarda igual lo dictado. */
+  function sitioDeLaCopia(parteId) {
+    var n = idDelParte(parteId);
+    return typeof window.parteSitioEnEsteMovil === 'function' ? window.parteSitioEnEsteMovil('yaqu_parte_lista_', n) : n;
+  }
   function memoriaDe(parteId) {
     if (MEMORIA[parteId]) return MEMORIA[parteId];
     var m = nuevaMemoria();
-    var n = idDelParte(parteId);
+    var n = sitioDeLaCopia(parteId);
     try {
       var g = n === null ? null : JSON.parse(window.localStorage.getItem(`yaqu_parte_lista_${n}`) || 'null');
       if (g && Number(g.guardadoEn) > Date.now() - VIDA_DE_LA_COPIA_MS) {
@@ -162,12 +169,13 @@
   }
   /** Deja en el móvil lo que falta por subir. `false` si el móvil no lo admite: entonces no se dice que está. */
   function copiarAlMovil(parteId, m) {
-    var n = idDelParte(parteId);
+    var n = sitioDeLaCopia(parteId);
     if (n === null || (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil())) return false;
     try {
       if (!haySinGuardar(m) && !m.piezaNueva) { window.localStorage.removeItem(`yaqu_parte_lista_${n}`); return true; }
       window.localStorage.setItem(`yaqu_parte_lista_${n}`, JSON.stringify({
         cambios: m.cambios, piezas: m.piezas, piezasAntes: m.piezasAntes, piezaNueva: m.piezaNueva, guardadoEn: Date.now(),
+        cuenta: (typeof window.cuentaDeEsteMovil === 'function' && window.cuentaDeEsteMovil()) || undefined,
       }));
       return true;
     } catch (e) { return false; }
@@ -177,6 +185,7 @@
   function quedaSinSubir() {
     if (Object.keys(MEMORIA).some(function (id) { return haySinGuardar(MEMORIA[id]) || !!MEMORIA[id].piezaNueva; })) return true;
     return window.parteGuardadoEnEsteMovil('yaqu_parte_lista_', function (g) {
+      if (deOtraCuenta(g)) return false;
       return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;
     });
   }
