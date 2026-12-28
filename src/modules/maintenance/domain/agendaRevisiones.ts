@@ -55,19 +55,21 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
   return { ...plan, lastDoneOn: ultima, nextDueOn, limitOn, pastLimit: limitOn !== null && nextDueOn > limitOn };
 }
 
-/** Sin completar y sin archivar. */
+/** Sin completar y sin archivar. Falta mirar su estado: `sinTerminar`. */
 export const VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null } as const;
+/** SCRUM-2198af · a un trabajo terminado ya no va a ir nadie, aunque a su revisión le falten puntos. */
+export const sinTerminar = (t: { status: string }) => t.status !== 'terminado' && t.status !== 'cerrado';
 
 /**
- * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
- * firmar un parte no completa la revisión (Parte L). Archivarla es decir que no se hizo, y deja crear otra.
+ * La visita ABIERTA de cada plan: el trabajo de esa revisión al que todavía hay que ir. Terminarlo a medias, o archivarlo, deja
+ * crear otra, y no completa la revisión: eso solo lo hace contestar todos sus puntos y la firma del técnico (Parte L).
  */
 export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId: number, planes: number[]) {
   const trabajos = await db.job.findMany({
     where: { merchantId, maintenancePlanId: { in: planes }, ...VISITA_ABIERTA },
-    orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
+    orderBy: { id: 'asc' }, select: { id: true, status: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
   });
-  return new Map(trabajos.map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
+  return new Map(trabajos.filter(sinTerminar).map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
 }
 
 /** Cada plan como sale en una lista: con su instalación y la visita que tenga abierta. Lo usan la agenda y el buscador. */
