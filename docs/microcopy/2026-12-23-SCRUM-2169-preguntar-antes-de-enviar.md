@@ -26,7 +26,7 @@ correo a…» (`CONFIRMAR_ENVIO_TEXTOS.que.justificante`).
 ## Con el importe · SCRUM-2169b
 
 **Pedido por Luis** en la ventana del orquestador, 2026-12-28: «sí, que la pregunta antes de cobrar diga el importe de la factura, cambia
-esa prueba y súbelo». Textos del orquestador; firma: SCRUM-1656 comentario ______ (lo pone él).
+esa prueba y súbelo». Textos del orquestador; firma: SCRUM-1656 comentario 25363.
 
 > Esto genera la factura del siguiente cobro, de {importe}. Una factura generada no se puede editar ni borrar.
 
