@@ -798,6 +798,9 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
  * SCRUM-307 (T2) · `huella` es la del contenido que se vio al firmar un PARTE, tal cual la dio el
  * servidor. Una firma guardada antes no la lleva, y sube como siempre.
  *
+ * SCRUM-2198ab · la del técnico dice además cuánto hace que se firmó (`firmadaHaceMs`), nunca la hora del móvil: YaQu lo resta de
+ * SU reloj y lo usa solo para el día en que consta la revisión. Si la cuenta no sale (el reloj se movió), no se manda.
+ *
  * SCRUM-2198ae · `lista` solo la lleva la de un parte firmado con respuestas sin subir: ver `subirConSuLista`.
  */
 function subirFirmaDeLaCola(firma) {
@@ -805,6 +808,8 @@ function subirFirmaDeLaCola(firma) {
   for (const campo of ['firmadoPorNombre', 'firmadoPorCalidad', 'firmadoPorCalidadOtro', 'firmadoTecnicoNombre', 'huella']) {
     if (firma[campo] !== undefined) cuerpo[campo] = firma[campo];
   }
+  const hace = firma.tipo === 'parte-tecnico' && firma.encoladaEn > 0 ? Date.now() - firma.encoladaEn : null;
+  if (Number.isSafeInteger(hace) && hace >= 0) cuerpo.firmadaHaceMs = hace;
   // 🔴 A SU ENDPOINT, y el default importa: una firma encolada por una versión ANTERIOR a
   // SCRUM-652 no tiene `tipo`, y es de un albarán por construcción —era lo único que se podía
   // firmar—. Sin el default se quedaría sin ruta y sin subir, después de haber sobrevivido a la
