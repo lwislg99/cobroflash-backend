@@ -13,8 +13,9 @@ import { completaLosTitulos, titulosEnDosFilas, type HojaLeida, type Tabla } fro
 import { normalizarCabecera } from '../importarClientes.service';
 
 export type Rol<R extends string> = R | 'ignorar';
-export type Duda = { motivo: string; valor?: string };
-export type Lectura<D> = { datos: D; dudas: Duda[] } | { motivo: string; dudas: Duda[] };
+/** SCRUM-2198ah · `roles`: de qué columnas habla. Es de dentro: quien lo use lo cambia por las columnas del archivo. */
+export type Duda = { motivo: string; valor?: string; roles?: readonly string[] };
+export type Lectura<D> = { datos: D; dudas: Duda[] } | { motivo: string; dudas: Duda[]; roles?: readonly string[] };
 export type Mapeo<R extends string> = { filaCabecera: number | null; columnas: Rol<R>[] };
 
 export type Ficha<R extends string, D> = {
@@ -51,7 +52,7 @@ export type Columna<R extends string> = {
   alReves: boolean;
 };
 export type EstadoFila = 'importar' | 'rechazada' | 'ignorada';
-export type FilaPlan<D> = { fila: number; estado: EstadoFila; motivo: string | null; datos: D | null; dudas: Duda[] };
+export type FilaPlan<D> = { fila: number; estado: EstadoFila; motivo: string | null; datos: D | null; dudas: Duda[]; roles?: readonly string[] };
 /** SCRUM-2185e · La fila de títulos no es un producto ni un proveedor: sigue en `filas`, pero no en el recuento. */
 export const seCuenta = (f: { motivo: string | null }): boolean => f.motivo !== 'cabecera';
 export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
@@ -178,7 +179,7 @@ function construir<R extends string, D>(
     if (fuera.has(fila) && previos[i] !== 'cabecera') return { fila, estado: 'ignorada', motivo: 'excluida_por_la_persona', datos: null, dudas: [] };
     if (previos[i] !== null) return { fila, estado: 'ignorada', motivo: previos[i], datos: null, dudas: [] };
     const r = leer((rol) => (donde(rol) < 0 ? '' : f[donde(rol)] ?? '').trim());
-    if ('motivo' in r) return { fila, estado: 'rechazada', motivo: r.motivo, datos: null, dudas: r.dudas };
+    if ('motivo' in r) return { fila, estado: 'rechazada', motivo: r.motivo, datos: null, dudas: r.dudas, ...(r.roles && { roles: r.roles }) };
     const claves = ficha.claves(r.datos);
     if (claves.some((k) => vistas.has(k))) return { fila, estado: 'ignorada', motivo: 'duplicada_en_el_fichero', datos: null, dudas: r.dudas };
     for (const k of claves) vistas.add(k);
