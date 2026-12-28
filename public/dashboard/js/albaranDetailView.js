@@ -591,17 +591,24 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // el pad (`onClose`, más abajo) la ficha se pone al día. Antes se tiraba, y cerrar el pad dejaba
   // «emitido» con el servidor ya firmado.
   let subioConElPadAbierto = false;
+  // SCRUM-1762bn · si YaQu la ha rechazado hay que volver a firmar: el aviso que acaba de pintarse, a la vista.
+  const ensenarElRechazo = () => container.querySelector('[data-firma-rechazada]')?.scrollIntoView?.({ block: 'center' });
   if (alb.estado !== 'firmado' && typeof window.alConfirmarseFirmas === 'function') {
-    const dejar = window.alConfirmarseFirmas(async (confirmadas) => {
+    const alSaberDeLaCola = async (firmas) => {
       // Esta ficha ya no es la que está en pantalla (se navegó, o se repintó): se suelta sola.
       if (container.querySelector('.detail-page') !== page) { dejar(); return; }
-      if (!vieneEsteAlbaran(confirmadas, alb.id)) return;
+      if (!vieneEsteAlbaran(firmas, alb.id)) return;
       // 🔴 Con el pad abierto NO se repinta: alguien está firmando, o leyendo el aviso del pad.
       if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
       // Por `refrescar`, como toda recarga de esta pantalla: la firma YA salió, y si la lectura
       // falla se dice eso, no se deja una promesa rechazada sin dueño (SCRUM-379).
       await refrescar();
-    });
+      ensenarElRechazo();
+    };
+    const oyentes = [window.alConfirmarseFirmas(alSaberDeLaCola)];
+    // SCRUM-1762bn · y si la rechaza: la ficha seguía diciendo que la firma estaba guardada en este móvil.
+    if (typeof window.alRechazarseFirmas === 'function') oyentes.push(window.alRechazarseFirmas(alSaberDeLaCola));
+    const dejar = () => oyentes.forEach((soltar) => soltar());
     dejarDeEscucharLaColaDelAlbaran = dejar;
   }
 
@@ -1079,6 +1086,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           // SCRUM-1460 (c.18374) · también aquí se recuerda la copia: la firma subió por la cola,
           // que no envía nada, y quien cierra el pad está mirando la ficha.
           await refrescar({ recienFirmadoEnElPad: true });
+          ensenarElRechazo();
         },
       });
     }),
