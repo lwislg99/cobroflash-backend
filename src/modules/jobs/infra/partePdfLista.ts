@@ -26,6 +26,7 @@ export const LISTA_PDF_ROTULOS = {
   nota: 'Nota: ',
   fotos: 'Fotos: ',
   foto: 'Foto {n}',
+  puntoDeLaFoto: 'Punto: {punto}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
   fotoIlegible: 'Esta foto no se puede imprimir.',
   piezas: 'Piezas cambiadas',
   pagina: 'Página {n} de {total}',
@@ -40,7 +41,7 @@ export interface Lienzo {
   ancho: number;
   color: { tinta: string; texto: string; suave: string; borde: string; fondo: string };
   abajo: () => number;
-  tituloDeSeccion: (t: string) => void;
+  tituloDeSeccion: (t: string, conLoSuyo?: number) => void;
   rotuloYValor: (rotulo: string, valor: string) => void;
   rellenar: (plantilla: string, datos: Record<string, string>) => string;
   /** «AAAA-MM-DD» → «DD/MM/AAAA». */
@@ -68,6 +69,19 @@ export function pintarResumen(l: ListaDelParte, z: Lienzo, conNorma = false): vo
     ...(['bien', 'mal', 'no_aplica'] as const).map((r) => `${R.resultados[r]}: ${cuantos(r)}`),
     `${R.sinContestar}: ${pendientes.size}`,
   ].join(' · '));
+}
+
+/** SCRUM-2198af · De qué punto es cada foto, para decirlo debajo de ella. La que no es de ninguno no sale aquí. */
+export function puntosDeCadaFoto(l: ListaDelParte): Map<number, string[]> {
+  const de = new Map<number, string[]>();
+  for (const r of l.respuestas) {
+    const punto = l.lista.items.find((p) => p.id === r.puntoId);
+    if (!punto) continue;
+    const equipo = l.elementos.find((e) => e.id === r.elementoId);
+    const dice = R.puntoDeLaFoto.replace('{punto}', () => [punto.texto, equipo?.nombre, equipo?.ubicacion].filter(Boolean).join(' · '));
+    for (const f of r.fotos) de.set(f.id, [...(de.get(f.id) ?? []), dice]);
+  }
+  return de;
 }
 
 /** @param numeroDeFoto el número con el que sale cada foto en el apartado «Fotos» del mismo papel. */
@@ -168,13 +182,17 @@ export function pintarLista(l: ListaDelParte, numeroDeFoto: ReadonlyMap<number, 
   doc.x = M;
 
   // ── Las piezas cambiadas: como las tablas del parte, y debajo de cada una, de qué aparato ────
-  z.tituloDeSeccion(R.piezas);
+  const colCant = 70;
+  const anchoDesc = W - colCant - PAD * 2;
+  const altoDePieza = (p: ListaDelParte['piezas'][number]) => {
+    const donde = equipo(p.elementoId);
+    return altoDe(p.descripcion, anchoDesc, 10) + (donde ? altoDe(donde, anchoDesc, 9) + 2 : 0) + 8;
+  };
+  z.tituloDeSeccion(R.piezas, l.piezas.length ? CABECERA + altoDePieza(l.piezas[0]) : 0); // el título, con su primera pieza
   if (!l.piezas.length) {
     doc.fontSize(10).font('Helvetica').fillColor(color.suave).text(z.rotulos.vacio, M, doc.y);
     return;
   }
-  const colCant = 70;
-  const anchoDesc = W - colCant - PAD * 2;
   const cabeceraPiezas = () => banda((y) => {
     doc.text(z.rotulos.cantidad, M + PAD, y, { width: colCant - PAD * 2, align: 'right' });
     doc.text(z.rotulos.descripcion, M + colCant + PAD, y, { width: anchoDesc });
@@ -182,7 +200,7 @@ export function pintarLista(l: ListaDelParte, numeroDeFoto: ReadonlyMap<number, 
   l.piezas.forEach((p, i) => {
     const donde = equipo(p.elementoId);
     const altoTexto = altoDe(p.descripcion, anchoDesc, 10);
-    const alto = altoTexto + (donde ? altoDe(donde, anchoDesc, 9) + 2 : 0) + 8;
+    const alto = altoDePieza(p);
     const salta = doc.y + (i === 0 ? CABECERA : 0) + alto > z.abajo();
     if (salta) doc.addPage();
     if (salta || i === 0) cabeceraPiezas();
