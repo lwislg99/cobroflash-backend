@@ -10,6 +10,8 @@ import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { posicionesAlPintar } from './_posiciones-del-pdf.mjs';
 import { pngLiso } from './_png-liso.mjs';
+import path from 'node:path';
+import { cargarDashboard } from './_banco-vistas.mjs';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'firmadoEl: diaDeLaRevision(req.body?.firmadaHaceMs, firmadoTecnicoAt)', a: 'firmadoEl: firmadoTecnicoAt', cae: 'la revisión es del día en que se firmó' },
@@ -23,6 +25,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '...(!parte.firmadoAt && parte.firmadoTecnicoAt ? {', a: '...(parte.firmadoTecnicoAt ? {', cae: 'con las dos firmas manda' },
   { fichero: 'src/modules/system/merchantAdmin.ts', de: '    ?? await parteSoloDelTecnicoDesde(tx, merchantId, desde));', a: ');', cae: 'el logo se queda como estaba' },
   { fichero: 'src/modules/system/merchantAdmin.ts', de: 'firmadoAt: { equals: null }, firmadoTecnicoAt: { gte: desde } }', a: 'firmadoAt: { equals: null } }', cae: 'sin firmar no cuenta' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (Number.isSafeInteger(hace) && hace >= 0) cuerpo.firmadaHaceMs = hace;', a: '', cae: 'el móvil dice hace cuánto' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "firma.tipo === 'parte-tecnico' && firma.encoladaEn > 0 ?", a: 'firma.encoladaEn > 0 ?', cae: 'solo la del técnico' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: ' && firma.encoladaEn > 0 ? Date.now()', a: ' ? Date.now()', cae: 'si la cuenta no sale' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'Number.isSafeInteger(hace) && hace >= 0', a: 'Number.isSafeInteger(hace)', cae: 'si la cuenta no sale' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'Number.isSafeInteger(hace) && hace >= 0', a: 'hace >= 0', cae: 'si la cuenta no sale' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '? Date.now() - firma.encoladaEn : null', a: '? firma.encoladaEn : null', cae: 'el móvil dice hace cuánto' },
 ];
 
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
@@ -125,6 +133,50 @@ test('SCRUM-2198ab · 🔴 en el futuro, fuera de los siete días o sin sentido:
   for (const mala of [-1, -DIA, 7 * DIA + 1, 1e300, Infinity, NaN, undefined, null, '172800000', true, [DIA], {}]) {
     assert.equal(da(mala), llegada.toISOString(), `🔴 vale ${String(mala)}`);
   }
+});
+
+// ═══ LO QUE MANDA EL MÓVIL ════════════════════════════════════════════════════════════════════
+
+const movil = cargarDashboard(path.resolve(import.meta.dirname, '..'));
+/** Sube esa firma desde la cola, con la función de verdad, y devuelve el cuerpo que sale del móvil. */
+const loQueSube = async (firma) => {
+  let cuerpo = null;
+  movil.ctx.window.apiRequest = async (_ruta, o) => { cuerpo = JSON.parse(o.body); return { id: 7, estado: 'firmado' }; };
+  await movil.ctx.subirFirmaDeLaCola({ claveIdempotencia: 'c', albaranId: 7, tipo: 'parte-tecnico', signatureData: firmaDePrueba('Teo'), firmadoTecnicoNombre: 'Teo', ...firma });
+  assert.ok(cuerpo && cuerpo.signatureData, 'CIEGO: no ha subido nada');
+  assert.equal('encoladaEn' in cuerpo, false, '🔴 viaja la hora del móvil');
+  return cuerpo;
+};
+
+test('SCRUM-2198ab · 🔴 el móvil dice hace cuánto se firmó, y la revisión consta ese día', async () => {
+  const antes = Date.now();
+  const { firmadaHaceMs, ...resto } = await loQueSube({ encoladaEn: antes - 2 * DIA });
+  assert.ok(firmadaHaceMs >= 2 * DIA && firmadaHaceMs <= 2 * DIA + (Date.now() - antes), `🔴 dice ${firmadaHaceMs}`);
+  assert.deepEqual(Object.keys(resto).sort(), ['firmadoTecnicoNombre', 'signatureData']);
+  empezar({ checklist: LISTA });
+  await firmar({ firmadaHaceMs });
+  assert.equal(iso(s.hecha), enMadrid(new Date(s.parte.firmadoTecnicoAt.getTime() - firmadaHaceMs)));
+});
+
+test('SCRUM-2198ab · 🔴 solo la del técnico: la del cliente y la del albarán suben como siempre', async () => {
+  for (const tipo of ['parte', 'albaran', undefined]) {
+    assert.equal('firmadaHaceMs' in await loQueSube({ tipo, encoladaEn: Date.now() - DIA }), false, `🔴 ${tipo} lo manda`);
+  }
+});
+
+test('SCRUM-2198ab · 🔴 si la cuenta no sale, no se manda, y la firma sube igual', async () => {
+  // El reloj se atrasó después de firmar, o lo guardado no es una hora.
+  for (const encoladaEn of [Date.now() + DIA, -1, -DIA, 0, 1.5, NaN, Infinity, undefined, null, 'ayer', {}]) {
+    assert.equal('firmadaHaceMs' in await loQueSube({ encoladaEn }), false, `🔴 con ${String(encoladaEn)} manda algo`);
+  }
+});
+
+test('SCRUM-2198ab · 🔴 el reloj del móvil se adelantó un mes: el servidor no lo cree y vale el día en que llegó', async () => {
+  const { firmadaHaceMs } = await loQueSube({ encoladaEn: Date.now() - 30 * DIA });
+  assert.ok(firmadaHaceMs >= 30 * DIA, 'CIEGO: el caso no llega al servidor');
+  empezar({ checklist: LISTA });
+  await firmar({ firmadaHaceMs });
+  assert.equal(iso(s.hecha), enMadrid(s.parte.firmadoTecnicoAt));
 });
 
 // ═══ EL LOGO ══════════════════════════════════════════════════════════════════════════════════
