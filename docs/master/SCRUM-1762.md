@@ -1560,7 +1560,7 @@ Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
 
 ## 28-dic-2026 · SCRUM-1762bj · La lista de Trabajos no se pinta encima, la pregunta de Bizum del trabajo dura entera y el rápido sin enviar lo dice
 
-**Medido contra:** `origin/main` = `08308f1282df94c90a31dcaff403d5771858c5a9` · 2026-12-28T14:26:00Z
+**Medido contra:** `origin/main` = `db563c082fa17117291b1a8db7403e73e99345e4` · 2026-12-28T14:59:00Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs`
 
