@@ -179,7 +179,13 @@ export type AuditAction =
   // horas ni textos. Se escribe DENTRO de la transacción que lo borra (`recordAuditOrThrow` con la `tx`), porque de esta fila
   // depende que ese envío, si llega otra vez, no lo vuelva a apuntar. La regla 5 se levanta para ESTA acción y ninguna más.
   // APROBADO · SCRUM-2198 comentario 25204
-  | 'tramo_quitado';
+  | 'tramo_quitado'
+  // SCRUM-2198am · una revisión de mantenimiento hecha a distancia o en papel, apuntada a mano, y su deshacer. `entityType:
+  // 'maintenance_plan'` y, en `meta`, `{ revisionId, doneOn, how, antes, despues }`: fechas, sin nombres ni la nota. DENTRO de la
+  // transacción que mueve el plan (`recordAuditOrThrow` con la `tx`). La regla 5 se levantaría para ESTAS DOS y ninguna más.
+  // PENDIENTE DE FIRMA · SCRUM-2198am
+  | 'revision_de_fuera_apuntada'
+  | 'revision_de_fuera_deshecha';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.
