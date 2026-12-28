@@ -1307,7 +1307,8 @@ La mutación que quitaba el tope de 15.000 detectores hacía comparar la respues
 y se llevaba por delante su parte del meta-guard, con todo lo que esa parte juzgaba después. Ahora la mutación cambia el tope a 14.000 y cae por el mismo
 aserto en un segundo. Ninguna comprobación cambia.
 
-- 🟠 Si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
-- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`). Pendiente de decidir.
+- 🟠 Pendiente: si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
+- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`), como el resto del panel.
+  Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
