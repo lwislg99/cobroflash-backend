@@ -1599,3 +1599,33 @@ Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. 
 **Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
 
 Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bo · Al agendar un trabajo se elige también al técnico
+
+**Medido contra:** `origin/main` = `f3e8b20c0b6881e43465b44b02eded0322008036` · 2026-12-28T17:29:11Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bo-tecnicos-al-agendar.test.mjs`
+
+Lo pide el primer usuario real. Debajo de «Fecha y hora», en «Agendar» y en «Reagendar», el jefe tiene «Técnicos», con los que ya van marcados y
+delante. Es opcional. Va todo en una sola petición, y los técnicos solo viajan si se ha cambiado a alguien: sin tocarlos, la petición es la de antes.
+El servidor no cambia, y agendar sigue sin avisar a nadie.
+
+Medido en Chromium con el panel, datos inventados y la red simulada, a 390, 320 y 1280, igual en los tres:
+
+| Caso | Qué pasa |
+|---|---|
+| Jefe con 1, 3 o 20 técnicos | se marcan con el dedo o el teclado; con 20 la lista se desplaza dentro y los botones se ven; al guardar, la fila enseña el nombre |
+| Operario | la ventana de siempre; no pide el equipo |
+| El equipo tarda | la fecha está lista desde el principio; al llegar los nombres no se mueven la fecha ni los botones, ni cambia el foco |
+| El equipo no llega | «No se pudo cargar el equipo», y se agenda igual |
+| Solo está el dueño | la ventana de siempre |
+
+La lista y la ficha ya leían el equipo al pintarse: la ventana usa ese y solo lo pide si no ha llegado. A quien está de baja no se le ofrece, salvo que ya fuera.
+Sin textos nuevos: los tres ya estaban en pantalla.
+
+**Límites**
+- Si el dueño está solo y abre la ventana antes de que se sepa, queda un hueco en blanco esa vez: quitarlo movería los botones bajo el dedo.
+- Si otra persona cambia los técnicos con la pantalla abierta y aquí también se cambian, gana lo último, como en «Técnicos».
+- No visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bo-tecnicos-al-agendar.test.mjs

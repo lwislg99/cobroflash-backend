@@ -1902,6 +1902,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         const miembros = isTecnico
           ? (job.asignados || []).map((a) => ({ id: a.id, name: a.name }))
           : await apiRequest('/admin/team');
+        if (!isTecnico) recordarEquipoParaAgendar(miembros); // SCRUM-1762bo · «Reagendar» lo trae puesto
         // 🔴 Con el equipo vacío, `construirSelectorAsignados` LANZA en vez de pintar un selector
         // sin nadie: un cero ahí es «no supe leer», no «no hay empleados». Cae en este catch.
         const sel = construirSelectorAsignados(document, {

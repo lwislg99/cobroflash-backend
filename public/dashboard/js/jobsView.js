@@ -216,6 +216,7 @@ async function renderJobsView(container) {
     ? await cargarCompanerosParaPasar(() => apiRequest('/admin/jobs/companeros')) : [];
   if (window.appUserRole === 'admin') try {
     const r = await apiRequest('/admin/team');
+    recordarEquipoParaAgendar(r); // SCRUM-1762bo · «Agendar» lo trae puesto
     equipo = (Array.isArray(r) ? r : (r && r.miembros) || []).filter((m) => m && m.id != null);
   } catch { equipo = []; }
 
