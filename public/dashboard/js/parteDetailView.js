@@ -819,7 +819,7 @@
     });
     return que;
   }
-  /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. `true` si es la primera vez que se dice. */
+  /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. */
   function pintarLoQueNoSubio(contenedor, parte, escrito) {
     var filas = [];
     Object.keys(escrito.campos).forEach(function (n) {
@@ -847,7 +847,6 @@
     var cabecera = contenedor.querySelector && contenedor.querySelector('.parte-cabecera');
     if (!filas.length) { olvidar(); return; }
     if (!cabecera) return;
-    var esLaPrimeraVez = !escrito.yaNoSube;
     escrito.yaNoSube = true;
     copiarLoEscrito(parte.id, escrito);
     var caja = document.createElement('div');
@@ -859,7 +858,6 @@
     }).join('') + '</dl><button type="button" class="btn btn-secondary" data-parte-sin-subir-quitar="1">' + esc(TEXTOS.tramoQuitar) + '</button>';
     cabecera.appendChild(caja);
     caja.querySelector('[data-parte-sin-subir-quitar]').addEventListener('click', function () { olvidar(); caja.remove(); });
-    return esLaPrimeraVez;
   }
 
   function sinEstorbar(hacer) {
@@ -3690,7 +3688,7 @@
    *
    * Sólo cuenta un recuadro SIN firmar: si el servidor dice que ya está firmado, el rechazo es viejo
    * y no pide nada. Si no se puede leer el almacén no se pinta nada — no hay qué afirmar. Un solo
-   * aviso: el del cliente va primero y el del técnico sale cuando ése se resuelva. Devuelve las rechazadas.
+   * aviso: el del cliente va primero y el del técnico sale cuando ése se resuelva.
    */
   async function avisarDeUnRechazo(parte, avisar) {
     if (typeof window.leerRechazosDeFirma !== 'function') return;
@@ -3700,10 +3698,15 @@
     var sinFirmar = [];
     if (!parte.firmoElCliente) sinFirmar.push(FIRMAS.cliente.tipo);
     if (!parte.firmoElTecnico) sinFirmar.push(FIRMAS.tecnico.tipo);
-    var elDe = function (tipo) { return r.rechazos.find(function (x) { return x && x.clave === 'firma:' + tipo + ':' + String(parte.id); }); };
-    var rechazadas = sinFirmar.filter(elDe);
-    if (rechazadas.length) avisar(elDe(rechazadas[0]).codigo === 'parte_vacio' ? TEXTOS.parteVacioNoSeFirma : TEXTOS.firmaRechazada);
-    return rechazadas;
+    for (var i = 0; i < sinFirmar.length; i++) {
+      var clave = 'firma:' + sinFirmar[i] + ':' + String(parte.id);
+      for (var j = 0; j < r.rechazos.length; j++) {
+        if (r.rechazos[j] && r.rechazos[j].clave === clave) {
+          avisar(r.rechazos[j].codigo === 'parte_vacio' ? TEXTOS.parteVacioNoSeFirma : TEXTOS.firmaRechazada);
+          return;
+        }
+      }
+    }
   }
 
   function quitarAvisoDeCampoNoGuardado(contenedor, nombre) {
@@ -4241,7 +4244,9 @@
     var sePuedeEscribir = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
     Object.keys(escrito.campos).forEach(function (nombre) { sinGuardar[nombre] = escrito.campos[nombre].valor; });
     if (sePuedeEscribir) delete escrito.yaNoSube;
-    if (!sePuedeEscribir && pintarLoQueNoSubio(contenedor, parte, escrito)) o.sinSubirPorEnsenar = true;
+    var yaSeDijo = escrito.yaNoSube;
+    if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);
+    if (escrito.yaNoSube && !yaSeDijo) o.sinSubirPorEnsenar = true;
     var enElMovil = true;
     var apuntarLoEscrito = function () { enElMovil = copiarLoEscrito(parteId, escrito); };
     var textoDelReintento = function () {
@@ -5620,13 +5625,15 @@
     var decirElRechazoAqui = async function () {
       if (!sigueEnPantalla()) return;
       laRechazo = false;
-      var rechazadas = await avisarDeUnRechazo(parte, avisar);
+      await avisarDeUnRechazo(parte, avisar);
       var guardadas = await firmasGuardadasAqui();
-      if (!rechazadas || !guardadas) return;
+      var leidos = typeof window.leerRechazosDeFirma === 'function' ? await window.leerRechazosDeFirma() : null;
+      if (!guardadas || !leidos || !Array.isArray(leidos.rechazos)) return;
       parte.hayQueReleer = true;
       seccionDeFirmas.querySelectorAll('[data-parte-firma-guardada]').forEach(function (n) {
         var quien = n.getAttribute('data-parte-firma-guardada');
-        if (guardadas[quien] || rechazadas.indexOf(FIRMAS[quien].tipo) === -1) return;
+        var clave = 'firma:' + FIRMAS[quien].tipo + ':' + String(parte.id);
+        if (guardadas[quien] || !leidos.rechazos.some(function (x) { return x && x.clave === clave; })) return;
         if (n.enLugarDe) n.parentNode.insertBefore(n.enLugarDe, n); // vuelve a faltar
         n.remove();
       });
