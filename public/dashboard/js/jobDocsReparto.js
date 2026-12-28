@@ -319,12 +319,15 @@ async function abrirParteDelTrabajo(job, o) {
   const boton = o && o.boton;
   const avisarDelFallo = (o && o.avisarDelFallo) || (() => {});
   const cal = window.quoteCaducidad;
-  const abrirElParte = (parte) => {
-    if (window.renderAppView) window.renderAppView('parte-detail', { parteId: parte.id });
+  // SCRUM-1762bf · `desde` es dónde se estaba al pulsar: si se ha ido a otra pantalla, no se le lleva al parte.
+  const abrirElParte = (parte, desde) => {
+    if (window.renderAppView && (window.location || {}).hash === desde) window.renderAppView('parte-detail', { parteId: parte.id });
   };
-  const crearElParte = async () => abrirElParte(
-    await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }),
-  );
+  const crearElParte = async () => {
+    const desde = (window.location || {}).hash;
+    abrirElParte(await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }), desde);
+  };
+  const alPulsar = (window.location || {}).hash;
   if (boton) boton.disabled = true;
   try {
     const [lista, merchant] = await Promise.all([apiRequest('/admin/partes'), apiRequest('/admin/merchant')]);
@@ -332,7 +335,7 @@ async function abrirParteDelTrabajo(job, o) {
     const suyos = (lista && Array.isArray(lista.partes) ? lista.partes : [])
       .filter((p) => p && p.jobId === job.id);
     const deHoy = borradorDeHoy(suyos, merchant, new Date(), cal);
-    if (deHoy) { abrirElParte(deHoy); return; }
+    if (deHoy) { abrirElParte(deHoy, alPulsar); return; }
     // Crear el parte de un trabajo sin empezar lo EMPIEZA (servidor, SCRUM-1900b): si estaba agendado
     // para otro día, se pregunta antes. Con «Cancelar» no se crea nada.
     if (pideAvisoDeOtroDia(job, merchant, new Date(), cal)) {

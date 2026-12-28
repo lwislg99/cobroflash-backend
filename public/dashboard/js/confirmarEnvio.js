@@ -201,6 +201,14 @@ function avisarSiNoSeVe(caja) {
   if (caja.isConnected === false && caja.textContent) showToast(caja.textContent, 'error');
 }
 
+/**
+ * SCRUM-1762bf · Y SI LA RESPUESTA LLEGA TARDE, NO MUEVE A NADIE DE DONDE ESTÉ NI PINTA ENCIMA. ¿Sigue en su hueco la ficha que mandó el envío?
+ * Vale también si entretanto se ha repintado: se mira de qué es (`data-ficha`), no si es el mismo nodo.
+ */
+function sigueEnLaFicha(container, page) {
+  return [...container.children].some(function (n) { return n.dataset && n.dataset.ficha === page.dataset.ficha; });
+}
+
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
 function preguntarJuntoA(d) {
   const antes = textoLimpio(d.antes);

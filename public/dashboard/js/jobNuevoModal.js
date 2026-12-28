@@ -226,6 +226,7 @@ function abrirModalTrabajoNuevo(alCrear) {
     if (!customerId) { aviso('Elige un cliente.'); return; }
     btn.disabled = true;
     aviso('');
+    var desde = (window.location || {}).hash; // SCRUM-1762bf · si se ha ido a otra pantalla, no se le lleva a la ficha
     apiRequest('/admin/jobs', {
       method: 'POST',
       body: JSON.stringify({
@@ -237,10 +238,11 @@ function abrirModalTrabajoNuevo(alCrear) {
       }),
     }).then(function (job) {
       cerrar();
-      if (typeof alCrear === 'function') alCrear(job);
+      if (typeof alCrear === 'function' && (window.location || {}).hash === desde) alCrear(job);
     }).catch(function () {
       btn.disabled = false;
       aviso('No se ha podido abrir el trabajo.');
+      if (typeof avisarSiNoSeVe === 'function') avisarSiNoSeVe(alerta); // SCRUM-1762bf · la ventana se cerró
     });
   };
 }
