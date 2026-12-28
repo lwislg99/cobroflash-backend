@@ -22,9 +22,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/api.js', de: ' && (!foco || foco === document.body || items.includes(foco));', a: ';', cae: 'SCRUM-1762bc ⑤ · el foco no se le quita a una ventana, a quien ya lo tenga ni a otra pantalla' },
   { fichero: 'public/dashboard/js/api.js', de: 'trigger.isConnected && pantalla() === suPantalla', a: 'trigger.isConnected', cae: 'SCRUM-1762bc ⑤ · el foco no se le quita a una ventana, a quien ya lo tenga ni a otra pantalla' },
   { fichero: 'public/dashboard/js/api.js', de: 'if (suelto && trigger.isConnected && ', a: 'if (suelto && ', cae: 'SCRUM-1762bc ⑤ · el foco no se le quita a una ventana, a quien ya lo tenga ni a otra pantalla' },
-  { fichero: 'public/dashboard/js/api.js', de: "    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; }", a: '   ', cae: 'SCRUM-1762bc ⑥ · con el Intro aún apretado el «⋯» no se vuelve a abrir' },
+  { fichero: 'public/dashboard/js/api.js', de: "    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; } // el Intro que", a: '    // el Intro que', cae: 'SCRUM-1762bc ⑥ · con el Intro aún apretado el «⋯» no se vuelve a abrir' },
   { fichero: 'public/dashboard/js/api.js', de: "      overlay.addEventListener('pointerup', onLevantar);\n", a: '', cae: 'SCRUM-1762bc ⑦ · un toque sin `click` sobre la capa también la cierra, y no toca el menú siguiente' },
   { fichero: 'public/dashboard/js/api.js', de: '    clearTimeout(sinClic);\n    overflowOpenClose', a: '    overflowOpenClose', cae: 'SCRUM-1762bc ⑦ · un toque sin `click` sobre la capa también la cierra, y no toca el menú siguiente' },
+  { fichero: 'public/dashboard/js/api.js', de: "    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; } // el que abrió", a: '    // el que abrió', cae: 'SCRUM-1762bc ⑧ · el Intro o el Espacio que abre el «⋯», aún apretado, no elige; una pulsación nueva sí' },
+  { fichero: 'public/dashboard/js/api.js', de: "if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; } // el que abrió", a: "if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return; } // el que abrió", cae: 'SCRUM-1762bc ⑧ · el Intro o el Espacio que abre el «⋯», aún apretado, no elige; una pulsación nueva sí' },
 ];
 
 /** Una pantalla con su «⋯», un botón «Cobrar» que manda su petición, los relojes en la mano y un documento que recuerda quién escucha. */
@@ -182,4 +184,20 @@ test('SCRUM-1762bc ⑦ · un toque sin `click` sobre la capa también la cierra,
   for (const t of ['pointerdown', 'pointerup', 'click']) p.manda(t, p.capa());
   p.abre().pasa(350);
   assert.equal(p.abierto(), true, '🔴 el reloj del toque anterior cierra el menú que se acaba de abrir');
+});
+
+test('SCRUM-1762bc ⑧ · el Intro o el Espacio que abre el «⋯», aún apretado, no elige; una pulsación nueva sí', () => {
+  for (const key of ['Enter', ' ']) {
+    let elegidas = 0;
+    const p = pantalla({ alElegir: () => { elegidas += 1; } });
+    // Lo que hace el navegador: si nadie evita la tecla, el botón que tiene el foco se pulsa.
+    const tecla = (repeat) => { const en = p.doc.activeElement; if (!p.manda('keydown', en, { key, repeat }).evitado) p.manda('click', en, { detail: 0 }); };
+    p.boton.focus();
+    tecla(false);
+    assert.deepEqual([p.abierto(), p.doc.activeElement === p.opcion], [true, true], '🔴 CIEGO: el «⋯» no se abre con la tecla, o el foco no va a la primera opción');
+    for (let i = 0; i < 5; i += 1) tecla(true);
+    assert.deepEqual([elegidas, p.abierto()], [0, true], '🔴 dejar apretada la tecla al abrir el «⋯» elige la primera opción');
+    tecla(false);
+    assert.deepEqual([elegidas, p.abierto()], [1, false], '🔴 una pulsación nueva, justo después de soltar, ya no elige');
+  }
 });

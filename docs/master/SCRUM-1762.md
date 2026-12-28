@@ -1340,6 +1340,8 @@ A9: comprobación → `tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs`
   (`tragarClicRepetido`): 600 ms y a menos de 40 px. En cualquier otro sitio, el toque llega enseguida.
 - **Teclado.** Al elegir con Intro o Espacio, el foco vuelve al «⋯». No si la opción ha abierto una ventana, se ha llevado el foco o ha cambiado de
   pantalla. Con el Intro aún apretado, el «⋯» no se reabre.
+- **Tecla apretada al abrir.** Un Intro o un Espacio mantenido al abrir el «⋯» elegía la primera opción, que puede ser de cobrar o enviar. Ahora no
+  elige, tampoco al soltarlo; una pulsación nueva sí.
 - **Tras deslizar.** Con la página aún en marcha, el toque solo la frena y el navegador no manda `click`: la capa se quedaba. Ahora se cierra a los
   0,35 s de levantar el dedo, cuando ya no puede llegar un `click` a lo de debajo.
 
@@ -1349,13 +1351,13 @@ Medido en Edge, con el panel de verdad, a 390 con toque y a 1280 con ratón:
 |---|---|---|
 | «Atrás» con el menú abierto (trabajo, presupuesto y albarán) | se queda, 6 de 6 | se cierra, 6 de 6 |
 | Doble toque en una opción, con menos de 600 ms | pulsa lo de debajo | no pulsa nada |
+| Dejar Intro o Espacio apretado al abrir | elige la primera opción | no elige |
 | Elegir con Intro cinco veces seguidas | la segunda ya no llega | llegan las cinco |
 | Tocar fuera tras deslizar rápido la hoja, a 390 | se queda abierto 11 de 24 | 0 de 24 |
 
 **Límites**
 - Dos toques separados más de 600 ms son dos toques.
 - Si la opción repinta la fila («Marcar terminado»), el «⋯» de antes ya no existe y el foco se pierde, como hasta ahora.
-- Un Intro mantenido al ABRIR el «⋯» elige la primera opción. Ya pasaba y no se ha tocado.
 - No se ha mirado en un iPhone.
 
 Mutaciones: catálogo → tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs

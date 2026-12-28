@@ -1434,6 +1434,7 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
   const onAtras = () => close(false);
   const onKey = (e) => {
     if (!panel) return;
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; } // el que abrió el menú, aún apretado, no elige
     const i = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') { e.preventDefault(); focusItem(i + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); focusItem(i - 1); }
