@@ -23,6 +23,8 @@ import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsig
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
 import { cuotaSchema, guardarCuota, leerCuota, quitarCuota } from '../../domain/cuotaDeInstalacion'; // SCRUM-2198ak
+import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHizo } from '../../domain/revisionDeFuera'; // SCRUM-2198am
+import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
 import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
@@ -611,6 +613,72 @@ router.post('/planes/:id/visitas', soloConMantenimientos, requireRole('admin'), 
     recordAudit({ merchantId, teamMemberId: req.teamMemberId ?? null, action: 'trabajo_creado', entityType: 'job', entityId: visita.jobId });
     return res.status(201).json(visita);
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/planes/:id/visitas', err); }
+});
+
+// ── SCRUM-2198am · UNA REVISIÓN HECHA A DISTANCIA O EN PAPEL ─────────────────────────────────────────
+//
+// La que no pasó por un parte de YaQu. No crea trabajo, ni parte, ni aviso: mueve la fecha del plan y queda en su historial,
+// donde siempre dice que no está firmada aquí.
+
+const deFueraSchema = z.object({
+  doneOn: dia,
+  how: z.enum(COMO),
+  // Uno de los dos. `doneById: null` es el propietario, como en la visita; el nombre es para quien no está en el equipo.
+  doneById: idSchema.nullable().optional(),
+  doneByName: z.string().trim().min(1).max(120).optional(),
+  note: z.string().trim().max(500).nullable().optional().transform((v) => v || null),
+  claveEnvio: z.string().refine(claveDeEnvioValida),
+}).refine((b) => (b.doneById === undefined) !== (b.doneByName === undefined), { path: ['doneById'] });
+
+async function quienLaHizo(tx: Prisma.TransactionClient, merchantId: number, id: number | null | undefined, nombre: string | undefined): Promise<QuienLaHizo> {
+  if (nombre !== undefined) return { kind: 'other', id: null, name: nombre };
+  if (id == null) return { kind: 'owner', id: null, name: null };
+  // También quien ya no está activo: la pudo hacer cuando lo estaba.
+  const suyo = await tx.teamMember.findFirst({ where: { id, merchantId }, select: { name: true } });
+  if (!suyo) throw new Rechazo(400, { error: 'invalid_assignee' });
+  return { kind: 'member', id, name: suyo.name };
+}
+
+// POST /admin/maintenance/planes/:id/revisiones-de-fuera — apuntarla. Repetir el envío con su clave no la apunta dos veces
+router.post('/planes/:id/revisiones-de-fuera', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const { doneById, doneByName, ...datos } = leer(deFueraSchema, {
+      doneOn: req.body?.doneOn, how: req.body?.how, doneById: req.body?.doneById, doneByName: req.body?.doneByName,
+      note: req.body?.note, claveEnvio: req.body?.claveEnvio,
+    });
+    const merchantId = req.merchantId;
+    const zona = await zonaDeLaEmpresa(merchantId);
+    if (datos.doneOn > diaNaturalEn(new Date(), zona)) throw noVale('fecha_en_el_futuro', 'doneOn');
+    const r = await conCerrojo(merchantId, async (tx: Prisma.TransactionClient) => apuntarDeFuera(
+      tx, merchantId, id, { ...datos, doneBy: await quienLaHizo(tx, merchantId, doneById, doneByName) }, { teamMemberId: req.teamMemberId ?? null, zona },
+    ));
+    if (!r) throw noEncontrado();
+    if (r.no) throw new Rechazo(409, r.no);
+    return res.status(r.nueva ? 201 : 200).json({ revision: r.revision, plan: r.plan });
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/planes/:id/revisiones-de-fuera', err); }
+});
+
+// DELETE /admin/maintenance/planes/:id/revisiones-de-fuera/:revisionId — deshacerla: el plan vuelve a como estaba, si nada viene detrás
+router.delete('/planes/:id/revisiones-de-fuera/:revisionId', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const [id, revisionId] = [idDeLaRuta(req.params.id), idDeLaRuta(req.params.revisionId)];
+    const merchantId = req.merchantId;
+    const zona = await zonaDeLaEmpresa(merchantId);
+    const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => deshacerDeFuera(tx, merchantId, id, revisionId, { teamMemberId: req.teamMemberId ?? null, zona }));
+    if (!r) throw noEncontrado();
+    if (r.no) throw new Rechazo(409, r.no);
+    return res.json({ plan: r.plan });
+  } catch (err) { return contestarFallo(res, 'DELETE /admin/maintenance/planes/:id/revisiones-de-fuera/:revisionId', err); }
+});
+
+// GET /admin/maintenance/planes/:id/historial — las hechas: firmadas en YaQu y de fuera, cada una con su origen
+router.get('/planes/:id/historial', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id));
+    if (!historial) throw noEncontrado();
+    return res.json(historial);
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/planes/:id/historial', err); }
 });
 
 // GET /admin/maintenance/revisiones — vencidas, este mes y próximas

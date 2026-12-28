@@ -148,7 +148,8 @@ export async function firmarYCompletarRevision<T>(
   });
   if (plan) {
     const proxima = venceElDia(sumarMeses(dia, plan.intervalMonths), zona);
-    await tx.maintenancePlan.updateMany({ where: { id: plan.id, merchantId }, data: { lastDoneOn: new Date(dia), nextDueAt: proxima } });
+    // SCRUM-2198am · nunca hacia atrás: mientras este parte esperaba cobertura se pudo apuntar otra revisión más reciente.
+    await tx.maintenancePlan.updateMany({ where: { id: plan.id, merchantId, OR: [{ lastDoneOn: null }, { lastDoneOn: { lte: new Date(dia) } }] }, data: { lastDoneOn: new Date(dia), nextDueAt: proxima } });
   }
   return firmado;
 }

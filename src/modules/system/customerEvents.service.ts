@@ -5,6 +5,9 @@
 // no rompen el flujo principal.
 import { prisma } from '../../core/db/prisma';
 
+/** SCRUM-2198am · una revisión de mantenimiento hecha a distancia o en papel. La escribe y la lee `revisionDeFuera.ts`. */
+export const REVISION_DE_FUERA = 'revision_de_fuera';
+
 export type CustomerEventInput = {
   merchantId: number;
   customerId: number | null | undefined;
@@ -105,11 +108,13 @@ export function eventosSinImporte<T extends { type: string; title?: string | nul
  * (ENT-3: comunicaciones y hechos del sistema — presupuesto enviado, factura emitida…). Una nota
  * es una anotación PRIVADA del profesional, no un hecho que le pasó al cliente, y tiene su propia
  * sección (`notasDelCliente.ts`, `listarNotas`). Mezclarlas aquí las duplicaría en las dos listas.
+ *
+ * SCRUM-2198am · Y las revisiones de fuera: esta lista le llega al técnico entera, con su nota, y tienen su propio historial.
  */
 export async function listCustomerEvents(merchantId: number, customerId: number, take = 50) {
   try {
     return await (prisma as any).customerEvent.findMany({
-      where: { merchantId, customerId, type: { not: 'nota' } },
+      where: { merchantId, customerId, type: { notIn: ['nota', REVISION_DE_FUERA] } },
       orderBy: { createdAt: 'desc' },
       take,
     });

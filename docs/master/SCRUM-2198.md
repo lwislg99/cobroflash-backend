@@ -1627,3 +1627,40 @@ de base: la fecha ya se guardaba. Con las dos firmas manda la del cliente, como 
 - 🟠 Si una revisión se hizo en varias visitas, consta el día de la que la completa al subir, aunque otra se firmara después.
 - 🟠 Las revisiones que ya constan no se corrigen.
 - 🟠 Un tamaño de logo que ya se perdió del historial no se recupera.
+
+## 2198am · Apuntar una revisión hecha a distancia o en papel (mitad servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2198am-revision-de-fuera` · 28-dic-2026
+**Medido contra:** `origin/main` = `1afce1020a8225f1cbe36ab4afe997677fc144ba` · 2026-12-28T19:11:12Z
+A9: sin fallo que generalice — son rutas nuevas.
+Mutaciones: catálogo → `tests/scrum2198am-revision-de-fuera.test.mjs`
+
+Hasta ahora una revisión solo contaba como hecha al firmar un parte. La que se hizo a distancia o quedó en papel no se podía apuntar, y el plan seguía contando
+desde la anterior. Todo detrás de `MAINTENANCE_ENABLED`, solo para el administrador, y sin cambio de base.
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /admin/maintenance/planes/:id/revisiones-de-fuera` | La apunta: `{ doneOn, how: 'remote' \| 'paper', doneById \| doneByName, note?, claveEnvio }` |
+| `DELETE /admin/maintenance/planes/:id/revisiones-de-fuera/:revisionId` | La deshace: el plan vuelve a sus dos fechas de antes |
+| `GET /admin/maintenance/planes/:id/historial` | Las hechas de ese plan, con su origen (`visit`, `remote`, `paper`), `signed` y `canUndo` |
+
+- **Mueve el plan como una firmada:** la última es ese día y la próxima se cuenta desde él. Los filtros y la agenda ya leen esas dos fechas.
+- **Dónde vive:** en `CustomerEvent`, como las notas del cliente. No es un trabajo, porque nadie va a ir: saldría en la agenda y en el portal del cliente. Se va
+  con el cliente al borrarlo y lo sigue al fusionarlo. No sale en «Actividad reciente», que la recibe el técnico con la nota dentro.
+- **Nunca parece un parte:** cada una lleva `signed: false` y `jobId: null` escritos. YaQu no dice que valga para nada: solo que alguien la apuntó.
+- **Una visita abierta lo impide** (`visit_already_open`), y también una revisión de ese día o posterior (`later_revision_exists`).
+- **Dos veces la misma:** con la misma `claveEnvio` contesta la que ya está. Con otra cosa dentro, `key_reused`; si se deshizo, `already_undone`.
+- **Deshacer**, solo si nada viene detrás (`cannot_undo`): otra revisión, también una firmada el mismo día, una visita abierta, o la próxima fecha cambiada a mano.
+- **A la vez:** el cerrojo de instalaciones y la fila del plan, que es lo que toca la firma de un parte, que no coge ese cerrojo.
+- **La firma de un parte ya no lleva el plan hacia atrás.** Firmado sin cobertura el 8 y subido cuando ya consta otra del 10, el trabajo guarda el 8 y el plan se queda en el 10.
+- **Rastro:** `revision_de_fuera_apuntada` y `revision_de_fuera_deshecha`, en la misma transacción, con fechas y sin nombres ni la nota. Las dos, APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374).
+
+### Límites
+
+- 🟠 No hay pantalla: las tres rutas están declaradas en `scripts/_sin-consumir-declarados.json`.
+- 🟠 No se puede apuntar una más antigua que la última que consta.
+- 🟠 No lleva lista de comprobación ni archivos adjuntos.
+- 🟠 Se apunta en un plan. Si la instalación tiene dos, el otro no se mueve: si una revisión vale por la otra no lo decide YaQu.
+- 🟠 El historial no dice quién hizo las firmadas en YaQu: lo dice su trabajo.
+- 🟠 La última revisión que trajo un Excel no es una fila del historial: solo consta su fecha.
+- 🟠 Una instalación traída de un Excel con una revisión apuntada ya no se quita al deshacer esa importación, aunque la revisión se deshaga después.
