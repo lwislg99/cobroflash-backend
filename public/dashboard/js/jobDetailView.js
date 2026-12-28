@@ -1753,14 +1753,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     lineaTarea.cuerpo.appendChild(campoTarea);
     lineaTarea.cuerpo.appendChild(ayudaTarea);
     campoTarea.addEventListener('blur', async () => {
+      if (campoTarea.value.trim() === tarea) campoTarea.removeAttribute('data-sin-guardar'); // SCRUM-1762bp · nada pendiente: el repintado ya puede venir
       if (campoTarea.value.trim() === tarea) return; // nada que guardar
       const nueva = campoTarea.value.trim();
       try {
         await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ queHayQueHacer: campoTarea.value }) }));
+        campoTarea.removeAttribute('data-sin-guardar');
         tarea = nueva; // SCRUM-1762bl · el campo puede seguir a la vista: lo siguiente se compara con lo guardado
         refrescar();
       } catch {
-        campoTarea.value = tarea; // se deshace lo tecleado: mentir sería peor
+        if (!seQuedaLoEscrito(container, campoTarea)) {
+          campoTarea.value = tarea; // se deshace lo tecleado: mentir sería peor
+        }
         decirFallo(ERROR_GUARDAR_TAREA);
       }
     });
@@ -1824,13 +1828,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
 
   nombreInput.addEventListener('blur', async () => {
     const nuevo = nombreInput.value.trim();
-    if (nuevo === nombreTrabajo) return; // nada que guardar
+    if (nuevo === nombreTrabajo) { nombreInput.removeAttribute('data-sin-guardar'); return; } // nada que guardar
     try {
       await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { titulo: nuevo } }));
+      nombreInput.removeAttribute('data-sin-guardar');
       nombreTrabajo = nuevo;
       refrescar(); // la cabecera y las migas se recalculan desde el dato, no a mano
     } catch {
-      nombreInput.value = nombreTrabajo; // se deshace lo tecleado: mentir sería peor
+      if (!seQuedaLoEscrito(container, nombreInput)) nombreInput.value = nombreTrabajo; // se deshace lo tecleado: mentir sería peor
       decirFallo('No se pudo guardar el nombre del trabajo.');
     }
   });
@@ -1876,13 +1881,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
 
   dirInput.addEventListener('blur', async () => {
     const nueva = dirInput.value.trim();
-    if (nueva === direccionObra) return; // nada que guardar
+    if (nueva === direccionObra) { dirInput.removeAttribute('data-sin-guardar'); return; } // nada que guardar
     try {
       await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { direccion: nueva } }));
+      dirInput.removeAttribute('data-sin-guardar');
       direccionObra = nueva;
       refrescar(); // el rail se repinta desde el dato: el bloque DÓNDE aparece solo
     } catch (e) {
-      dirInput.value = direccionObra; // se deshace lo tecleado: mentir sería peor
+      if (!seQuedaLoEscrito(container, dirInput)) dirInput.value = direccionObra; // se deshace lo tecleado: mentir sería peor
       // El 409 de la firma sellada trae su propio motivo y se enseña TAL CUAL: «no se pudo» sin
       // decir por qué obligaría al profesional a adivinar por qué su trabajo es distinto.
       decirFallo(mensajeParaPersona(e, 'No se pudo guardar la dirección de la obra.'));
@@ -4844,9 +4850,11 @@ function pintarNotasInternas(body, job) {
   // ⚠️ Y solo si CAMBIÓ. Sin esa comparación, abrir el detalle y cerrarlo mandaría un PATCH por
   // cada visita — escrituras que nadie pidió sobre un campo que otra pantalla también toca.
   ta.addEventListener('blur', () => {
+    if ((job.notes || '') === ta.value) delete ta.dataset.sinGuardar; // SCRUM-1762bp · como en los otros campos
     if ((job.notes || '') === ta.value) return;
+    const mandadas = ta.value; // SCRUM-1762bp · se puede seguir escribiendo mientras se guardan: lo de después también se guarda al salir
     guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ notes: ta.value }) }))
-      .then(() => { ta.removeAttribute('data-sin-guardar'); job.notes = ta.value; showToast('✓ Notas guardadas'); })
+      .then(() => { ta.removeAttribute('data-sin-guardar'); job.notes = mandadas; showToast('✓ Notas guardadas'); })
       // SCRUM-1762bl · lo escrito se queda en el campo: un repintado que esperara se lo llevaría.
       .catch(() => { ta.setAttribute('data-sin-guardar', ''); showToast('No se pudieron guardar las notas', 'error'); });
   });
