@@ -897,6 +897,7 @@ async function fetchInvoiceDetail(id) {
         } catch (e) {
           fin(false);
           setStatus('error', mensajeParaPersona(e, 'No se pudo confirmar el Bizum.')); // SCRUM-1233r
+          avisarSiNoSeVe(statusBox); // SCRUM-1762az
           btnBizum.disabled = false;
           armed = false;
           btnBizum.className = 'btn-secondary btn-sm';

@@ -1241,3 +1241,62 @@ El menú sale pegado a su botón, igual que antes: a 5,33 px en casi todas y a 2
 **Límite:** en yaqu.app no se ha visto perder el toque, en unas 135 cargas. Está reproducido solo en el banco.
 
 Mutaciones: catálogo → tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs
+## 27-dic-2026 · SCRUM-1762ay · Los avisos en rojo de main
+
+**Medido contra:** `origin/main` = `e3201c6df01f444a325d9ff05e0e692b33409307` · 2026-12-28T08:46:36Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, verdes en los que terminaron. De los que solo avisan:
+
+| Aviso | Rojo desde | Causa | Estado |
+|---|---|---|---|
+| Meta-guard, una de sus siete partes muere y el veredicto sale ciego | #4094 (la prueba entró con #4090) | una mutación de `scrum2198m` compara miles de filas y no acaba | arreglado aquí |
+| Meta-guard, `scrum2198p` muda | #4107 a #4113 | su mutación ⑨ se había quedado sin efecto | ya lo arregló SCRUM-2198r |
+| Meta-guard, `scrum1403` muda | #4124 | SCRUM-1762am añade a la ficha del cliente otra llamada a la misma pregunta, y el recuento «al menos dos» ya no nota que falte la de las cifras | arreglado aquí: la ruta pregunta una vez y usa la respuesta en los dos sitios. Contesta lo mismo; la prueba no se toca |
+| Trinquete de zona, `scrum2198i` | #4115 | la hora de la visita se pinta con la del aparato, no con la de la empresa | arreglado en la prueba, que mide en Madrid. La pantalla no cambia: ver pendientes |
+
+**Pendiente, no hecho**
+- Las horas de todo el panel según la zona de la empresa. Hoy las citas se pintan y se escriben con la del aparato: `mantenimientosView.js`,
+  `jobDetailView.js`. Entre Madrid y Canarias es una hora; el día solo cambia cerca de medianoche o con el aparato en otro país.
+- `scripts/_marca-de-arbol.mjs`, `instalarRedDeSeguridad`: si paran el meta-guard, devuelve los ficheros y revienta con «salir is not a function»,
+  porque quien la llama le pasa `undefined`. Sale 1, que se lee como «muda», en vez de 3. Arreglarlo cambia ese código, y por eso queda apuntado.
+- `scrum2198m`: si alguien quitara el tope de detectores, la prueba se quedaría comparando en vez de decirlo. Hay que cambiar ese aserto.
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+Mutaciones: catálogo → tests/scrum1403-el-tecnico-y-las-otras-puertas.test.mjs
+
+## 28-dic-2026 · SCRUM-1762az · La pregunta de Bizum, entera, y el fallo que se lee al volver
+
+**Medido contra:** `origin/main` = `a1792bf9a874ed4331a36b83b90204d0298099b3` · 2026-12-28T09:04:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs`
+
+**La pregunta.** «¿Has recibido … en tu Bizum? Sí, confirmar» no partía en líneas y no se leía el final. Solo estilos, a todos los anchos. Medido
+en Edge con un nombre de 62 letras y 45.678,90 €: borde derecho del botón, y alto.
+
+| Ancho | Factura, antes | Factura, ahora | Trabajo, antes | Trabajo, ahora |
+|---|---|---|---|---|
+| 360 | 970 | 331 · 88 px | 843 | 331 · 76 px |
+| 390 | 970 | 361 · 88 px | 843 | 361 · 61 px |
+| 430 | 970 | 401 · 70 px | 843 | 401 · 61 px |
+| 1001 | 1234 | 956 · 52 px | 1107 | 600 · 76 px |
+| 1280 | 1234 | 919 · 52 px | 1107 | 879 · 46 px |
+| 1440 | 1234 | 1055 · 52 px | 1107 | 991 · 46 px |
+
+Con un nombre corto, a 1280 y 1440 queda igual que antes, porque ya cabía. También cabe con uno de 64 letras sin espacios. Sin preguntar, ni un elemento de las dos pantallas cambia de sitio.
+
+**El fallo.** Si se sale con el envío en marcha, se vuelve y falla, el aviso se pintaba en la pantalla de antes, que ya no está. Ahora el mismo
+texto sale en el aviso flotante, como en la lista de Trabajos: cobrar el resto, emitir desde la ficha del trabajo, facturar lo entregado, la
+factura del presupuesto y los dos Bizum. El de «Consolidar» sale dentro de su ventana si se ha vuelto a abrir, y flotando si no. Sin salir, donde
+siempre y solo ahí. Medido con la respuesta parada, con error del servidor y sin red: una petición, un aviso y a la vista a 360, 390, 430 y 1280.
+
+En la ficha del albarán pasaba lo mismo si se volvía por otra pantalla: ahora se lee al emitir, enviar a firmar, facturar con el presupuesto,
+enviar por WhatsApp, subir una foto y duplicar. Si solo falla la carga de la ficha y ya se ha salido, no se dice nada, como antes.
+
+Las peticiones no cambian, nada se repite solo y no hay textos nuevos.
+
+**Límites**
+- «Facturar con el presupuesto» desde el albarán está en la prueba, no medido en navegador.
+- No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs
