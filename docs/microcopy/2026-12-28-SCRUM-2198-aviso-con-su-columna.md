@@ -1,7 +1,9 @@
 # En qué columna está lo que dice cada aviso · SCRUM-2198ah
 
-**Pendiente de firma.** Propuesto el 2026-12-28. En `public/dashboard/js/traerInstalaciones.js`, paso «Revisar», debajo de cada aviso o motivo de una
-fila. Mientras no se firme lleva su marca de pendiente en el código.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25310.
+
+En `public/dashboard/js/traerInstalaciones.js`, paso «Revisar», debajo de cada aviso o motivo de una
+fila. La alternativa no se eligió.
 
 ## 1 · La columna, con el título que tiene en el Excel
 

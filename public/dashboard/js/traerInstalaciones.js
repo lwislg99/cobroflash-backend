@@ -196,8 +196,7 @@
 
   // Ficha: docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md. Delante va `TEXTOS.columna`, ya firmado: «Columna E «Última revisión»».
   const DONDE = {
-    // [PENDIENTE microcopy oficial] — SCRUM-2198ah, en docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md
-    titulo: '«{titulo}»',
+    titulo: '«{titulo}»', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25310)
   };
 
   // Los papeles del servidor (`ROLES` en leerInstalaciones.ts), en el orden en que se buscan. La prueba compara los dos.

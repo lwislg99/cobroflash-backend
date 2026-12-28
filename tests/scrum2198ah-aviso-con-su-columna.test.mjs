@@ -25,6 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "valor, roles: [rol] }", a: 'valor }', cae: 'SCRUM-2198ah ② cada aviso y cada motivo del servidor lleva su columna, y solo si es del archivo' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '.filter((i) => i >= 0);', a: ';', cae: 'SCRUM-2198ah ② cada aviso y cada motivo del servidor lleva su columna, y solo si es del archivo' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "dudas.some((x) => x.roles?.includes('ultima')) ? ['proxima'] : ", a: '', cae: 'SCRUM-2198ah ② cada aviso y cada motivo del servidor lleva su columna, y solo si es del archivo' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: ", roles: conAlgo(d, 'sitio', 'direccion') }", a: ' }', cae: 'SCRUM-2198ah ② cada aviso y cada motivo del servidor lleva su columna, y solo si es del archivo' },
   { fichero: 'src/modules/system/domain/importadorCatalogo/motor.ts', de: ', ...(r.roles && { roles: r.roles }) };', a: ' };', cae: 'SCRUM-2198ah ② cada aviso y cada motivo del servidor lleva su columna, y solo si es del archivo' },
   { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: 'dudas: dudas.map(({ roles: suyos, ...d }) => ({ ...d, ...suColumna(suyos) }))', a: 'dudas: dudas.map((d) => ({ ...d, ...suColumna(d.roles) }))', cae: 'SCRUM-2198ah ③ el contrato gana un campo y no pierde ni cambia ninguno' },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '=== igualQue(x)) === i)', a: '=== igualQue(x)) >= 0)', cae: 'SCRUM-2198ah ④ dos avisos nunca se leen igual: ni con dos columnas de igual título, ni con lo mismo repetido en la celda' },
@@ -172,6 +173,13 @@ test('SCRUM-2198ah ② cada aviso y cada motivo del servidor lleva su columna, y
     assert.ok(dice, `🔴 CIEGO: la fila ${i + 2} no dice «${motivo}»: ${JSON.stringify([f.motivo, f.dudas])}`);
     assert.deepEqual(dice.columnas, columnas, `🔴 «${motivo}» no dice bien dónde está`);
   });
+  // Un «12/25/2025» en el Excel deja en duda las demás fechas. Va aparte: dejaría en duda las de los otros casos.
+  const dudosa = await analizar([TITULOS, fila({ nombre: 'A', ultima: '12/25/2025' }), fila({ nombre: 'B', proxima: '03/04/2027' })], { mapeo });
+  assert.deepEqual(dudosa.filas[2].dudas.filter((d) => d.motivo === 'fecha_dudosa'), [{ motivo: 'fecha_dudosa', valor: '03/04/2027', columnas: [8] }]);
+  // Dos sitios del cliente en la misma dirección, o con el mismo nombre: señala lo que trae la fila.
+  T.customerSite = [1, 2].map((id) => ({ id, customerId: 1, name: 'Nave', address: 'Calle Falsa 9' }));
+  const sitio = await analizar([TITULOS, fila({ nombre: 'A', direccion: 'Calle Falsa 9' }), fila({ nombre: 'B', sitio: 'Nave' })], { mapeo }).finally(() => { T.customerSite = []; });
+  assert.deepEqual(sitio.filas.slice(1).map((f) => f.dudas.filter((d) => d.motivo === 'sitio_dudoso').map((d) => d.columnas)), [[[3]], [[2]]]);
   // La última que no vale ya está dicha: «no trae fecha» señala solo la otra.
   assert.deepEqual(r.filas[3].dudas.map((d) => [d.motivo, d.columnas]), [['ultima_en_el_futuro', [7]], ['sin_fecha_de_revision', [8]]], '🔴 dice que no trae fecha donde sí la trae');
   // Sin esa columna en el Excel no se señala ninguna.

@@ -1418,7 +1418,7 @@ Con dos fechas mal en la misma fila salía dos veces «Fecha que no se entiende:
 - El título es texto, nunca HTML. Uno larguísimo se corta a dos líneas en la pantalla; la letra va delante y no se corta.
 - «Sin revisión: no trae fecha» ya no señala la última revisión cuando sí la trae y es la que no vale.
 - **Contrato** de `/import/analizar` y `/import/ejecutar`: cada aviso, y cada fila que no entra, gana `columnas` (números, 0 es la primera) si está en alguna. No cambia nada más.
-- Texto nuevo, pendiente de firma: `docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md`.
+- Texto nuevo: `docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md`.
 
 ### Límites
 
