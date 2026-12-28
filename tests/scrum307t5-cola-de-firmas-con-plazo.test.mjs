@@ -52,6 +52,7 @@ const hasta = async (pasa) => { for (let i = 0; i < 300 && !(await pasa()); i++)
 const acaba = (p) => Promise.race([Promise.resolve(p).then((v) => ({ v })), pausa(3000).then(() => 'COLGADO')]);
 const con = (c, a) => todos(c).filter((x) => x && x.getAttribute && x.getAttribute(a) !== null);
 const sinRed = () => Object.assign(new Error('Failed to fetch'), { sinRed: true });
+const SIN_ATASCO = 50_000; // 10 s para el almacén
 const TRAZO = { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'Vecino' };
 
 /** Un móvil. `atascar(true)`: lo que se pida a `yaqu` se queda esperando. `atascar(false)`: entra todo, en su orden. */
@@ -70,7 +71,10 @@ function movil(disco = new IDBFactory()) {
   assert.equal(porQueEstariaCiego(b, RAIZ), null, '🔴 SUELO');
   const m = {
     b, ctx: b.ctx, disco, red: true, llego: [], contesta: () => ({ ok: true }),
-    atascar: (si) => { atascado = si; if (!si) for (const soltar of esperando.splice(0)) soltar(); },
+    // El plazo corto es para el almacén que NO contesta. Al que contesta se le deja el tope: con 60 ms también, y la máquina cargada,
+    // una lectura normal vencía y la cola salía «no contesta» sin estar atascada.
+    plazo: 300, // 60 ms para el almacén
+    atascar: (si) => { atascado = si; b.ctx.PLAZO_RED_MS = si ? m.plazo : SIN_ATASCO; if (!si) for (const soltar of esperando.splice(0)) soltar(); },
     enCola: async () => (await b.ctx.leerFirmasPendientes()).firmas,
     marca: () => b.ctx.huboColaAlgunaVez(),
     firmar: (id, cuerpo = TRAZO, tipo = 'parte') => b.ctx.firmarConRedDeSeguridad(id, cuerpo, () => m.pedir(`/admin/${tipo}/${id}/firmar`, { method: 'POST', body: JSON.stringify(cuerpo) }), tipo),
@@ -80,7 +84,7 @@ function movil(disco = new IDBFactory()) {
       return m.contesta(ruta, o);
     },
   };
-  Object.assign(b.ctx, { appMerchantId: 1, appTeamMemberId: 5, appUserRole: 'tecnico', apiRequest: m.pedir, PLAZO_RED_MS: 300 }); // 60 ms para el almacén
+  Object.assign(b.ctx, { appMerchantId: 1, appTeamMemberId: 5, appUserRole: 'tecnico', apiRequest: m.pedir, PLAZO_RED_MS: SIN_ATASCO });
   return m;
 }
 
@@ -198,7 +202,7 @@ test('SCRUM-307 T5 · 🔴 la ficha del parte deja firmar desde el principio, y 
     lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Revisión' }], firmoElCliente: false, firmoElTecnico: false,
     puedeEditarContenido: { ok: true, motivo: null }, puedeEditarPrecios: { ok: true, motivo: null }, fotos: [], huella: 'h1' });
   const c = m.b.mk('div'); m.ctx.document.body.appendChild(c); const pads = [];
-  m.ctx.PLAZO_RED_MS = 2500; // medio segundo: se pulsa con la lectura de la cola aún sin vencer
+  m.plazo = 2500; // medio segundo: se pulsa con la lectura de la cola aún sin vencer
   m.atascar(true);
   const pinta = m.ctx.renderParteDetailView(c, 7, { apiRequest: m.pedir, abrirPad: (p) => pads.push(p) });
   await hasta(() => con(c, 'data-parte-firmar').length); await pausa(100);
