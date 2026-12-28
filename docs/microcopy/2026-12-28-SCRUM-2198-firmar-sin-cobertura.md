@@ -2,7 +2,7 @@
 
 **Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25302. Se firmó la primera opción de cada texto; las alternativas no se eligieron.
 
-Solo en los partes que llevan lista de comprobación.
+El 1, solo en los partes que llevan lista de comprobación. El 2, desde SCRUM-1762be, en todos los partes: lo pidió el orquestador, con el mismo texto.
 
 ## 1 · Lo que falta por subir es de la lista, y sí va en la firma
 

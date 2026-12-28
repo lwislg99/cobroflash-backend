@@ -3474,7 +3474,7 @@
         // Se relanza el MISMO mensaje y NO se repinta: sin red, pedir el parte fallaría y taparía la
         // pantalla con «no se pudo cargar» detrás del pad.
         if (!r || r.estado !== window.FIRMA_A_SALVO) {
-          throw new Error(mensajeDelAlbaran(r && r.error, { encolada: !!(r && r.encolada), quedaAlgoSinSubir: !!(parte.checklist && o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));
+          throw new Error(mensajeDelAlbaran(r && r.error, { encolada: !!(r && r.encolada), quedaAlgoSinSubir: !!(o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));
         }
         // Confirmada: se repinta con lo que dice el SERVIDOR.
         if (typeof o.alFirmar === 'function') { try { await o.alFirmar(); } catch (_e) {} }
