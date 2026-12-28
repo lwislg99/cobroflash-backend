@@ -1153,6 +1153,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         setStatus('info', TEXTO_PROCESANDO);
         try {
           const copia = await apiRequest(`/admin/albaranes/${alb.id}/duplicar`, { method: 'POST' });
+          // SCRUM-1762bd · si se ha ido a otra pantalla no se le mueve de allí: se le dice que está creado.
+          if (!enPantallaEste()) { showToast(COPY_DUPLICADO_CREADO); return; }
           // El aviso tiene que sobrevivir a la navegación: un `setStatus` aquí se pierde al
           // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
           if (window.appState) window.appState.avisoDuplicado = true;

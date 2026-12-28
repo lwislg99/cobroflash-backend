@@ -1443,3 +1443,27 @@ Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
 - 🟠 Un «mal» sin decir qué falla cuenta como sin contestar, también en este aviso.
 - 🟠 Quien tenga abierto el panel de antes verá un error al terminar una revisión a medias hasta que recargue.
 - 🟠 Si el servidor rechaza el paro (400), el tiempo vuelve a correr, se dice, y la firma guardada espera hasta que se pare bien.
+## 2198ah · Traer instalaciones: cada aviso dice en qué columna está
+
+**Puesto:** S4 · **Rama:** `scrum-2198ah-aviso-con-su-columna` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:56:35Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+
+Con dos fechas mal en la misma fila salía dos veces «Fecha que no se entiende: 31/02/2025», sin decir de cuál hablaba. Le pasaba a todos los avisos y motivos.
+
+- Debajo de cada uno sale su columna, con la letra y el título que tiene en el Excel: «Columna C «Última revisión»». Si habla de dos, salen las dos.
+- La letra va siempre: dos columnas pueden llamarse igual. Sin título, sale solo la letra.
+- Lo que se leería igual en la misma fila sale una vez («12; 12» en los detectores).
+- El título es texto, nunca HTML. Uno larguísimo se corta a dos líneas en la pantalla; la letra va delante y no se corta.
+- «Sin revisión: no trae fecha» ya no señala la última revisión cuando sí la trae y es la que no vale.
+- **Contrato** de `/import/analizar` y `/import/ejecutar`: cada aviso, y cada fila que no entra, gana `columnas` (números, 0 es la primera) si está en alguna. No cambia nada más.
+- Texto nuevo: `docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md`.
+
+### Límites
+
+- 🟠 Siguen sin columna, porque no están en ninguna: «Ya está en YaQu», «Repetida en el archivo», «Se parece a una que ya tienes», «Sin nombre en el Excel: le ponemos este», y los
+  de cada cuánto o de la fecha si el Excel no trae esa columna.
+- 🟠 «Otra fila de esta instalación dice otra cosa» dice la columna, pero no cuál es la otra fila.
+- 🟠 Al terminar, las que no han entrado se cuentan por motivo, sin fila ni columna, como antes.

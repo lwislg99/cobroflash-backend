@@ -41,8 +41,10 @@ export type LoQueNace = {
   brand: string | null; modelName: string | null; serialNumber: string | null; installedOn: string | null;
   elements: AparatoLeido[]; plan: RevisionQueNace | null;
 };
-export type FilaCotejada = {
-  fila: number; estado: 'importar' | 'rechazada' | 'ignorada'; motivo: string | null; dudas: Duda[];
+/** SCRUM-2198ah · `columnas`: en cuáles del archivo está lo que se dice (0 es la primera). Sin ella, no es de ninguna. */
+type DondeEsta = { columnas?: number[] };
+export type FilaCotejada = DondeEsta & {
+  fila: number; estado: 'importar' | 'rechazada' | 'ignorada'; motivo: string | null; dudas: (Omit<Duda, 'roles'> & DondeEsta)[];
   crea: LoQueNace | null; instalacionId: number | null;
 };
 type Instalacion = {
@@ -54,6 +56,9 @@ type Instalacion = {
 /** Sin tildes, mayúsculas, espacios ni signos: «Bar Sol, S.L.» = «BAR SOL SL». */
 const igualado = (v: string | null | undefined) => normalizarCabecera(v ?? '') || (v ?? '').trim().toLowerCase();
 const junto = (...v: (string | null | undefined)[]) => v.filter(Boolean).join(', ');
+/** De esos datos de la fila, los que traen algo. */
+const conAlgo = <K extends keyof InstalacionLeida>(d: InstalacionLeida, ...cuales: K[]): K[] => cuales.filter((k) => d[k] !== null && d[k] !== '');
+type SinColumnas = Omit<FilaCotejada, 'columnas' | 'dudas'> & { dudas: Duda[]; roles?: readonly string[] };
 function agrupar<T>(filas: readonly T[], claves: (f: T) => (string | null | undefined)[]) {
   const m = new Map<string, T[]>();
   for (const f of filas) for (const k of new Set(claves(f))) if (k) { const suyas = m.get(k); if (suyas) suyas.push(f); else m.set(k, [f]); }
@@ -94,13 +99,13 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     if (deEseNif.length > 0) {
       const cual = deEseNif.length === 1 ? deEseNif : deEseNif.filter((c) => deEseNombre.includes(c));
       if (cual.length !== 1) return 'cliente_dudoso';
-      if (d.cliente !== '' && !deEseNombre.includes(cual[0])) dudas.push({ motivo: 'cliente_con_otro_nombre', valor: cual[0].name });
+      if (d.cliente !== '' && !deEseNombre.includes(cual[0])) dudas.push({ motivo: 'cliente_con_otro_nombre', valor: cual[0].name, roles: ['nif', 'cliente'] });
       return cual[0];
     }
     // Con un NIF que no está, un cliente que se llama igual pero tiene OTRO NIF es otra empresa.
     const cual = d.nif === null ? deEseNombre : deEseNombre.filter((c) => !c.taxId);
     if (cual.length !== 1) return cual.length === 0 ? 'cliente_no_encontrado' : 'cliente_dudoso';
-    if (d.nif !== null) dudas.push({ motivo: 'cliente_sin_nif', valor: d.nif });
+    if (d.nif !== null) dudas.push({ motivo: 'cliente_sin_nif', valor: d.nif, roles: ['nif'] });
     return cual[0];
   }
 
@@ -115,7 +120,7 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     const casan = deEseNombre.length === 0 || deEseNombre.length > 1 && enEsaDireccion.length === 1 ? enEsaDireccion : deEseNombre;
     if (casan.length === 1) return casan[0];
     if (casan.length === 0 && ctx.crearSitios) return { nuevo: sitioQueNace(d, customerId) };
-    dudas.push({ motivo: casan.length > 1 ? 'sitio_dudoso' : 'sitio_no_encontrado', valor: junto(d.sitio, d.direccion, d.cp, d.ciudad) });
+    dudas.push({ motivo: casan.length > 1 ? 'sitio_dudoso' : 'sitio_no_encontrado', valor: junto(d.sitio, d.direccion, d.cp, d.ciudad), roles: conAlgo(d, 'sitio', 'direccion') });
     return null;
   }
 
@@ -142,18 +147,18 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   }
 
   function revisionDe(d: InstalacionLeida, dudas: Duda[]): Instalacion['planes'][number] | null {
-    const sinPlan = (motivo: string, valor?: string) => { dudas.push({ motivo, ...(valor && { valor }) }); return null; };
+    const sinPlan = (motivo: string, roles: RolInstalacion[], valor?: string) => { dudas.push({ motivo, ...(valor && { valor }), roles }); return null; };
     let ultima = d.ultima;
-    if (ultima !== null && ultima > ctx.hoy) { dudas.push({ motivo: 'ultima_en_el_futuro', valor: ultima }); ultima = null; }
+    if (ultima !== null && ultima > ctx.hoy) { dudas.push({ motivo: 'ultima_en_el_futuro', valor: ultima, roles: ['ultima'] }); ultima = null; }
     if (d.sinLeer.proxima || d.sinLeer.periodicidad) return null; // ya está dicho, con lo que ponía
     const meses = d.meses ?? ctx.mesesSiNoDice;
-    if (meses === null) return sinPlan('sin_periodicidad');
-    if (d.proxima !== null && ultima !== null && d.proxima <= ultima) return sinPlan('proxima_antes_de_la_ultima', d.proxima);
+    if (meses === null) return sinPlan('sin_periodicidad', ['periodicidad']);
+    if (d.proxima !== null && ultima !== null && d.proxima <= ultima) return sinPlan('proxima_antes_de_la_ultima', ['proxima', 'ultima'], d.proxima);
     const nextDueOn = d.proxima ?? (ultima && sumarMeses(ultima, meses));
-    if (!nextDueOn) return sinPlan('sin_fecha_de_revision');
-    if (nextDueOn < '2000') return sinPlan('fecha_no_se_entiende', nextDueOn);
+    if (!nextDueOn) return sinPlan('sin_fecha_de_revision', dudas.some((x) => x.roles?.includes('ultima')) ? ['proxima'] : ['proxima', 'ultima']); // la última que no vale ya está dicha
+    if (nextDueOn < '2000') return sinPlan('fecha_no_se_entiende', [d.proxima ? 'proxima' : 'ultima'], nextDueOn);
     const cual = listaDe(meses);
-    if (!cual) return sinPlan('sin_lista_de_esos_meses', String(meses));
+    if (!cual) return sinPlan('sin_lista_de_esos_meses', conAlgo(d, 'meses').length ? ['periodicidad'] : [], String(meses));
     const tope = cual.lista?.maxIntervalMonths ?? null;
     return {
       checklistId: cual.lista?.id ?? null, clave: cual.clave, intervalMonths: meses, lastDoneOn: ultima, nextDueOn,
@@ -167,22 +172,30 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   const faltanListas = new Set<string>();
   const sinCliente = new Map<string, { cliente: string; nif: string | null; filas: number[] }>();
 
-  const filas = plan.filas.map((f): FilaCotejada => {
+  /** El Excel de la persona no sabe de papeles: lo que se dice va con SUS columnas. */
+  const suColumna = (roles: readonly string[] = []): DondeEsta => {
+    const columnas = roles.map((r) => plan.mapeo.columnas.findIndex((c) => c === r)).filter((i) => i >= 0);
+    return columnas.length > 0 ? { columnas } : {};
+  };
+  const conSuColumna = ({ roles, dudas, ...f }: SinColumnas): FilaCotejada =>
+    ({ ...f, dudas: dudas.map(({ roles: suyos, ...d }) => ({ ...d, ...suColumna(suyos) })), ...suColumna(roles) });
+
+  const filas = plan.filas.map((f): SinColumnas => {
     const dudas = [...f.dudas];
-    const no = (estado: 'rechazada' | 'ignorada', motivo: string | null, instalacionId: number | null = null): FilaCotejada =>
-      ({ fila: f.fila, estado, motivo, dudas, crea: null, instalacionId });
-    if (f.estado !== 'importar' || f.datos === null) return no(f.estado === 'rechazada' ? 'rechazada' : 'ignorada', f.motivo);
+    const no = (estado: 'rechazada' | 'ignorada', motivo: string | null, instalacionId: number | null = null, roles?: readonly string[]): SinColumnas =>
+      ({ fila: f.fila, estado, motivo, dudas, crea: null, instalacionId, roles });
+    if (f.estado !== 'importar' || f.datos === null) return no(f.estado === 'rechazada' ? 'rechazada' : 'ignorada', f.motivo, null, f.roles);
     const d = f.datos;
 
     const cliente = clienteDe(d, dudas);
     if (typeof cliente === 'string') {
       const k = `${d.nif ?? ''}|${igualado(d.cliente)}`;
       if (cliente === 'cliente_no_encontrado') sinCliente.set(k, { cliente: d.cliente, nif: d.nif, ...sinCliente.get(k), filas: [...(sinCliente.get(k)?.filas ?? []), f.fila] });
-      return no('rechazada', cliente);
+      return no('rechazada', cliente, null, conAlgo(d, 'cliente', 'nif'));
     }
     const customerId = cliente.id;
     const lugar = junto(d.sitio, d.direccion, d.cp, d.ciudad);
-    if (lugar.length > TEXTO_MAX) return no('rechazada', 'texto_demasiado_largo');
+    if (lugar.length > TEXTO_MAX) return no('rechazada', 'texto_demasiado_largo', null, conAlgo(d, 'sitio', 'direccion', 'cp', 'ciudad'));
     const name = d.nombre || d.sitio || d.direccion || cliente.name;
     // La referencia nuestra no depende de lo que se corrige en un Excel: marca, serie, fechas, detectores.
     const ref = d.referencia ?? REFERENCIA_NUESTRA + createHash('sha256')
@@ -190,7 +203,7 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
 
     const conEsaReferencia = porReferencia.get(ref);
     if (conEsaReferencia) {
-      return conEsaReferencia.customerId === customerId ? no('ignorada', 'ya_existe', conEsaReferencia.id) : no('rechazada', 'referencia_de_otro_cliente');
+      return conEsaReferencia.customerId === customerId ? no('ignorada', 'ya_existe', conEsaReferencia.id) : no('rechazada', 'referencia_de_otro_cliente', null, ['referencia']);
     }
     // Dada de alta a mano, o traída antes con otros datos: mismo cliente y mismo nº de serie, o mismo nombre sin que nada lo desmienta.
     const compatible = (a: string, b: string) => !a || !b || a === b;
@@ -214,9 +227,9 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     }
 
     const primera = nacen.get(ref);
-    if (primera && primera.customerId !== customerId) return no('rechazada', 'referencia_de_otro_cliente');
+    if (primera && primera.customerId !== customerId) return no('rechazada', 'referencia_de_otro_cliente', null, ['referencia']);
     if (primera && d.detectores.length === 0 && d.serie && primera.serialNumber && igualado(d.serie) !== igualado(primera.serialNumber)) {
-      return no('rechazada', 'misma_instalacion_con_otra_serie'); // ¿dos alarmas con el mismo nombre, o una con la serie mal? No se adivina
+      return no('rechazada', 'misma_instalacion_con_otra_serie', null, ['serie']); // ¿dos alarmas con el mismo nombre, o una con la serie mal? No se adivina
     }
     const elSitio = sitioDe(d, customerId, dudas);
     const sitio = elSitio && 'id' in elSitio ? elSitio : null, sitioNuevo = elSitio && 'nuevo' in elSitio ? elSitio.nuevo : null;
@@ -232,11 +245,12 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     const yaEsta = revision && suya.planes.find((p) => p.intervalMonths === revision.intervalMonths);
     const nueva = yaEsta ? null : revision;
     if (primera) {
-      for (const [campo, valor] of [['brand', d.marca], ['modelName', d.modelo], ['serialNumber', d.serie], ['installedOn', d.instalada], ['contractRef', d.contrato]] as const) {
-        if (valor && suya[campo] && igualado(valor) !== igualado(suya[campo])) dudas.push({ motivo: 'dato_distinto_en_otra_fila', valor });
+      for (const [campo, rol] of [['brand', 'marca'], ['modelName', 'modelo'], ['serialNumber', 'serie'], ['installedOn', 'instalada'], ['contractRef', 'contrato']] as const) {
+        const valor = d[rol];
+        if (valor && suya[campo] && igualado(valor) !== igualado(suya[campo])) dudas.push({ motivo: 'dato_distinto_en_otra_fila', valor, roles: [rol] });
         suya[campo] ??= valor;
       }
-      if (yaEsta && (yaEsta.nextDueOn !== revision.nextDueOn || yaEsta.lastDoneOn !== revision.lastDoneOn)) dudas.push({ motivo: 'fechas_distintas_en_otra_fila', valor: revision.nextDueOn });
+      if (yaEsta && (yaEsta.nextDueOn !== revision.nextDueOn || yaEsta.lastDoneOn !== revision.lastDoneOn)) dudas.push({ motivo: 'fechas_distintas_en_otra_fila', valor: revision.nextDueOn, roles: conAlgo(d, 'proxima', 'ultima') });
       if (d.detectores.length === 0 && !nueva) return no('ignorada', 'duplicada_en_el_fichero');
     }
     nacen.set(ref, suya);
@@ -255,7 +269,7 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
         plan: nueva && { checklistId: nueva.checklistId, clave: nueva.clave, intervalMonths: nueva.intervalMonths, lastDoneOn: nueva.lastDoneOn, nextDueOn: nueva.nextDueOn },
       },
     };
-  });
+  }).map(conSuColumna);
 
   const contadas = filas.filter(seCuenta);
   const n = (e: FilaCotejada['estado']) => contadas.filter((x) => x.estado === e).length;
