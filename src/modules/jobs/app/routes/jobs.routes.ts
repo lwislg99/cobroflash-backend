@@ -106,6 +106,7 @@ import {
 import { cambiosDelTrabajo, historialDelTrabajo } from '../../domain/historialDelTrabajo'; // SCRUM-2046
 import { decidirPaso, leerCompanero, type DecisionDePaso } from '../../domain/pasarTrabajo'; // SCRUM-2008
 import { filtroDeArchivados } from '../../domain/archivadoTrabajo'; // SCRUM-2127
+import { hayOtraVisitaAbierta, instalacionDelTrabajo, loQueFaltaDeLaRevision, MSG_OTRA_VISITA_ABIERTA } from '../../../maintenance/domain/visitaDelTrabajo'; // SCRUM-2198af
 
 const router = Router();
 
@@ -1197,7 +1198,8 @@ router.get('/:id', async (req, res) => {
         return res.status(404).json({ error: 'not_found' });
       }
     }
-    return res.json(trabajoParaElRol(await serializeJobDetail(job), req.userRole)); // SCRUM-1662 (c.21555)
+    const instalacion = await instalacionDelTrabajo(job); // SCRUM-2198af
+    return res.json({ ...trabajoParaElRol(await serializeJobDetail(job), req.userRole), ...(instalacion && { instalacion }) }); // SCRUM-1662 (c.21555)
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -1625,6 +1627,11 @@ router.patch('/:id', async (req, res) => {
         return res.status(409).json({ error: 'invalid_transition', from: job.status, to });
       }
       data.status = to;
+      // SCRUM-2198af · una revisión a medias se puede terminar, pero sabiéndolo: la primera vez se dice lo que falta y no se toca nada.
+      if (to === 'terminado' && req.body?.aunqueFalten !== true) {
+        const falta = await loQueFaltaDeLaRevision(job);
+        if (falta) return res.status(409).json({ error: 'revision_incompleta', ...falta });
+      }
       // Agendar exige fecha (L: agendado(scheduledAt)); si no llega, se conserva la existente
       if (to === 'agendado' && req.body?.scheduledAt === undefined && !job.scheduledAt) {
         return res.status(400).json({ error: 'scheduled_at_required' });
@@ -1739,9 +1746,14 @@ router.patch('/:id', async (req, res) => {
     // la discrepancia que `discrepanciaDeAsignacion` prohibe se produciria sola — y el guard
     // estaria vigilando un invariante que el propio codigo rompe.
     let asignadosAntes: number[] = [];
+    // SCRUM-2198af · terminada, dejó de contar como visita abierta y se ha podido crear otra: se mira y se escribe bajo el mismo cerrojo.
+    const vuelve = data.status === 'en_curso' && job.status === 'terminado' && job.maintenancePlanId != null;
     const updated = asignadosPedidos === null
-      ? await prisma.job.update({ where: { id }, data })
+      ? vuelve
+        ? await prisma.$transaction(async (tx) => ((await hayOtraVisitaAbierta(tx, job)) ? null : tx.job.update({ where: { id }, data })))
+        : await prisma.job.update({ where: { id }, data })
       : await prisma.$transaction(async (tx) => {
+        if (vuelve && (await hayOtraVisitaAbierta(tx, job))) return null;
         const j = await tx.job.update({ where: { id }, data });
         // SCRUM-2046 · ANTES de escribir: `escribirAsignados` borra la lista. Y después del `update` de
         // arriba, que ya tiene la fila del trabajo: dos guardados a la vez no leen el mismo «antes».
@@ -1749,6 +1761,7 @@ router.patch('/:id', async (req, res) => {
         await escribirAsignados(tx as unknown as ClienteDeAsignacion, id, asignadosPedidos as number[]);
         return j;
       });
+    if (!updated) return res.status(409).json({ error: 'visit_already_open', message: MSG_OTRA_VISITA_ABIERTA });
     // SCRUM-66: traza de que la decisión fiscal la tomó el usuario (caveat del ticket).
     // teamMemberId = quien edita (null = propietario/admin). Fire-and-forget como el resto.
     if (tipoOperacionElegido) {

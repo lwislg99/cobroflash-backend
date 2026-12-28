@@ -138,6 +138,45 @@ function textoAvisoSinFirmar(n) {
     : 'Este trabajo tiene ' + n + ' albaranes sin firmar. Si lo cierras, se quedan así.';
 }
 
+// ── SCRUM-2198af · TERMINAR UNA REVISIÓN A MEDIAS ────────────────────────────────────────────
+// El servidor cuenta lo que falta en el momento de terminar y contesta 409 `revision_incompleta`. Aquí se dice y se
+// pregunta; se puede terminar igual. Textos en docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md.
+var TERMINAR_TEXTOS = {
+  faltaUno: 'Falta 1 punto de {total} por contestar', // [PENDIENTE microcopy oficial] SCRUM-2198af
+  faltanVarios: 'Faltan {n} puntos de {total} por contestar', // [PENDIENTE microcopy oficial] SCRUM-2198af
+  faltaLaFirma: 'Falta la firma del técnico', // [PENDIENTE microcopy oficial] SCRUM-2198af
+  explicacion: 'Si terminas el trabajo ahora, la revisión no contará como hecha: seguirá pendiente y habrá que crear otra visita.', // [PENDIENTE microcopy oficial] SCRUM-2198af
+  terminar: 'Terminar igualmente', // [PENDIENTE microcopy oficial] SCRUM-2198af
+};
+/** Dos toques seguidos son uno: hasta que acaba el primero, el segundo no hace nada. */
+function deUnaVez(hacer) {
+  var enMarcha = false;
+  return async function () {
+    if (enMarcha) return;
+    enMarcha = true;
+    try { await hacer(); } finally { enMarcha = false; }
+  };
+}
+/** ¿Es el «faltan puntos» del servidor? Entonces pregunta, y `terminar()` si se dice que sí. */
+function preguntarSiTerminar(err, terminar) {
+  var d = err && err.data;
+  if (!d || d.error !== 'revision_incompleta') return false;
+  var titulo = !d.faltan ? TERMINAR_TEXTOS.faltaLaFirma
+    : (d.faltan === 1 ? TERMINAR_TEXTOS.faltaUno : TERMINAR_TEXTOS.faltanVarios).replace('{n}', d.faltan).replace('{total}', d.total);
+  var cuerpo = document.createElement('p');
+  cuerpo.className = 'jobs-modal-cuerpo';
+  cuerpo.textContent = TERMINAR_TEXTOS.explicacion;
+  jobsModal(titulo, cuerpo, function (pie, cerrar) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-primary btn-sm';
+    b.textContent = TERMINAR_TEXTOS.terminar;
+    b.addEventListener('click', deUnaVez(async function () { cerrar(); await terminar(); }));
+    pie.appendChild(b);
+  });
+  return true;
+}
+
 // Doble vida: global para el <script> clásico del dashboard, y module.exports para que el guard
 // IMPORTE esta misma fuente en Node (una sola copia de la regla). `typeof` es seguro en ambos.
 if (typeof window !== 'undefined') {
@@ -148,6 +187,8 @@ if (typeof window !== 'undefined') {
   window.avisoCierreTrabajo = avisoCierreTrabajo;
   window.albaranesEmitidosSinFirmar = albaranesEmitidosSinFirmar;
   window.textoAvisoSinFirmar = textoAvisoSinFirmar;
+  window.deUnaVez = deUnaVez;
+  window.preguntarSiTerminar = preguntarSiTerminar;
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {

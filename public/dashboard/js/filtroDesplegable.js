@@ -308,7 +308,20 @@
 
     campo.addEventListener('click', () => { if (!lista) abrir(); else if (!seEscribe) r.cerrar(); });
     campo.addEventListener('keydown', tecla);
-    if (seEscribe) campo.addEventListener('input', () => { if (lista) escribir(); });
+    // Con la lista cerrada (tras Intro o Escape) el campo sigue teniendo el foco y enseña el resumen. Una letra de teclado la
+    // abre en `tecla`; el teclado del móvil, pegar o dictar no pasan por ahí: lo nuevo llega ya mezclado con el resumen.
+    function loQueSeHaMetido() {
+      const antes = resumen(), ahora = campo.value;
+      let i = 0;
+      while (i < antes.length && antes[i] === ahora[i]) i += 1;
+      let j = 0;
+      while (j < antes.length - i && j < ahora.length - i && antes[antes.length - 1 - j] === ahora[ahora.length - 1 - j]) j += 1;
+      return ahora.slice(i, ahora.length - j);
+    }
+    if (seEscribe) campo.addEventListener('input', () => {
+      if (!lista) { const nuevo = loQueSeHaMetido(); abrir(); campo.value = nuevo; }
+      escribir();
+    });
     pintar();
     return {
       nodo,

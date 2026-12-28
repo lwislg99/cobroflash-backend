@@ -860,6 +860,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const cita = document.createElement('p');
   cita.className = 'detail-sub detail-cita';
   headLeft.appendChild(cita);
+  const instalacion = document.createElement('p'); // SCRUM-2198af · de qué instalación es
+  instalacion.className = 'detail-sub detail-instalacion';
+  instalacion.style.display = 'none';
+  headLeft.appendChild(instalacion);
   // ── SCRUM-316 (G1) · los DOS chips, en la cabecera y juntos ──────────────────────────
   // Estado del TRABAJO y estado de COBRO. Bajaban del bloque de resumen; aquí están donde el
   // patrón los pide, al lado del título.
@@ -1001,6 +1005,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const cuandoCita = fechaCita(job.scheduledAt);
   cita.textContent = cuandoCita ? `Cita: ${cuandoCita}` : '';
   cita.style.display = cuandoCita ? '' : 'none';
+  // SCRUM-2198af · dos alarmas del mismo cliente se veían iguales hasta abrir el parte. Solo llega con los mantenimientos encendidos.
+  if (job.instalacion) {
+    instalacion.textContent = 'Instalación: ' + unirCon(' · ', job.instalacion.nombre, job.instalacion.sitio, job.instalacion.ubicacion); // [PENDIENTE microcopy oficial] SCRUM-2198af
+    instalacion.style.display = '';
+  }
 
   // SCRUM-2029 · RESPONSABLE (bloque del rail) dice los ASIGNADOS, o «Sin asignar»: lo mismo que la línea
   // «Quién lo ejecuta» y que la lista. Antes decía quién lo creó (`job.operario`, SCRUM-57), y el mismo
@@ -1376,6 +1385,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       if (ok) showToast(ok);
       refresh();
     } catch (e) {
+      if (preguntarSiTerminar(e, () => patchTrabajo({ ...cuerpo, aunqueFalten: true }, ok))) return; // SCRUM-2198af
       setStatus('error', mensajeDeFallo('No se pudo completar la acción', e));
     }
   };
@@ -1386,7 +1396,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     // es el mismo sin el emoji.
     terminarBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44 con-icono con-icono--hecho'; // SCRUM-962 (AB6), como «+ Añadir gasto»
     terminarBtn.textContent = 'Marcar terminado';
-    terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));
+    terminarBtn.addEventListener('click', deUnaVez(() => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado')));
     enCabecera('btnTerminar', terminarBtn);
   }
   // ── SCRUM-2010 B2 · «VOLVER A EN CURSO» ─────────────────────────────────────────────────────────

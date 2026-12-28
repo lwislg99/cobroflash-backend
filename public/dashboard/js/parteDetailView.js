@@ -3836,8 +3836,24 @@
     var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
     if (aviso && aviso.textContent === TEXTOS.pararAntesDeFirmar) aviso.remove();
     var firmar = boton.hasAttribute('data-pulsado') && contenedor.querySelector(boton.getAttribute('data-parar-para-firmar'));
+    // SCRUM-2198af · su sitio, por si el paro se queda en este móvil: ahí se dice.
+    if (boton.hasAttribute('data-pulsado') && boton.insertAdjacentHTML) boton.insertAdjacentHTML('afterend', '<p class="parte-tiempo-desde parte-parado-aqui" data-parado-aqui="1" hidden></p>');
     boton.remove();
     if (firmar && firmar.focus) firmar.focus({ preventScroll: true });
+  }
+  /**
+   * SCRUM-2198af · parado desde las firmas y sin poder subirlo: el aviso se quitaba como si ya estuviera, y lo que pasaba se
+   * decía arriba, fuera de la vista. Se dice también aquí, con la frase de siempre, y se va cuando sube. Lo lee en voz alta la de arriba.
+   */
+  function decirElParoDondeSePulso(contenedor, parte) {
+    var aqui = contenedor.querySelector && contenedor.querySelector('[data-parado-aqui]');
+    if (!aqui) return;
+    var arriba = contenedor.querySelector('[data-tramo-sin-subir]');
+    if (!arriba) { aqui.remove(); return; }
+    aqui.textContent = arriba.textContent;
+    if (!aqui.hidden) return;
+    aqui.hidden = false;
+    traerALaVista(aqui, 'nearest');
   }
 
   /** SCRUM-2198ad · de 8 a 64 letras, cifras, `-` o `_`, como la pide YaQu. */
@@ -3873,6 +3889,7 @@
     }
     atarElTiempo(contenedor, parte, parteId, pedir);
     if (!elTiempoImpideFirmar(parte)) quitarPararJuntoAlAviso(contenedor); // SCRUM-2198ad
+    decirElParoDondeSePulso(contenedor, parte); // SCRUM-2198af
   }
 
   function atarElTiempo(contenedor, parte, parteId, pedir) {
