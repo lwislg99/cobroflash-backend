@@ -1421,7 +1421,12 @@ todo sin subir, no dejaba firmar: «Este parte está vacío». Solo cambia en lo
   se sella no cambian; no hay columnas nuevas.
 - **Si otra persona contestó el mismo punto de otra forma**, o ya no está una foto, la firma no llega a mandarse: se rechaza, y la ficha abierta lo dice y
   pide firmar otra vez sin esperar a que se vuelva a abrir.
-- **Lo que se cambia después de firmar** no entra en esa firma.
+- **Lo que se cambia después de firmar** no entra en esa firma. Si una firma entra y la otra se rechaza a la vez, la ficha dice las dos cosas: lo de la lista que no
+  se guardó y que hay que firmar otra vez. Los dos avisos salen juntos, donde las firmas. Lo primero se queda hasta salir de la ficha.
+- **Si la lista está subiendo cuando se rechaza una firma**, la ficha espera a que acabe antes de releerse: si no, enseñaba sin contestar lo que acababa de entrar.
+- **Una pestaña abierta con el YaQu de antes** no conoce la lista de la firma. La huella guardada va marcada: si la manda esa pestaña, no casa y hay que
+  firmar otra vez, en vez de sellarse menos de lo que se enseñó. Sin lista, y en los albaranes, se guarda como siempre.
+- **Si las respuestas suben con la ficha cerrada**, la copia para abrirla sin red se pone al día.
 - **El recuadro** dice que lo de la lista va en la firma. Y «No hace falta volver a firmar» no sale si queda otra cosa del parte sin subir.
 - Textos: `docs/microcopy/2026-12-28-SCRUM-2198-firmar-sin-cobertura.md`.
 
@@ -1434,4 +1439,6 @@ abrir, y otra persona cambiando un punto y las notas.
   firma o el cambio, decide si hay que firmar otra vez. En dos casos medidos en un parte corriente entró la firma y el cambio se quedó fuera.
 - 🟠 Un cambio hecho en la lista después de firmar, si sube antes que la firma, hace que se rechace. Nunca se sella.
 - 🟠 Una firma guardada en el móvil con la versión anterior no lleva la lista: se rechaza como antes.
+- 🟠 Las mismas fotos de un punto en otro orden cuentan como un cambio: la firma se rechaza y hay que repetirla.
+- 🟠 Si suben las respuestas y su contestación se pierde, al abrir sin red la copia puede enseñarlas sin contestar hasta que vuelva la red.
 - 🟠 La fecha de la firma sigue siendo la del día en que sube.

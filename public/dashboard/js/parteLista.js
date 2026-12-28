@@ -440,7 +440,7 @@
   // ── EL CABLE ────────────────────────────────────────────────────────────────────────────────────
   /**
    * `o`: `pedir` · `enOrden(fn)`, la fila de guardados del parte · `alGuardar(r)`, lo que contestó el servidor ·
-   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos`.
+   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos` · `visita`, lo que dura de un repintado a otro.
    */
   function atar(contenedor, parte, o) {
     var lista = listaDe(parte);
@@ -479,7 +479,9 @@
       m = nuevaMemoria();
       copiarAlMovil(parte.id, m);
       delete MEMORIA[parte.id];
-      if (perdido) avisar(TEXTOS_LISTA.yaFirmado);
+      // SCRUM-2198ae · la copia se borra aquí, y la ficha se repinta más veces: si una firma entra y la otra no, dos seguidas.
+      if (perdido && o.visita) o.visita.listaSinGuardar = true;
+      if (perdido || (o.visita && o.visita.listaSinGuardar)) avisar(TEXTOS_LISTA.yaFirmado);
       return null;
     }
 
@@ -899,7 +901,11 @@
       if (mismasPiezas(m.piezas, sube.piezas)) { m.piezas = null; m.piezasAntes = null; } else m.piezasAntes = sube.piezas;
     }
     copiarAlMovil(parteId, m);
-    if (!vista) return;
+    if (!vista) {
+      // Con la ficha cerrada, a su copia: si no, al abrirla sin red saldría sin contestar lo que ya está en YaQu.
+      if (r && typeof window.apuntarEnLaCopia === 'function') window.apuntarEnLaCopia(parteId, r).catch(function () {});
+      return;
+    }
     vista.alGuardar(r);
     vista.ponerAlDia(seVeia);
   }

@@ -33,6 +33,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));', a: 'false) }));', cae: '⑩ con otra cosa del parte' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "=== huellaQueSeVio(huella) ? huellaDelParte(parte) : '';", a: "? huellaDelParte(parte) : '';", cae: '⑦ la oficina cambia' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'if (!vista.ok || dice(vista.valor) !== dice(hay)) return null;', a: '', cae: '⑦ nunca se sella' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (perdido && o.visita) o.visita.listaSinGuardar = true;', a: '', cae: '⑬ una firma entra' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '{ huella: CON_LISTA + cuerpo.huella }', a: '{}', cae: '⑭ una pestaña' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (firma.lista) cuerpo.huella = huellaDeLaCola(firma.huella);', a: '', cae: '① unas guardadas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '? huella.slice(CON_LISTA.length) : huella);', a: "? huella.slice(CON_LISTA.length) : '');", cae: '⑭ una firma guardada' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'window.apuntarEnLaCopia(parteId, r).catch(function () {});', a: '', cae: '⑮ las respuestas suben' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    soltarLosRechazos();\n\n    var parte;', a: '\n    var parte;', cae: '⑯ al repintar' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      soltarLosRechazos(); // dos repintados a la vez', a: '      // dos repintados a la vez', cae: '⑯ al repintar' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'await enOrdenDelParte(parte, ponerseAlDia);', a: 'await ponerseAlDia();', cae: '⑰ se rechaza mientras' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (aviso && deLaLista) aviso.parentNode', a: 'if (false) aviso.parentNode', cae: '⑬ una firma entra' },
 ];
 
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -118,16 +127,28 @@ async function abrir(movil = {}) {
     leerRechazosDeFirma: async () => ({ estado: G, rechazos: [...movil.rechazos.values()] }),
     olvidarRechazoDeFirma: async (k) => { movil.rechazos.delete(k); return { estado: G }; },
     hayEspacioParaOtraFirma: async () => ({ estado: 'hay' }), confirm: () => true, apiRequest: pedir,
+    guardarCopiaDeParte: async (p) => { movil.copia = copia(p); },
+    apuntarEnLaCopia: async (id, r) => { if (movil.copia && r.huellaDeAntes === movil.copia.huella) Object.assign(movil.copia, copia({ checklist: r.checklist, huella: r.huella })); },
+    leerCopiaDeParte: async () => ({ estado: G, copia: movil.copia ? { parte: copia(movil.copia), guardadaEn: Date.now() } : null }),
   });
+  const { alRechazarseFirmas } = b.ctx;
+  const escuchan = new Set();
+  b.ctx.alRechazarseFirmas = (fn) => { escuchan.add(fn); const dejar = alRechazarseFirmas(fn); return () => { escuchan.delete(fn); dejar(); }; };
+  const pedirLaFicha = async (url, o = {}) => {
+    if (movil.antesDeMandar) await movil.antesDeMandar(o);
+    const r = await pedir(url, o);
+    if (movil.antesDeEntregar) await movil.antesDeEntregar(o);
+    return r;
+  };
   const relojes = [];
   b.ctx.setInterval = (f, ms) => { relojes.push({ f, ms }); return relojes.length; };
   const c = b.mk('div');
   b.ctx.document.body.appendChild(c);
   const pads = [];
   const m = {
-    b, c, movil, pads,
+    b, c, movil, pads, escuchan,
     T: b.ctx.PARTE_TEXTOS,
-    async pintar() { await b.ctx.renderParteDetailView(c, 7, { apiRequest: pedir, abrirPad: (p) => pads.push(p) }); await esperar(); },
+    async pintar() { await b.ctx.renderParteDetailView(c, 7, { apiRequest: pedirLaFicha, abrirPad: (p) => pads.push(p) }); await esperar(); },
     async marcar(k, valor) {
       const radios = todos(con(c, 'data-lista-casilla', `${k}/`)[0]).filter((x) => attr(x, 'type') === 'radio');
       radios.forEach((x) => { x.checked = attr(x, 'value') === valor; });
@@ -144,6 +165,8 @@ async function abrir(movil = {}) {
     },
     aviso: () => con(c, 'data-parte-firma-rechazada').map((x) => x.textContent)[0] || null,
     cuenta: () => pads.at(-1).albaran.datos.find((d) => d.rotulo === 'Revisión').valor,
+    /** Lo que la lista hace sola cada poco si algo no subió. */
+    reintentarLaLista: () => relojes.filter((r) => r.ms === 30000).forEach((r) => r.f()),
     /** Vuelve la red: la cola se vacía, como al recibir `online`. */
     async vuelveLaRed() { movil.sinRed = false; await b.ctx.drenarSiNoSeEstaDrenando(); await esperar(); },
   };
@@ -282,7 +305,8 @@ test('2198ae ⑦ la oficina cambia las líneas mientras: 409 y no se firma', () 
 
 test('2198ae ⑦ nunca se sella lo que no se vio: la ruta, con cada pieza de la prueba cambiada', async () => {
   const { m } = await contestadoAMedias('tecnico');
-  const { lista, huella, signatureData } = [...m.movil.cola.values()][0];
+  const { lista, signatureData } = [...m.movil.cola.values()][0];
+  const { huella } = await ruta('/admin/partes/7'); // la de antes de subir
   const firmar = (q, extra) => ruta(`/admin/partes/7${q}`, { method: 'POST', body: JSON.stringify({ signatureData, firmadoTecnicoNombre: 'Teo', firmadoPorNombre: 'Ana', firmadoPorCalidad: 'el_propio_cliente', huella, ...extra }) })
     .then(() => 'firmado', (e) => e.code);
   const viaja = { antes: lista.antes, vista: lista.vista };
@@ -374,4 +398,87 @@ test('2198ae ⑫ piezas repetidas y fotos quitadas y puestas: lo que queda es lo
   assert.ok(base.fila.firmadoTecnicoAt, JSON.stringify(salidas));
   assert.deepEqual(base.fila.checklist.respuestas[0].fotos.map((f) => f.id), [2]);
   assert.equal(base.fila.checklist.piezas.length, 3);
+});
+
+test('2198ae ⑬ una firma entra y la otra se rechaza en la misma pasada: quedan los dos avisos', async () => {
+  empezar();
+  const m = await abrir({});
+  m.movil.sinRed = true;
+  for (const k of PUNTOS) await m.marcar(k, 'bien');
+  await m.firmar('tecnico');
+  await m.marcar('sirena', 'mal');
+  await m.firmar('cliente');
+  await m.vuelveLaRed();
+  assert.ok(base.fila.firmadoTecnicoAt);
+  assert.equal(base.fila.firmadoAt, null);
+  assert.equal(dicho().sirena, 'bien', 'vale lo que firmó el técnico');
+  const noGuardado = () => con(m.c, 'data-lista-aviso').map((x) => x.textContent);
+  assert.deepEqual(noGuardado(), [m.b.ctx.PARTE_LISTA_TEXTOS.yaFirmado]);
+  assert.deepEqual(con(m.c, 'data-parte-firma-rechazada').map((x) => x.textContent), [m.T.firmaRechazada]);
+  assert.equal(con(con(m.c, 'data-parte-firmas')[0], 'data-lista-aviso').length, 1, 'junto al de la firma, que es lo que se ve');
+  // Al salir y volver a entrar ya no hay nada que decir de la lista.
+  await m.pintar();
+  assert.deepEqual(noGuardado(), []);
+});
+
+test('2198ae ⑭ una pestaña con el YaQu de antes no sella menos de lo que se enseñó', async () => {
+  const { m } = await contestadoAMedias('cliente');
+  const f = [...m.movil.cola.values()][0];
+  // Lo que mandaba: los campos de siempre, con la huella tal como está guardada. Ni lista ni respuestas.
+  const antes = { signatureData: f.signatureData, firmadoPorNombre: f.firmadoPorNombre, firmadoPorCalidad: f.firmadoPorCalidad, huella: f.huella };
+  await assert.rejects(ruta('/admin/partes/7/firmar', { method: 'POST', body: JSON.stringify(antes) }), { code: 'parte_cambiado' });
+  sinSellar();
+});
+
+test('2198ae ⑭ una firma guardada con la huella sin marcar sigue subiendo; sin lista, la huella no se toca', async () => {
+  const { m } = await contestadoAMedias('cliente');
+  const [clave, f] = [...m.movil.cola.entries()][0];
+  m.movil.cola.set(clave, { ...f, huella: f.huella.replace(/^con-lista:/, '') });
+  await m.vuelveLaRed();
+  assert.ok(base.fila.firmadoAt, JSON.stringify(salidas));
+  empezar(); base.fila.checklist = null; base.fila.lineas = [{ id: 'l1', bloque: 'materiales', unds: 1, descripcion: 'Cable' }];
+  const n = await abrir({});
+  const { huella } = await ruta('/admin/partes/7');
+  n.movil.sinRed = true;
+  await n.firmar('cliente');
+  assert.equal([...n.movil.cola.values()][0].huella, huella);
+});
+
+test('2198ae ⑮ las respuestas suben con la ficha cerrada y se corta la firma: al abrir sin red, contestado', async () => {
+  const { m } = await contestadoAMedias('cliente');
+  const otra = await abrir(Object.assign(m.movil, { cerrado: true, sinRed: false, alPedir: (u, o) => (/firmar/.test(u) ? 'corta' : null) }));
+  await otra.vuelveLaRed();
+  assert.deepEqual(dicho(), TODO); sinSellar();
+  const tercera = await abrir(Object.assign(m.movil, { cerrado: false, sinRed: true, alPedir: null }));
+  assert.equal(con(tercera.c, 'data-lista-faltan')[0].textContent, tercera.b.ctx.PARTE_LISTA_TEXTOS.todoContestado);
+  await tercera.vuelveLaRed();
+  assert.ok(base.fila.firmadoAt);
+});
+
+test('2198ae ⑰ se rechaza mientras la lista está subiendo: la ficha enseña lo que ha entrado', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ checklist: { respuestas: [{ puntoId: 'sirena', elementoId: null, resultado: 'mal', nota: 'No suena', fotos: [], antes: null }] } }) });
+  // Lo de la lista tarda en salir, y lo que se lee del parte tarda en llegar.
+  m.movil.antesDeMandar = (o) => (o.method === 'PATCH' ? esperar(60) : null);
+  m.movil.antesDeEntregar = (o) => (o.method ? null : esperar(400));
+  m.movil.sinRed = false;
+  m.reintentarLaLista();
+  await m.vuelveLaRed();
+  await esperar(900);
+  assert.equal(dicho().bateria, 'bien', 'SUELO: la lista ha subido lo que no chocaba');
+  assert.equal(m.aviso(), m.T.firmaRechazada);
+  const marcado = todos(con(m.c, 'data-lista-casilla', 'bateria/')[0]).filter((x) => attr(x, 'type') === 'radio' && attr(x, 'checked') !== null);
+  assert.deepEqual(marcado.map((x) => attr(x, 'value')), ['bien'], '🔴 enseña sin contestar un punto que ya está en YaQu');
+});
+
+test('2198ae ⑯ al repintar se deja de escuchar: solo oye la ficha que se ve', async () => {
+  empezar();
+  const m = await abrir({});
+  for (let i = 0; i < 3; i++) await m.pintar();
+  assert.equal(m.escuchan.size, 1);
+  await Promise.all([m.pintar(), m.pintar()]);
+  assert.equal(m.escuchan.size, 1, 'dos repintados a la vez');
+  Object.assign(base.fila, { firmadoAt: new Date().toISOString(), firmadoTecnicoAt: new Date().toISOString(), estado: 'firmado' });
+  await m.pintar();
+  assert.equal(m.escuchan.size, 0, 'con las dos firmas no hay nada que oír');
 });

@@ -4084,6 +4084,8 @@
   // SCRUM-1422 · una sola escucha de la cola viva para esta vista: cada pintado suelta la anterior.
   var dejarDeEscucharLaColaDelParte = null;
   var dejarDeEscucharLosParos = null; // SCRUM-307 (T4)
+  var dejarDeEscucharLosRechazos = null; // SCRUM-2198ae
+  function soltarLosRechazos() { if (dejarDeEscucharLosRechazos) dejarDeEscucharLosRechazos(); dejarDeEscucharLosRechazos = null; }
 
   /** ¿Hay un pad de firma en pantalla? Se mira el DOM, igual que en el albarán (SCRUM-1374). */
   function hayPadDeFirmaAbierto() {
@@ -4110,6 +4112,7 @@
     if (dejarDeReleer) dejarDeReleer();
     if (dejarDeSubirSolo) dejarDeSubirSolo();
     if (dejarDeEscucharLosParos) { dejarDeEscucharLosParos(); dejarDeEscucharLosParos = null; }
+    soltarLosRechazos();
 
     var parte;
     try {
@@ -5649,12 +5652,16 @@
     }
     // SCRUM-2198ae · y si YaQu la ha rechazado, la ficha lo dice sin esperar a que se vuelva a abrir.
     if (seccionDeFirmas && parte.checklist && tiposQueEspera.length && typeof window.alRechazarseFirmas === 'function') {
-      var dejarRechazos = window.alRechazarseFirmas(async function (rechazadas) {
-        if (!sigueEnPantalla()) { dejarRechazos(); return; }
+      soltarLosRechazos(); // dos repintados a la vez: solo escucha el último
+      dejarDeEscucharLosRechazos = window.alRechazarseFirmas(async function (rechazadas) {
+        if (!sigueEnPantalla()) return;
         if (!rechazadas.some(function (c) { return tiposQueEspera.indexOf(c.tipo) !== -1 && String(c.documentoId) === String(parte.id); })) return;
         if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
-        await ponerseAlDia();
+        // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.
+        await enOrdenDelParte(parte, ponerseAlDia);
         var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
+        var deLaLista = contenedor.querySelector('[data-lista-aviso]');
+        if (aviso && deLaLista) aviso.parentNode.insertBefore(deLaLista, aviso); // juntos: la lista queda fuera de la pantalla
         if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
       });
     }
@@ -5723,6 +5730,8 @@
       alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); },
       alCambiar: function () { ponerFirmasAlDia(); }, // SCRUM-2198ae · contestado sin cobertura, ya se puede firmar
       releer: function () { return repintarSiSePuedeLeer(null); },
+      // SCRUM-2198ae · `o` pasa de un repintado al siguiente: lo que no se guardó se dice hasta que se salga de la ficha.
+      visita: o,
     });
 
     var cuantosSinGuardar = function () {

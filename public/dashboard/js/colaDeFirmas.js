@@ -96,7 +96,7 @@ async function encolarFirma(documentoId, cuerpo, tipo) {
     // firmas que YA HAY en los móviles. Renombrarlo dejaría huérfana toda cola existente, que es
     // justo lo que esta máquina existe para no hacer. `tipo` dice a dónde va; el default lo pone
     // el que sube, no el que guarda.
-    Object.assign({ claveIdempotencia, albaranId: documentoId, tipo: tipo || 'albaran', encoladaEn: Date.now() }, cuerpo || {}),
+    Object.assign({ claveIdempotencia, albaranId: documentoId, tipo: tipo || 'albaran', encoladaEn: Date.now() }, cuerpo || {}, huellaParaLaCola(cuerpo)),
   );
 }
 
@@ -323,6 +323,13 @@ async function subirConSuLista(parteId, lista, pedir, mandarLaFirma) {
   }
   return mandarLaFirma();
 }
+/**
+ * En la cola, la huella de una firma con lista va marcada. Una pestaña con el YaQu de antes no conoce `lista`: mandaría la firma
+ * con su huella y sin las respuestas, y se sellaría menos de lo que se enseñó. Marcada no casa: `parte_cambiado`, y se firma otra vez.
+ */
+const CON_LISTA = 'con-lista:';
+const huellaParaLaCola = (cuerpo) => (cuerpo && cuerpo.lista && cuerpo.huella ? { huella: CON_LISTA + cuerpo.huella } : {});
+const huellaDeLaCola = (huella) => (String(huella).startsWith(CON_LISTA) ? huella.slice(CON_LISTA.length) : huella);
 /** Lo que de la lista viaja con la firma: lo que hay que subir ya ha ido delante. */
 const listaDeLaFirma = (lista) => ({ antes: lista.antes, vista: lista.vista });
 
@@ -825,6 +832,7 @@ function subirFirmaDeLaCola(firma) {
     return Promise.reject(Object.assign(new Error(`tipo de documento desconocido: ${firma.tipo}`), { tipoDesconocido: true }));
   }
   if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);
+  if (firma.lista) cuerpo.huella = huellaDeLaCola(firma.huella);
   return subirConSuLista(firma.albaranId, firma.lista, window.apiRequest, () => window.apiRequest(base(firma.albaranId), {
     method: 'POST',
     body: JSON.stringify(cuerpo),
