@@ -83,6 +83,7 @@ Sin cambio de esquema ni de textos.
 
 Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/la-llave-del-enlace.mjs`, 40 presupuestos, los dos con la llave guardada en los 40. Se lanza a mano.
 Mutaciones: catálogo → tests/scrum2202d-la-llave-del-enlace.test.mjs
+
 ## 28-dic-2026 · SCRUM-2202c · El parte se puede reenviar si no llegó, y la llave de firma del albarán se pone una vez
 
 **Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:59:46Z
@@ -107,7 +108,7 @@ Mutaciones: catálogo → tests/scrum2202c-parte-y-llave-del-albaran.test.mjs
 ## 28-dic-2026 · SCRUM-2202b · En la pantalla, «no se sabe» no es «ha fallado»
 
 **Puesto:** S5 · **Rama:** `scrum-2202b-no-se-sabe-no-es-fallo` · 28-dic-2026
-**Medido contra:** `origin/main` = `92d97f1834bce224f18e7c899f716dd15fbb51e7` · 2026-12-28T15:22:32Z
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:14:27Z
 A9: comprobación → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
 Mutaciones: catálogo → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
 **Skill UI:** cargada (yaqu-premium-ui; el ámbar es el `.alert.warning` y el aviso flotante `warn` que ya existen; ni un texto ni un estilo nuevo)
@@ -119,19 +120,23 @@ documento, en ámbar y sin «Reintentar WhatsApp». El botón de siempre queda u
 |---|---|---|---|
 | Albarán nuevo, «Entregar y enviar a firmar» | ya estaba | hecho | hecho |
 | Ficha del trabajo, «Enviar para firmar» | ámbar | hecho | hecho |
-| Ficha del albarán, los dos WhatsApp | ámbar, sin reintentar | hecho | **como estaba** |
+| Ficha del albarán, los dos WhatsApp | ámbar, sin reintentar | hecho | sin red, hecho · 5xx sin frase, **pendiente** |
 | Hoja de revisar y enviar un presupuesto, WhatsApp y correo | ámbar | no tiene plazo | hecho |
-| Ficha del presupuesto, WhatsApp y correo | ámbar, sin reintentar | no tiene plazo | **como estaba** |
+| Ficha del presupuesto, WhatsApp y correo | ámbar, sin reintentar | no tiene plazo | hecho |
 | Ficha del presupuesto, el correo de la barra | deja de decir «Email falló» | hecho | hecho |
 
-**Lo que sigue como estaba** lo fijan pruebas de antes, y cambiarlas no iba en este encargo: `scrum1233o` y `scrum1233p` en la ficha del
-presupuesto, y `scrum1233k` en la del albarán.
+**Decidido por el fundador** el 2026-12-28T16:07:16.599Z, en la ventana del orquestador (mensaje 4f101859-54fa-40e7-860b-830c4ebd4d61): «sí, que
+YaQu diga que no sabe si el envío ha salido cuando se corta la red, cambia esas cuatro pruebas y súbelo». Las cuatro son `scrum1233o`,
+`scrum1233p`, `scrum1762bf` y `scrum1233k`, y cambian solo en los casos que envían. Que no se lea la tripa del sistema lo siguen exigiendo igual.
+
+**Pendiente: el 5xx sin frase en la ficha del albarán.** Sigue diciendo «No se ha podido completar la acción. Vuelve a intentarlo.» Lo exige
+`scrum1762az` ⑥, que no está entre esas cuatro.
 
 - **Quién lo decide:** `envioSinRespuestaClara` (`api.js`). Un 4xx, o cualquier respuesta con frase, no entra.
 - **En el presupuesto,** `whatsapp_send_failed` y `email_send_failed` son su «no se sabe» (`ENVIO_NO_SALIO`). En el albarán
   `whatsapp_send_failed` es un no claro, y su «no se sabe» es `envio_sin_confirmar`.
 - **Si ya se ha salido de la ficha,** el aviso flotante también va en ámbar.
 - **Albarán para firmar desde su ficha, si sale:** «✓ Enviado al cliente para firmar.», el aviso que ya daba la ficha del trabajo. Solo con
-  `sent === true`. Firmado por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario NNNNN).
+  `sent === true`. Firmado por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario 25344).
 - **La prueba se llama `scrum2202e`** porque `scrum2202b`, `c` y `d` ya eran de otras piezas.
 - **Fuera:** facturas y clientes. La barra compartida solo cambia si quien envía lo marca, y hoy lo marca el presupuesto.

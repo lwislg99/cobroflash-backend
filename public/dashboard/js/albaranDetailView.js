@@ -252,7 +252,7 @@ const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 // SCRUM-1762ak · lo que salió bien, en el aviso flotante: la caja de la ficha se la lleva el repintado. Con la ficha igual que antes, sin
 // esto no se sabía si había salido. APROBADOS por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1762 comentario 25201).
 const TEXTO_ALBARAN_ENVIADO = 'Albarán enviado por WhatsApp.'; // APROBADO · SCRUM-1762 comentario 25201
-// SCRUM-2202e · el de la ficha del trabajo para este mismo envío. APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario NNNNN).
+// SCRUM-2202e · el de la ficha del trabajo para este mismo envío. APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario 25344).
 const TEXTO_ENVIADO_PARA_FIRMAR = '✓ Enviado al cliente para firmar.';
 const TEXTO_FOTO_ANADIDA = 'Foto añadida.'; // APROBADO · SCRUM-1762 comentario 25201
 
@@ -847,7 +847,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   };
   const noSeSabeSiSalio = (d) => !!d && d.error === 'envio_sin_confirmar' && decirQueNoSeSabe(mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran));
   // Se acabó el plazo sin respuesta. Sin red, o un 500 sin motivo, siguen con su texto (lo fija `scrum1233k`).
-  const seAcaboElPlazo = (e) => !!e && !!e.incierto && decirQueNoSeSabe(ENVIO_NO_SE_SABE.albaran);
+  const seAcaboElPlazo = (e) => envioSinRespuestaClara(e) && !e.status && decirQueNoSeSabe(ENVIO_NO_SE_SABE.albaran);
 
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.

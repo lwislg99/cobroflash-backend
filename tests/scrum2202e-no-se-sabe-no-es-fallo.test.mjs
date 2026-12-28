@@ -15,7 +15,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (envioSinRespuestaClara(e) && !e.noSeSabe) e.noSeSabe', a: 'if (false) e.noSeSabe', cae: 'SCRUM-2202e · el correo de la barra: si no se sabe, no dice que falló' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'onRetry: noSeSabe ? null : () => {', a: 'onRetry: () => {', cae: 'SCRUM-2202e · ficha del albarán: sin confirmar o sin respuesta a tiempo, su frase en ámbar y sin reintentar' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (noSeSabe) avisoDeNoSeSabe(box);', a: '', cae: 'SCRUM-2202e · ficha del albarán: sin confirmar o sin respuesta a tiempo, su frase en ámbar y sin reintentar' },
-  { fichero: 'public/dashboard/js/albaranDetailView.js', de: '!!e && !!e.incierto && decirQueNoSeSabe', a: 'false && decirQueNoSeSabe', cae: 'SCRUM-2202e · ficha del albarán: sin confirmar o sin respuesta a tiempo, su frase en ámbar y sin reintentar' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'envioSinRespuestaClara(e) && !e.status && decirQueNoSeSabe', a: 'false && decirQueNoSeSabe', cae: 'SCRUM-2202e · ficha del albarán: sin confirmar o sin respuesta a tiempo, su frase en ámbar y sin reintentar' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "avisoDeNoSeSabe(setStatus('error', mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran)));", a: "setStatus('error', mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran));", cae: 'SCRUM-2202e · ficha del trabajo: sin red o sin respuesta, la frase del albarán y no «no se pudo»' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: '.catch((e) => { if (envioSinRespuestaClara(e)) return', a: '.catch((e) => { if (false) return', cae: 'SCRUM-2202e · ficha del trabajo: sin red o sin respuesta, la frase del albarán y no «no se pudo»' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: 'envio = envioSinRespuestaClara(e) ?', a: 'envio = false ?', cae: 'SCRUM-2202e · albarán nuevo: sin red o con un 500, no dice que el envío falló' },
@@ -26,6 +26,17 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/confirmarEnvio.js', de: "showToast(caja.textContent, 'warn'); return;", a: '', cae: 'SCRUM-2202e · si ya se ha ido de la ficha, el aviso flotante también va en ámbar' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (d?.sent === true) showToast(TEXTO_ENVIADO_PARA_FIRMAR);', a: '', cae: 'SCRUM-2202e · albarán enviado para firmar desde su ficha: se dice, y solo si el servidor confirma que salió' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (d?.sent === true) showToast(TEXTO_ENVIADO_PARA_FIRMAR);', a: 'showToast(TEXTO_ENVIADO_PARA_FIRMAR);', cae: 'SCRUM-2202e · albarán enviado para firmar desde su ficha: se dice, y solo si el servidor confirma que salió' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "envioSinRespuestaClara(e) && !e.status && decirQueNoSeSabe", a: "!!e.incierto && decirQueNoSeSabe", cae: 'SCRUM-2202e · ficha del albarán: sin confirmar o sin respuesta a tiempo, su frase en ámbar y sin reintentar' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "const noSeSabe = envioSinRespuestaClara({ status: res.status, data });", a: "const noSeSabe = false;", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "const noSeSabe = envioSinRespuestaClara({ status: res.status, data });", a: "const noSeSabe = true;", cae: 'SCRUM-2202e · ficha del presupuesto: un no claro sin frase sigue en rojo y no enseña su código' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "avisarALaVista('error', ENVIO_NO_SE_SABE.presupuestoWhatsApp); avisoDeNoSeSabe(statusBox);", a: "avisarALaVista('error', ENVIO_NO_SE_SABE.presupuestoWhatsApp);", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "() => btnSend.click(), { noSeSabe }); // A20.5 · SCRUM-1444m", a: "() => btnSend.click()); // A20.5 · SCRUM-1444m", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "avisoDeNoSeSabe(statusBox); // SCRUM-2202e · WhatsApp sin red", a: "", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "{ noSeSabe: true }); // A20.5", a: "{}); // A20.5", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "const sinRespuesta = envioSinRespuestaClara({ status: res.status, data });", a: "const sinRespuesta = false;", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (sinRespuesta) avisoDeNoSeSabe(statusBox);", a: "", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "avisoDeNoSeSabe(statusBox); // SCRUM-2202e · correo sin red", a: "", cae: 'SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'))", a: "('No se pudo enviar: ' + (data.error || 'desconocido'))", cae: 'SCRUM-2202e · ficha del presupuesto: un no claro sin frase sigue en rojo y no enseña su código' },
 ];
 
 const WA = 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.';
@@ -92,11 +103,11 @@ function esNoSeSabe(caja, frase, caso) {
 }
 
 test('SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reintentar y con el botón vivo', async () => {
-  for (const [boton, error, frase, conBarra] of [[/Enviar por WhatsApp$/, 'whatsapp_send_failed', WA, true], [/Enviar por correo$/, 'email_send_failed', CORREO, false]]) {
+  for (const [boton, error, frase, conBarra] of [[/Enviar por WhatsApp$/, 'whatsapp_send_failed', WA, true], [/Enviar por correo$/, 'email_send_failed', CORREO, false]]) for (const f of [() => resp(200, { ok: true, sent: false, error, message: frase }), SIN_RED, SIN_CUERPO, QUINIENTOS]) {
     const p = panel();
     await p.pintar('renderQuoteDetailView', 1);
     const rotulo = texto(p.boton(boton));
-    const n = await p.enviar(boton, () => resp(200, { ok: true, sent: false, error, message: frase }));
+    const n = await p.enviar(boton, f);
     const [caja] = p.caja();
     esNoSeSabe(caja, frase, rotulo);
     assert.equal(caja.getAttribute('role'), 'alert', '🔴 ya no se anuncia');
@@ -109,6 +120,17 @@ test('SCRUM-2202e · ficha del presupuesto: «no se sabe» en ámbar, sin reinte
   await p.enviar(/Enviar por WhatsApp$/, () => resp(200, { ok: true, sent: false, error: 'daily_cap', message: 'El WhatsApp no ha salido: tope.' }));
   assert.ok(clases(p.caja()[0]).includes('error'));
   assert.ok(todos(p.caja()[0]).some((n) => texto(n) === REINTENTAR));
+});
+
+test('SCRUM-2202e · ficha del presupuesto: un no claro sin frase sigue en rojo y no enseña su código', async () => {
+  for (const [boton, frase] of [[/Enviar por WhatsApp$/, 'No se pudo enviar: inténtalo de nuevo'], [/Enviar por correo$/, 'No se pudo enviar por correo — inténtalo de nuevo.']]) {
+    const p = panel();
+    await p.pintar('renderQuoteDetailView', 1);
+    await p.enviar(boton, () => resp(400, { ok: false, error: 'codigo_interno' }));
+    assert.ok(texto(p.caja()[0]).startsWith(frase), `🔴 se lee «${texto(p.caja()[0])}»`);
+    assert.ok(clases(p.caja()[0]).includes('error'), '🔴 un no claro sigue en rojo');
+    assert.doesNotMatch(texto(p.caja()[0]), /codigo_interno/);
+  }
 });
 
 test('SCRUM-2202e · el correo de la barra: si no se sabe, no dice que falló', async () => {
@@ -128,7 +150,7 @@ test('SCRUM-2202e · el correo de la barra: si no se sabe, no dice que falló', 
 test('SCRUM-2202e · ficha del albarán: sin confirmar o sin respuesta a tiempo, su frase en ámbar y sin reintentar', async () => {
   const NO_CONTESTA = (o) => new Promise((_, mal) => o.signal.addEventListener('abort', () => mal(new Error('abort'))));
   for (const [accion, estado] of [['btnEnviarFirmar', 'emitido'], ['btnWhatsApp', 'firmado']]) {
-    for (const [caso, contesta] of [['sin confirmar', () => resp(200, { ok: true, sent: false, error: 'envio_sin_confirmar', message: ALBARAN })], ['no contesta', NO_CONTESTA]]) {
+    for (const [caso, contesta] of [['sin confirmar', () => resp(200, { ok: true, sent: false, error: 'envio_sin_confirmar', message: ALBARAN })], ['no contesta', NO_CONTESTA], ['sin red', SIN_RED]]) {
       const p = panel({ alb: { estado }, plazo: 60 });
       p.ctx.setTimeout = (f, ms) => setTimeout(f, Math.min(ms, 60)); // el plazo de la casa se fija al cargar: aquí se acorta
       await p.pintar('renderAlbaranDetailView', 5);
