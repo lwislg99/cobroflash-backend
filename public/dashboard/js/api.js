@@ -1402,6 +1402,7 @@ window.jobStatusMeta = jobStatusMeta;
 // aquí. Desktop = popover anclado con flip; ≤640px = hoja inferior (reutiliza .modal-overlay/.modal
 // como F2). Teclado (↑↓/Home/End/Enter/Esc/Tab), foco al abrir→1.er ítem y al cerrar→trigger,
 // cierre por clic-fuera/scroll, uno abierto a la vez. Nunca esconde primaria / Marcar PAGADA / PDF.
+const VENTANA_ABIERTA = '.modal-overlay, dialog[open], [role="dialog"]';
 let overflowOpenClose = null; // el que esté abierto; se cierra al abrir otro
 function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
   const items = (actionEls || []).filter(Boolean);
@@ -1424,6 +1425,13 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
   // SCRUM-1762bb · en el móvil, tocar la capa gris la cierra con el `click`, lo último del toque. Cerrando al apoyar el dedo, el `click` caía
   // en lo de debajo: un «Cobrar», o el propio «⋯», que reabría. Al arrastrar no hay `click`: el navegador manda `pointercancel`.
   const onCapa = (e) => { if (e.target === overlay) close(false); };
+  // SCRUM-1762bc · si la página aún se desliza por un arrastre, el toque solo la frena y no hay `click`: se levanta el dedo y la capa se queda.
+  let sinClic = 0;
+  const onLevantar = (e) => { if (e.target === overlay) { clearTimeout(sinClic); sinClic = setTimeout(() => close(false), 350); } };
+  // SCRUM-1762bc · con «Atrás», o si algo abre otra pantalla, el menú se va con la suya. Se escucha solo mientras está abierto.
+  const pantalla = () => window.location.hash + ' ' + ((window.appState || {}).view || '');
+  let suPantalla = '', vigia = null;
+  const onAtras = () => close(false);
   const onKey = (e) => {
     if (!panel) return;
     const i = items.indexOf(document.activeElement);
@@ -1451,6 +1459,10 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', onScroll, true);
+    window.removeEventListener('popstate', onAtras);
+    if (vigia) vigia.disconnect();
+    vigia = null;
+    clearTimeout(sinClic);
     overflowOpenClose = null;
     if (restoreFocus) trigger.focus({ preventScroll: true });
   }
@@ -1463,6 +1475,7 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
       overlay.className = 'modal-overlay';
       overlay.addEventListener('click', onCapa);
       overlay.addEventListener('pointercancel', onCapa);
+      overlay.addEventListener('pointerup', onLevantar);
       panel = document.createElement('div');
       panel.className = 'modal overflow-sheet';
       overlay.appendChild(panel);
@@ -1488,6 +1501,12 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     trigger.setAttribute('aria-expanded', 'true');
     overflowOpenClose = () => close(false);
     document.addEventListener('keydown', onKey, true);
+    suPantalla = pantalla();
+    window.addEventListener('popstate', onAtras);
+    if (typeof MutationObserver === 'function') {
+      vigia = new MutationObserver(() => { if (pantalla() !== suPantalla) close(false); });
+      vigia.observe(document.getElementById('view-container') || document.body, { childList: true, subtree: true });
+    }
     if (!mobile) { document.addEventListener('pointerdown', onDocPointer, true); window.addEventListener('scroll', onScroll, true); window.addEventListener('resize', onScroll, true); }
     focusItem(0);
   }
@@ -1497,13 +1516,22 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     el.tabIndex = -1;
     el.classList.remove('btn-secondary', 'btn-ghost', 'btn-primary', 'btn-sm');
     el.classList.add('overflow-item');
-    el.addEventListener('click', () => close(false)); // activar un ítem cierra el menú
+    el.addEventListener('click', (e) => {
+      // SCRUM-1762bc · el segundo toque de un doble toque caía en lo que queda debajo al quitarse el menú.
+      if (e.detail > 0 && typeof tragarClicRepetido === 'function') tragarClicRepetido(e)();
+      // Con teclado, el foco vuelve al «⋯», salvo que la opción se lo haya llevado, haya abierto una ventana o cambiado de pantalla.
+      const foco = document.activeElement;
+      const suelto = e.detail === 0 && (!foco || foco === document.body || items.includes(foco));
+      close(false); // activar un ítem cierra el menú
+      if (suelto && trigger.isConnected && pantalla() === suPantalla && !document.querySelector(VENTANA_ABIERTA)) trigger.focus({ preventScroll: true });
+    });
   });
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();
     if (trigger.getAttribute('aria-expanded') === 'true') close(true); else open();
   });
   trigger.addEventListener('keydown', (e) => {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; } // el Intro que eligió la opción, aún apretado
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); open(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); open(); focusItem(items.length - 1); }
   });
