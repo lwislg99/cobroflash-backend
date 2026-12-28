@@ -11,6 +11,7 @@ import { renderEmailLayout, escEmail, detalleParaCorreo } from './emailLayout';
 import { getEmissionMode } from '../../invoicing/domain/emission.service'; // SCRUM-2102b
 import { detalleDeLaFactura } from '../../billing/app/routes/detalleDeLaFactura'; // SCRUM-1794c: la tabla de la página de pago (J2)
 import { formatMoneyEs } from '../../../core/utils/utils'; // SCRUM-931: el TERCER canal, misma forma
+import { unEnvioCadaVez, type ComoAcabo } from './unEnvioCadaVez'; // SCRUM-2202
 import { enviarPorResend } from '../../../integrations/enviarCorreo'; // SCRUM-475: el emisor unico
 // SCRUM-508: la clase de correo sale del vocabulario cerrado, no de un literal a mano.
 import { CLASES_DE_CORREO, registrarEnvio } from './registroDeEnvios';
@@ -19,7 +20,7 @@ import { CLASES_DE_CORREO, registrarEnvio } from './registroDeEnvios';
 import { constanciaDeEnvio, constanciaDeFallo } from './constanciaCorreo';
 import { portalUrlDelCliente } from '../../system/customerAdmin'; // SCRUM-967b
 import { getLocale } from '../../../core/i18n/locales';
-import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
+import { contenidoQueSeEnvia, numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
 import { fotosParaElPdf, seHaTocadoLaMarcaDeFotos } from '../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { paramsDePresupuestoParaPdf } from '../../quotes/domain/presupuestoParaPdf';
 import { corteDeEnvioACliente, type MerchantDeLaPuerta } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
@@ -254,13 +255,28 @@ async function rehacerPdfDelPresupuesto(prisma: PrismaClient, q: { id: number; m
   return fs.readFileSync(pdf.outPath);
 }
 
+/** Lo que contesta `sendQuoteEmail`. `repetido`: ya había salido uno igual y no se ha mandado otro (SCRUM-2202). */
+export type PresupuestoEnviado = {
+  ok: true; repetido?: true; resend?: true; acuseId?: string | null; eml?: string; smtp?: boolean;
+};
+
+/**
+ * SCRUM-2202 · ¿el fallo dice CLARAMENTE que no salió? Un «no» del proveedor (4xx, menos el 408, que es un
+ * plazo vencido) o no haber llegado a hablar con él. Todo lo demás es «no se sabe», que es el lado que no
+ * manda dos: el mismo criterio que `desenlaceDeMeta`.
+ */
+function comoFalloElCorreo(motivo: string | null): ComoAcabo {
+  const noSalio = /^(ERR_BAD_REQUEST|ECONNREFUSED|ENOTFOUND|EDNS|EAUTH|EENVELOPE)\b/.test(motivo ?? '');
+  return noSalio && !/\b408\b/.test(motivo ?? '') ? 'no_salio' : 'sin_respuesta';
+}
+
 /**
  * A2.3 — Envía el PRESUPUESTO al cliente por email (Resend): asunto con el
  * número por merchant (A1.2), botón al enlace público /pay/quote/:token (donde
  * firma/acepta) y el PDF adjunto si está en disco (fs de Railway es efímero:
  * el link es lo fiable, el adjunto es bonus).
  */
-export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClient }) {
+export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClient }): Promise<PresupuestoEnviado> {
   const { quoteId, prisma } = args;
   const quote = await prisma.quote.findUnique({
     where: { id: quoteId },
@@ -298,124 +314,138 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   // también por correo, y salía con el mismo `419.87 EUR` — y en el sitio más visible del mensaje
   // (26 px, negrita, centrado). Arreglar sólo WhatsApp habría movido la divergencia de canal.
   const total = formatMoneyEs(quote.total, quote.currency);
-  // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
-  // misma fuga (SCRUM-72/74/85/87/90).
-  const decisionToken = await ensureQuoteDecisionToken(quoteId, prisma);
-  const payUrl = `${BASE_URL}/pay/quote/${decisionToken}`;
-  // SCRUM-967b · el portal del cliente, que hasta aquí no viajaba en ningún envío. Va en el CORREO
-  // porque llega a un solo destinatario —el propio cliente—; en la página del presupuesto NO va,
-  // que contesta a cualquiera que tenga su enlace. Texto firmado: docs/microcopy/2026-09-21-SCRUM-967-*.
-  // Best-effort: el presupuesto importa más que su enlace de portal. Si no hay token, no hay frase.
-  const portalUrl = quote.customerId
-    ? await portalUrlDelCliente(quote.merchantId, quote.customerId).catch(() => null)
-    : null;
-  const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
-  // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
-  const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
+  // SCRUM-2202 · un envío cada vez. La llave del enlace y el PDF se preparan DENTRO: sólo lo hace el que manda.
+  const envio = await unEnvioCadaVez<PresupuestoEnviado | Error>({
+    merchantId: quote.merchantId, tipo: 'presupuesto_correo', documentoId: quote.id, destino: toEmail,
+    contenido: [displayNum, business, quote.customer?.name, contenidoQueSeEnvia(quote)],
+  }, async () => {
+    // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
+    // misma fuga (SCRUM-72/74/85/87/90).
+    const decisionToken = await ensureQuoteDecisionToken(quoteId, prisma);
+    const payUrl = `${BASE_URL}/pay/quote/${decisionToken}`;
+    // SCRUM-967b · el portal del cliente, que hasta aquí no viajaba en ningún envío. Va en el CORREO
+    // porque llega a un solo destinatario —el propio cliente—; en la página del presupuesto NO va,
+    // que contesta a cualquiera que tenga su enlace. Texto firmado: docs/microcopy/2026-09-21-SCRUM-967-*.
+    // Best-effort: el presupuesto importa más que su enlace de portal. Si no hay token, no hay frase.
+    const portalUrl = quote.customerId
+      ? await portalUrlDelCliente(quote.merchantId, quote.customerId).catch(() => null)
+      : null;
+    const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
+    // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
+    const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
 
-  // PDF adjunto solo si sigue en disco. SCRUM-72: la ruta se deriva de la constante
-  // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
-  // `quote.pdfUrl` — que ahora apunta al endpoint auth y antes al estático. Derivarlo del
-  // string rompía el adjunto en silencio al cambiar el esquema.
-  //
-  // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
-  // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
-  let pdfBase64: string | null = null;
-  if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
-    try {
-      pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
-    } catch (e: any) {
-      console.error('[sendQuoteEmail] no se pudo rehacer el PDF; el correo va sin adjunto:', e?.message || e);
+    // PDF adjunto solo si sigue en disco. SCRUM-72: la ruta se deriva de la constante
+    // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
+    // `quote.pdfUrl` — que ahora apunta al endpoint auth y antes al estático. Derivarlo del
+    // string rompía el adjunto en silencio al cambiar el esquema.
+    //
+    // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
+    // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
+    let pdfBase64: string | null = null;
+    if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
+      try {
+        pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
+      } catch (e: any) {
+        console.error('[sendQuoteEmail] no se pudo rehacer el PDF; el correo va sin adjunto:', e?.message || e);
+      }
+    } else {
+      try {
+        const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
+        if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
+      } catch { /* sin adjunto */ }
     }
-  } else {
-    try {
-      const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
-      if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
-    } catch { /* sin adjunto */ }
-  }
 
-  const subject = `Tu presupuesto ${displayNum} de ${business}`;
-  // A6.4: layout de marca compartido (emailLayout.ts). El importe va en tinta
-  // (Regla del Importe), nunca en verde.
-  const html = renderEmailLayout({
-    heading: 'Tu presupuesto está listo',
-    bodyHtml: `<p style="margin:0 0 8px">Hola${quote.customer?.name ? ` <strong>${escEmail(quote.customer.name)}</strong>` : ''},</p>
+    const subject = `Tu presupuesto ${displayNum} de ${business}`;
+    // A6.4: layout de marca compartido (emailLayout.ts). El importe va en tinta
+    // (Regla del Importe), nunca en verde.
+    const html = renderEmailLayout({
+      heading: 'Tu presupuesto está listo',
+      bodyHtml: `<p style="margin:0 0 8px">Hola${quote.customer?.name ? ` <strong>${escEmail(quote.customer.name)}</strong>` : ''},</p>
 <p style="margin:0 0 14px"><strong>${escEmail(business)}</strong> te ha preparado el presupuesto <strong>${escEmail(displayNum)}</strong>.</p>
 <p style="margin:0;text-align:center;font-size:26px;font-weight:800;color:#0f1c17;letter-spacing:-.02em">${escEmail(total)}</p>`,
-    ctaLabel: 'Ver y firmar presupuesto',
-    ctaUrl: payUrl,
-    bajoElBotonHtml: portalUrl
-      ? `Todos tus ${escEmail(presupuestos)}${sinCobro ? '' : ' y pagos'} con ${escEmail(business)} están en <a href="${portalUrl}" style="color:#15803d">tu portal de cliente</a>.`
-      : undefined,
-    footnote: 'Podrás revisarlo, firmarlo con el dedo desde el móvil o hacer preguntas.',
-    sinCobro,
-  });
-
-  // SCRUM-475 · emisor único, y el acuse sale hacia el llamador. Mismo motivo que en la factura
-  // para usar `enviarPorResend`: debajo vive el respaldo propio del outbox de dev.
-  if (config.RESEND_API_KEY) {
-    const r = await enviarPorResend({
-      to: toEmail,
-      subject,
-      html,
-      origen: 'presupuesto',
-      timeoutMs: 15_000,
-      // SCRUM-501 · la constante de arriba (SCRUM-1299, la misma que usa el respaldo SMTP).
-      registro,
-      // En el presupuesto el adjunto es best-effort: el CTA al enlace /pay/quote es la vía fiable.
-      adjuntos: pdfBase64
-        ? [{ filename: nombreDelPdf, content: pdfBase64 }]
+      ctaLabel: 'Ver y firmar presupuesto',
+      ctaUrl: payUrl,
+      bajoElBotonHtml: portalUrl
+        ? `Todos tus ${escEmail(presupuestos)}${sinCobro ? '' : ' y pagos'} con ${escEmail(business)} están en <a href="${portalUrl}" style="color:#15803d">tu portal de cliente</a>.`
         : undefined,
+      footnote: 'Podrás revisarlo, firmarlo con el dedo desde el móvil o hacer preguntas.',
+      sinCobro,
     });
-    if (!r.enviado) throw new Error('no se pudo enviar el presupuesto por email');
-    return { ok: true, resend: true, acuseId: r.acuse?.id ?? null };
-  }
 
-  // 🔴 SCRUM-1558 · EN PRODUCCIÓN, UN `.eml` EN DISCO NO ES UN ENVÍO. Sin Resend ni SMTP, lo de
-  // abajo escribe el correo en el outbox y devuelve `ok`, y la pantalla decía «enviado» de un
-  // presupuesto que no había salido. La variable que falta es la CONDICIÓN; la decisión de contar
-  // un fichero como un envío es de este código. Fuera de producción el outbox sigue igual.
-  if (config.NODE_ENV === 'production' && !config.SMTP_URL) {
-    await registrarEnvio({
-      contexto: registro,
-      to: toEmail,
-      constancia: constanciaDeFallo({ code: 'sin_transporte', message: 'no hay transporte configurado' }),
-    });
-    throw new Error('sin_transporte');
-  }
-
-  // Dev sin Resend: SMTP o .eml a outbox (mismo patrón que sendInvoiceEmail)
-  const transporter: Transporter = config.SMTP_URL
-    ? nodemailer.createTransport(config.SMTP_URL)
-    : nodemailer.createTransport({ streamTransport: true, newline: 'unix', buffer: true });
-  // 🔴 SCRUM-1299 · el SMTP deja fila en sus dos desenlaces, igual que en `sendInvoiceEmail`. El
-  // outbox `.eml` queda fuera, por el mismo motivo.
-  let mail: unknown;
-  try {
-    mail = await transporter.sendMail({
-      from: config.EMAIL_FROM,
-      to: toEmail,
-      subject,
-      html,
-      // SCRUM-76 (defecto 2): el fallback también adjunta el PDF si está en disco — antes salía SIN
-      // adjunto, incoherente con el path Resend. En el presupuesto el adjunto es best-effort: el CTA
-      // al enlace /pay/quote es la vía fiable de entrega, así que aquí NO se falla si el PDF no está.
-      attachments: pdfBase64
-        ? [{ filename: nombreDelPdf, content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }]
-        : [],
-    });
-  } catch (e) {
-    if (config.SMTP_URL) {
-      await registrarEnvio({ contexto: registro, to: toEmail, constancia: constanciaDeFallo(e) });
+    // SCRUM-475 · emisor único, y el acuse sale hacia el llamador. Mismo motivo que en la factura
+    // para usar `enviarPorResend`: debajo vive el respaldo propio del outbox de dev.
+    if (config.RESEND_API_KEY) {
+      const r = await enviarPorResend({
+        to: toEmail,
+        subject,
+        html,
+        origen: 'presupuesto',
+        timeoutMs: 15_000,
+        // SCRUM-501 · la constante de arriba (SCRUM-1299, la misma que usa el respaldo SMTP).
+        registro,
+        // En el presupuesto el adjunto es best-effort: el CTA al enlace /pay/quote es la vía fiable.
+        adjuntos: pdfBase64
+          ? [{ filename: nombreDelPdf, content: pdfBase64 }]
+          : undefined,
+      });
+      if (!r.enviado) {
+        return { como: comoFalloElCorreo(r.constancia.motivo), resultado: new Error('no se pudo enviar el presupuesto por email') };
+      }
+      return { como: 'salio', resultado: { ok: true, resend: true, acuseId: r.acuse?.id ?? null } };
     }
-    throw e;
+
+    // 🔴 SCRUM-1558 · EN PRODUCCIÓN, UN `.eml` EN DISCO NO ES UN ENVÍO. Sin Resend ni SMTP, lo de
+    // abajo escribe el correo en el outbox y devuelve `ok`, y la pantalla decía «enviado» de un
+    // presupuesto que no había salido. La variable que falta es la CONDICIÓN; la decisión de contar
+    // un fichero como un envío es de este código. Fuera de producción el outbox sigue igual.
+    if (config.NODE_ENV === 'production' && !config.SMTP_URL) {
+      await registrarEnvio({
+        contexto: registro,
+        to: toEmail,
+        constancia: constanciaDeFallo({ code: 'sin_transporte', message: 'no hay transporte configurado' }),
+      });
+      throw new Error('sin_transporte');
+    }
+
+    // Dev sin Resend: SMTP o .eml a outbox (mismo patrón que sendInvoiceEmail)
+    const transporter: Transporter = config.SMTP_URL
+      ? nodemailer.createTransport(config.SMTP_URL)
+      : nodemailer.createTransport({ streamTransport: true, newline: 'unix', buffer: true });
+    // 🔴 SCRUM-1299 · el SMTP deja fila en sus dos desenlaces, igual que en `sendInvoiceEmail`. El
+    // outbox `.eml` queda fuera, por el mismo motivo.
+    let mail: unknown;
+    try {
+      mail = await transporter.sendMail({
+        from: config.EMAIL_FROM,
+        to: toEmail,
+        subject,
+        html,
+        // SCRUM-76 (defecto 2): el fallback también adjunta el PDF si está en disco — antes salía SIN
+        // adjunto, incoherente con el path Resend. En el presupuesto el adjunto es best-effort: el CTA
+        // al enlace /pay/quote es la vía fiable de entrega, así que aquí NO se falla si el PDF no está.
+        attachments: pdfBase64
+          ? [{ filename: nombreDelPdf, content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }]
+          : [],
+      });
+    } catch (e) {
+      if (config.SMTP_URL) {
+        await registrarEnvio({ contexto: registro, to: toEmail, constancia: constanciaDeFallo(e) });
+      }
+      return { como: comoFalloElCorreo(constanciaDeFallo(e).motivo), resultado: e instanceof Error ? e : new Error(String(e)) };
+    }
+    // SCRUM-76: Buffer directo al .eml (mismo fix que sendInvoiceEmail; el createReadStream estaba muerto).
+    if (Buffer.isBuffer((mail as any)?.message)) {
+      const file = path.join(outboxDir, `quote-${quote.id}.eml`);
+      fs.writeFileSync(file, (mail as any).message);
+      return { como: 'salio', resultado: { ok: true, eml: `/outbox/quote-${quote.id}.eml`, smtp: false } };
+    }
+    await registrarEnvio({ contexto: registro, to: toEmail, constancia: constanciaDeEnvio(null) });
+    return { como: 'salio', resultado: { ok: true, smtp: true } };
+  }, prisma);
+  if (envio.repetido) {
+    if (envio.elPrimero === 'salio') return { ok: true, repetido: true };
+    throw new Error('envio_repetido');
   }
-  // SCRUM-76: Buffer directo al .eml (mismo fix que sendInvoiceEmail; el createReadStream estaba muerto).
-  if (Buffer.isBuffer((mail as any)?.message)) {
-    const file = path.join(outboxDir, `quote-${quote.id}.eml`);
-    fs.writeFileSync(file, (mail as any).message);
-    return { ok: true, eml: `/outbox/quote-${quote.id}.eml`, smtp: false };
-  }
-  await registrarEnvio({ contexto: registro, to: toEmail, constancia: constanciaDeEnvio(null) });
-  return { ok: true, smtp: true };
+  if (envio.resultado instanceof Error) throw envio.resultado;
+  return envio.resultado;
 }
