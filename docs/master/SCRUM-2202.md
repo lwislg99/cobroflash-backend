@@ -173,3 +173,20 @@ YaQu diga que no sabe si el envío ha salido cuando se corta la red, cambia esas
   `sent === true`. Firmado por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario 25344).
 - **La prueba se llama `scrum2202e`** porque `scrum2202b`, `c` y `d` ya eran de otras piezas.
 - **Fuera:** facturas y clientes. La barra compartida solo cambia si quien envía lo marca, y hoy lo marca el presupuesto.
+
+## 28-dic-2026 · SCRUM-2202g · La ficha del albarán tampoco lo sabe con un 5xx sin motivo
+
+**Puesto:** S5 · **Rama:** `scrum-2202g-albaran-tampoco-lo-sabe` · 28-dic-2026
+**Medido contra:** `origin/main` = `7129f1ac69a4a1e266ddf3fcebf60fd52ce928d4` · 2026-12-28T19:00:06Z
+A9: comprobación → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; ni un texto ni un estilo nuevo)
+
+**Decidido por el fundador** el 28-dic-2026, hacia las 18:58Z, en la ventana del orquestador: «sí, que la ficha del albarán también diga que no
+sabe si el envío ha salido cuando el servidor falla sin explicarlo, cambia esas dos pruebas y súbelo». Las dos son `scrum1762az` ⑥ y `scrum1233k`.
+
+Cierra lo que SCRUM-2202b dejó pendiente. Con un 5xx sin motivo, «Enviar para firmar» y «Enviar por WhatsApp» dicen «Este envío todavía no está
+confirmado. Espera unos minutos y vuelve a mirar.», en ámbar y sin «Reintentar WhatsApp».
+
+- **Un rechazo claro sigue en rojo:** un 4xx, cualquier respuesta con motivo, y el `whatsapp_send_failed` del albarán.
+- **Emitir, facturar, duplicar y subir una foto** siguen con su texto de siempre.
