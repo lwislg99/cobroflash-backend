@@ -1430,3 +1430,36 @@ Peticiones y textos, los mismos.
 - No se ha mirado en un iPhone ni con un lector de pantalla.
 
 Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bh · La pregunta de Bizum dura lo que tiene que durar, y «Duplicar» dice que está leyendo
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T12:56:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs`
+
+**Bizum en la factura.** La pregunta caduca a los 6 s. Si se confirmaba, fallaba y se volvía a preguntar, el reloj de la primera seguía corriendo y
+se llevaba la segunda a los 2 o 3 s. Ahora se para al confirmar. Al volver a preguntar no queda ninguno: o ya venció, o se paró al confirmar.
+
+**Duplicar un presupuesto.** Mientras se leía no había ninguna señal y el botón se podía volver a pulsar. Ahora queda ocupado con la pieza del panel
+(`ocuparBoton`) y su «Cargando…», y al fallar vuelve con su rótulo y su foco.
+
+Medido en navegador con el panel de yaqu.app, cambiando solo estos dos ficheros, a 390 con toque y a 1280 con ratón, y con las respuestas de escritura
+inventadas (ninguna sale):
+
+| A 390 y a 1280, igual | Antes | Ahora |
+|---|---|---|
+| Bizum falla y se vuelve a preguntar: la segunda pregunta dura | 2,8 s | 6 s |
+| Bizum sin contestar: la pregunta dura | 6 s | 6 s |
+| Doble clic en «Cobrar por Bizum» | no confirma | no confirma |
+| Duplicar, mientras se lee | «⎘ Duplicar», encendido | «Cargando…», apagado |
+| Segundo toque en «Duplicar» mientras se lee | otra lectura | ninguna |
+
+La petición y los textos de Bizum son los mismos, y no hay textos nuevos.
+
+**Pendiente, sin tocar porque cobra: «📲 Confirmar Bizum recibido» en la ficha del trabajo** (`jobDetailView.js`). Es el único otro botón de `public/` que
+pregunta y se desarma con un reloj sin cancelar. Medido en yaqu.app a 390 y a 1280:
+- Si falla y se vuelve a preguntar, la segunda pregunta dura unos 3 s.
+- Si el envío tarda más de 6 s, el botón deja de decir «Confirmando…» y vuelve a su rótulo y su gris. Sigue apagado: no se puede enviar dos veces.
+
+**Límite:** no se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs
