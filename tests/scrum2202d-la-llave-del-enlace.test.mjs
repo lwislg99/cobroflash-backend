@@ -9,7 +9,7 @@ const { ensureQuoteDecisionToken } = createRequire(import.meta.url)('../dist/mod
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/quotes/domain/quoteToken.service.ts', de: 'where: { id: quoteId, decisionToken: null },', a: 'where: { id: quoteId },', cae: 'todos reciben la llave guardada' },
-  { fichero: 'src/modules/quotes/domain/quoteToken.service.ts', de: 'if (escrito.count === 1) return token;', a: 'return token;', cae: 'todos reciben la llave guardada' },
+  { fichero: 'src/modules/quotes/domain/quoteToken.service.ts', de: 'if (escrito.count === 1) return token;', a: 'if (escrito.count >= 0) return token;', cae: 'todos reciben la llave guardada' },
   { fichero: 'src/modules/quotes/domain/quoteToken.service.ts', de: 'if (quote.decisionToken) return quote.decisionToken;', a: '', cae: 'una llave que ya existe no se toca' },
   { fichero: 'src/modules/quotes/domain/quoteToken.service.ts', de: "if (!puesta) throw new Error('quote_not_found');", a: 'if (!puesta) return token;', cae: 'sin presupuesto no hay llave' },
 ];
