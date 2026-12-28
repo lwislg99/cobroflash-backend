@@ -1488,3 +1488,43 @@ Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de 
 - No se ha mirado en un móvil real.
 
 Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bf · Una respuesta que llega tarde no te mueve de pantalla ni pinta encima de otra
+
+**Medido contra:** `origin/main` = `499ebb84dfff20681458e5645f6b861a8b7afc90` · 2026-12-28T13:54:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs`
+
+Con la red lenta, quien mandaba algo y se iba a otra pantalla acababa donde no había pedido, o con la ficha de antes pintada encima; y si fallaba, casi
+nunca se enteraba. Ahora se queda donde está y lee flotando el mismo aviso que ya tenía esa acción, haya salido bien o mal. Sin irse, todo igual.
+Una sola pregunta para las fichas, `sigueEnLaFicha` (`confirmarEnvio.js`): si en el hueco sigue la ficha de ESE documento. Vale también para quien se
+va y vuelve: la ficha se pone al día. Las ventanas y el parte comparan la dirección de cuando se pulsó.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 1280 antes y ahora, y a 390 ahora:
+
+| Se manda, se va a Clientes y contesta | Antes | Ahora |
+|---|---|---|
+| Presupuesto: WhatsApp, correo, crear o cancelar el recordatorio | la ficha encima | sigue en Clientes, con su aviso |
+| Presupuesto: eliminar · guardar el plan · crear revisión | a la lista · a la ficha · a la revisión | sigue en Clientes |
+| Trabajo: terminar, archivar, técnicos, nombre, dirección, tarea, emitir o editar un albarán | la ficha encima | sigue en Clientes |
+| Trabajo: eliminar · abrir o crear un parte · crear desde su ventana | a la lista · al parte · a la ficha | sigue en Clientes |
+| Trabajo: presupuesto desde un parte · «+ Nuevo albarán» | se abre encima | no se abre |
+| Presupuesto rápido de Inicio | a la ficha | sigue en Clientes |
+| El fallo | mudo, menos en el plan, los recordatorios, el parte y emitir un albarán | se lee flotando, una vez |
+
+Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el plan», y al volver a la ficha le espera el aviso entero junto al plan de ahora.
+Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
+Las peticiones son las mismas.
+
+**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
+o la revisión creados; y, si la respuesta no llega al eliminar o archivar, que no se sabe si se ha hecho. Archivar un presupuesto y el tipo de trabajo, que no
+movían pero se callaban, también dicen ahora cómo han acabado.
+
+**Con el foco de SCRUM-1762bg:** eliminar un trabajo, crear un parte desde su aviso y terminar, a 390 y a 1280. A quien se ha ido no se le mueve el foco, ni
+escribiendo en un buscador ni sin él; sin irse, vuelve donde dice 1762bg.
+
+**Sin tocar, con el mismo defecto o parecido:** lo que cobra, factura, acepta o aprueba, la ficha de la factura y borrar un cliente. La lista de trabajos se
+repinta encima tras sus acciones. En el presupuesto rápido, cerrar la ventana mientras se crea deja un borrador sin decirlo.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs

@@ -331,6 +331,7 @@
           aviso.className = 'revision-error';
           aviso.textContent = msg;
           contenedor.appendChild(aviso);
+          if (typeof avisarSiNoSeVe === 'function') avisarSiNoSeVe(aviso); // SCRUM-1762bf
         });
     }
     return true;
