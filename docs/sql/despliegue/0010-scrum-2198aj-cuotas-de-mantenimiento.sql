@@ -15,7 +15,7 @@ CREATE TABLE "maintenance_fees" (
     "lines" JSONB NOT NULL,
     "interval_months" INTEGER NOT NULL,
     "first_period_start" DATE,
-    "bill_at_end" BOOLEAN NOT NULL DEFAULT false,
+    "bill_when" TEXT NOT NULL,
     "battery_included" BOOLEAN,
     "ends_on" DATE,
     "import_lote" TEXT,
