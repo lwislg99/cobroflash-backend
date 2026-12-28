@@ -183,7 +183,7 @@ test('SCRUM-2198ap C5 · 🔴 la factura vuelve a sumar justo el importe con IVA
   // Y en la vista previa, el que no sale se dice con lo que sumará la factura.
   const [, centimos] = noSalen[0];
   const { v } = await mirar(b64(['Cliente;Cuota;Facturado hasta', `Bar Sol;${(centimos / 100).toFixed(2).replace('.', ',')};30/06/2026`]), { ...TODO, iva: 0.04 });
-  assert.deepEqual([deCuota(deFila(v, 2)), deFila(v, 2).dudas.find((d) => d.motivo === 'cuota_no_cuadra').valor], [['cuota_no_cuadra'], deFila(v, 2).cuota.total.toFixed(2)]);
+  assert.deepEqual([deCuota(deFila(v, 2)), deFila(v, 2).dudas.find((d) => d.motivo === 'cuota_no_cuadra').valor], [['cuota_no_cuadra'], String(deFila(v, 2).cuota.total)]);
 });
 
 test('SCRUM-2198ap C6 · 🔴 desde qué día se factura: el periodo entero, el fin de mes y la fecha suelta', async () => {

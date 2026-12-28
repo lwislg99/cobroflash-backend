@@ -115,7 +115,7 @@ export async function cuotasDelArchivo(
       return no(AVISO_DEL_CODIGO[message] ?? 'cuota_importe_no_se_entiende', path[0] === 'firstPeriodStart' ? ['facturado_hasta'] : ['cuota', 'cuota_conexion']);
     }
     dudas.push(...suyas);
-    if (!justo) dudas.push({ motivo: 'cuota_no_cuadra', valor: total.toFixed(2), roles: ['cuota', 'cuota_conexion'] });
+    if (!justo) dudas.push({ motivo: 'cuota_no_cuadra', valor: String(total), roles: ['cuota', 'cuota_conexion'] });
     // Dos periodos enteros sin facturar, o uno que empieza más allá del siguiente: casi siempre es el año mal escrito.
     if (firstPeriodStart && (sumarMeses(firstPeriodStart, meses * 2) <= hoy || firstPeriodStart > sumarMeses(hoy, meses + 1))) {
       dudas.push({ motivo: 'cuota_fecha_lejos', valor: firstPeriodStart, roles: ['facturado_hasta'] });
