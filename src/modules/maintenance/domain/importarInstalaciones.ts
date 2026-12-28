@@ -9,6 +9,8 @@
 // · Todo un fichero entra en UNA transacción y dentro del cerrojo de instalaciones, que lo pone la ruta.
 // · SCRUM-2198u · Un sitio que no está en la ficha del cliente se crea SOLO si se pide (`crearSitios`), con el lote apuntado, y
 //   al deshacer se quita si nadie más lo usa. Sin pedirlo, su dirección se guarda en la instalación, como antes.
+// · SCRUM-2198ap · Si el Excel trae la cuota de mantenimiento se pone con su lote, también en una instalación que ya estaba y no tenía
+//   (`completar`). Una que ya está no se pisa. Todo eso vive en `cuotasDelExcel.ts`; sin importes en el Excel, nada cambia.
 // · Los planes no guardan lote: son los que nacieron en el mismo instante que su instalación (`createdAt`).
 import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -18,15 +20,17 @@ import type { Duda, Plan } from '../../system/domain/importadorCatalogo/motor';
 import { seCuenta } from '../../system/domain/importadorCatalogo/motor';
 import { PLANTILLAS_DE_ALARMA } from '../../jobs/domain/listasDeAlarmas';
 import { aFecha, REFERENCIA_NUESTRA, SOLO_REVISIONES, sumarMeses, venceElDia } from './agendaRevisiones';
+import { cuotasDelArchivo, cuotasDelLote, cuotasPorLote, ponerCuotas, quitarCuotasDelLote, sujetarCuotasDelLote, sujetarInstalaciones, type CuotaQueNace, type RespuestasDeCuota } from './cuotasDelExcel'; // SCRUM-2198ap
+import { sinImporte } from './leerCuotaDelExcel';
 import { TEXTO_MAX, type AparatoLeido, type InstalacionLeida, type RolInstalacion } from './leerInstalaciones';
 
 const LOTES_MAX = 50;
-type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equipment' | 'maintenanceChecklist'>;
+type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equipment' | 'maintenanceChecklist' | 'maintenanceFee'>;
 /** Lo que se lee para saber qué lotes hay y qué se puede quitar. No pide una transacción: solo lee. */
-type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'maintenanceFee' | 'job' | 'parteTrabajo' | 'albaran'>;
+type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'maintenanceFee' | 'maintenanceFeePeriod' | 'job' | 'parteTrabajo' | 'albaran'>;
 export type PlanLeido = Plan<RolInstalacion, InstalacionLeida>;
 /** `mesesSiNoDice`: cada cuánto se revisa lo que el Excel no dice. Lo contesta la persona; sin eso, esas filas van sin plan. */
-export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean };
+export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean; cuota: RespuestasDeCuota };
 type SitioNuevo = { name: string; address: string | null; postalCode: string | null; city: string | null };
 type SitioDelCliente = { id: number; name: string } | { nuevo: SitioNuevo };
 
@@ -44,13 +48,16 @@ export type LoQueNace = {
 /** SCRUM-2198ah · `columnas`: en cuáles del archivo está lo que se dice (0 es la primera). Sin ella, no es de ninguna. */
 type DondeEsta = { columnas?: number[] };
 export type FilaCotejada = DondeEsta & {
-  fila: number; estado: 'importar' | 'rechazada' | 'ignorada'; motivo: string | null; dudas: (Omit<Duda, 'roles'> & DondeEsta)[];
+  fila: number; estado: 'importar' | 'completar' | 'rechazada' | 'ignorada'; motivo: string | null; dudas: (Omit<Duda, 'roles'> & DondeEsta)[];
   crea: LoQueNace | null; instalacionId: number | null;
+  /** SCRUM-2198ap · La cuota que pone esta fila. Con `completar`, en la instalación que ya estaba, que es `instalacion`. */
+  cuota?: CuotaQueNace; instalacion?: { name: string; customerName: string };
 };
 type Instalacion = {
   fila: number; ref: string; customerId: number; customerSiteId: number | null; sitioNuevo: SitioNuevo | null; name: string; location: string | null; contractRef: string | null;
   brand: string | null; modelName: string | null; serialNumber: string | null; installedOn: string | null;
   elements: AparatoLeido[]; planes: (RevisionQueNace & { title: string; maxIntervalMonths: number | null; lista: number })[];
+  cuota: CuotaQueNace | null;
 };
 
 /** Sin tildes, mayúsculas, espacios ni signos: «Bar Sol, S.L.» = «BAR SOL SL». */
@@ -166,6 +173,10 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     };
   }
 
+  const hayColumna = (rol: RolInstalacion) => plan.mapeo.columnas.includes(rol);
+  const cuotas = await cuotasDelArchivo(db, merchantId, plan.filas.map((f) => f.datos?.cuota ?? null), { iva: hayColumna('iva'), meses: hayColumna('cada_factura') }, ctx.cuota, ctx.hoy);
+  const completan: { equipmentId: number; cuota: CuotaQueNace }[] = [];
+
   /** Qué fila del Excel se ha quedado con cada una que se parece: dos filas distintas no pueden ser la misma. */
   const parecidas = new Map<number, string>();
   const nacen = new Map<string, Instalacion>();
@@ -180,7 +191,7 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   const conSuColumna = ({ roles, dudas, ...f }: SinColumnas): FilaCotejada =>
     ({ ...f, dudas: dudas.map(({ roles: suyos, ...d }) => ({ ...d, ...suColumna(suyos) })), ...suColumna(roles) });
 
-  const filas = plan.filas.map((f): SinColumnas => {
+  const sinSusColumnas = plan.filas.map((f): SinColumnas => {
     const dudas = [...f.dudas];
     const no = (estado: 'rechazada' | 'ignorada', motivo: string | null, instalacionId: number | null = null, roles?: readonly string[]): SinColumnas =>
       ({ fila: f.fila, estado, motivo, dudas, crea: null, instalacionId, roles });
@@ -194,6 +205,18 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
       return no('rechazada', cliente, null, conAlgo(d, 'cliente', 'nif'));
     }
     const customerId = cliente.id;
+    /** La instalación ya está: si no tiene cuota y la fila la trae, se le pone; si no, la fila se salta como siempre. */
+    const completar = (e: (typeof equipos)[number], cual: 'la_suya' | 'dudosa' = 'la_suya'): SinColumnas | null => {
+      if (!cuotas) return null;
+      if (!cuotas.yaTiene(e.id) && d.cuota && !sinImporte(d.cuota) && (e.parentId !== null || cual === 'dudosa')) {
+        dudas.push({ motivo: e.parentId !== null ? 'cuota_en_un_aparato' : 'cuota_instalacion_dudosa', roles: conAlgo(d, 'nombre', 'serie') });
+        return null;
+      }
+      const cuota = cuotas.deLaFila(e.id, d.cuota, dudas);
+      if (!cuota) return null;
+      completan.push({ equipmentId: e.id, cuota });
+      return { fila: f.fila, estado: 'completar', motivo: null, dudas, crea: null, instalacionId: e.id, cuota, instalacion: { name: e.name, customerName: cliente.name } };
+    };
     const lugar = junto(d.sitio, d.direccion, d.cp, d.ciudad);
     if (lugar.length > TEXTO_MAX) return no('rechazada', 'texto_demasiado_largo', null, conAlgo(d, 'sitio', 'direccion', 'cp', 'ciudad'));
     const name = d.nombre || d.sitio || d.direccion || cliente.name;
@@ -203,14 +226,14 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
 
     const conEsaReferencia = porReferencia.get(ref);
     if (conEsaReferencia) {
-      return conEsaReferencia.customerId === customerId ? no('ignorada', 'ya_existe', conEsaReferencia.id) : no('rechazada', 'referencia_de_otro_cliente', null, ['referencia']);
+      return conEsaReferencia.customerId === customerId ? completar(conEsaReferencia) ?? no('ignorada', 'ya_existe', conEsaReferencia.id) : no('rechazada', 'referencia_de_otro_cliente', null, ['referencia']);
     }
     // Dada de alta a mano, o traída antes con otros datos: mismo cliente y mismo nº de serie, o mismo nombre sin que nada lo desmienta.
     const compatible = (a: string, b: string) => !a || !b || a === b;
     const suyo = { nombre: igualado(name), serie: igualado(d.serie), contrato: igualado(d.contrato), sitio: igualado(d.sitio), direccion: igualado(d.direccion), lugar: igualado(lugar) };
     const deEsaSerie = suyo.serie ? porSerie(`${customerId}|${suyo.serie}`) : [], deEseNombre = porSuNombre(`${customerId}|${suyo.nombre}`);
     const candidatas = deEsaSerie.length > 0 ? [...deEsaSerie, ...deEseNombre].sort((a, b) => a.id - b.id) : deEseNombre;
-    const parecida = candidatas.find((e) => {
+    const encaja = (e: (typeof candidatas)[number]) => {
       if ((parecidas.get(e.id) ?? ref) !== ref) return false;
       if (d.referencia && e.externalRef && !e.externalRef.startsWith(REFERENCIA_NUESTRA)) return false;
       if (suyo.serie && suyo.serie === e.serie) return true;
@@ -219,10 +242,16 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
         ? (d.sitio !== '' && suSitio.nombre === suyo.sitio) || (d.sitio === '' || suSitio.address !== null) && compatible(suSitio.direccion, suyo.direccion)
         : e.importLote === null || compatible(e.lugar, suyo.lugar); // a mano, `location` es «dónde dentro del sitio», no la dirección
       return e.nombre === suyo.nombre && compatible(e.contrato, suyo.contrato) && mismoLugar;
-    });
+    };
+    // Con cuotas importa CUÁL es: la de su número de serie va antes que una que solo se llama igual.
+    const parecida = (cuotas && suyo.serie ? candidatas.find((e) => e.serie === suyo.serie && encaja(e)) : undefined) ?? candidatas.find(encaja);
     if (parecida) {
       parecidas.set(parecida.id, ref);
       dudas.push({ motivo: 'existe_una_parecida', valor: parecida.name });
+      // Con dos que encajan igual no se sabe en cuál va el precio. Por el número de serie sí.
+      const porLaSerie = suyo.serie !== '' && suyo.serie === parecida.serie;
+      const seCompleta = completar(parecida, cuotas && !porLaSerie && candidatas.some((e) => e !== parecida && encaja(e)) ? 'dudosa' : 'la_suya');
+      if (seCompleta) return seCompleta;
       return no('ignorada', 'ya_existe', parecida.id);
     }
 
@@ -238,12 +267,13 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
       fila: f.fila, ref, customerId, customerSiteId: sitio?.id ?? null, sitioNuevo, name, contractRef: d.contrato,
       // Sin un sitio al que colgarla, la dirección del Excel se guarda aquí: perderla sería peor.
       location: sitio ? null : lugar || null,
-      brand: d.marca, modelName: d.modelo, serialNumber: d.serie, installedOn: d.instalada, elements: [], planes: [],
+      brand: d.marca, modelName: d.modelo, serialNumber: d.serie, installedOn: d.instalada, elements: [], planes: [], cuota: null,
     };
     if (suya.sitioNuevo) suya.location = null; // la dirección va en el sitio
     const revision = revisionDe(d, dudas);
     const yaEsta = revision && suya.planes.find((p) => p.intervalMonths === revision.intervalMonths);
     const nueva = yaEsta ? null : revision;
+    const cuota = cuotas?.deLaFila(ref, d.cuota, dudas) ?? null;
     if (primera) {
       for (const [campo, rol] of [['brand', 'marca'], ['modelName', 'modelo'], ['serialNumber', 'serie'], ['installedOn', 'instalada'], ['contractRef', 'contrato']] as const) {
         const valor = d[rol];
@@ -251,16 +281,17 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
         suya[campo] ??= valor;
       }
       if (yaEsta && (yaEsta.nextDueOn !== revision.nextDueOn || yaEsta.lastDoneOn !== revision.lastDoneOn)) dudas.push({ motivo: 'fechas_distintas_en_otra_fila', valor: revision.nextDueOn, roles: conAlgo(d, 'proxima', 'ultima') });
-      if (d.detectores.length === 0 && !nueva) return no('ignorada', 'duplicada_en_el_fichero');
+      if (d.detectores.length === 0 && !nueva && !cuota) return no('ignorada', 'duplicada_en_el_fichero');
     }
     nacen.set(ref, suya);
     suya.elements.push(...d.detectores);
+    suya.cuota ??= cuota;
     if (nueva) {
       suya.planes.push(nueva);
       if (nueva.checklistId === null && nueva.clave) faltanListas.add(nueva.clave);
     }
     return {
-      fila: f.fila, estado: 'importar', motivo: null, dudas, instalacionId: null,
+      fila: f.fila, estado: 'importar', motivo: null, dudas, instalacionId: null, ...(cuota && { cuota }),
       crea: {
         joinsRow: primera ? primera.fila : null, customerId, customerName: cliente.name, site: sitio && { id: sitio.id, name: sitio.name },
         ...(ctx.crearSitios && { newSite: suya.sitioNuevo }),
@@ -269,16 +300,23 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
         plan: nueva && { checklistId: nueva.checklistId, clave: nueva.clave, intervalMonths: nueva.intervalMonths, lastDoneOn: nueva.lastDoneOn, nextDueOn: nueva.nextDueOn },
       },
     };
-  }).map(conSuColumna);
+  });
+  cuotas?.cerrar();
+  const filas = sinSusColumnas.map(conSuColumna);
 
   const contadas = filas.filter(seCuenta);
   const n = (e: FilaCotejada['estado']) => contadas.filter((x) => x.estado === e).length;
   const instalaciones = [...nacen.values()];
+  const conCuota = instalaciones.filter((i) => i.cuota).length;
   const suma = (f: (i: Instalacion) => number) => instalaciones.reduce((t, i) => t + f(i), 0);
   return {
     filas, instalaciones,
-    recuento: { entrada: contadas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
-    crear: { instalaciones: instalaciones.length, detectores: suma((i) => i.elements.length), planes: suma((i) => i.planes.length), ...(ctx.crearSitios && { sitios: sitiosQueNacen(instalaciones).length }) },
+    recuento: { entrada: contadas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada'), ...(cuotas && { completar: n('completar') }) },
+    crear: { instalaciones: instalaciones.length, detectores: suma((i) => i.elements.length), planes: suma((i) => i.planes.length), ...(ctx.crearSitios && { sitios: sitiosQueNacen(instalaciones).length }),
+      ...(cuotas && { cuotas: conCuota + completan.length, cuotasEnLasQueYaEstan: completan.length }) },
+    completan,
+    /** SCRUM-2198ap · Lo que falta por contestar de las cuotas. Sin ello no se importa. Solo viaja si el Excel trae importes. */
+    ...(cuotas && { preguntasDeCuota: cuotas.preguntas() }),
     clientesNoEncontrados: [...sinCliente.values()],
     /** Las listas de serie que la empresa aún no tiene. Se crean con `POST /listas`; sin ellas no se importa. */
     faltanListas: [...faltanListas],
@@ -292,13 +330,18 @@ const sitiosQueNacen = (instalaciones: readonly Instalacion[]) => [...new Map(
 
 /** Crea lo que `cotejar` dice, todo o nada. Se llama con la transacción que ya tiene el cerrojo. */
 export async function importar(tx: Prisma.TransactionClient, merchantId: number, plan: PlanLeido, ctx: Contexto) {
-  const { filas, instalaciones, recuento, crear, faltanListas } = await cotejar(tx, merchantId, plan, ctx);
+  let cotejado = await cotejar(tx, merchantId, plan, ctx);
+  const { faltaContestar = [] } = cotejado.preguntasDeCuota ?? {};
+  if (faltaContestar.length > 0) return { faltaContestar };
+  // Si alguna de las que se completan se ha borrado entre medias, se vuelve a mirar: ahora es una que no está.
+  while (!(await sujetarInstalaciones(tx, merchantId, cotejado.completan.map((c) => c.equipmentId)))) cotejado = await cotejar(tx, merchantId, plan, ctx);
+  const { filas, instalaciones, recuento, crear, faltanListas, completan } = cotejado;
   if (faltanListas.length > 0) return { faltanListas };
   const lote = randomUUID();
   const ids = new Map<string | null, number>();
+  // El mismo instante en todo y en las dos fechas: así se sabe luego si alguien tocó algo, y qué planes son de aquí.
+  const alta = new Date();
   if (instalaciones.length > 0) {
-    // El mismo instante en todo y en las dos fechas: así se sabe luego si alguien tocó algo, y qué planes son de aquí.
-    const alta = new Date();
     const deAqui = { merchantId, importLote: lote, createdAt: alta, updatedAt: alta };
     const sitios = sitiosQueNacen(instalaciones);
     const idDelSitio = new Map(sitios.length === 0 ? [] : (await tx.customerSite.createManyAndReturn({
@@ -338,15 +381,17 @@ export async function importar(tx: Prisma.TransactionClient, merchantId: number,
         createdAt: alta, updatedAt: alta,
       }))),
     });
+    await ponerCuotas(tx, merchantId, lote, alta, instalaciones.flatMap((i) => (i.cuota ? [{ equipmentId: idDe(i), cuota: i.cuota }] : [])));
   }
+  await ponerCuotas(tx, merchantId, lote, alta, completan);
   const porFila = new Map(instalaciones.map((i) => [i.fila, ids.get(i.ref) ?? null]));
-  const { importar: creadas, ...resto } = recuento;
+  const { importar: creadas, completar: completadas, ...resto } = recuento;
   return {
-    lote: instalaciones.length > 0 ? lote : null,
-    recuento: { ...resto, creadas },
+    lote: instalaciones.length + completan.length > 0 ? lote : null,
+    recuento: { ...resto, creadas, ...(completadas !== undefined && { completadas }) },
     creado: crear,
     filas: filas.map(({ crea, estado, instalacionId, ...f }) => ({
-      ...f, estado: estado === 'importar' ? 'creada' as const : estado, instalacionId: crea ? porFila.get(crea.joinsRow ?? f.fila) ?? null : instalacionId,
+      ...f, estado: estado === 'importar' ? 'creada' as const : estado === 'completar' ? 'completada' as const : estado, instalacionId: crea ? porFila.get(crea.joinsRow ?? f.fila) ?? null : instalacionId,
     })),
   };
 }
@@ -365,10 +410,16 @@ export async function lotesDeImportacion(db: LectorDelLote, merchantId: number) 
   });
   const raices = new Map(instalaciones.map((i) => [i.importLote, i._count._all]));
   const revisiones = new Map(planes.map((p) => [p.createdAt.getTime(), p._count._all]));
-  return lotes.map((l) => {
-    const suyas = raices.get(l.importLote) ?? 0, creado = l._min.createdAt;
-    return { lote: l.importLote, createdAt: creado, instalaciones: suyas, detectores: l._count._all - suyas, planes: (creado && revisiones.get(creado.getTime())) ?? 0 };
+  // SCRUM-2198ap · un lote puede haber traído solo cuotas, para instalaciones que ya estaban.
+  const cuotas = await cuotasPorLote(db, merchantId);
+  const conInstalaciones = lotes.map((l) => {
+    const suyas = raices.get(l.importLote) ?? 0, creado = l._min.createdAt, n = cuotas.get(l.importLote ?? '')?.cuotas;
+    return { lote: l.importLote, createdAt: creado, instalaciones: suyas, detectores: l._count._all - suyas, planes: (creado && revisiones.get(creado.getTime())) ?? 0, ...(n && { cuotas: n }) };
   });
+  const yaEstan = new Set(lotes.map((l) => l.importLote));
+  const soloCuotas = [...cuotas].filter(([lote]) => !yaEstan.has(lote)).map(([lote, c]) => ({ lote, createdAt: c.createdAt, instalaciones: 0, detectores: 0, planes: 0, cuotas: c.cuotas }));
+  if (soloCuotas.length === 0) return conInstalaciones;
+  return [...conInstalaciones, ...soloCuotas].sort((a, b) => Number(b.createdAt) - Number(a.createdAt)).slice(0, LOTES_MAX);
 }
 
 // ── Deshacer ─────────────────────────────────────────────────────────────────────────────────────────
@@ -379,7 +430,8 @@ export type SeQueda = { id: number; name: string; motivos: string[] };
 export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lote: string) {
   const columnas = { id: true, name: true, parentId: true, importLote: true, createdAt: true, updatedAt: true } as const;
   const delLote = await db.equipment.findMany({ where: { merchantId, importLote: lote }, orderBy: { id: 'asc' }, select: columnas });
-  if (delLote.length === 0) return null;
+  const cuotas = await cuotasDelLote(db, merchantId, lote);
+  if (delLote.length === 0 && cuotas.length === 0) return null;
   const raices = delLote.filter((e) => e.parentId === null);
   const anadidos = await db.equipment.findMany({
     where: { merchantId, parentId: { in: raices.map((r) => r.id) }, OR: [{ importLote: null }, { importLote: { not: lote } }] }, orderBy: { id: 'asc' }, select: columnas,
@@ -395,8 +447,10 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
   });
   const partes = await db.parteTrabajo.findMany(usan);
   const albaranes = await db.albaran.findMany(usan);
-  // SCRUM-2198ak · la cuota se pone a mano después: borrarla con la alarma sería perder un precio escrito.
-  const conCuota = new Set((await db.maintenanceFee.findMany({ where: { merchantId }, select: { equipmentId: true } })).map((c) => c.equipmentId));
+  // SCRUM-2198ak · la cuota puesta a mano después: borrarla con la alarma sería perder un precio escrito. SCRUM-2198ap · la que trajo este
+  // lote, no: se quita con él, si nadie la ha facturado ni cambiado.
+  const suCuota = new Map(cuotas.map((c) => [c.equipmentId, c.motivo]));
+  const conCuota = new Set((await db.maintenanceFee.findMany({ where: { merchantId }, select: { equipmentId: true } })).map((c) => c.equipmentId).filter((id) => !suCuota.has(id)));
 
   const editado = (e: { createdAt: Date; updatedAt: Date }) => e.updatedAt.getTime() !== e.createdAt.getTime();
   const hijosDe = agrupar([...delLote.filter((e) => e.parentId !== null), ...anadidos], (e) => [String(e.parentId)]);
@@ -417,13 +471,18 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
       plan_anadido: sus.some((p) => p.createdAt.getTime() !== r.createdAt.getTime()),
       editada: conCuota.has(r.id) || todo.some((e) => e.importLote === lote && editado(e)) || sus.some((p) => p.createdAt.getTime() === r.createdAt.getTime() && editado(p)),
     }).flatMap(([motivo, si]) => (si ? [motivo] : []));
+    const deSuCuota = suCuota.get(r.id);
+    if (deSuCuota) motivos.push(deSuCuota);
     if (motivos.length > 0) seQuedan.push({ id: r.id, name: r.name, motivos });
     else seQuitan.push({ id: r.id, name: r.name, elementos: elementos.map((e) => e.id), planes: sus.map((p) => p.id) });
   }
   // Lo que alguien colgó después de otra instalación ya no es de este lote.
   const deAqui = new Set(raices.map((r) => r.id));
   for (const e of delLote) if (e.parentId !== null && !deAqui.has(e.parentId)) seQuedan.push({ id: e.id, name: e.name, motivos: ['movido_a_otra_instalacion'] });
-  return { seQuitan, seQuedan, sitios: await sitiosQueSobran(db, merchantId, lote, seQuitan.flatMap((i) => [i.id, ...i.elementos])) };
+  return {
+    seQuitan, seQuedan, sitios: await sitiosQueSobran(db, merchantId, lote, seQuitan.flatMap((i) => [i.id, ...i.elementos])),
+    ...(cuotas.length > 0 && { cuotas: { seQuitan: cuotas.filter((c) => c.motivo === null), seQuedan: cuotas.filter((c) => c.motivo !== null) } }),
+  };
 }
 
 /** Los sitios que creó el lote, que nadie ha tocado y donde no queda nada al quitar `seVan`. */
@@ -441,8 +500,10 @@ async function sitiosQueSobran(db: LectorDelLote, merchantId: number, lote: stri
 
 /** Quita lo del lote que nadie ha usado ni tocado; lo demás se queda y se dice. Con la transacción que tiene el cerrojo. */
 export async function deshacer(tx: Prisma.TransactionClient, merchantId: number, lote: string) {
+  await sujetarCuotasDelLote(tx, merchantId, lote);
   const previa = await previaDeDeshacer(tx, merchantId, lote);
   if (!previa) return null;
+  await quitarCuotasDelLote(tx, merchantId, lote, (previa.cuotas?.seQuitan ?? []).map((c) => c.id));
   const { seQuitan, sitios } = previa;
   const suyas = seQuitan.map((i) => i.id);
   const susRevisiones = seQuitan.flatMap((i) => i.planes); // planes de REVISIÓN de una alarma, no el plan de la cuenta (scrum337)
