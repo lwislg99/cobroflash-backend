@@ -1,6 +1,6 @@
 # Firmar una revisión con respuestas sin subir · SCRUM-2198ae
 
-**PENDIENTE DE FIRMA.** Lo propone la sesión; lo firma el orquestador.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25302. Se firmó la primera opción de cada texto; las alternativas no se eligieron.
 
 Solo en los partes que llevan lista de comprobación.
 

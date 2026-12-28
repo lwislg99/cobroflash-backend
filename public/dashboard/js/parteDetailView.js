@@ -110,7 +110,7 @@
     // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24901.
     parteCambiadoAlFirmar: 'El parte ha cambiado mientras se firmaba. Revísalo y vuelve a firmar.',
     // SCRUM-2198ae · lo que falta por subir es de la lista: eso SÍ va en lo que se firma. Ficha: docs/microcopy/2026-12-28-SCRUM-2198-firmar-sin-cobertura.md
-    listaSinGuardarAlFirmar: 'Hay cosas de la lista sin guardar en YaQu. Van en lo que se firma y subirán con la firma.',
+    listaSinGuardarAlFirmar: 'Hay cosas de la lista sin guardar en YaQu. Van en lo que se firma y subirán con la firma.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25302)
     // SCRUM-1986h · el servidor no emite porque el parte cambió mientras tanto (`parte_cambiado`).
     // APROBADO por el orquestador por delegación del fundador, docs/microcopy/2026-12-27-SCRUM-1986-parte-cambiado-al-emitir.md.
     parteCambiadoAlEmitir: 'El parte acaba de cambiar. Míralo de nuevo antes de continuar.',
