@@ -194,6 +194,71 @@
     aparatos: 'Aparatos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
   };
 
+  // Ficha: docs/microcopy/2026-12-28-SCRUM-2198-cuota-en-la-ficha.md. «Quitar», «Cargar la de ahora», «Guardado.» y los «Cada {n} meses» son los de arriba.
+  const CUOTA = {
+    titulo: 'Cuota', // [PENDIENTE microcopy oficial]
+    vacia: 'Esta instalación aún no tiene cuota. Apunta qué cobras por el mantenimiento y cada cuánto.', // [PENDIENTE microcopy oficial]
+    anadir: '+ Añadir cuota', // [PENDIENTE microcopy oficial]
+    cambiar: 'Cambiar cuota', // [PENDIENTE microcopy oficial]
+    quitarla: 'Quitar cuota', // [PENDIENTE microcopy oficial]
+    quitada: 'Cuota quitada.', // [PENDIENTE microcopy oficial]
+    seguroQuitar: '¿Quitar la cuota de esta instalación?', // [PENDIENTE microcopy oficial]
+    conPeriodos: 'Esta cuota ya tiene periodos facturados o cerrados y no se puede quitar. Si ya no se cobra, pon hasta cuándo.', // [PENDIENTE microcopy oficial]
+    errorCargar: 'No se ha podido cargar la cuota.', // [PENDIENTE microcopy oficial]
+    sinEfecto: 'Guardar la cuota no hace ninguna factura ni avisa a nadie.', // [PENDIENTE microcopy oficial]
+
+    concepto: 'Concepto', // [PENDIENTE microcopy oficial]
+    ejemplo: 'Mantenimiento', // [PENDIENTE microcopy oficial]
+    habituales: ['Conexión con la central', 'Mantenimiento', 'Ampliación por tarjeta de datos'], // [PENDIENTE microcopy oficial]
+    sinFechas: 'Escribe los conceptos sin fechas. YaQu las pondrá en cada factura.', // [PENDIENTE microcopy oficial]
+    cantidad: 'Cantidad', // [PENDIENTE microcopy oficial]
+    precio: 'Precio sin IVA', // [PENDIENTE microcopy oficial]
+    iva: 'IVA %', // [PENDIENTE microcopy oficial]
+    importe: 'Importe', // [PENDIENTE microcopy oficial]
+    conceptoN: 'Concepto {n}', // [PENDIENTE microcopy oficial]
+    quitarConcepto: 'Quitar el concepto {n}', // [PENDIENTE microcopy oficial]
+    anadirConcepto: '+ Añadir concepto', // [PENDIENTE microcopy oficial]
+    porUnidad: '{cantidad} × {precio} · IVA {iva} %', // [PENDIENTE microcopy oficial]
+
+    sinIva: 'Sin IVA', // [PENDIENTE microcopy oficial]
+    ivaDe: 'IVA {iva} %', // [PENDIENTE microcopy oficial]
+    total: 'Total', // [PENDIENTE microcopy oficial]
+    totalMes: 'Total cada mes', // [PENDIENTE microcopy oficial]
+    totalMeses: 'Total cada {n} meses', // [PENDIENTE microcopy oficial]
+
+    cadaCuanto: 'Cada cuánto se cobra', // [PENDIENTE microcopy oficial]
+    desde: 'Desde cuándo se cobra', // [PENDIENTE microcopy oficial]
+    siguiente: 'Desde cuándo hay que cobrar el siguiente periodo', // [PENDIENTE microcopy oficial]
+    hasta: 'Hasta cuándo (si se da de baja)', // [PENDIENTE microcopy oficial]
+    hastaCuando: 'Hasta cuándo', // [PENDIENTE microcopy oficial]
+    cuando: 'Cuándo se factura', // [PENDIENTE microcopy oficial]
+    alEmpezar: 'Al empezar el periodo', // [PENDIENTE microcopy oficial]
+    unaSemanaAntes: 'Aparece para facturar una semana antes.', // [PENDIENTE microcopy oficial]
+    alAcabar: 'Al acabar el periodo', // [PENDIENTE microcopy oficial]
+    trasRevision: 'Después de la revisión', // [PENDIENTE microcopy oficial]
+    bateria: 'Batería', // [PENDIENTE microcopy oficial]
+    bateriaDentro: 'Va incluida en la cuota', // [PENDIENTE microcopy oficial]
+    bateriaAparte: 'Se cobra aparte', // [PENDIENTE microcopy oficial]
+    sinDecir: 'Sin decir', // [PENDIENTE microcopy oficial]
+    elige: 'Elige', // [PENDIENTE microcopy oficial]
+    faltaDesde: 'Falta decir desde cuándo se cobra. Sin esa fecha no se sabe qué toca facturar.', // [PENDIENTE microcopy oficial]
+
+    faltaConcepto: 'Escribe el concepto.', // [PENDIENTE microcopy oficial]
+    malaCantidad: 'La cantidad tiene que ser mayor que cero, con dos decimales como mucho.', // [PENDIENTE microcopy oficial]
+    malPrecio: 'Escribe el precio sin IVA, con cuatro decimales como mucho. Si no cobras nada, pon 0.', // [PENDIENTE microcopy oficial]
+    malIva: 'Elige el IVA.', // [PENDIENTE microcopy oficial]
+    sinConceptos: 'La cuota necesita al menos un concepto.', // [PENDIENTE microcopy oficial]
+    demasiados: 'Una cuota puede tener 50 conceptos como mucho.', // [PENDIENTE microcopy oficial]
+    faltaCada: 'Elige cada cuánto se cobra.', // [PENDIENTE microcopy oficial]
+    faltaCuando: 'Elige cuándo se factura.', // [PENDIENTE microcopy oficial]
+    malDia: 'Esa fecha no vale. Mírala otra vez.', // [PENDIENTE microcopy oficial]
+    hastaAntes: 'La fecha de «hasta cuándo» no puede ser anterior a la de «desde cuándo».', // [PENDIENTE microcopy oficial]
+    totalAlto: 'El total es demasiado alto. Revisa las cantidades y los precios.', // [PENDIENTE microcopy oficial]
+    cambiadaPorOtro: 'Alguien ha cambiado esta cuota mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la cuota como está ahora.', // [PENDIENTE microcopy oficial]
+    cambiadaAntesDeQuitar: 'Alguien ha cambiado esta cuota. Mírala como está ahora antes de quitarla.', // [PENDIENTE microcopy oficial]
+    salirSinGuardar: '¿Salir sin guardar los cambios de la cuota?', // [PENDIENTE microcopy oficial]
+  };
+
   const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`
   const MESES_MAX = 60;
 
@@ -331,10 +396,10 @@
   let raiz = null;
   let pestana = 'vence';
   let turno = 0; // una respuesta que llega cuando ya se está en otro sitio no pinta nada
-  let hayCambios = () => false; // el editor de listas dice si se perdería algo
+  let hayCambios = () => false; // el editor de listas y el de la cuota dicen si se perdería algo
 
   const puedoIrme = () => {
-    if (hayCambios() && !window.confirm(TEXTOS.salirSinGuardar)) return false;
+    if (hayCambios() && !window.confirm(hayCambios.pregunta || TEXTOS.salirSinGuardar)) return false;
     hayCambios = () => false;
     return true;
   };
@@ -1102,13 +1167,19 @@
 
   function pintarFicha(id) {
     raiz.replaceChildren();
-    raiz.appendChild(boton('volver', createElement('button', 'btn btn-ghost mant-volver', TEXTOS.volver), () => volverALaLista(id)));
+    raiz.appendChild(boton('volver', createElement('button', 'btn btn-ghost mant-volver', TEXTOS.volver), () => { if (puedoIrme()) volverALaLista(id); }));
     const zona = createElement('div', '');
     raiz.appendChild(zona);
     if (window.scrollTo) window.scrollTo(0, 0);
-    return cargar(zona, () => apiRequest(`/admin/maintenance/instalaciones/${id}`), (ficha) => {
+    let cuota = null; // se pide a la vez que la ficha, para no esperar dos veces
+    return cargar(zona, () => {
+      cuota = apiRequest(`/admin/maintenance/instalaciones/${id}/cuota`);
+      cuota.catch(() => {}); // si falla lo dice su bloque
+      return apiRequest(`/admin/maintenance/instalaciones/${id}`);
+    }, (ficha) => {
       pintarCabecera(zona, ficha);
       pintarPlanes(zona, ficha);
+      if (!ficha.parentId) pintarCuota(zona, id, cuota); // un detector no tiene: se cobra la alarma entera
       pintarAparatos(zona, ficha);
       enfocar(zona.querySelector('h2'));
     }, TEXTOS.errorFicha);
@@ -1268,6 +1339,343 @@
       hueco.appendChild(form);
       cual.focus();
     }, TEXTOS.errorListas);
+  }
+
+  // ── SCRUM-2198ak · LA CUOTA DE LA INSTALACIÓN. Se pide aparte de la ficha y con su propia carga: si falla, lo demás se ve
+  //    igual. Solo se apunta: aquí no se factura nada. ─────────────────────────────────────────────────────────────────────
+  const CONCEPTOS_MAX = 50; // los topes de `cuotaSchema`
+  const SIN_IVA_MAX = 7500000;
+  const FRASE_DE_LA_CUOTA = {
+    falta_concepto: CUOTA.faltaConcepto, cantidad: CUOTA.malaCantidad, precio: CUOTA.malPrecio, iva: CUOTA.malIva, conceptos: CUOTA.sinConceptos,
+    demasiados_conceptos: CUOTA.demasiados, cada_cuanto: CUOTA.faltaCada, desde: CUOTA.malDia, cuando: CUOTA.faltaCuando, hasta: CUOTA.malDia,
+    hasta_antes: CUOTA.hastaAntes, total_alto: CUOTA.totalAlto,
+  };
+  const CUANDO_SE_FACTURA = [['al_empezar', CUOTA.alEmpezar], ['al_acabar', CUOTA.alAcabar], ['tras_revision', CUOTA.trasRevision]];
+  const BATERIA = [['si', CUOTA.bateriaDentro], ['no', CUOTA.bateriaAparte]];
+  const deBateria = (v) => (v === null ? '' : v ? 'si' : 'no');
+  const rotuloDe = (pares, valor) => (pares.find(([v]) => v === valor) || [])[1];
+
+  /** «1.234,5» · «1234,5» · «1234.5» → número; `NaN` si no se entiende. Un punto con tres cifras detrás separa miles. */
+  function leerNumero(texto) {
+    const t = String(texto).replace(/[\s€]/g, '');
+    if (/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+    return /^(\d+[.,]?\d*|[.,]\d+)$/.test(t) ? Number(t.replace(',', '.')) : NaN;
+  }
+  /** Con coma y miles, y con todos los decimales que tenga (hasta los 4 que se guardan): lo que se lee es lo que se cobra. */
+  function escribirNumero(n, minimo) {
+    const [entero, cola] = n.toFixed(4).split('.');
+    const decimales = cola.replace(/0+$/, '').padEnd(minimo, '0');
+    return window.fmtNumeroEs(Number(entero)) + (decimales ? ',' + decimales : '');
+  }
+  const cabeEn = (n, decimales) => Number(n.toFixed(decimales)) === n;
+  const aCentimos = (n) => Math.round(n * 100) / 100;
+  /** La cuenta de `calcVatBreakdown`, que es la que hará la factura: se suma por tipo de IVA y se redondea cada tipo. */
+  function cuentaDeLaCuota(lineas) {
+    const tipos = new Map();
+    lineas.forEach(({ qty, price, tax }) => {
+      const t = tipos.get(tax) || { tax, base: 0, cuota: 0 };
+      t.base += qty * price;
+      t.cuota += qty * price * tax;
+      tipos.set(tax, t);
+    });
+    const ivas = [...tipos.values()].map((t) => ({ tax: t.tax, base: aCentimos(t.base), cuota: aCentimos(t.cuota) })).sort((a, b) => b.tax - a.tax);
+    const base = aCentimos(ivas.reduce((s, t) => s + t.base, 0));
+    return { ivas, base, total: aCentimos(base + ivas.reduce((s, t) => s + t.cuota, 0)) };
+  }
+  function resumenDeLaCuota(lineas, meses) {
+    const { ivas, base, total } = cuentaDeLaCuota(lineas);
+    const dl = createElement('dl', 'cuota-suma');
+    const renglon = (rotulo, importe, clase) => {
+      const par = createElement('div', clase || '');
+      par.append(createElement('dt', '', rotulo), createElement('dd', '', window.fmtMoneyEs(importe)));
+      dl.appendChild(par);
+    };
+    renglon(CUOTA.sinIva, base);
+    ivas.forEach((t) => renglon(poner(CUOTA.ivaDe, { iva: window.fmtTipoIvaEs(t.tax) }), t.cuota));
+    renglon(!meses ? CUOTA.total : meses === 1 ? CUOTA.totalMes : poner(CUOTA.totalMeses, { n: meses }), total, 'cuota-suma__total');
+    return dl;
+  }
+  /** No hubo respuesta: puede que se haya guardado y puede que no. */
+  const sinSaberse = (err) => Boolean(err && (err.incierto || err.sinRed));
+  /** El contenido de una cuota, para saber si dos son la misma. */
+  const huellaDeCuota = (c) => JSON.stringify([
+    c.lines.map((l) => [l.concept, l.qty, l.price, l.tax]), c.intervalMonths, c.firstPeriodStart, c.billWhen, c.batteryIncluded, c.endsOn,
+  ]);
+
+  function pintarCuota(zona, id, pedida) {
+    const caja = createElement('section', 'customers-card mant-bloque cuota');
+    zona.appendChild(caja);
+    const titulo = () => createElement('h3', 'mant-titulo', CUOTA.titulo);
+
+    /** `accion`: el botón al que vuelve el foco. */
+    const traer = (accion, yaPedida) => {
+      const hueco = createElement('div', '');
+      caja.replaceChildren(titulo(), hueco);
+      window.uiSkeletonCards(hueco, 1);
+      caja.setAttribute('aria-busy', 'true');
+      return (yaPedida || apiRequest(`/admin/maintenance/instalaciones/${id}/cuota`)).then(({ fee }) => ver(fee, accion), (err) => {
+        if (!(err && err.handled)) window.uiErrorState(hueco, CUOTA.errorCargar, () => traer(accion));
+      }).finally(() => caja.removeAttribute('aria-busy'));
+    };
+
+    const ver = (cuota, accion) => {
+      caja.replaceChildren(titulo());
+      if (!cuota) {
+        caja.append(createElement('p', 'mant-ayuda', CUOTA.vacia), boton('cambiar-cuota', createElement('button', 'btn btn-secondary', CUOTA.anadir), () => editar(null)));
+      } else {
+        const lista = createElement('ul', 'cuota-lineas');
+        cuota.lines.forEach((l) => {
+          const li = createElement('li', 'cuota-linea');
+          const dice = createElement('div', 'cuota-linea__dice');
+          dice.append(createElement('span', 'cuota-linea__concepto', l.concept), createElement('span', 'cuota-linea__detalle', poner(CUOTA.porUnidad, {
+            cantidad: escribirNumero(l.qty, 0), precio: escribirNumero(l.price, 2) + ' €', iva: window.fmtTipoIvaEs(l.tax),
+          })));
+          li.append(dice, createElement('span', 'cuota-linea__importe', window.fmtMoneyEs(aCentimos(l.qty * l.price))));
+          lista.appendChild(li);
+        });
+        const datos = createElement('dl', 'mant-datos cuota-datos');
+        [
+          [CUOTA.cadaCuanto, cadaCuanto(cuota.intervalMonths)], [CUOTA.cuando, rotuloDe(CUANDO_SE_FACTURA, cuota.billWhen)],
+          [CUOTA.desde, enDia(cuota.firstPeriodStart)], [CUOTA.hastaCuando, enDia(cuota.endsOn)],
+          [CUOTA.bateria, rotuloDe(BATERIA, deBateria(cuota.batteryIncluded))],
+        ].filter(([, v]) => v).forEach(([k, v]) => {
+          const par = createElement('div', '');
+          par.append(createElement('dt', '', k), createElement('dd', '', v));
+          datos.appendChild(par);
+        });
+        caja.append(lista, resumenDeLaCuota(cuota.lines, cuota.intervalMonths), datos);
+        if (!cuota.firstPeriodStart) caja.appendChild(createElement('p', 'mant-tope', CUOTA.faltaDesde));
+        caja.appendChild(acciones(
+          boton('quitar-cuota', createElement('button', 'btn btn-ghost', CUOTA.quitarla), () => quitar(cuota)),
+          boton('cambiar-cuota', createElement('button', 'btn btn-secondary', CUOTA.cambiar), () => editar(cuota)),
+        ));
+      }
+      if (accion) enfocar(caja.querySelector(`[data-mant="${accion}"]`));
+    };
+
+    let quitando = false;
+    const quitar = (cuota) => {
+      if (quitando || !window.confirm(CUOTA.seguroQuitar)) return;
+      quitando = true;
+      window.congelarMientrasGuarda(caja, () => apiRequest(`/admin/maintenance/instalaciones/${id}/cuota?updatedAt=${encodeURIComponent(cuota.updatedAt)}`, { method: 'DELETE' })).then(() => {
+        ver(null, 'cambiar-cuota');
+        window.showToast(CUOTA.quitada);
+      }, (err) => {
+        if (err && err.handled) return;
+        if (sinSaberse(err)) { avisarQueNoSeSabe(); traer('cambiar-cuota'); return; }
+        if (err && err.code === 'version_conflict') { window.showToast(CUOTA.cambiadaAntesDeQuitar, 'warn'); traer('cambiar-cuota'); return; }
+        window.showToast(err && err.code === 'fee_has_periods' ? CUOTA.conPeriodos : fraseDelFallo(err), 'error');
+      }).finally(() => { quitando = false; });
+    };
+
+    const editar = (cuota) => {
+      const { form, empezar } = formularioDeCuota({
+        cuota,
+        guardar: (cuerpo) => apiRequest(`/admin/maintenance/instalaciones/${id}/cuota`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            lines: cuerpo.lines, intervalMonths: cuerpo.intervalMonths, firstPeriodStart: cuerpo.firstPeriodStart, billWhen: cuerpo.billWhen,
+            batteryIncluded: cuerpo.batteryIncluded, endsOn: cuerpo.endsOn, updatedAt: cuerpo.updatedAt,
+          }),
+        }),
+        alGuardar: (nueva) => { ver(nueva, 'cambiar-cuota'); window.showToast(TEXTOS.guardado); },
+        cancelar: () => ver(cuota, 'cambiar-cuota'),
+        volverATraer: () => traer('cambiar-cuota'),
+      });
+      caja.replaceChildren(titulo(), form);
+      empezar();
+    };
+    return traer('', pedida);
+  }
+
+  let camposDeCuota = 0; // cada campo, con su id
+  /** Un campo con el nombre dentro, como los de los filtros. */
+  function campoDeCuota(clave, rotulo, control, clase) {
+    const caja = createElement('div', 'filtro cuota-campo' + (control.tagName === 'SELECT' ? '' : ' cuota-campo--escrito') + (clase ? ' ' + clase : ''));
+    const nombre = createElement('label', 'filtro__rotulo', rotulo);
+    control.id = nombre.htmlFor = `cuota-${clave}-${++camposDeCuota}`;
+    control.name = clave;
+    control.className = 'filtro__campo';
+    caja.append(nombre, control);
+    return caja;
+  }
+  function entrada(tipo, valor, atributos) {
+    const input = document.createElement('input');
+    input.type = tipo;
+    Object.assign(input, atributos);
+    input.value = valor;
+    return input;
+  }
+  /** Las opciones del desplegable. La primera va vacía, y dice que hay que elegir o que no se ha dicho. */
+  function desplegable(primera, pares, valor) {
+    const select = document.createElement('select');
+    [['', primera], ...pares].forEach(([v, texto]) => { const o = document.createElement('option'); o.value = v; o.textContent = texto; select.appendChild(o); });
+    select.value = valor;
+    return select;
+  }
+
+  function formularioDeCuota({ cuota, guardar, alGuardar, cancelar, volverATraer }) {
+    let version = cuota ? cuota.updatedAt : null;
+    const dudosas = new Set(); // lo que se mandó sin saber si llegó
+    let tocada = false;
+    const pendiente = Object.assign(() => tocada, { pregunta: CUOTA.salirSinGuardar });
+    hayCambios = pendiente;
+    const soltar = () => { if (hayCambios === pendiente) hayCambios = () => false; };
+
+    const filas = createElement('div', 'cuota-filas');
+    const suma = createElement('div', 'cuota-pie');
+    const todas = () => [...filas.children];
+
+    /** Lo escrito en una fila, y qué le falta: `[control, frase]`. */
+    const leerFila = ({ concepto, cantidad, precio, iva }) => {
+      const linea = { concept: concepto.value.trim(), qty: leerNumero(cantidad.value), price: leerNumero(precio.value), tax: Math.round(Number(iva.value) * 100) / 10000 };
+      const mal = !linea.concept ? [concepto, CUOTA.faltaConcepto]
+        : !(linea.qty > 0 && cabeEn(linea.qty, 2)) ? [cantidad, CUOTA.malaCantidad]
+          : !(linea.price >= 0 && cabeEn(linea.price, 4)) ? [precio, CUOTA.malPrecio] : null;
+      return { linea, mal };
+    };
+    const refrescar = () => {
+      const lineas = [];
+      todas().forEach((fila, i, { length }) => {
+        fila.setAttribute('aria-label', poner(CUOTA.conceptoN, { n: i + 1 }));
+        fila.quitar.setAttribute('aria-label', poner(CUOTA.quitarConcepto, { n: i + 1 }));
+        fila.quitar.hidden = length === 1;
+        const { linea } = leerFila(fila.controles);
+        const vale = linea.qty > 0 && linea.price >= 0;
+        if (vale) lineas.push(linea);
+        fila.importe.textContent = vale ? window.fmtMoneyEs(aCentimos(linea.qty * linea.price)) : '—';
+      });
+      antes.hidden = cuando.value !== 'al_empezar';
+      suma.replaceChildren(resumenDeLaCuota(lineas, Number(cada.value)));
+    };
+
+    function filaDeConcepto(l) {
+      const fila = createElement('div', 'cuota-fila');
+      fila.setAttribute('role', 'group');
+      const controles = {
+        concepto: entrada('text', l ? l.concept : '', { maxLength: 200, placeholder: CUOTA.ejemplo, autocomplete: 'off' }),
+        cantidad: entrada('text', l ? escribirNumero(l.qty, 0) : '1', { maxLength: 14, inputMode: 'decimal', autocomplete: 'off' }),
+        precio: entrada('text', l ? escribirNumero(l.price, 2) : '', { maxLength: 16, inputMode: 'decimal', placeholder: '0,00', autocomplete: 'off' }),
+        iva: window.tiposDeIva.montar(l ? Math.round(l.tax * 10000) / 100 : 21),
+      };
+      controles.concepto.setAttribute('list', 'cuota-habituales');
+      controles.concepto.setAttribute('aria-describedby', 'cuota-sin-fechas');
+      const conFormato = (control, minimo) => control.addEventListener('change', () => {
+        const n = leerNumero(control.value);
+        if (Number.isFinite(n) && cabeEn(n, 4)) control.value = escribirNumero(n, minimo);
+      });
+      conFormato(controles.cantidad, 0);
+      conFormato(controles.precio, 2);
+      const importe = createElement('span', 'cuota-fila__cifra', '');
+      const caja = createElement('div', 'cuota-fila__importe');
+      caja.append(createElement('span', 'cuota-fila__rotulo', CUOTA.importe), importe);
+      const quitar = boton('quitar-concepto', createElement('button', 'cuota-fila__quitar', '×'), () => {
+        const vecina = fila.nextElementSibling || fila.previousElementSibling;
+        fila.remove();
+        tocada = true;
+        refrescar();
+        enfocar(vecina && vecina.controles.concepto);
+      });
+      fila.append(
+        campoDeCuota('concepto', CUOTA.concepto, controles.concepto, 'cuota-campo--concepto'), campoDeCuota('cantidad', CUOTA.cantidad, controles.cantidad, 'cuota-campo--numero'),
+        campoDeCuota('precio', CUOTA.precio, controles.precio, 'cuota-campo--numero'), campoDeCuota('iva', CUOTA.iva, controles.iva), caja, quitar,
+      );
+      return Object.assign(fila, { controles, importe, quitar });
+    }
+
+    const veces = [1, 2, 3, 4, 6, 12, 24].concat(cuota ? cuota.intervalMonths : []);
+    const cada = desplegable(CUOTA.elige, [...new Set(veces)].sort((a, b) => a - b).map((n) => [String(n), cadaCuanto(n)]), cuota ? String(cuota.intervalMonths) : '12'); // lo normal es una cuota al año
+    const cuando = desplegable(CUOTA.elige, CUANDO_SE_FACTURA, cuota ? cuota.billWhen : '');
+    const desde = entrada('date', (cuota && cuota.firstPeriodStart) || '');
+    const fin = entrada('date', (cuota && cuota.endsOn) || '');
+    const bateria = desplegable(CUOTA.sinDecir, BATERIA, cuota ? deBateria(cuota.batteryIncluded) : '');
+
+    const nota = (id, texto) => Object.assign(createElement('p', 'mant-ayuda', texto), { id });
+    const sinFechas = nota('cuota-sin-fechas', CUOTA.sinFechas);
+    const antes = nota('cuota-una-semana-antes', CUOTA.unaSemanaAntes);
+    cuando.setAttribute('aria-describedby', antes.id);
+    const habituales = document.createElement('datalist');
+    habituales.id = 'cuota-habituales';
+    CUOTA.habituales.forEach((c) => { const o = document.createElement('option'); o.value = c; habituales.appendChild(o); });
+
+    const conflicto = createElement('div', 'alert warning mant-conflicto');
+    conflicto.setAttribute('role', 'alert');
+    conflicto.hidden = true;
+
+    const { form, aviso, pie } = formulario({
+      id: 'cuota',
+      campos: [],
+      cancelar: () => {
+        if (!puedoIrme()) return;
+        if (dudosas.size) volverATraer(); else cancelar(); // si no se sabe qué quedó guardado, se vuelve a mirar
+      },
+      guardar() {
+        conflicto.hidden = true;
+        form.insertBefore(aviso, pie);
+        /** El aviso, donde está el fallo: con cincuenta conceptos, abajo del todo no se vería. */
+        const mal = (control, frase, fila) => {
+          aviso.textContent = frase;
+          aviso.hidden = false;
+          if (fila) fila.appendChild(aviso);
+          window.uiMarkFieldError(control, form);
+          return null;
+        };
+        const lines = [];
+        for (const fila of todas()) {
+          const { linea, mal: falta } = leerFila(fila.controles);
+          if (falta) return mal(falta[0], falta[1], fila);
+          lines.push(linea);
+        }
+        if (cuentaDeLaCuota(lines).base > SIN_IVA_MAX) return mal(todas()[0].controles.precio, CUOTA.totalAlto);
+        if (!cada.value) return mal(cada, CUOTA.faltaCada);
+        if (!cuando.value) return mal(cuando, CUOTA.faltaCuando);
+        for (const dia of [desde, fin]) if (dia.validity && dia.validity.badInput) return mal(dia, CUOTA.malDia);
+        if (desde.value && fin.value && fin.value < desde.value) return mal(fin, CUOTA.hastaAntes);
+        const cuerpo = {
+          lines, intervalMonths: Number(cada.value), firstPeriodStart: desde.value || null, billWhen: cuando.value,
+          batteryIncluded: bateria.value === '' ? null : bateria.value === 'si', endsOn: fin.value || null,
+        };
+        const mandar = () => guardar({ ...cuerpo, updatedAt: version }).then(({ fee }) => { soltar(); alGuardar(fee); }, (err) => {
+          const ahora = err && err.code === 'version_conflict' && err.data && err.data.details && err.data.details.fee;
+          // Lo que hay es lo nuestro de antes, que sí llegó: no es de otra persona, y se guarda encima.
+          if (ahora && dudosas.delete(huellaDeCuota(ahora))) { version = ahora.updatedAt; return mandar(); }
+          if (err && err.status === 409) { conflicto.hidden = false; enfocar(conflicto); return null; }
+          if (sinSaberse(err)) {
+            dudosas.add(huellaDeCuota(cuerpo)); avisarQueNoSeSabe();
+            setTimeout(() => enfocar(form.querySelector('[data-mant="guardar"]')), 0); // cuando vuelva a estar encendido
+            return null;
+          }
+          if (form.isConnected === false && !(err && err.handled)) window.showToast(fraseDelFallo(err), 'error');
+          const frase = FRASE_DE_LA_CUOTA[err && err.data && err.data.details && err.data.details.motivo];
+          throw frase ? window.errorParaPersona(frase) : err;
+        });
+        return mandar();
+      },
+    });
+
+    const anadir = boton('anadir-concepto', createElement('button', 'btn btn-secondary', CUOTA.anadirConcepto), () => {
+      if (todas().length >= CONCEPTOS_MAX) { window.showToast(CUOTA.demasiados, 'warn'); return; }
+      const fila = filaDeConcepto(null);
+      filas.appendChild(fila);
+      tocada = true;
+      refrescar();
+      fila.controles.concepto.focus();
+    });
+    const datos = createElement('div', 'cuota-campos');
+    const elCuando = createElement('div', '');
+    elCuando.append(campoDeCuota('cuando', CUOTA.cuando, cuando), antes);
+    datos.append(
+      campoDeCuota('cada', CUOTA.cadaCuanto, cada), elCuando, campoDeCuota('desde', CUOTA.siguiente, desde),
+      campoDeCuota('bateria', CUOTA.bateria, bateria), campoDeCuota('hasta', CUOTA.hasta, fin),
+    );
+    conflicto.append(createElement('p', '', CUOTA.cambiadaPorOtro), boton('cargar-la-de-ahora', createElement('button', 'btn btn-secondary', TEXTOS.cargarLaDeAhora), () => { soltar(); volverATraer(); }));
+    (cuota ? cuota.lines : [null]).forEach((l) => filas.appendChild(filaDeConcepto(l)));
+    form.classList.add('cuota-form');
+    [filas, sinFechas, anadir, habituales, datos, suma, createElement('p', 'mant-ayuda', CUOTA.sinEfecto), conflicto].forEach((n) => form.insertBefore(n, aviso));
+    form.addEventListener('input', () => { tocada = true; refrescar(); });
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !anadir.disabled) { e.preventDefault(); form.querySelector('[data-mant="cancelar"]').click(); } });
+    refrescar();
+    return { form, empezar: () => todas()[0].controles.concepto.focus() };
   }
 
   function pintarAparatos(zona, ficha) {

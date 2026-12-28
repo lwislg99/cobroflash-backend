@@ -849,6 +849,7 @@ export async function desligarYBorrarEquipo(
   tx: {
     equipment: { findFirst: Function; findMany: Function; deleteMany: Function };
     job: ConUpdateMany; maintenancePlan: ConUpdateMany; albaran: ConUpdateMany; parteTrabajo: ConUpdateMany;
+    maintenanceFee: { findFirst: Function; deleteMany: Function }; maintenanceFeePeriod: { deleteMany: Function };
   },
   merchantId: number,
   customerId: number,
@@ -865,6 +866,12 @@ export async function desligarYBorrarEquipo(
   // Literal, no `desligar`: scrum1488 tiene que poder leer que no escribe desplazamientos ni kilómetros.
   await tx.parteTrabajo.updateMany({ where: { merchantId, equipmentId: equipoId }, data: { equipmentId: null } });
   const { count } = await tx.equipment.deleteMany({ where: { id: equipoId, merchantId, customerId } });
+  // SCRUM-2198ak · su cuota (sin FK), DESPUÉS de la fila: quien la estuviera guardando la tiene sujeta, y aquí ya se ve.
+  const cuota = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId: equipoId }, select: { id: true } });
+  if (cuota) {
+    await tx.maintenanceFeePeriod.deleteMany({ where: { merchantId, feeId: cuota.id } });
+    await tx.maintenanceFee.deleteMany({ where: { merchantId, equipmentId: equipoId } });
+  }
   return count > 0;
 }
 

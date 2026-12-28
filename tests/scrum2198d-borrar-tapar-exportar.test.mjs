@@ -87,6 +87,7 @@ test('borrar una instalación se lleva sus detectores, suelta sus documentos y n
       { id: 6, merchantId: B, customerId: 32, parentId: 1 }, // de otra empresa, con el mismo número
     ],
     ...Object.fromEntries(DOCS.map((d) => [d, [{ merchantId: A, equipmentId: 1 }, { merchantId: A, equipmentId: 3 }, { merchantId: A, equipmentId: 5 }, { merchantId: B, equipmentId: 3 }]])),
+    maintenanceFee: [], maintenanceFeePeriod: [], // SCRUM-2198ak
   };
   const casa = (where) => (f) => Object.entries(where).every(([k, v]) => f[k] === v);
   const tx = Object.fromEntries(Object.keys(db).map((t) => [t, {

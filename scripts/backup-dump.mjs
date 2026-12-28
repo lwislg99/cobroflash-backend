@@ -150,6 +150,8 @@ const TABLES = [
   'conexiones_ia', 'usos_ia',
   // SCRUM-2198: las listas de comprobación de cada empresa. Las edita ella: no se reconstruyen de las de fábrica.
   'maintenance_checklists',
+  // SCRUM-2198ak: la cuota de cada instalación y qué periodo se ha cobrado ya. Sin ellas se cobraría dos veces.
+  'maintenance_fees', 'maintenance_fee_periods',
 ];
 
 async function logicalDump(prisma) {

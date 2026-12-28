@@ -24,7 +24,7 @@
 -- ajenas ni valores de enum. Y no reporta columnas de MÁS en la base: que la base vaya por
 -- delante del código es el orden seguro de un cambio aditivo, no un problema.
 --
--- Columnas esperadas: 664. Tablas: 41.
+-- Columnas esperadas: 685. Tablas: 43.
 
 WITH esperado (tabla, columna) AS (
   VALUES
@@ -396,6 +396,27 @@ WITH esperado (tabla, columna) AS (
     ('maintenance_checklists','standard_ref'),
     ('maintenance_checklists','updated_at'),
     ('maintenance_checklists','version'),
+    ('maintenance_fee_periods','closed_as'),
+    ('maintenance_fee_periods','created_at'),
+    ('maintenance_fee_periods','fee_id'),
+    ('maintenance_fee_periods','id'),
+    ('maintenance_fee_periods','invoice_id'),
+    ('maintenance_fee_periods','merchant_id'),
+    ('maintenance_fee_periods','period_end'),
+    ('maintenance_fee_periods','period_start'),
+    ('maintenance_fee_periods','updated_at'),
+    ('maintenance_fees','battery_included'),
+    ('maintenance_fees','bill_when'),
+    ('maintenance_fees','created_at'),
+    ('maintenance_fees','ends_on'),
+    ('maintenance_fees','equipment_id'),
+    ('maintenance_fees','first_period_start'),
+    ('maintenance_fees','id'),
+    ('maintenance_fees','import_lote'),
+    ('maintenance_fees','interval_months'),
+    ('maintenance_fees','lines'),
+    ('maintenance_fees','merchant_id'),
+    ('maintenance_fees','updated_at'),
     ('maintenance_plans','active'),
     ('maintenance_plans','checklist_id'),
     ('maintenance_plans','created_at'),

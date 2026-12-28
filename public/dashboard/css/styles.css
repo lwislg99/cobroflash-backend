@@ -9611,6 +9611,57 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
   body:has(.mant-pantalla) #tut-help-btn { right: 72px !important; }
 }
 
+/* SCRUM-2198ak · la cuota, en la ficha de la instalación. Botones y campos a radio 8 y con el nombre dentro, como los filtros. */
+.cuota .btn { min-height: 44px; border-radius: var(--r-sm); }
+.cuota .state-error-retry { border-radius: var(--r-sm); }
+.cuota-lineas { width: 100%; padding: 0; list-style: none; border-top: 1px solid var(--neutral-200); }
+.cuota-linea { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--neutral-200); }
+.cuota-linea__dice { min-width: 0; }
+.cuota-linea__concepto { display: block; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.cuota-linea__detalle { display: block; margin-top: 2px; font-size: 13px; color: var(--body); font-variant-numeric: tabular-nums; }
+.cuota-linea__importe { flex-shrink: 0; font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cuota-suma { width: 100%; max-width: 340px; margin: 0 0 0 auto; }
+.cuota-suma > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 3px 0; font-size: 14px; color: var(--body); }
+.cuota-suma dd { margin: 0; font-variant-numeric: tabular-nums; }
+.cuota-suma > .cuota-suma__total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--neutral-300); font-weight: 700; color: var(--ink); }
+.cuota-suma__total dd { font-size: 20px; }
+.cuota-datos { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.cuota > .mant-acciones { width: 100%; margin-top: 4px; }
+
+.cuota-form { gap: 16px; }
+.cuota-form > * { grid-column: 1 / -1; }
+.cuota-form > .btn { justify-self: start; }
+.cuota-form .mant-ayuda { margin: 0; }
+.cuota-campos .mant-ayuda { margin-top: 4px; }
+.cuota-filas { display: grid; gap: 10px; }
+.cuota-fila { display: grid; grid-template-columns: minmax(0, 1fr) 96px 140px 88px 120px 44px; align-items: center; gap: 8px; }
+.cuota-fila > .sitios-cliente__error { grid-column: 1 / -1; }
+.cuota-campo--escrito::after { display: none; }
+.cuota-campo--escrito > .filtro__campo { padding-right: 12px; }
+.cuota-campo--numero > .filtro__campo { text-align: right; font-variant-numeric: tabular-nums; }
+.cuota-campo > select.filtro__campo { appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.cuota-fila__importe { min-width: 0; text-align: right; }
+.cuota-fila__rotulo { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--muted); }
+.cuota-fila__cifra { display: block; font-size: 14px; font-weight: 600; line-height: 22px; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cuota-fila__quitar { grid-column: -2; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; font-size: 22px; line-height: 1; color: var(--body); cursor: pointer; }
+.cuota-fila__quitar:hover { background: var(--bg); color: var(--ink); }
+.cuota-fila__quitar:focus-visible { outline: none; box-shadow: var(--ring); }
+.cuota-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 16px; border-top: 1px solid var(--neutral-200); }
+@media (max-width: 768px) {
+  .cuota-filas { gap: 0; }
+  .cuota-fila { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr) 44px; padding: 14px 0; border-top: 1px solid var(--neutral-200); }
+  .cuota-fila:first-child { padding-top: 0; border-top: 0; }
+  .cuota-fila > .cuota-campo--concepto { grid-column: 1 / 4; }
+  .cuota-fila:has(> .cuota-fila__quitar[hidden]) > .cuota-campo--concepto { grid-column: 1 / -1; }
+  .cuota-fila > .cuota-fila__quitar { grid-row: 1; }
+  .cuota-fila > .cuota-campo:nth-child(4) { grid-column: 3 / -1; }
+  .cuota-fila > .cuota-fila__importe { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; }
+  .cuota-campos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cuota-suma { max-width: none; }
+  select.filtro__campo { font-size: 16px; }
+  .cuota > .mant-acciones > .btn, .cuota-form > .btn { flex: 1 1 130px; justify-content: center; justify-self: stretch; }
+}
+
 /* SCRUM-2198q · «Traer de un Excel» (`traerInstalaciones.js`). Botones y cajas a radio 8, como el resto de «Mantenimientos»:
    Luis no quiere pastillas aquí. Los campos son los de `filtroDesplegable.js`. */
 .filtro__lista--unica .filtro__casilla { border-color: transparent; background: none; order: 3; }

@@ -323,6 +323,10 @@ export const NO_PERSONALES = Object.freeze({
   // SCRUM-2198 · la lista de comprobación del profesional: para qué instalación vale y en qué norma se basa.
   'maintenanceChecklist.equipmentType': 'la CLASE de instalación para la que vale la lista (alarma): miles iguales, no señala a nadie',
   'maintenanceChecklist.standardRef': 'la NORMA en que se basa la lista: un texto legal, no una persona',
+  // SCRUM-2198ak · la cuota de mantenimiento de una instalación y sus periodos. Los conceptos (`lines`) son un JSON, como los de la factura.
+  'maintenanceFee.billWhen': 'lista cerrada: cuándo se factura («al_empezar», «al_acabar», «tras_revision»)',
+  'maintenanceFee.importLote': 'id del lote de importación (lo genera el sistema): agrupa altas para deshacerlas, no nombra a nadie',
+  'maintenanceFeePeriod.closedAs': 'lista cerrada: por qué se dio por cerrado un periodo sin factura, no nombra a nadie',
   'equipment.brand': 'el FABRICANTE del aparato (Vaillant, Saunier Duval): dato de catálogo, no de una persona',
   // consultoriaSolicitud (SCRUM-2003): el tamaño del equipo es un tramo de lista CERRADA (`1-5`, `6-20`…).
   'consultoriaSolicitud.personas': 'un TRAMO de tamaño de equipo de una lista cerrada («6-20»): miles iguales, no señala a nadie',

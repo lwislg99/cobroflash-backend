@@ -22,6 +22,7 @@ import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
+import { cuotaSchema, guardarCuota, leerCuota, quitarCuota } from '../../domain/cuotaDeInstalacion'; // SCRUM-2198ak
 import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
@@ -423,7 +424,67 @@ async function exigirPadre(tx: Prisma.TransactionClient, merchantId: number, id:
   if (padre.parentId !== null) throw noVale('padre_es_un_elemento', 'parentId');
   if (await tx.equipment.count({ where: { merchantId, parentId: id } })) throw noVale('tiene_elementos', 'parentId');
   if (await tx.maintenancePlan.count({ where: { merchantId, equipmentId: id } })) throw noVale('tiene_planes', 'parentId');
+  if (await tx.maintenanceFee.count({ where: { merchantId, equipmentId: id } })) throw noVale('tiene_cuota', 'parentId');
 }
+
+// ── SCRUM-2198ak · LA CUOTA DE UNA INSTALACIÓN ───────────────────────────────────────────────────────
+//
+// Va en su propia ruta y no dentro de la ficha: lleva precios, y así no se cuela en ninguna otra respuesta. Aquí no se
+// emite nada.
+
+type LectorDeInstalacion = Pick<Prisma.TransactionClient, 'equipment'>; // solo lee: no pide una transacción
+/** Una instalación de esta empresa. Un detector no tiene cuota: se cobra la alarma entera. */
+async function exigirInstalacion(db: LectorDeInstalacion, merchantId: number, id: number) {
+  const instalacion = await db.equipment.findFirst({ where: { id, merchantId }, select: { parentId: true } });
+  if (!instalacion) throw noEncontrado();
+  if (instalacion.parentId !== null) throw noVale('no_es_instalacion', 'id');
+}
+/** Lee el cuerpo y contesta el primer fallo con su código y su sitio: `lines.2.price`. */
+function leerConMotivo<T>(esquema: z.ZodType<T>, bruto: unknown): T {
+  const parsed = esquema.safeParse(bruto);
+  if (!parsed.success) throw noVale(parsed.error.issues[0].message, parsed.error.issues[0].path.join('.'));
+  return parsed.data;
+}
+/** Con el cerrojo de la empresa y la instalación sujeta: borrarla desde la ficha del cliente no coge ese cerrojo. */
+const conLaInstalacion = (merchantId: number, id: number, hacer: (tx: Prisma.TransactionClient) => ReturnType<typeof guardarCuota>) =>
+  conCerrojo(merchantId, async (tx: Prisma.TransactionClient) => {
+    await tx.$executeRaw`SELECT id FROM equipments WHERE id = ${id}::int AND merchant_id = ${merchantId}::int FOR KEY SHARE`;
+    await exigirInstalacion(tx, merchantId, id);
+    const hecho = await hacer(tx);
+    if ('conflicto' in hecho) throw new Rechazo(409, { error: 'version_conflict', details: { fee: hecho.conflicto } });
+    if ('conPeriodos' in hecho) throw new Rechazo(409, { error: 'fee_has_periods' });
+    return hecho;
+  });
+
+// GET /admin/maintenance/instalaciones/:id/cuota — `fee: null` si no tiene
+router.get('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    await exigirInstalacion(prisma, req.merchantId, id);
+    return res.json({ fee: await leerCuota(prisma, req.merchantId, id) });
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones/:id/cuota', err); }
+});
+
+// PUT /admin/maintenance/instalaciones/:id/cuota — ponerla o cambiarla, entera
+router.put('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const datos = leerConMotivo(cuotaSchema, {
+      lines: req.body?.lines, intervalMonths: req.body?.intervalMonths, firstPeriodStart: req.body?.firstPeriodStart, billWhen: req.body?.billWhen,
+      batteryIncluded: req.body?.batteryIncluded, endsOn: req.body?.endsOn, updatedAt: req.body?.updatedAt,
+    });
+    return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => guardarCuota(tx, req.merchantId, id, datos)));
+  } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id/cuota', err); }
+});
+
+// DELETE /admin/maintenance/instalaciones/:id/cuota — quitarla (`?updatedAt=`, la que se tenía delante). Repetirlo no falla
+router.delete('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const updatedAt = leerConMotivo(z.iso.datetime({ error: 'version' }), req.query.updatedAt);
+    return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => quitarCuota(tx, req.merchantId, id, updatedAt)));
+  } catch (err) { return contestarFallo(res, 'DELETE /admin/maintenance/instalaciones/:id/cuota', err); }
+});
 
 const planSchema = z.strictObject({
   equipmentId: idSchema,
