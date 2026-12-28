@@ -117,6 +117,8 @@ export interface PartePdfParams {
   contenidoHash: string | null;
   /** SCRUM-2198k · la lista de comprobación que se firmó. Sin ella, el papel es el de siempre, byte a byte. */
   lista?: ListaDelParte | null;
+  /** SCRUM-2198ai · el DNI que se copió al firmar el técnico; `null` = no consta. Sin la clave, el papel no lo nombra. */
+  dniDelTecnico?: string | null;
 }
 
 /**
@@ -207,9 +209,11 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   // Un `dia` de tramo ya viene como «AAAA-MM-DD» en la zona del negocio: se reordena, no se vuelve a convertir.
   const fmtDiaISO = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso);
 
-  const rotuloYValor = (rotulo: string, valor: string) => {
+  const rotuloYValor: Lienzo['rotuloYValor'] = (rotulo, valor, ...mas) => {
     doc.fontSize(10).font('Helvetica-Bold').fillColor(INK).text(rotulo, M, doc.y, { continued: true })
-      .font('Helvetica').fillColor(BODY).text(valor);
+      .font('Helvetica').fillColor(BODY).text(valor, { continued: mas.length > 0 });
+    mas.forEach(([r, v], i) => doc.font('Helvetica-Bold').fillColor(INK).text(r, { continued: true })
+      .font('Helvetica').fillColor(BODY).text(v, { continued: i < mas.length - 1 }));
   };
   /** `conLoSuyo`: lo que tiene que caber debajo del título para que no se quede solo al pie (SCRUM-2198af). Sin decirlo, lo de siempre. */
   const tituloDeSeccion = (t: string, conLoSuyo = 0) => {
@@ -239,6 +243,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   // ── Emisor y cliente ─────────────────────────────────────────────────────────────────────────
   rotuloYValor(R.emisor, p.emisor.nombre || '—');
   if (p.emisor.nif) doc.fontSize(10).font('Helvetica').fillColor(BODY).text(`${R.nif}${p.emisor.nif}`);
+  if (p.lista?.autorizacion) doc.fontSize(10).font('Helvetica').fillColor(BODY).text(`${R.lista.autorizacion}${p.lista.autorizacion}`); // SCRUM-2198ai
   if (p.emisor.direccion) doc.fontSize(10).font('Helvetica').fillColor(BODY).text(p.emisor.direccion);
   if (p.emisor.telefono) doc.fontSize(10).font('Helvetica').fillColor(BODY).text(`${R.whatsapp}${p.emisor.telefono}`);
   doc.moveDown(0.5);
@@ -384,7 +389,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
    * recorren el MISMO camino y no pueden divergir. El rótulo de «Firmado por» / «En calidad de» se mide en
    * negrita entero: algo más ancho que lo que se pinta, así que la medida nunca se queda corta.
    */
-  const celdaDeFirma = (x: number, y0: number, rotulo: string, f: FirmaParaVer | null, falta: string, pintar: boolean): number => {
+  const celdaDeFirma = (x: number, y0: number, rotulo: string, f: FirmaParaVer | null, falta: string, pintar: boolean, dni?: string | null): number => {
     let y = y0;
     const linea = (txt: string, tam: number, fuente: string, color: string) => {
       doc.fontSize(tam).font(fuente);
@@ -420,6 +425,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
       }
     }
     if (f.nombre) rotuloValor(R.firmadoPor, f.nombre);
+    if (dni !== undefined) rotuloValor(R.nif, dni || R.lista.noConsta); // SCRUM-2198ai
     if (f.calidad) rotuloValor(R.enCalidadDe, f.calidad);
     linea(rellenar(R.firmadoEl, { fecha: f.fecha, hora: f.hora }), 8, 'Helvetica', MUTED);
     return y - y0;
@@ -427,7 +433,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   const huella = p.contenidoHash ? rellenar(R.huella, { hash: p.contenidoHash }) : null;
   const altoCeldas = Math.max(
     celdaDeFirma(M, 0, R.firmaCliente, p.firmas.cliente, R.faltaCliente, false),
-    celdaDeFirma(M + colFirma + HUECO_FIRMAS, 0, R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico, false),
+    celdaDeFirma(M + colFirma + HUECO_FIRMAS, 0, R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico, false, p.dniDelTecnico),
   );
   doc.fontSize(11).font('Helvetica-Bold');
   const altoTitulo = doc.heightOfString(R.firmasTitulo, { width: W }) + doc.currentLineHeight(true);
@@ -447,7 +453,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   tituloDeSeccion(R.firmasTitulo);
   const yFirmas = doc.y;
   const altoCli = celdaDeFirma(M, yFirmas, R.firmaCliente, p.firmas.cliente, R.faltaCliente, true);
-  const altoTec = celdaDeFirma(M + colFirma + HUECO_FIRMAS, yFirmas, R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico, true);
+  const altoTec = celdaDeFirma(M + colFirma + HUECO_FIRMAS, yFirmas, R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico, true, p.dniDelTecnico);
   doc.x = M;
   doc.y = yFirmas + Math.max(altoCli, altoTec);
 
