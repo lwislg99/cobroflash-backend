@@ -1665,3 +1665,38 @@ gateados de `scrum419`. Ninguna deja de comprobar nada.
 - 🟠 Al borrar una instalación o un cliente, la pregunta de confirmación no nombra la cuota que se va con ellos.
 - 🟠 No queda apuntado quién cambió la cuota ni cuánto valía antes.
 - 🟠 Con «atrás» del navegador se sale sin preguntar por los cambios, como en el editor de listas.
+
+## 2198ap · La cuota de mantenimiento, desde el mismo Excel
+
+**Puesto:** S4 · **Rama:** `scrum-2198ap-cuotas-desde-el-excel` · 28-dic-2026
+**Medido contra:** `origin/main` = `bea348a2a14bfa87ac25ef533fd56d8206d946e9` · 2026-12-28T20:54:00Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ap-cuotas-del-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ap-cuotas-del-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ap-pantalla.test.mjs`
+
+Apagado detrás de `MAINTENANCE_ENABLED`. **No hace ninguna factura, no crea periodos y no avisa a nadie.** Sin cambios de esquema.
+Un Excel sin columnas de cuota se lee, se manda y se ve como antes.
+
+**Listas de pruebas a las que se añade** (permiso: SCRUM-1656 c.25120 y SCRUM-2198 c.25369): `scrum337`, `scrum389`, `scrum419` y `scrum619`.
+Ninguna deja de comprobar nada.
+
+- **Columnas nuevas, todas opcionales:** cuota de mantenimiento, conexión con la central, IVA, cada cuánto se factura, facturado hasta y batería incluida.
+- **Se pregunta lo que falta, sin respuesta puesta:** si los importes llevan IVA y cuándo se factura, siempre; el IVA y cada cuánto, solo si no hay columna.
+- **Desde qué día:** «al 30/06/2027» sigue el 01/07; «01/07/2026 al 01/07/2027» sigue ese mismo 01/07. Una fecha suelta de fin de mes es el último
+  día cubierto. Otra fecha suelta se pregunta una vez, con un ejemplo del propio archivo. La vista previa enseña el día de cada fila.
+- **La cuota entra entera o no entra.** Solo «facturado hasta» puede faltar. Lo que no se entiende se dice con su fila, y la instalación entra igual.
+- **Instalación que ya existe:** sin cuota, se completa; con cuota, no se toca y se dice. Si encajan dos sin número de serie, no se elige: se dice.
+- **Redondeo:** el precio sin IVA se guarda con cuatro decimales y se comprueba con la cuenta de la factura. Al 21, 10, 5 y 0 % el total vuelve
+  a dar el importe del Excel en todos los importes medidos (hasta 3.000 €). Al 4 % algunos no pueden salir justos: se va un céntimo y se avisa.
+- **Deshacer** quita las cuotas de esa importación y solo esas. La que tiene un periodo facturado o cerrado, o se cambió después, se queda y se dice.
+- **Dos importaciones a la vez** no duplican. La vista previa y la importación usan la misma función.
+- Medido con 2.499 filas en Postgres local: comprobar 187 ms, importar 633 ms, deshacer 105 ms.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-cuotas-desde-el-excel.md`.
+
+### Límites
+
+- 🟠 Una fila con importe de conexión y sin importe de mantenimiento entra con esa única línea. Se ve en la vista previa, sin aviso aparte.
+- 🟠 «Importe», «Precio» o «Batería» a secas no se reconocen solos: la columna la elige la persona.
+- 🟠 La respuesta a «¿ese día ya está facturado?» vale para todo el archivo. Uno que mezcle las dos costumbres hay que partirlo o corregirlo después.
+- 🟠 Una cuota ya puesta no se actualiza volviendo a traer el archivo: se cambia en su ficha.

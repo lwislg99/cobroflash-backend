@@ -10,10 +10,13 @@ import { sinTildes } from '../../../core/texto/sinTildes';
 import { nifDe } from '../../system/domain/importadorClientes/motor';
 import { normalizarCabecera } from '../../system/domain/importarClientes.service';
 import type { Duda, Ficha } from '../../system/domain/importadorCatalogo/motor';
+import type { OpcionesDeTarifa } from '../../system/domain/importadorCatalogo/productos';
+import { lectorDeCuotas, TITULOS_DE_CUOTA, type CuotaLeida } from './leerCuotaDelExcel'; // SCRUM-2198ap
 
 const ROLES = [
   'cliente', 'nif', 'sitio', 'direccion', 'cp', 'ciudad', 'nombre', 'referencia', 'contrato', 'marca', 'modelo', 'serie',
   'instalada', 'ultima', 'proxima', 'periodicidad', 'detectores',
+  'cuota', 'cuota_conexion', 'iva', 'cada_factura', 'facturado_hasta', 'bateria', // SCRUM-2198ap
 ] as const;
 export type RolInstalacion = (typeof ROLES)[number];
 
@@ -25,6 +28,8 @@ export type InstalacionLeida = {
   /** Había algo escrito y no se entendió: con otra respuesta en su lugar se contradiría al fichero. */
   sinLeer: { proxima: boolean; periodicidad: boolean };
   detectores: AparatoLeido[];
+  /** SCRUM-2198ap · `null` si el Excel no trae ningún importe. */
+  cuota: CuotaLeida | null;
 };
 
 export const TEXTO_MAX = 200; // el de la ficha del equipo (`equipoCreateSchema`)
@@ -125,7 +130,8 @@ const estaVacia = (v: string) => !/[\p{L}\p{N}]/u.test(v) || NADA.includes(v.toL
 const FECHA_DE = (cual: string) => ['revision', 'rev', 'mantenimiento', 'mantto', 'visita'].flatMap((q) =>
   [cual, `${cual.slice(0, -1)}o`].flatMap((c) => [`${c}${q}`, `fecha${c}${q}`, `fechade${c}${q}`, `fechadela${c}${q}`, `fechadel${c}${q}`]));
 
-export function fichaDeInstalaciones(): Ficha<RolInstalacion, InstalacionLeida> {
+/** `decimal`: solo para los importes de la cuota, si la persona aclara «1.250». */
+export function fichaDeInstalaciones({ decimal }: Pick<OpcionesDeTarifa, 'decimal'> = { decimal: null }): Ficha<RolInstalacion, InstalacionLeida> {
   return {
     roles: ROLES,
     titulos: {
@@ -148,6 +154,7 @@ export function fichaDeInstalaciones(): Ficha<RolInstalacion, InstalacionLeida> 
       periodicidad: ['periodicidad', 'periodicidadmeses', 'periodicidadenmeses', 'frecuencia', 'frecuenciameses', 'frecuenciaenmeses', 'meses',
         'cadacuantosmeses', 'cadacuanto', 'mesesentrerevisiones', 'tiporevision', 'tipoderevision', 'revisionesalano', 'visitasalano', 'vecesalano'],
       detectores: ['detectores', 'detector', 'elementos', 'elemento', 'dispositivos', 'dispositivo', 'sensores', 'zonas', 'aparatos'],
+      ...TITULOS_DE_CUOTA,
     },
     // «Nombre» puede ser el del cliente o el de la alarma; «Revisión», la última o la próxima. Lo dice la persona.
     preguntas: new Map([
@@ -160,6 +167,8 @@ export function fichaDeInstalaciones(): Ficha<RolInstalacion, InstalacionLeida> 
     claves: (d) => [JSON.stringify(d)], // solo la fila calcada; las de una misma instalación se juntan después
     lector: (columna, titulo) => {
       const mesDia = vieneMesDia((['instalada', 'ultima', 'proxima'] as const).flatMap((r) => columna(r)));
+      const mesDiaDeLaCuota = mesDia || vieneMesDia(columna('facturado_hasta'));
+      const cuotaDe = lectorDeCuotas(columna, titulo, decimal, { vacia: estaVacia, cada: leerPeriodicidad, fecha: (v) => leerFecha(v, mesDiaDeLaCuota) });
       return (cruda) => {
         const dudas: Duda[] = [];
         const celda = (rol: RolInstalacion) => { const v = cruda(rol).replaceAll('\u0000', '').trim(); return estaVacia(v) ? '' : v; };
@@ -187,6 +196,7 @@ export function fichaDeInstalaciones(): Ficha<RolInstalacion, InstalacionLeida> 
             instalada, ultima, proxima, meses: cada && 'meses' in cada ? cada.meses : null,
             sinLeer: { proxima: celda('proxima') !== '' && proxima === null, periodicidad: cada !== null && 'motivo' in cada },
             detectores: leerDetectores(celda('detectores'), dudas),
+            cuota: cuotaDe(celda),
           },
           dudas,
         };

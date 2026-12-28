@@ -199,6 +199,59 @@
     titulo: '«{titulo}»', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25310)
   };
 
+  // SCRUM-2198ap · las cuotas de mantenimiento que trae el archivo. Ficha: docs/microcopy/2026-12-28-SCRUM-2198-cuotas-desde-el-*.md.
+  const CUOTAS = {
+    llevanIva: '¿Las cuotas llevan el IVA incluido?', // [PENDIENTE microcopy oficial]
+    conIva: 'Sí, llevan el IVA', // [PENDIENTE microcopy oficial]
+    sinIva: 'No, son sin IVA', // [PENDIENTE microcopy oficial]
+    queIva: '¿Qué IVA lleva la cuota?', // [PENDIENTE microcopy oficial]
+    iva: '{iva} %', // [PENDIENTE microcopy oficial]
+    cadaCuanto: '¿Cada cuánto se factura la cuota?', // [PENDIENTE microcopy oficial]
+    cadaCuantoAyuda: 'No lo dice ninguna columna. El importe de cada fila será el de cada factura.', // [PENDIENTE microcopy oficial]
+    cuando: '¿Cuándo se factura?', // [PENDIENTE microcopy oficial]
+    alEmpezar: 'Al empezar el periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    alAcabar: 'Al acabar el periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    trasRevision: 'Después de la revisión', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    queDiaEs: 'En «Facturado hasta» pone {fecha}. ¿Ese día ya está facturado?', // [PENDIENTE microcopy oficial]
+    cubierto: 'Sí: lo siguiente se factura desde el {dia}', // [PENDIENTE microcopy oficial]
+    empieza: 'No: ese día empieza lo siguiente, el {dia}', // [PENDIENTE microcopy oficial]
+    unaFilaAsi: 'Hay 1 fila así.', // [PENDIENTE microcopy oficial]
+    variasFilasAsi: 'Hay {n} filas así. La respuesta vale para todas.', // [PENDIENTE microcopy oficial]
+    antesContesta: 'Antes, contesta lo que falta de las cuotas.', // [PENDIENTE microcopy oficial]
+    tambienUna: 'Se pone también 1 cuota.', // [PENDIENTE microcopy oficial]
+    tambienVarias: 'Se ponen también {n} cuotas.', // [PENDIENTE microcopy oficial]
+    deLasTuyas: 'De ellas, {n} en instalaciones que ya tenías sin cuota.', // [PENDIENTE microcopy oficial]
+    soloUna: 'Se va a poner 1 cuota', // [PENDIENTE microcopy oficial]
+    soloVarias: 'Se van a poner {n} cuotas', // [PENDIENTE microcopy oficial]
+    enLasTuyas: 'En instalaciones que ya tenías sin cuota.', // [PENDIENTE microcopy oficial]
+    sinFactura: 'Poner una cuota no hace ninguna factura.', // [PENDIENTE microcopy oficial]
+    ponerUna: 'Poner 1 cuota', // [PENDIENTE microcopy oficial]
+    ponerVarias: 'Poner {n} cuotas', // [PENDIENTE microcopy oficial]
+    poniendo: 'Poniendo…', // [PENDIENTE microcopy oficial]
+    enLaFila: 'Cuota de {total} con IVA, {cada}', // [PENDIENTE microcopy oficial]
+    desde: 'Se factura desde el {fecha}', // [PENDIENTE microcopy oficial]
+    seCompleta: 'Ya la tienes: solo se le pone la cuota', // [PENDIENTE microcopy oficial]
+    puestaTambien: 'Se ha puesto también 1 cuota.', // [PENDIENTE microcopy oficial]
+    puestasTambien: 'Se han puesto también {n} cuotas.', // [PENDIENTE microcopy oficial]
+    puestaUna: 'Se ha puesto 1 cuota', // [PENDIENTE microcopy oficial]
+    puestasVarias: 'Se han puesto {n} cuotas', // [PENDIENTE microcopy oficial]
+    una: '1 cuota', // [PENDIENTE microcopy oficial]
+    varias: '{n} cuotas', // [PENDIENTE microcopy oficial]
+    loQueQueda: '{instalaciones}, {detectores}, {revisiones} y {cuotas}', // [PENDIENTE microcopy oficial]
+    seQuitaTambien: 'También se quita 1 cuota que puso esta importación.', // [PENDIENTE microcopy oficial]
+    seQuitanTambien: 'También se quitan {n} cuotas que puso esta importación.', // [PENDIENTE microcopy oficial]
+    seQuitaUna: 'Se quita 1 cuota. Su instalación se queda.', // [PENDIENTE microcopy oficial]
+    seQuitanVarias: 'Se quitan {n} cuotas. Sus instalaciones se quedan.', // [PENDIENTE microcopy oficial]
+    quitarUna: 'Quitar 1 cuota', // [PENDIENTE microcopy oficial]
+    quitarVarias: 'Quitar {n} cuotas', // [PENDIENTE microcopy oficial]
+    seQuedaUna: '1 cuota se queda, porque ya se ha usado o cambiado:', // [PENDIENTE microcopy oficial]
+    seQuedanVarias: '{n} cuotas se quedan, porque ya se han usado o cambiado:', // [PENDIENTE microcopy oficial]
+    quitadaTambien: 'También se ha quitado 1 cuota.', // [PENDIENTE microcopy oficial]
+    quitadasTambien: 'También se han quitado {n} cuotas.', // [PENDIENTE microcopy oficial]
+    quitadaUna: 'Se ha quitado 1 cuota.', // [PENDIENTE microcopy oficial]
+    quitadasVarias: 'Se han quitado {n} cuotas.', // [PENDIENTE microcopy oficial]
+  };
+
   // Los papeles del servidor (`ROLES` en leerInstalaciones.ts), en el orden en que se buscan. La prueba compara los dos.
   const ROLES = {
     ignorar: 'Dejar fuera', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
@@ -219,6 +272,12 @@
     modelo: 'Modelo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     serie: 'Número de serie', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     instalada: 'Fecha de instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
+    cuota: 'Cuota de mantenimiento', // [PENDIENTE microcopy oficial]
+    cuota_conexion: 'Cuota de conexión con la central', // [PENDIENTE microcopy oficial]
+    iva: 'IVA de la cuota', // [PENDIENTE microcopy oficial]
+    cada_factura: 'Cada cuánto se factura', // [PENDIENTE microcopy oficial]
+    facturado_hasta: 'Facturado hasta', // [PENDIENTE microcopy oficial]
+    bateria: 'Batería incluida en la cuota', // [PENDIENTE microcopy oficial]
   };
 
   /** Por qué una fila no entra. Lo que no está aquí es de los otros importadores, ya firmado. */
@@ -251,6 +310,27 @@
     texto_demasiado_largo: 'Un detector pasa de 200 letras: no se crea', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     dato_distinto_en_otra_fila: 'Otra fila de esta instalación dice otra cosa: vale la primera', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     fechas_distintas_en_otra_fila: 'Otra fila de esta instalación trae otras fechas: valen las primeras', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
+    cuota_sin_importe: 'Sin cuota: no trae importe', // [PENDIENTE microcopy oficial]
+    cuota_a_cero: 'Sin cuota: el importe es 0', // [PENDIENTE microcopy oficial]
+    cuota_importe_no_se_entiende: 'Sin cuota: no se entiende el importe', // [PENDIENTE microcopy oficial]
+    cuota_importe_dudoso: 'Sin cuota: el importe puede llevar miles o decimales', // [PENDIENTE microcopy oficial]
+    cuota_con_mas_de_dos_decimales: 'Sin cuota: el importe tiene más de dos decimales', // [PENDIENTE microcopy oficial]
+    cuota_demasiado_alta: 'Sin cuota: el importe es demasiado alto', // [PENDIENTE microcopy oficial]
+    cuota_sin_iva: 'Sin cuota: no dice el IVA', // [PENDIENTE microcopy oficial]
+    cuota_iva_no_admitido: 'Sin cuota: ese IVA no se entiende o no existe', // [PENDIENTE microcopy oficial]
+    cuota_sin_cada: 'Sin cuota: no dice cada cuánto se factura', // [PENDIENTE microcopy oficial]
+    cuota_cada_no_se_entiende: 'Sin cuota: no se entiende cada cuánto se factura', // [PENDIENTE microcopy oficial]
+    cuota_de_otro_periodo: 'Sin cuota: el título de la columna dice otro periodo, y se factura', // [PENDIENTE microcopy oficial]
+    cuota_fecha_no_se_entiende: 'Sin cuota: no se entiende hasta cuándo está facturada', // [PENDIENTE microcopy oficial]
+    cuota_fecha_dudosa: 'Sin cuota: «facturado hasta» puede ser día/mes o mes/día', // [PENDIENTE microcopy oficial]
+    cuota_bateria_no_se_entiende: 'Sin cuota: no se entiende si lleva la batería', // [PENDIENTE microcopy oficial]
+    cuota_en_un_aparato: 'Sin cuota: en YaQu es un aparato de otra instalación', // [PENDIENTE microcopy oficial]
+    cuota_instalacion_dudosa: 'Sin cuota: se parece a más de una instalación tuya. Pon su número de serie', // [PENDIENTE microcopy oficial]
+    cuota_sin_facturado_hasta: 'Cuota sin fecha: no dice hasta cuándo está facturada', // [PENDIENTE microcopy oficial]
+    cuota_fecha_lejos: 'Comprueba el año de «facturado hasta». Se facturaría desde el', // [PENDIENTE microcopy oficial]
+    cuota_desde_fin_de_mes: 'Se factura desde un fin de mes: comprueba que ese día no está ya facturado', // [PENDIENTE microcopy oficial]
+    cuota_no_cuadra: 'Con ese IVA el importe no sale justo. La factura sumará', // [PENDIENTE microcopy oficial]
+    cuota_distinta_en_otra_fila: 'Otra fila de esta instalación trae otra cuota: vale la primera', // [PENDIENTE microcopy oficial]
   };
 
   const NOTAS = {
@@ -258,6 +338,7 @@
     sin_nombre_de_instalacion: 'Sin nombre en el Excel: le ponemos este', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     sitio_no_encontrado: 'Ese sitio no está en la ficha del cliente: guardamos la dirección', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     existe_una_parecida: 'Se parece a una que ya tienes', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
+    ya_tiene_cuota: 'Ya tiene cuota: no se cambia', // [PENDIENTE microcopy oficial]
   };
 
   /** Por qué una instalación no se quita al deshacer. */
@@ -269,6 +350,8 @@
     plan_anadido: 'le habéis añadido una revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     editada: 'la habéis cambiado', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
     movido_a_otra_instalacion: 'está en otra instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
+    cuota_facturada: 'su cuota ya tiene algo facturado o cerrado', // [PENDIENTE microcopy oficial]
+    cuota_cambiada: 'le habéis cambiado la cuota', // [PENDIENTE microcopy oficial]
   };
 
   const FILAS_POR_TANDA = 50;
@@ -278,6 +361,9 @@
   const CLIENTES_A_LA_VISTA = 5;
   const FILAS_CON_TITULOS = 50; // las mismas que ofrecen los otros importadores
   const MESES = [3, 12, 1, 2, 4, 6, 24];
+  const DE_CUOTA = ['cuota', 'cuota_conexion'];
+  const CUANDO = [['al_empezar', 'alEmpezar'], ['al_acabar', 'alAcabar'], ['tras_revision', 'trasRevision']];
+  const SIN_CONTESTAR = { conIva: null, iva: null, meses: null, cuando: null, hasta: null, decimal: null };
   const SIN_REVISION = 'ninguna';
   const PREGUNTAS = {
     nombre_de_quien: { texto: 'deQuienEsElNombre', respuestas: [['cliente', 'delCliente'], ['nombre', 'deLaAlarma'], ['ignorar', 'noTraerla']] },
@@ -293,6 +379,9 @@
   const cuantos = (n, uno, varios) => (n === 1 ? uno : poner(varios, { n: miles(n) }));
   const detectores = (n) => cuantos(n, TEXTOS.unDetector, TEXTOS.variosDetectores);
   const revisiones = (n) => cuantos(n, TEXTOS.unaRevision, TEXTOS.variasRevisiones);
+  const cuotas = (n) => cuantos(n, CUOTAS.una, CUOTAS.varias);
+  const enEuros = (n) => window.fmtMoneyEs(Number(n), 'EUR');
+  const alDiaSiguiente = (ymd) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
   const lineaDeSitios = (n, uno, varios) => (n ? [createElement('p', 'traer-dice', cuantos(n, uno, varios))] : []);
   const cada = (n) => (n === 1 ? TEXTOS.cadaMes : poner(TEXTOS.cadaMeses, { n }));
   const comun = () => window.abrirImportadorVistaPrevia.comun;
@@ -360,6 +449,7 @@
     let columnas = []; // { cabecera, muestras, pregunta, origen, rol, contestada }
     let meses = null; // null sin contestar · un número · SIN_REVISION
     let crearSitios = false; // la casilla de «Revisar»
+    let deCuota = { ...SIN_CONTESTAR }; // lo contestado de las cuotas, para todo el archivo (SCRUM-2198ap)
     let previa = null; // lo que contestó `analizar` con estas columnas
     let comprobado = null; // y lo que se le mandó: es lo que se crea, aunque después se haya tocado un campo
     let final = guardado && guardado.paso === 4 ? guardado : null;
@@ -477,7 +567,8 @@
           const dice = createElement('div', 'traer-anterior__dice');
           const cuando = createElement('strong', '', diaYHora(l.createdAt));
           cuando.id = 'traer-lote-' + l.lote;
-          const queda = createElement('span', '', poner(NUEVOS.loQueQueda, {
+          const queda = createElement('span', '', l.cuotas && !l.instalaciones ? cuotas(l.cuotas) : poner(l.cuotas ? CUOTAS.loQueQueda : NUEVOS.loQueQueda, {
+            cuotas: cuotas(l.cuotas || 0),
             instalaciones: cuantos(l.instalaciones, NUEVOS.unaInstalacion, NUEVOS.variasInstalaciones), detectores: detectores(l.detectores), revisiones: revisiones(l.planes),
           }));
           dice.append(cuando, queda);
@@ -538,6 +629,7 @@
         nFilas = r.filas.length;
         filaCabecera = r.mapeo.filaCabecera;
         meses = null;
+        deCuota = { ...SIN_CONTESTAR };
         previa = null;
         columnas = r.columnas.map((c) => ({ cabecera: c.cabecera, muestras: c.muestras, pregunta: PREGUNTAS[c.pregunta] ? c.pregunta : null, origen: c.origen, rol: c.rol, contestada: false }));
       });
@@ -548,7 +640,16 @@
     const conRol = (rol) => columnas.filter((c) => c.rol === rol);
     const faltaDecirCuanto = () => !conRol('periodicidad').length && Boolean(conRol('ultima').length || conRol('proxima').length);
     const mapeo = () => ({ filaCabecera, columnas: columnas.map((c) => c.rol) });
-    const cuerpoDelPlan = () => ({ mapeo: mapeo(), mesesSiNoDice: typeof meses === 'number' ? meses : null });
+    const conImportes = () => columnas.filter((c) => DE_CUOTA.includes(c.rol) && c.muestras.length);
+    /** Lo de las cuotas solo viaja si el archivo trae importes, y de lo que dice una columna no se manda respuesta. */
+    const loDeLasCuotas = () => {
+      if (!conImportes().length) return {};
+      const { decimal, ...cuota } = deCuota;
+      if (conRol('iva').length) cuota.iva = null;
+      if (conRol('cada_factura').length) cuota.meses = null;
+      return { cuota, ...(decimal && { decimal }) };
+    };
+    const cuerpoDelPlan = () => ({ mapeo: mapeo(), mesesSiNoDice: typeof meses === 'number' ? meses : null, ...loDeLasCuotas() });
 
     function pintarColumnas() {
       const h = createElement('h3', 'traer-subtitulo', TEXTOS.queEsCadaColumna);
@@ -564,7 +665,7 @@
       const lista = createElement('ul', 'traer-columnas');
       const mandos = [];
       const repasar = () => { pintarPreguntas(); mandos.forEach((m) => m.repasar()); };
-      const alCambiar = () => { previa = null; quitarError(); repasar(); };
+      const alCambiar = () => { previa = null; Object.assign(deCuota, { hasta: null, decimal: null }); quitarError(); repasar(); };
 
       columnas.forEach((c, i) => {
         const fila = createElement('li', 'traer-columna');
@@ -635,6 +736,35 @@
           huecos.set('meses', { nodo: q, quejarse() { mal.textContent = TEXTOS.faltaContestar; d.campo.setAttribute('aria-invalid', 'true'); d.campo.focus(); } });
         } else if (!toca && huecos.has('meses')) { huecos.get('meses').nodo.remove(); huecos.delete('meses'); }
         if (huecos.has('meses')) huecos.get('meses').pendiente = meses === null;
+        pintarLasDeCuota();
+        preguntas.hidden = huecos.size === 0;
+      }
+
+      /** Las de la cuota, solo si el archivo trae importes. Ninguna viene contestada: con una respuesta de más se facturaría mal. */
+      function pintarLasDeCuota() {
+        const hay = conImportes().length > 0;
+        const radios = (cual, texto, ayuda, respuestas) => pregunta({ texto, ayuda, nombre: 'traer-cuota-' + cual, respuestas, contestar(v) { deCuota[cual] = v; alCambiar(); } });
+        const ejemplo = conImportes().map((c) => c.muestras[0]).join(' · ');
+        const todas = {
+          conIva: [hay, () => radios('conIva', CUOTAS.llevanIva, poner(TEXTOS.porEjemplo, { muestras: ejemplo }), [[true, CUOTAS.conIva], [false, CUOTAS.sinIva]])],
+          iva: [hay && !conRol('iva').length, () => radios('iva', CUOTAS.queIva, TEXTOS.cadaCuantoAyuda, window.tiposDeIva.TIPOS_ES.map((n) => [n / 100, poner(CUOTAS.iva, { iva: n })]))],
+          meses: [hay && !conRol('cada_factura').length, () => {
+            const q = createElement('div', 'traer-pregunta');
+            const mal = createElement('p', 'traer-mal traer-mal--error');
+            const elegido = new Map(deCuota.meses === null ? [] : [[String(deCuota.meses), cada(deCuota.meses)]]);
+            const d = window.filtroDesplegable({ clave: 'cuota-meses', rotulo: TEXTOS.cadaCuanto, unico: true, elegidos: elegido, alCambiar() { deCuota.meses = Number([...elegido.keys()][0]); mal.textContent = ''; d.campo.removeAttribute('aria-invalid'); alCambiar(); } });
+            d.ponerOpciones(MESES.map((v) => ({ valor: String(v), nombre: cada(v) })));
+            q.append(createElement('p', 'traer-pregunta__texto', CUOTAS.cadaCuanto), createElement('p', 'traer-nota', CUOTAS.cadaCuantoAyuda), d.nodo, mal);
+            return { nodo: q, marcar() {}, quejarse() { mal.textContent = TEXTOS.faltaContestar; d.campo.setAttribute('aria-invalid', 'true'); d.campo.focus(); } };
+          }],
+          cuando: [hay, () => radios('cuando', CUOTAS.cuando, '', CUANDO.map(([v, clave]) => [v, CUOTAS[clave]]))],
+        };
+        Object.entries(todas).forEach(([cual, [toca, hacer]]) => {
+          const id = 'cuota-' + cual;
+          if (toca && !huecos.has(id)) { const q = hacer(); huecos.set(id, q); preguntas.appendChild(q.nodo); }
+          if (!toca && huecos.has(id)) { huecos.get(id).nodo.remove(); huecos.delete(id); }
+          if (toca) { const q = huecos.get(id); q.pendiente = deCuota[cual] === null; q.marcar(deCuota[cual]); }
+        });
         preguntas.hidden = huecos.size === 0;
       }
 
@@ -710,16 +840,16 @@
         const radio = document.createElement('input');
         radio.type = 'radio';
         radio.name = nombre;
-        radio.value = valor;
+        radio.value = String(valor);
         radio.addEventListener('change', () => { mal.textContent = ''; contestar(valor); });
-        etiqueta.append(radio, createElement('span', '', TEXTOS[clave]));
+        etiqueta.append(radio, createElement('span', '', TEXTOS[clave] || clave)); // o la frase entera, si lleva algo dentro
         fila.appendChild(etiqueta);
         return radio;
       });
       campo.append(fila, mal);
       return {
         nodo: campo,
-        marcar(valor) { radios.forEach((r) => { r.checked = r.value === valor; }); },
+        marcar(valor) { radios.forEach((r) => { r.checked = r.value === String(valor); }); },
         quejarse() { mal.textContent = TEXTOS.faltaContestar; radios[0].setAttribute('aria-describedby', mal.id); radios[0].focus(); },
       };
     }
@@ -744,22 +874,28 @@
     function pintarRevisar() {
       const r = previa;
       const n = r.crear.instalaciones;
+      const nCuotas = r.crear.cuotas || 0, enLasTuyas = r.crear.cuotasEnLasQueYaEstan || 0;
+      const deLasCuotas = r.preguntasDeCuota;
+      const sinContestar = Boolean(deLasCuotas && deLasCuotas.faltaContestar.length);
       const resumen = createElement('section', 'data-card traer-caja traer-resumen');
       const dice = createElement('div', 'traer-resumen__dice');
-      dice.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.seCrearanUna, TEXTOS.seCrearanVarias) : TEXTOS.noSeCreaNinguna));
+      dice.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.seCrearanUna, TEXTOS.seCrearanVarias) : nCuotas ? cuantos(nCuotas, CUOTAS.soloUna, CUOTAS.soloVarias) : sinContestar ? CUOTAS.antesContesta : TEXTOS.noSeCreaNinguna));
       if (n) {
         dice.append(createElement('p', 'traer-dice', poner(TEXTOS.conLoSuyo, { detectores: detectores(r.crear.detectores), revisiones: revisiones(r.crear.planes) })),
           ...lineaDeSitios(r.crear.sitios, SITIOS.seCreaUno, SITIOS.seCreanVarios),
-          createElement('p', 'traer-nota', TEXTOS.sinAvisos));
-      }
+          ...lineaDeSitios(nCuotas, CUOTAS.tambienUna, CUOTAS.tambienVarias));
+        if (enLasTuyas) dice.appendChild(createElement('p', 'traer-dice', poner(CUOTAS.deLasTuyas, { n: miles(enLasTuyas) })));
+      } else if (nCuotas) dice.appendChild(createElement('p', 'traer-dice', CUOTAS.enLasTuyas));
+      if (n || nCuotas) dice.appendChild(createElement('p', 'traer-nota', (nCuotas ? CUOTAS.sinFactura + ' ' : '') + TEXTOS.sinAvisos));
       const pie = createElement('div', 'traer-pie');
       pie.appendChild(boton('columnas', createElement('button', 'btn btn-secondary', TEXTOS.cambiarColumnas), () => ir(2)));
       const faltanListas = r.faltanListas.length > 0;
-      if (n) {
-        const crear = boton('crear', createElement('button', 'btn btn-primary', cuantos(n, TEXTOS.crearUna, TEXTOS.crearVarias)), ejecutar);
+      if (n || nCuotas) {
+        const crear = boton('crear', createElement('button', 'btn btn-primary', n ? cuantos(n, TEXTOS.crearUna, TEXTOS.crearVarias) : cuantos(nCuotas, CUOTAS.ponerUna, CUOTAS.ponerVarias)), ejecutar);
         crear.disabled = faltanListas;
-        if (faltanListas) {
-          const porque = createElement('p', 'traer-nota traer-porque', TEXTOS.antesLasListas);
+        if (sinContestar) crear.disabled = true; // el servidor tampoco lo haría
+        if (faltanListas || sinContestar) {
+          const porque = createElement('p', 'traer-nota traer-porque', [sinContestar && CUOTAS.antesContesta, faltanListas && TEXTOS.antesLasListas].filter(Boolean).join(' '));
           porque.id = 'traer-porque';
           crear.setAttribute('aria-describedby', porque.id);
           dice.appendChild(porque);
@@ -768,6 +904,7 @@
       }
       resumen.append(dice, pie);
       zona.appendChild(resumen);
+      if (deLasCuotas) zona.append(...preguntasDeLasCuotas(deLasCuotas));
       if (faltanListas) zona.appendChild(bloqueDeListas(r.faltanListas));
       if (r.clientesNoEncontrados.length) zona.appendChild(bloqueDeClientes(r.clientesNoEncontrados));
       const deSitioNuevo = r.filas.filter((f) => f.estado === 'importar' && (f.crea.newSite || f.dudas.some((d) => d.motivo === 'sitio_no_encontrado'))).length;
@@ -845,6 +982,48 @@
       caja.appendChild(pie);
       return caja;
     }
+    /** Las dos que solo se saben tras leer las filas, con un ejemplo de las suyas. Contestarla vuelve a comprobar: se crea lo que se ve. */
+    function preguntasDeLasCuotas({ hasta, decimal }) {
+      const bloques = [];
+      const una = (cual, { filas }, texto, respuestas) => {
+        const caja = createElement('section', 'data-card traer-caja traer-bloque');
+        const antes = deCuota[cual];
+        const ayuda = createElement('p', 'traer-nota traer-nota--corta', cuantos(filas, CUOTAS.unaFilaAsi, CUOTAS.variasFilasAsi));
+        const q = pregunta({
+          texto, ayuda: '', nombre: 'traer-cuota-' + cual, respuestas,
+          contestar(v) {
+            if (ocupado) { q.marcar(deCuota[cual]); return; }
+            quitarError();
+            deCuota[cual] = v;
+            const soltar = esperar(ayuda, TEXTOS.comprobando);
+            const mio = ++pedida;
+            comprobar().then(() => {
+              if (mio !== pedida) return;
+              ocupado = false;
+              pintar(3);
+              const campos = [...zona.querySelectorAll('input')];
+              enfocar(campos.find((c) => c.name === 'traer-cuota-' + cual && c.checked) || zona.querySelector('h3'));
+            }).catch((err) => {
+              deCuota[cual] = antes;
+              if (mio !== pedida) return;
+              soltar();
+              q.marcar(antes);
+              if (!(err && err.handled)) decirError(fraseDelError(err, TEXTOS.errorComprobar), q.nodo);
+            });
+          },
+        });
+        q.marcar(antes);
+        caja.append(q.nodo, ayuda);
+        bloques.push(caja);
+      };
+      if (decimal) {
+        const { PREGUNTA, lecturasDe } = catalogo();
+        const l = lecturasDe(decimal.ejemplo);
+        if (l) una('decimal', decimal, PREGUNTA[l.signo === '.' ? 'punto' : 'coma'](l.valor), [[l.miles.decimal, PREGUNTA.miles(l.miles.texto)], [l.decimales.decimal, PREGUNTA.decimales(l.decimales.texto)]]);
+      }
+      if (hasta) una('hasta', hasta, poner(CUOTAS.queDiaEs, { fecha: enDia(hasta.ejemplo) }), [['cubierto', poner(CUOTAS.cubierto, { dia: enDia(alDiaSiguiente(hasta.ejemplo)) })], ['empieza', poner(CUOTAS.empieza, { dia: enDia(hasta.ejemplo) })]]);
+      return bloques;
+    }
     /** Marcarla o desmarcarla vuelve a comprobar: se crea lo que se ve. Si no se ha podido, se queda como estaba. */
     function bloqueDeSitios(n) {
       const caja = bloque(cuantos(n, SITIOS.unaSinSitio, SITIOS.variasSinSitio), SITIOS.ayuda);
@@ -914,8 +1093,10 @@
         const c = f.crea;
         const nuevo = c && c.newSite;
         if (nuevo) dice.push({ clave: 's-nuevo', texto: SITIOS.enLaFila, valor: [...new Set([nuevo.name, nuevo.address, nuevo.postalCode, nuevo.city])].filter(Boolean).join(', ') });
-        const quien = c ? c.name : deQuien.get(f.fila) || '';
-        const donde = c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : '';
+        const ya = f.estado === 'completar' ? f.instalacion : null; // ya estaba: solo se le pone la cuota
+        if (ya) dice.push({ clave: 's-cuota', texto: CUOTAS.seCompleta });
+        const quien = c ? c.name : ya ? ya.name : deQuien.get(f.fila) || '';
+        const donde = ya ? (ya.customerName !== ya.name ? ya.customerName : '') : c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : '';
         return { f, monton, dice, quien, donde, busca: llano([f.fila, quien, donde, c && c.contractRef, c && c.externalRef].filter(Boolean).join(' ')) };
       }).sort((a, b) => MONTONES.indexOf(a.monton) - MONTONES.indexOf(b.monton) || a.f.fila - b.f.fila);
 
@@ -1012,7 +1193,8 @@
     /** Lo que ponía el archivo, o con qué se ha topado. Los meses y las fechas ya leídas, como se leen. */
     function valorDe(duda) {
       if (!duda.valor) return '';
-      if (duda.motivo === 'sin_lista_de_esos_meses') return cada(Number(duda.valor)).toLowerCase();
+      if (duda.motivo === 'cuota_no_cuadra') return enEuros(duda.valor);
+      if (duda.motivo === 'sin_lista_de_esos_meses' || duda.motivo === 'cuota_de_otro_periodo') return cada(Number(duda.valor)).toLowerCase();
       return /^\d{4}-\d{2}-\d{2}$/.test(duda.valor) ? enDia(duda.valor) : duda.valor;
     }
     /** Dos avisos que se leerían igual. */
@@ -1023,10 +1205,11 @@
       const celda = (clase, ...dentro) => { const td = createElement('td', clase); td.append(...dentro.filter(Boolean)); tr.appendChild(td); };
       celda('traer-td-fila', createElement('span', 'traer-solo-movil', TEXTOS.colFila + ' '), String(f.fila));
       celda('traer-td-quien', quien && createElement('span', 'traer-quien', quien), donde && createElement('span', 'traer-donde', donde));
-      const c = f.crea;
+      const c = f.crea || (f.cuota && { elements: [] });
+      const deCobro = f.cuota ? [poner(CUOTAS.enLaFila, { total: enEuros(f.cuota.total), cada: cada(f.cuota.intervalMonths).toLowerCase() }), f.cuota.firstPeriodStart && poner(CUOTAS.desde, { fecha: enDia(f.cuota.firstPeriodStart) })] : [];
       if (c) {
         const lineas = [c.joinsRow && poner(TEXTOS.seSumaA, { n: c.joinsRow }), c.plan && poner(TEXTOS.revisionCada, { cada: cada(c.plan.intervalMonths), fecha: enDia(c.plan.nextDueOn) }),
-          c.elements.length && detectores(c.elements.length)].filter(Boolean);
+          c.elements.length && detectores(c.elements.length), ...deCobro].filter(Boolean);
         celda('traer-td-crea', ...lineas.map((t) => createElement('span', 'traer-linea', t)));
       } else celda('traer-td-crea', createElement('span', 'traer-estado traer-estado--' + monton, monton === 'no_entra' ? TEXTOS.noEntra : TEXTOS.seSalta));
       celda('traer-td-mirar', ...dice.map((x) => {
@@ -1042,7 +1225,7 @@
       if (ocupado) return;
       quitarError();
       const mio = ++pedida;
-      const soltar = esperar(b, TEXTOS.creando);
+      const soltar = esperar(b, previa.crear.instalaciones ? TEXTOS.creando : CUOTAS.poniendo);
       let antes = null; // los lotes que había; `null`, no se sabe
       let mandado = 0;
       pedirLotes().then((l) => { antes = l; }, () => {}).then(() => { mandado = Date.now(); return apiRequest('/admin/maintenance/import/ejecutar', {
@@ -1062,14 +1245,14 @@
         soltar();
         if (err && err.handled) return;
         if (creado && creado.lote) {
-          final = { lote: creado.lote, creado: { instalaciones: creado.instalaciones, detectores: creado.detectores, planes: creado.planes, sitios: previa.crear.sitios }, fuera: fueraDe(previa.filas) };
+          final = { lote: creado.lote, creado: { instalaciones: creado.instalaciones, detectores: creado.detectores, planes: creado.planes, sitios: previa.crear.sitios, cuotas: creado.cuotas }, fuera: fueraDe(previa.filas) };
           ir(4);
           return;
         }
         const pie = b.closest('.traer-pie');
         if (creado === null) { decirError(NUEVOS.noSeCreo, pie); return; }
         // Alguien ha quitado una lista entre medias: se vuelve a mirar y sale su aviso.
-        if (err && err.data && err.data.error === 'faltan_listas') { otraVez(b); return; }
+        if (err && err.data && ['faltan_listas', 'falta_contestar'].includes(err.data.error)) { otraVez(b); return; }
         decirError(fraseDelError(err, TEXTOS.noSabemosSiCreo), pie);
         if (sinRespuesta && !pie.querySelector('[data-traer="comprobar-tras-fallo"]')) {
           pie.insertBefore(boton('comprobar-tras-fallo', createElement('button', 'btn btn-secondary', TEXTOS.comprobarOtraVez), (x) => otraVez(x)), b);
@@ -1091,13 +1274,13 @@
       if (!antes) return 'no-se-sabe';
       const estaban = new Set(antes.map((l) => l.lote));
       const desde = antes.reduce((max, l) => Math.max(max, Date.parse(l.createdAt)), 0); // la lista es corta: uno viejo puede asomar
-      const nombres = previa.filas.filter((f) => f.crea && !f.crea.joinsRow).map((f) => f.crea.name).sort().join('\n');
+      const nombres = previa.filas.filter((f) => f.instalacion || (f.crea && !f.crea.joinsRow)).map((f) => (f.instalacion || f.crea).name).sort().join('\n');
       const mirar = async () => {
         const nuevos = (await pedirLotes()).filter((l) => !estaban.has(l.lote) && Date.parse(l.createdAt) > desde);
         const mios = [];
-        for (const l of nuevos.filter((x) => x.instalaciones === previa.crear.instalaciones && x.detectores === previa.crear.detectores && x.planes === previa.crear.planes)) {
+        for (const l of nuevos.filter((x) => x.instalaciones === previa.crear.instalaciones && x.detectores === previa.crear.detectores && x.planes === previa.crear.planes && (x.cuotas || 0) === (previa.crear.cuotas || 0))) {
           const suya = await apiRequest(`/admin/maintenance/import/lote/${encodeURIComponent(l.lote)}/previa`);
-          if ([...suya.seQuitan, ...suya.seQuedan].map((x) => x.name).sort().join('\n') === nombres) mios.push(l);
+          if ([...suya.seQuitan, ...suya.seQuedan, ...cuotasDeOtras(suya)].map((x) => x.name).sort().join('\n') === nombres) mios.push(l);
         }
         if (mios.length === 1) return mios[0];
         return nuevos.length ? 'no-se-sabe' : null;
@@ -1109,13 +1292,19 @@
       }
     }
 
+    /** Las cuotas de un lote que van en instalaciones que no son suyas: ya estaban. */
+    function cuotasDeOtras({ seQuitan, seQuedan, cuotas: suyas = { seQuitan: [], seQuedan: [] } }) {
+      const delLote = new Set([...seQuitan, ...seQuedan].map((x) => x.id));
+      return [...suyas.seQuitan, ...suyas.seQuedan].filter((c) => !delLote.has(c.id));
+    }
+
     // ── 4 · LISTO, Y DESHACER ───────────────────────────────────────────────────────────────────────────────────────────
     function pintarListo() {
       const { lote, creado, fuera } = final;
       const n = creado.instalaciones;
       const caja = createElement('section', 'data-card traer-caja');
-      caja.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.creadaUna, TEXTOS.creadasVarias) : TEXTOS.creadaNinguna));
-      if (n) caja.append(createElement('p', 'traer-dice', poner(TEXTOS.conLoSuyo, { detectores: detectores(creado.detectores), revisiones: revisiones(creado.planes) }) + (creado.planes ? ' ' + TEXTOS.yaSalen : '')), ...lineaDeSitios(creado.sitios, SITIOS.creadoUno, SITIOS.creadosVarios));
+      caja.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.creadaUna, TEXTOS.creadasVarias) : creado.cuotas ? cuantos(creado.cuotas, CUOTAS.puestaUna, CUOTAS.puestasVarias) : TEXTOS.creadaNinguna));
+      if (n) caja.append(createElement('p', 'traer-dice', poner(TEXTOS.conLoSuyo, { detectores: detectores(creado.detectores), revisiones: revisiones(creado.planes) }) + (creado.planes ? ' ' + TEXTOS.yaSalen : '')), ...lineaDeSitios(creado.sitios, SITIOS.creadoUno, SITIOS.creadosVarios), ...lineaDeSitios(creado.cuotas, CUOTAS.puestaTambien, CUOTAS.puestasTambien));
       const motivos = Object.keys(fuera);
       if (motivos.length) {
         caja.appendChild(createElement('p', 'traer-pregunta__texto', cuantos(motivos.reduce((t, m) => t + fuera[m], 0), TEXTOS.unaFuera, TEXTOS.variasFuera)));
@@ -1167,7 +1356,7 @@
         });
       }
       const suma = (filas, k) => filas.reduce((t, x) => t + x[k], 0);
-      function losQueSeQuedan(quedan) {
+      function losQueSeQuedan(quedan, una = TEXTOS.seQuedaUna, varias = TEXTOS.seQuedanVarias) {
         if (!quedan.length) return [];
         const lista = createElement('ul', 'traer-lista' + (quedan.length > CLIENTES_A_LA_VISTA ? ' traer-lista--larga' : ''));
         if (quedan.length > CLIENTES_A_LA_VISTA) lista.tabIndex = 0;
@@ -1176,16 +1365,21 @@
           li.append(createElement('strong', '', x.name), createElement('span', 'traer-lista__detalle', x.motivos.map((m) => SE_QUEDA[m]).filter(Boolean).join(', ')));
           lista.appendChild(li);
         });
-        return [createElement('p', 'traer-pregunta__texto', cuantos(quedan.length, TEXTOS.seQuedaUna, TEXTOS.seQuedanVarias)), lista];
+        return [createElement('p', 'traer-pregunta__texto', cuantos(quedan.length, una, varias)), lista];
       }
-      function preguntar({ seQuitan, seQuedan, sitios }) {
+      /** Las que no se quitan. Si la instalación es de este lote, su motivo ya sale con ella. */
+      const cuotasQueSeQuedan = (r) => losQueSeQuedan(cuotasDeOtras(r).filter((c) => c.motivos), CUOTAS.seQuedaUna, CUOTAS.seQuedanVarias);
+      function preguntar(r) {
+        const { seQuitan, seQuedan, sitios } = r;
         const n = seQuitan.length;
+        const nCuotas = r.cuotas ? r.cuotas.seQuitan.length : 0;
         const con = { n: miles(n), detectores: detectores(suma(seQuitan, 'detectores')), revisiones: revisiones(suma(seQuitan, 'planes')) };
-        const dice = createElement('p', 'traer-bloque__titulo', n ? poner(n === 1 ? TEXTOS.seQuitaUna : TEXTOS.seQuitanVarias, con) : TEXTOS.nadaQueQuitar);
+        const dice = createElement('p', 'traer-bloque__titulo', n ? poner(n === 1 ? TEXTOS.seQuitaUna : TEXTOS.seQuitanVarias, con) : nCuotas ? cuantos(nCuotas, CUOTAS.seQuitaUna, CUOTAS.seQuitanVarias) : TEXTOS.nadaQueQuitar);
         const pie = createElement('div', 'traer-bloque__pie');
         pie.appendChild(boton('dejarlo', createElement('button', 'btn btn-secondary', TEXTOS.dejarlo), () => ofrecer(true)));
-        if (n) pie.appendChild(boton('quitar-de-verdad', createElement('button', 'btn btn-danger', cuantos(n, TEXTOS.quitarUna, TEXTOS.quitarVarias)), quitar));
-        caja.replaceChildren(dice, ...(n ? [...lineaDeSitios(sitios.length, SITIOS.seQuitaUno, SITIOS.seQuitanVarios), createElement('p', 'traer-dice', TEXTOS.noVuelve)] : []), ...losQueSeQuedan(seQuedan), pie);
+        if (n || nCuotas) pie.appendChild(boton('quitar-de-verdad', createElement('button', 'btn btn-danger', n ? cuantos(n, TEXTOS.quitarUna, TEXTOS.quitarVarias) : cuantos(nCuotas, CUOTAS.quitarUna, CUOTAS.quitarVarias)), quitar));
+        caja.replaceChildren(dice, ...(n ? [...lineaDeSitios(sitios.length, SITIOS.seQuitaUno, SITIOS.seQuitanVarios), ...lineaDeSitios(nCuotas, CUOTAS.seQuitaTambien, CUOTAS.seQuitanTambien)] : []),
+          ...(n || nCuotas ? [createElement('p', 'traer-dice', TEXTOS.noVuelve)] : []), ...cuotasQueSeQuedan(r), ...losQueSeQuedan(seQuedan), pie);
         enfocar(dice);
       }
       function quitar(b) {
@@ -1195,7 +1389,11 @@
         apiRequest(`/admin/maintenance/import/lote/${encodeURIComponent(lote)}/deshacer`, { method: 'POST' }).then((r) => {
           if (mio !== pedida) return;
           soltar();
-          acabar(aviso('success', cuantos(r.seQuitan.length, TEXTOS.quitadaUna, TEXTOS.quitadasVarias)), ...lineaDeSitios(r.sitios.length, SITIOS.quitadoUno, SITIOS.quitadosVarios), ...losQueSeQuedan(r.seQuedan));
+          const nCuotas = r.cuotas ? r.cuotas.seQuitan.length : 0;
+          const soloCuotas = nCuotas > 0 && !r.seQuitan.length;
+          acabar(aviso('success', soloCuotas ? cuantos(nCuotas, CUOTAS.quitadaUna, CUOTAS.quitadasVarias) : cuantos(r.seQuitan.length, TEXTOS.quitadaUna, TEXTOS.quitadasVarias)),
+            ...lineaDeSitios(soloCuotas ? 0 : nCuotas, CUOTAS.quitadaTambien, CUOTAS.quitadasTambien), ...cuotasQueSeQuedan(r),
+            ...lineaDeSitios(r.sitios.length, SITIOS.quitadoUno, SITIOS.quitadosVarios), ...losQueSeQuedan(r.seQuedan));
         }).catch((err) => {
           if (mio !== pedida) return;
           soltar();
@@ -1210,6 +1408,6 @@
   }
 
   // Para la prueba: los códigos que esta pantalla sabe decir, leídos de aquí.
-  traerInstalaciones.textos = { TEXTOS, NUEVOS, SITIOS, DONDE, ROLES, MOTIVOS, AVISOS, NOTAS, SE_QUEDA, motivoDe };
+  traerInstalaciones.textos = { TEXTOS, NUEVOS, SITIOS, CUOTAS, DONDE, ROLES, MOTIVOS, AVISOS, NOTAS, SE_QUEDA, motivoDe };
   window.traerInstalaciones = traerInstalaciones;
 })();

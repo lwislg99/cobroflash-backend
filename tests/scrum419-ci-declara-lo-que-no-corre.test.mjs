@@ -331,6 +331,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198ai-postgres.test.mjs': 10,
   // SCRUM-2198ak: dos cuotas a la vez, y guardarla mientras se borra la instalación; quien hace esperar es el motor.
   'scrum2198ak-postgres.test.mjs': 4,
+  // SCRUM-2198ap: el mismo Excel tres veces a la vez, la instalación que se borra entre medias, y deshacer mientras se factura; quien hace esperar es el motor.
+  'scrum2198ap-postgres.test.mjs': 5,
   // SCRUM-2198am · la revisión de fuera: el mismo envío a la vez, «Crear visita» y una firma entre medias. Los cerrojos los pone el motor.
   'scrum2198am-postgres.test.mjs': 4,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
