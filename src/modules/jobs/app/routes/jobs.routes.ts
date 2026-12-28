@@ -2124,7 +2124,7 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
-    const visto = leerPlazoVisto(req.body, true); // SCRUM-2202f
+    const visto = leerPlazoVisto({ quoteId: req.body?.quoteId, tramo: req.body?.tramo, importe: req.body?.importe }, true); // SCRUM-2202f
     if (visto === undefined) return res.status(400).json({ error: 'invalid_tramo' });
     const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId } });
     if (!job) return res.status(404).json({ error: 'not_found' });

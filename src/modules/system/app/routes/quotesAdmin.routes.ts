@@ -250,7 +250,7 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
     if (!cabeEnColumnaInt(quoteId)) {
       return res.status(400).json({ error: 'invalid_quote_id' });
     }
-    const visto = leerPlazoVisto(req.body); // SCRUM-2202f
+    const visto = leerPlazoVisto({ tramo: req.body?.tramo, importe: req.body?.importe }); // SCRUM-2202f
     if (visto === undefined) return res.status(400).json({ error: 'invalid_tramo' });
 
     const quote = await prisma.quote.findFirst({
