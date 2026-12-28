@@ -1528,3 +1528,29 @@ Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de 
 - No se ha mirado en un móvil real.
 
 Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bj · La lista de Trabajos no se pinta encima, la pregunta de Bizum del trabajo dura entera y el rápido sin enviar lo dice
+
+**Medido contra:** `origin/main` = `08308f1282df94c90a31dcaff403d5771858c5a9` · 2026-12-28T14:26:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs`
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Lista: agendar, reagendar, terminar, cerrar, guardar técnicos o cobrar el resto, y se va a Clientes | la lista se pinta encima | sigue en Clientes, con el aviso de siempre |
+| Lista: abrir «Técnicos», o terminar una revisión a medias, y se va | la ventana se abre encima | no se abre; en la de terminar lee «No se pudo guardar» |
+| Bizum en el trabajo, 6,5 s después de preguntar y aún enviando | vuelve a ofrecer «📲 Confirmar Bizum recibido» | «Confirmando…» |
+| Bizum en el trabajo: falla y se vuelve a preguntar | la segunda pregunta dura 2,3 s | 6 s |
+| Presupuesto rápido: se cierra la ventana mientras se crea | queda en borrador sin decirlo | lo dice |
+
+Sin irse, la lista se pone al día igual que antes. «Pasar a otro técnico» usa la misma recarga y está en la prueba, no en el navegador. Las peticiones son las mismas.
+Texto nuevo, uno: `docs/microcopy/2026-12-28-SCRUM-1762-rapido-sin-enviar.md`.
+
+**Sin tocar:** «Pasar a otro técnico» no dice nada al salir bien, ni antes ni ahora. Si la ventana del presupuesto rápido se cierra con la pregunta de envío ya puesta,
+también queda en borrador y no se dice.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs
