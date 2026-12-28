@@ -70,6 +70,7 @@ const resto = dobleDeLaBase({
   'quote.findUnique': ({ select }) => structuredClone(select ? Object.fromEntries(Object.keys(select).map((k) => [k, E.quote[k]])) : E.quote),
   'quote.findFirst': () => structuredClone(E.quote),
   'quote.update': ({ data }) => Object.assign(E.quote, data),
+  'quote.updateMany': ({ data }) => { Object.assign(E.quote, data); return { count: 1 }; }, // SCRUM-2202d
   'attachment.findMany': ({ where }) => { if (where.entityId !== 7 || where.merchantId !== MERCHANT) throw new Error('fotos de otro'); return structuredClone(E.fotos); },
   'merchant.findUnique': () => structuredClone(E.quote.merchant),
   'customer.findFirst': () => structuredClone(E.quote.customer),

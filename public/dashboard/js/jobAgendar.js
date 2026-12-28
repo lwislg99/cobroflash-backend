@@ -73,27 +73,36 @@ function devolverElFoco(quienAbrio) {
   document.addEventListener('keydown', tragarIntroApretado, true);
 
   // Guardar repinta la pantalla después de cerrar, y se lleva el botón. Se mira 10 s, y solo se toca el foco si nadie lo tiene.
+  // SCRUM-1762bk · y si la persona lo lleva a otro sitio o se pone a teclear, se deja de mirar: el repintado también se lleva su campo, y lo que
+  // seguía escribiendo pulsaba el botón. Perderlo por el repintado no avisa con `focusin`; llevárselo a otro sitio, sí.
   const pantalla = document.getElementById('view-container');
   if (!pantalla || typeof MutationObserver !== 'function') return;
   let alTitulo = 0;
+  let puesto = destino; // dónde lo ha dejado esta función, si no es el título
   const vigia = new MutationObserver(() => {
     const enElTitulo = document.activeElement && document.activeElement.id === 'view-title';
     if (!nadieTieneElFoco() && !enElTitulo) return;
     const otraVez = quienAbrio();
     clearTimeout(alTitulo);
-    if (otraVez) enfocar(otraVez);
+    if (otraVez) { puesto = otraVez; enfocar(otraVez); }
     else if (!enElTitulo) alTitulo = setTimeout(() => { if (nadieTieneElFoco()) enfocarElTitulo(); }, 400);
   });
+  const seLoLleva = (e) => { if (e.target !== puesto && e.target.id !== 'view-title') parar(); };
+  const teclea = (e) => { if (e.key && e.key.length === 1 && !e.repeat) parar(); };
   const parar = () => {
     vigia.disconnect();
     clearTimeout(alTitulo);
     clearTimeout(fin);
     document.removeEventListener('pointerdown', parar, true);
+    window.removeEventListener('focusin', seLoLleva, true);
+    window.removeEventListener('keydown', teclea, true);
     dejarDeVigilarElFoco = null;
   };
   const fin = setTimeout(parar, 10000);
   vigia.observe(pantalla, { childList: true, subtree: true });
   document.addEventListener('pointerdown', parar, true);
+  window.addEventListener('focusin', seLoLleva, true);
+  window.addEventListener('keydown', teclea, true);
   dejarDeVigilarElFoco = parar;
 }
 
