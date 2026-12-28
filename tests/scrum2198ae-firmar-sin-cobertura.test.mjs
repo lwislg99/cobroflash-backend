@@ -31,7 +31,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (listaDeLoQueSeEnsena) cuerpo.lista = listaDeLoQueSeEnsena;', a: '', cae: '① unas guardadas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),', a: '', cae: '① unas guardadas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));', a: 'false) }));', cae: '⑩ con otra cosa del parte' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "=== huellaQueSeVio(cuerpo.huella) ? huellaDelParte(parte) : '';", a: "? huellaDelParte(parte) : '';", cae: '⑦ la oficina cambia' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: "=== huellaQueSeVio(huella) ? huellaDelParte(parte) : '';", a: "? huellaDelParte(parte) : '';", cae: '⑦ la oficina cambia' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'if (!vista.ok || dice(vista.valor) !== dice(hay)) return null;', a: '', cae: '⑦ nunca se sella' },
 ];
 

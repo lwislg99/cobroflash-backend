@@ -412,9 +412,9 @@ function huellaQueSeVio(huella: unknown): string | null {
  * subirlas. Si con la lista de antes el parte da esa huella, y la que hay ahora es la que se enseñó, no ha cambiado nada
  * más: vale la de ahora. En cualquier otro caso, una que no casa con nada, y se contesta `parte_cambiado`.
  */
-async function huellaTrasSubirLaLista(parte: any, cuerpo: any): Promise<string> {
-  const antes = await listaDeAntesDeSubir(prisma, parte, cuerpo.lista);
-  return antes && huellaDelParte({ ...parte, checklist: antes }) === huellaQueSeVio(cuerpo.huella) ? huellaDelParte(parte) : '';
+async function huellaTrasSubirLaLista(parte: any, huella: unknown, lista: unknown): Promise<string> {
+  const antes = await listaDeAntesDeSubir(prisma, parte, lista);
+  return antes && huellaDelParte({ ...parte, checklist: antes }) === huellaQueSeVio(huella) ? huellaDelParte(parte) : '';
 }
 
 /**
@@ -1191,7 +1191,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
 
     // El nombre es OBLIGATORIO, con la misma regla que el del cliente (SCRUM-300): el acto de
     // firmar lo exige aunque la columna sea nullable por las filas viejas.
-    if (req.body?.lista !== undefined) req.body.huella = await huellaTrasSubirLaLista(parte, req.body); // SCRUM-2198ae
+    if (req.body?.lista !== undefined) req.body.huella = await huellaTrasSubirLaLista(parte, req.body.huella, req.body.lista); // SCRUM-2198ae
     const nombre = exigirNombreFirmante(req.body?.firmadoTecnicoNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
@@ -1304,7 +1304,7 @@ router.post('/:id/firmar', async (req: any, res) => {
       textoLibre: req.body?.firmadoPorCalidadOtro,
     });
     if (!calidad.ok) return res.status(400).json({ error: calidad.error, message: calidad.message });
-    if (req.body?.lista !== undefined) req.body.huella = await huellaTrasSubirLaLista(parte, req.body); // SCRUM-2198ae
+    if (req.body?.lista !== undefined) req.body.huella = await huellaTrasSubirLaLista(parte, req.body.huella, req.body.lista); // SCRUM-2198ae
     const nombre = exigirNombreFirmante(req.body?.firmadoPorNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
