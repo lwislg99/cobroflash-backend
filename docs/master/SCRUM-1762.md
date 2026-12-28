@@ -1218,33 +1218,62 @@ principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era
 
 Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
 
+## 28-dic-2026 · SCRUM-1762ba · El «⋯» ya no se cierra solo nada más abrirse
+
+**Medido contra:** `origin/main` = `82761f6586aeca8fcb59ad5480594b3967d29627` · 2026-12-28T08:16:10Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs`
+
+Al pulsar el «⋯», el botón baja 1 px y el navegador a veces lo compensa desplazando la página 1 px. El menú lo tomaba por un desplazamiento y
+se cerraba: se pulsaba y no se veía nada. Por eso `guard:lista-gastos` salía ciego a ratos. Ahora la página puede moverse hasta 2 px, en
+cualquier sentido, desde donde estaba al abrir. Con más se cierra como antes, y también al cambiar el tamaño de la ventana o al mover una caja
+con barra propia. En el móvil (hasta 640 px) no cambia nada: allí el menú no atiende al desplazamiento.
+
+Medido en Edge con el panel de verdad y ratón: Gastos, 1280×900, página recién abierta y bajada 136 px, 60 veces cada uno.
+
+| | Primer toque perdido | La página se movió sola |
+|---|---|---|
+| Antes | 4 de 60 | 4 |
+| Ahora | 0 de 60 | 20 |
+
+El menú sale pegado a su botón, igual que antes: a 5,33 px en casi todas y a 2 px en alguna, antes y ahora.
+
+**Límite:** en yaqu.app no se ha visto perder el toque, en unas 135 cargas. Está reproducido solo en el banco.
+
+Mutaciones: catálogo → tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs
+
 ## 28-dic-2026 · SCRUM-1762az · La pregunta de Bizum, entera, y el fallo que se lee al volver
 
-**Medido contra:** `origin/main` = `82761f6586aeca8fcb59ad5480594b3967d29627` · 2026-12-28T08:38:17Z
+**Medido contra:** `origin/main` = `a1792bf9a874ed4331a36b83b90204d0298099b3` · 2026-12-28T09:04:19Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs`
 
-**La pregunta.** «¿Has recibido … en tu Bizum? Sí, confirmar» no partía en líneas y no se leía el final. Solo estilos, hasta 1000 px. Medido en
-Edge con un nombre de 62 letras y 45.678,90 €: borde derecho del botón, y alto.
+**La pregunta.** «¿Has recibido … en tu Bizum? Sí, confirmar» no partía en líneas y no se leía el final. Solo estilos, a todos los anchos. Medido
+en Edge con un nombre de 62 letras y 45.678,90 €: borde derecho del botón, y alto.
 
 | Ancho | Factura, antes | Factura, ahora | Trabajo, antes | Trabajo, ahora |
 |---|---|---|---|---|
 | 360 | 970 | 331 · 88 px | 843 | 331 · 76 px |
 | 390 | 970 | 361 · 88 px | 843 | 361 · 61 px |
 | 430 | 970 | 401 · 70 px | 843 | 401 · 61 px |
-| 1280 | 1234 · 36 px | igual | 1107 · 44 px | igual |
+| 1001 | 1234 | 956 · 52 px | 1107 | 600 · 76 px |
+| 1280 | 1234 | 919 · 52 px | 1107 | 879 · 46 px |
+| 1440 | 1234 | 1055 · 52 px | 1107 | 991 · 46 px |
 
-También con un nombre corto y con uno de 64 letras sin espacios. Sin preguntar, ni un elemento de las dos pantallas cambia de sitio.
+Con un nombre corto, a 1280 y 1440 queda igual que antes, porque ya cabía. También cabe con uno de 64 letras sin espacios. Sin preguntar, ni un elemento de las dos pantallas cambia de sitio.
 
 **El fallo.** Si se sale con el envío en marcha, se vuelve y falla, el aviso se pintaba en la pantalla de antes, que ya no está. Ahora el mismo
 texto sale en el aviso flotante, como en la lista de Trabajos: cobrar el resto, emitir desde la ficha del trabajo, facturar lo entregado, la
 factura del presupuesto y los dos Bizum. El de «Consolidar» sale dentro de su ventana si se ha vuelto a abrir, y flotando si no. Sin salir, donde
 siempre y solo ahí. Medido con la respuesta parada, con error del servidor y sin red: una petición, un aviso y a la vista a 360, 390, 430 y 1280.
+
+En la ficha del albarán pasaba lo mismo si se volvía por otra pantalla: ahora se lee al emitir, enviar a firmar, facturar con el presupuesto,
+enviar por WhatsApp, subir una foto y duplicar. Si solo falla la carga de la ficha y ya se ha salido, no se dice nada, como antes.
+
 Las peticiones no cambian, nada se repite solo y no hay textos nuevos.
 
 **Límites**
-- A 1280, con el nombre largo, la pregunta también se sale de su tarjeta y no se lee el final. Se pidió dejarlo igual: queda propuesto.
-- Al emitir desde la ficha del albarán y volver por la del trabajo, el fallo sigue sin leerse: esa ficha no se ha tocado.
+- «Facturar con el presupuesto» desde el albarán está en la prueba, no medido en navegador.
 - No visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs
