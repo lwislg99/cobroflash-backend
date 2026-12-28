@@ -1185,3 +1185,34 @@ moviéndose hacia él; con la página quieta queda a la vista a 390 y a 1280. No
 **No hecho:** no visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs
+
+## 28-dic-2026 · SCRUM-1762az · La pregunta de Bizum, entera, y el fallo que se lee al volver
+
+**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:43:59Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs`
+
+**La pregunta.** «¿Has recibido … en tu Bizum? Sí, confirmar» no partía en líneas y no se leía el final. Solo estilos, hasta 1000 px. Medido en
+Edge con un nombre de 62 letras y 45.678,90 €: borde derecho del botón, y alto.
+
+| Ancho | Factura, antes | Factura, ahora | Trabajo, antes | Trabajo, ahora |
+|---|---|---|---|---|
+| 360 | 970 | 331 · 88 px | 843 | 331 · 76 px |
+| 390 | 970 | 361 · 88 px | 843 | 361 · 61 px |
+| 430 | 970 | 401 · 70 px | 843 | 401 · 61 px |
+| 1280 | 1234 · 36 px | igual | 1107 · 44 px | igual |
+
+También con un nombre corto y con uno de 64 letras sin espacios. Sin preguntar, ni un elemento de las dos pantallas cambia de sitio.
+
+**El fallo.** Si se sale con el envío en marcha, se vuelve y falla, el aviso se pintaba en la pantalla de antes, que ya no está. Ahora el mismo
+texto sale en el aviso flotante, como en la lista de Trabajos: cobrar el resto, emitir desde la ficha del trabajo, facturar lo entregado, la
+factura del presupuesto y los dos Bizum. El de «Consolidar» sale dentro de su ventana si se ha vuelto a abrir, y flotando si no. Sin salir, donde
+siempre y solo ahí. Medido con la respuesta parada, con error del servidor y sin red: una petición, un aviso y a la vista a 360, 390, 430 y 1280.
+Las peticiones no cambian, nada se repite solo y no hay textos nuevos.
+
+**Límites**
+- A 1280, con el nombre largo, la pregunta también se sale de su tarjeta y no se lee el final. Se pidió dejarlo igual: queda propuesto.
+- Al emitir desde la ficha del albarán y volver por la del trabajo, el fallo sigue sin leerse: esa ficha no se ha tocado.
+- No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs

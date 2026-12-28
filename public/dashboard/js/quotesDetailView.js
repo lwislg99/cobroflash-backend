@@ -1636,6 +1636,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
           setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
             ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
           irAlAviso(); // SCRUM-1215q · con un error del servidor
+          avisarSiNoSeVe(statusBox); // SCRUM-1762az
           // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
           if (res.status === 409 && ['version_superada', 'has_billing_plan'].includes(data.error)) {
             if (page.parentNode === container) await renderQuoteDetailView(container, quote.id, statusBox.textContent);
@@ -1650,6 +1651,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         fin(false);
         setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
         irAlAviso(); // SCRUM-1215q · sin red
+        avisarSiNoSeVe(statusBox); // SCRUM-1762az
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
