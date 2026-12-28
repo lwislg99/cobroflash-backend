@@ -1265,7 +1265,9 @@
   function pintarPlanes(zona, ficha) {
     const caja = createElement('section', 'customers-card mant-bloque');
     zona.appendChild(caja);
-    const recargar = () => { if (caja.isConnected) pintarFicha(ficha.id); };
+    // Solo este bloque: en el de la cuota puede haber algo a medio escribir.
+    const recargar = () => apiRequest(`/admin/maintenance/instalaciones/${ficha.id}`).then((f) => { ficha.plans = f.plans; pintar(); },
+      (err) => { if (!(err && err.handled)) window.showToast(window.mensajeParaPersona(err, equipos().generico), 'error'); });
     const pintar = () => {
       caja.replaceChildren();
       caja.appendChild(createElement('h3', 'mant-titulo', TEXTOS.revisiones));

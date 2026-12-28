@@ -49,6 +49,10 @@ Solo si la petición no llegó a salir del aparato:
 
 > No hay conexión. No se ha apuntado.
 
+Si salió y no hay respuesta clara. **Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25382. Con el formulario ya cerrado, solo la primera frase:
+
+> No sabemos si se ha apuntado. Pulsa otra vez «Apuntar revisión»: no se apunta dos veces.
+
 ## 3 · Lo que falta o no puede ser
 
 > Di cómo se hizo.

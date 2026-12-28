@@ -42,6 +42,9 @@
     apuntada: 'Revisión apuntada.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
     sinConexion: 'No hay conexión. No se ha apuntado.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
 
+    noSabemos: 'No sabemos si se ha apuntado.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25382)
+    pulsaOtraVez: 'Pulsa otra vez «Apuntar revisión»: no se apunta dos veces.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25382) y sigue a la de arriba
+
     faltaComo: 'Di cómo se hizo.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
     faltaDia: 'Pon el día en que se hizo.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
     diaFuturo: 'Ese día aún no ha llegado.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
@@ -182,6 +185,7 @@
       const callar = () => {
         aviso.hidden = true;
         aviso.textContent = '';
+        aviso.classList.remove('rfuera-error--no-se-sabe');
         Object.keys(DONDE).forEach((k) => { DONDE[k].removeAttribute('aria-describedby'); DONDE[k].removeAttribute('aria-invalid'); });
         window.uiMarkFieldError(null, form);
       };
@@ -214,6 +218,12 @@
 
       function alFallar(err) {
         if (err && err.handled) return;
+        if (window.envioSinRespuestaClara(err)) { // pudo llegar: ni se dice que falló ni que se apuntó
+          if (!form.isConnected) { window.showToast(TEXTOS.noSabemos, 'warn'); return; } // sin botón a la vista, no se promete
+          decir(`${TEXTOS.noSabemos} ${TEXTOS.pulsaOtraVez}`);
+          aviso.classList.add('rfuera-error--no-se-sabe');
+          return;
+        }
         const { error: codigo, details } = (err && err.data) || {};
         const detalles = details || {};
         if (codigo === 'key_reused' || codigo === 'already_undone') {

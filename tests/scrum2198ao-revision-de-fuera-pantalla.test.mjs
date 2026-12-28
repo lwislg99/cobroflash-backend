@@ -23,6 +23,7 @@ async function montar({ plan = elPlan(), apuntar = () => [201, { revision: A_MAN
   const p = await enElBanco((cual) => {
     if (cual === 'GET /revisiones/buscar') return agenda([fila(plan, 'Nave norte')]);
     if (cual === 'GET /instalaciones/41') return { ...instalacion(41, 'Nave norte'), elements: [], plans: [plan] };
+    if (cual === 'GET /instalaciones/41/cuota') return { fee: null };
     if (cual === 'GET /admin/team') return equipo;
     if (cual === 'POST /planes/11/revisiones-de-fuera') return da(apuntar());
     if (cual === 'DELETE /planes/11/revisiones-de-fuera/9') return da(deshacer());
@@ -87,7 +88,8 @@ test('SCRUM-2198ao · 🔴 dos toques son una petición; y si se pierde la respu
   await respirar();
   assert.equal(p.mandado.length, 1, `🔴 se han mandado ${p.mandado.length}`);
   assert.equal(p.mandado[0][1].doneById, null, '🔴 el propietario viaja como `null`');
-  assert.match(p.texto(), /No se ha podido completar la acción\. Vuelve a intentarlo\./);
+  assert.match(p.texto(), /No sabemos si se ha apuntado\. Pulsa otra vez «Apuntar revisión»: no se apunta dos veces\./);
+  assert.deepEqual([p.campo('doneOn').value, p.cual('apuntar').disabled], ['2026-12-10', false], '🔴 se pierde lo escrito, o no se puede repetir');
   assert.doesNotMatch(p.texto(), /No se ha apuntado/, '🔴 se afirma que no se apuntó, y pudo llegar');
   await p.enviar();
   assert.equal(p.mandado[1][1].claveEnvio, p.mandado[0][1].claveEnvio, '🔴 con otra clave se apuntaría dos veces');
@@ -102,6 +104,25 @@ test('SCRUM-2198ao · 🔴 sin cobertura no se manda nada, se dice, y lo escrito
   await p.enviar();
   assert.match(p.texto(), /No hay conexión\. No se ha apuntado\./);
   assert.deepEqual([p.mandado, p.campo('doneOn').value], [[], '2026-12-10']);
+});
+
+test('SCRUM-2198ao · 🔴 un 5xx tampoco se sabe; un 4xx sí; y con el formulario cerrado no se promete su botón', async () => {
+  let ahora = [502, null];
+  let alLlegar = () => {};
+  const p = await montar({ apuntar: () => { alLlegar(); return ahora; } });
+  await p.pulsar(p.los('ya-hecha')[0]);
+  await p.rellenar();
+  await p.enviar();
+  assert.match(p.texto(), /No sabemos si se ha apuntado\. Pulsa otra vez/);
+  ahora = [400, { error: 'validation_error' }];
+  await p.enviar();
+  assert.match(p.texto(), /No se ha podido completar la acción\. Vuelve a intentarlo\./);
+  assert.doesNotMatch(p.texto(), /No sabemos/, '🔴 un no claro se lee como una duda');
+  assert.equal(p.nodos().some((n) => /no-se-sabe/.test(n.className || '')), false, '🔴 el error se queda en ámbar');
+  ahora = [502, null];
+  alLlegar = () => p.form().remove();
+  await p.enviar();
+  assert.deepEqual(p.avisos, ['No sabemos si se ha apuntado.']);
 });
 
 const NO = [
@@ -129,6 +150,8 @@ test('SCRUM-2198ao · 🔴 si ya no es lo que se veía, se dice y se vuelve a pe
   await p.enviar();
   assert.deepEqual(p.avisos, ['Esto ha cambiado. Míralo antes de seguir.']);
   assert.equal(p.pedidas.filter((x) => x === 'GET /admin/maintenance/instalaciones/41').length, 2, '🔴 se sigue viendo lo viejo');
+  assert.equal(p.form(), undefined, '🔴 el formulario viejo sigue abierto');
+  assert.equal(p.pedidas.filter((x) => /\/cuota$/.test(x)).length, 1, '🔴 se vuelve a pintar la cuota, y se llevaría lo que se esté escribiendo en ella');
 });
 
 test('SCRUM-2198ao · 🔴 en la ficha: cambian las fechas, y lo apuntado a mano no se pinta como firmado', async () => {
@@ -228,7 +251,7 @@ test('SCRUM-2198ao · 🔴 «atrás» con la hoja abierta la quita: cuelga del b
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/revisionDeFuera.js', de: 'if (enviando) return;', a: '', cae: 'SCRUM-2198ao · 🔴 dos toques son una petición; y si se pierde la respuesta, el reintento lleva la misma clave' },
   { fichero: 'public/dashboard/js/revisionDeFuera.js', de: 'how: marcada.value, claveEnvio }', a: 'how: marcada.value, claveEnvio: claveNueva() }', cae: 'SCRUM-2198ao · 🔴 dos toques son una petición; y si se pierde la respuesta, el reintento lleva la misma clave' },
-  { fichero: 'public/dashboard/js/revisionDeFuera.js', de: 'else decirlo(window.mensajeParaPersona(err, generico()));', a: 'else decirlo(TEXTOS.sinConexion);', cae: 'SCRUM-2198ao · 🔴 dos toques son una petición; y si se pierde la respuesta, el reintento lleva la misma clave' },
+  { fichero: 'public/dashboard/js/revisionDeFuera.js', de: 'if (window.envioSinRespuestaClara(err)) {', a: 'if (false) {', cae: 'SCRUM-2198ao · 🔴 dos toques son una petición; y si se pierde la respuesta, el reintento lleva la misma clave' },
   { fichero: 'public/dashboard/js/revisionDeFuera.js', de: 'window.navigator.onLine === false', a: 'false', cae: 'SCRUM-2198ao · 🔴 sin cobertura no se manda nada, se dice, y lo escrito se queda' },
   { fichero: 'public/dashboard/js/revisionDeFuera.js', de: "m.status !== 'suspended'", a: 'true', cae: 'SCRUM-2198ao · 🔴 desde «Lo que vence»: se dice lo que falta, se manda lo escrito y la lista se vuelve a pedir' },
   { fichero: 'public/dashboard/js/revisionDeFuera.js', de: "form.addEventListener('input', callar);", a: '', cae: 'SCRUM-2198ao · 🔴 desde «Lo que vence»: se dice lo que falta, se manda lo escrito y la lista se vuelve a pedir' },
@@ -243,4 +266,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'const quitarYRecargar = () => { quitarHueco(); recargar(fila); };', a: 'const quitarYRecargar = () => { quitarHueco(); };', cae: 'SCRUM-2198ao · 🔴 desde «Lo que vence»: se dice lo que falta, se manda lo escrito y la lista se vuelve a pedir' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'botones.forEach((x) => { x.disabled = false; }); b.focus();', a: 'b.focus();', cae: 'SCRUM-2198ao · 🔴 en el móvil sube en una hoja, y al cancelar el foco vuelve y se puede volver a abrir' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: "window.addEventListener('popstate', hoja.cerrar);", a: '', cae: 'SCRUM-2198ao · 🔴 «atrás» con la hoja abierta la quita: cuelga del body y se quedaba encima de la otra pantalla' },
+  { fichero: 'public/dashboard/js/revisionDeFuera.js', de: "if (!form.isConnected) { window.showToast(TEXTOS.noSabemos, 'warn'); return; }", a: '', cae: 'SCRUM-2198ao · 🔴 un 5xx tampoco se sabe; un 4xx sí; y con el formulario cerrado no se promete su botón' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: '.then((f) => { ficha.plans = f.plans; pintar(); },', a: '.then(() => pintarFicha(ficha.id),', cae: 'SCRUM-2198ao · 🔴 si ya no es lo que se veía, se dice y se vuelve a pedir la ficha' },
 ];
