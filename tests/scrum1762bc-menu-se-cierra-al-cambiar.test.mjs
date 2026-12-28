@@ -97,6 +97,7 @@ test('SCRUM-1762bc ① · con «Atrás» el menú se cierra, y cerrado no deja a
     assert.ok(!p.antes.includes('popstate'), '🔴 el menú escucha «Atrás» sin estar abierto');
     for (let vez = 1; vez <= 3; vez += 1) {
       p.abre();
+      assert.ok(p.escuchan().includes('popstate'), '🔴 abierto, el menú no se entera de «Atrás»');
       for (const f of [...(p.ctx._oyentes.popstate || [])]) f({ type: 'popstate', state: null });
       assert.equal(p.abierto(), false, `🔴 a ${ancho}, con «Atrás» el menú se queda encima de la pantalla nueva`);
       assert.equal(p.capa(), null, '🔴 con «Atrás» se queda la capa gris');
