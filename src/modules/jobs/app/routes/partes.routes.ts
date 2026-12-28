@@ -89,6 +89,7 @@ import {
 } from '../../domain/fotosDelParte'; // SCRUM-1938
 import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
+import { congelarPapel, empresaDelPapel, papelCongelado, SELECT_EMPRESA_DEL_PAPEL } from '../../domain/papelDelParte'; // SCRUM-1762ar
 import { partesSinFacturar } from '../../domain/partesSinFacturar'; // SCRUM-2198
 import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-2198: solo se lee
 import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
@@ -134,11 +135,14 @@ async function findParte(req: any): Promise<FindParteResult> {
       });
     if (!esSuyoElTrabajo(job, req.teamMemberId)) return { ok: false, status: 404 };
   }
-  return { ok: true, parte: { ...parte, clienteNombre: await nombreDelCliente(req.merchantId, parte.customerId) } };
+  return { ok: true, parte: { ...parte, ...(await clienteDelParte(req.merchantId, parte)) } };
 }
 
 /**
- * El nombre del cliente, que va EN EL PAPEL y ENTRA EN EL SELLO.
+ * El nombre y el NIF del cliente, que van EN EL PAPEL; el nombre, además, ENTRA EN EL SELLO.
+ *
+ * SCRUM-1762ar · si el parte lleva la copia de lo que se firmó, son los de la copia. Y se leen JUNTOS, para que
+ * lo que se copie al firmar sea un solo cliente aunque su ficha cambie entre medias.
  *
  * `ParteTrabajo` no declara relación con `Customer` —columna suelta, como todo `merchantId` de
  * este schema—, asi que se resuelve con una consulta aparte, y CON tenancy: un `customerId` de
@@ -147,17 +151,25 @@ async function findParte(req: any): Promise<FindParteResult> {
  * Devuelve `null` si no hay cliente, y `null` es un valor legitimo: un parte puede abrirse antes
  * de saber a quien se factura. Lo que NO puede es sellar un nombre inventado.
  */
-async function nombreDelCliente(merchantId: number, customerId: number | null): Promise<string | null> {
-  if (customerId === null || customerId === undefined) return null;
+async function clienteDelParte(merchantId: number, parte: any): Promise<{ clienteNombre: string | null; clienteNif: string | null }> {
+  const papel = papelCongelado(parte);
+  if (papel) return { clienteNombre: papel.cliente.nombre, clienteNif: papel.cliente.nif };
+  if (parte.customerId === null || parte.customerId === undefined) return { clienteNombre: null, clienteNif: null };
   const c = await prisma.customer.findFirst({
-    where: { id: customerId, merchantId },
-    select: { name: true },
+    where: { id: parte.customerId, merchantId },
+    select: { name: true, taxId: true },
   });
-  return c?.name ?? null;
+  return { clienteNombre: c?.name ?? null, clienteNif: c?.taxId ?? null };
+}
+
+/** SCRUM-1762ar · la copia que guarda la PRIMERA firma; con la segunda, `undefined`: la columna no se escribe. */
+async function papelAlFirmar(merchantId: number, parte: any) {
+  if (parte.contenidoHash) return undefined;
+  return congelarPapel(parte, await prisma.merchant.findUnique({ where: { id: merchantId }, select: SELECT_EMPRESA_DEL_PAPEL }));
 }
 
 /**
- * SCRUM-1691 · `nombreDelCliente` para una LISTA: el mismo criterio (id + merchantId, `null` si no hay
+ * SCRUM-1691 · el nombre de `clienteDelParte` para una LISTA: el mismo criterio (id + merchantId, `null` si no hay
  * o si el cliente no es de este merchant), en UNA consulta para todas las filas, no una por parte.
  */
 async function nombresDeClientes(merchantId: number, customerIds: Array<number | null | undefined>): Promise<Map<number, string>> {
@@ -168,6 +180,13 @@ async function nombresDeClientes(merchantId: number, customerIds: Array<number |
     select: { id: true, name: true },
   });
   return new Map(clientes.filter((c) => c.name).map((c) => [c.id, c.name as string]));
+}
+
+/** El nombre de una fila de la lista: el que se firmó (SCRUM-1762ar) o, sin copia, el de la ficha. */
+function nombreEnLaLista(p: { customerId?: number | null; papelCongelado?: unknown }, nombres: Map<number, string>): string | null {
+  const papel = papelCongelado(p);
+  if (papel) return papel.cliente.nombre;
+  return p.customerId === null || p.customerId === undefined ? null : nombres.get(p.customerId) ?? null;
 }
 
 /**
@@ -514,9 +533,9 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
         partes: partes.map((p) => ({
           id: p.id,
           numero: p.numero,
-          clienteNombre: p.customerId === null ? null : nombres.get(p.customerId) ?? null,
+          clienteNombre: nombreEnLaLista(p, nombres),
           obra: p.obra,
-          firmadoDia: p.firmadoAt ? diaNaturalEn(p.firmadoAt, zona) : null, // el día del negocio, `YYYY-MM-DD`
+          firmadoDia: p.firmadoAt ? diaNaturalEn(p.firmadoAt, papelCongelado(p)?.zonas.pintar ?? zona) : null, // el día del negocio, `YYYY-MM-DD`
           total: p.total,
         })),
         conPresupuesto,
@@ -532,7 +551,7 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
     const nombres = await nombresDeClientes(req.merchantId, partes.map((p) => p.customerId));
     const vistos = partes.map((p) => serializeParteParaLaOficina({
       ...p,
-      clienteNombre: p.customerId === null || p.customerId === undefined ? null : nombres.get(p.customerId) ?? null,
+      clienteNombre: nombreEnLaLista(p, nombres),
     }));
     // SCRUM-2143 · el que ya está en un albarán no está pendiente: su precio se pone allí (SCRUM-1695). Sin red a
     // propósito: si los albaranes no se pueden leer, la lista falla entera y la pantalla lo dice.
@@ -776,7 +795,7 @@ router.get('/:id', async (req: any, res) => {
     // documento que se firma; un fallo de los tramos no puede dejar al técnico sin él.
     let tiempo = null;
     try {
-      tiempo = await tiempoDelParte(req.merchantId, found.parte.id);
+      tiempo = await tiempoDelParte(req.merchantId, found.parte.id, papelCongelado(found.parte)?.zonas);
     } catch (e: any) {
       console.error('[GET /admin/partes/:id] tramos:', e?.message || e);
     }
@@ -793,7 +812,7 @@ router.get('/:id', async (req: any, res) => {
     // ⚠️ Sin la zona del negocio NO se adivina una (la hora saldría corrida): `firmas: null` («no pude
     // mirar»), y la ficha pinta lo de siempre, «Firmado por…». El parte se abre igual, como con los tramos.
     const firmas = await zonaDePintarDe(req.merchantId)
-      .then((zona) => firmasParaVer(found.parte, zona))
+      .then((zona) => firmasParaVer(found.parte, papelCongelado(found.parte)?.zonas.pintar ?? zona))
       .catch((e: any) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
@@ -816,17 +835,15 @@ router.get('/:id', async (req: any, res) => {
 
 /**
  * SCRUM-1688 · Lo que lleva el PDF del parte, de una sola fuente: lo que descarga el profesional y lo que
- * le llega al cliente por WhatsApp son el mismo papel. `parte` trae `clienteNombre` (`findParte`). Sólo LEE.
+ * le llega al cliente por WhatsApp son el mismo papel. `parte` trae `clienteNombre` y `clienteNif` (`findParte`). Sólo LEE.
  */
 async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
   const merchant = await prisma.merchant.findUnique({
     where: { id: merchantId },
     select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, timezone: true, country: true },
   });
-  const zona = zonaAlPintar(merchant);
-  const cliente = parte.customerId === null || parte.customerId === undefined
-    ? null
-    : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId }, select: { taxId: true } });
+  const papel = papelCongelado(parte); // SCRUM-1762ar · lo que se firmó manda sobre las fichas de hoy
+  const zona = papel?.zonas.pintar ?? zonaAlPintar(merchant);
   // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
   const fotos = await prisma.attachment.findMany({
     where: { merchantId, entityType: 'parte', entityId: parte.id },
@@ -841,7 +858,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
   let tiempo = null;
   try {
     // SCRUM-2187 · lo escrito a mano, con la zona con la que se GUARDÓ. Lo fichado, con la de pintar (2187d).
-    tiempo = await tiempoDelParte(merchantId, parte.id, zonaDelMerchant(merchant));
+    tiempo = await tiempoDelParte(merchantId, parte.id, papel?.zonas ?? { aMano: zonaDelMerchant(merchant) });
   } catch (e: any) {
     console.error('[PDF del parte] tramos:', e?.message || e);
   }
@@ -850,10 +867,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
     fecha: parte.fecha,
     zona,
     emisor: {
-      nombre: merchant?.legalName || merchant?.name || null,
-      nif: merchant?.taxId ?? null,
-      direccion: merchant?.address ?? null,
-      telefono: merchant?.whatsappPhone ?? null,
+      ...(papel?.empresa ?? empresaDelPapel(merchant)),
       logoUrl: merchant?.logoUrl ?? null,
       logoTamano: tamanoDelLogoEnDocumento(merchant, parte.firmadoAt), // SCRUM-1921
       logoConTope: logoConTope(parte.firmadoAt), // SCRUM-1921d
@@ -863,7 +877,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
         logoConTope: logoConTope(new Date(parte.firmadoTecnicoAt)),
       } : {}),
     },
-    cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
+    cliente: { nombre: parte.clienteNombre ?? null, nif: parte.clienteNif ?? null },
     obra: parte.obra ?? null,
     referencia: parte.referencia ?? null,
     tipo: parte.tipo ?? null,
@@ -1222,6 +1236,8 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
       ? parte.contenidoHash
       : computeParteContentHash(paramsDeSello(parte, lineas), versionDeContenido(parte));
 
+    const papel = await papelAlFirmar(req.merchantId, parte); // SCRUM-1762ar
+
     // SCRUM-1302s: la firma se escribe SÓLO si la ranura sigue VACÍA, como se leyó. Con
     // `where: { id }`, dos peticiones a la vez (el reintento de la firma, o la cola sin cobertura al
     // volver la red) leían las dos la ranura vacía y escribían las dos: quedaba el SEGUNDO trazo y el
@@ -1257,6 +1273,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
         signatureTecnicoUrl: signatureData,
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
+        papelCongelado: papel,
       },
     }))));
     } catch (e: any) {
@@ -1340,6 +1357,8 @@ router.post('/:id/firmar', async (req: any, res) => {
       ? parte.contenidoHash
       : computeParteContentHash(paramsDeSello(parte, lineas), versionDeContenido(parte));
 
+    const papel = await papelAlFirmar(req.merchantId, parte); // SCRUM-1762ar
+
     // SCRUM-1302s: la ranura del cliente, leída vacía, va en el `where` (ver `/firmar-tecnico`).
     let updated;
     try {
@@ -1356,6 +1375,7 @@ router.post('/:id/firmar', async (req: any, res) => {
         signatureUrl: signatureData,
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
+        papelCongelado: papel,
       },
     })));
     } catch (e: any) {
@@ -1614,13 +1634,13 @@ async function zonaDePintarDe(merchantId: number): Promise<string> {
 }
 
 /** Los tramos del parte, ya en la hora del negocio. Tenencia: merchant Y parte. */
-async function tiempoDelParte(merchantId: number, parteId: number, aMano?: string) {
+async function tiempoDelParte(merchantId: number, parteId: number, conEstas?: Partial<ZonasDeTramos>) {
   const zonas = await zonasDe(merchantId);
   const filas = await prisma.parteTramo.findMany({
     where: { merchantId, parteId },
     select: { id: true, inicio: true, fin: true, minutos: true, origen: true, createdAt: true, dia: true },
   });
-  return vistaDeTramos(filas, aMano ? { ...zonas, aMano } : zonas, new Date());
+  return vistaDeTramos(filas, { ...zonas, ...conEstas }, new Date());
 }
 
 function tramoIdDe(req: any): number | null {

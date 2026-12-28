@@ -5615,8 +5615,12 @@
       try {
         var fresco = await pedir('/admin/partes/' + parteId);
         if (laRechazo && seEstaEscribiendo()) return; // SCRUM-1762bn · no se le quita la casilla: se dice sin repintar
+        // SCRUM-307t9 · mientras se esperaba se ha podido abrir el pad: entonces, al cerrarlo.
+        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
         if (sigueEnPantalla()) await renderParteDetailView(contenedor, parteId, o, fresco);
-      } catch (_e) { /* la firma ya subió; lo que ha fallado es leer. La ficha sigue como estaba. */ }
+      } catch (_e) { /* la firma ya subió; lo que ha fallado es leer. La ficha sigue como estaba. */
+        if (hayPadDeFirmaAbierto()) subioConElPadAbierto = true; // y se vuelve a leer al cerrarlo
+      }
     };
     /**
      * SCRUM-1762bn · si no se ha podido repintar, el rechazo se dice sobre la ficha tal como está: ya no es verdad que la firma esté
@@ -5716,8 +5720,8 @@
       soltarLosRechazos(); // dos repintados a la vez: solo escucha el último
       dejarDeEscucharLosRechazos = window.alRechazarseFirmas(async function (rechazadas) {
         if (!rechazadas.some(function (c) { return tiposQueEspera.indexOf(c.tipo) !== -1 && String(c.documentoId) === String(parte.id); })) return;
-        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
         laRechazo = true;
+        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
         // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.
         await enOrdenDelParte(parte, ponerseAlDia);
         await decirElRechazoAqui();
