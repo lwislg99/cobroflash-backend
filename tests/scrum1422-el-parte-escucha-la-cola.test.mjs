@@ -21,10 +21,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
+import { esperar, hastaQue } from './_hasta-que.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ID = 7;
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const TRAZO = 'data:image/png;base64,' + 'A'.repeat(300);
 
 const parteDelServidor = (e) => ({
@@ -132,7 +132,7 @@ async function firmarSinRed(b, red, pad, cont, quien) {
   const boton = cont.querySelector(SELECTOR[quien]);
   assert.ok(boton, `🔴 SUELO: la ficha no ofrece firmar (${quien})`);
   boton.click();
-  await esperar(20);
+  await hastaQue(() => pad.abierto);
   assert.equal(pad.abierto, true, '🔴 SUELO: el pad no se ha abierto');
   const aviso = await pad.confirmar();
   assert.ok(aviso, '🔴 SUELO: sin red el pad tenía que quedarse abierto con su aviso');
@@ -147,6 +147,7 @@ async function vuelveLaRed(b, red) {
   const dejar = b.ctx.alConfirmarseFirmas((l) => { avisado.push(...l.map((c) => `${c.tipo}:${c.documentoId}`)); });
   red.conRed = true;
   await b.ctx.drenarAlAbrir();
+  await hastaQue(() => avisado.length > 0);
   await esperar(120);
   dejar();
   return avisado;
@@ -216,7 +217,7 @@ test('SCRUM-1422 · control: firmar CON red lee la ficha UNA vez (el cierre del 
   const cont = await abrirFicha(b, pad);
   const lecturas = red.lecturas;
   cont.querySelector(SELECTOR.cliente).click();
-  await esperar(20);
+  await hastaQue(() => pad.abierto);
   assert.equal(await pad.confirmar(), null, 'suelo: con red el pad se cierra sin aviso');
   await esperar(120);
   assert.equal(red.lecturas, lecturas + 1, 'una lectura: la de después de firmar');

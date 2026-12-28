@@ -1185,3 +1185,417 @@ moviéndose hacia él; con la página quieta queda a la vista a 390 y a 1280. No
 **No hecho:** no visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs
+
+## 27-dic-2026 · SCRUM-1762av · La cabecera del trabajo salta de fila antes que tapar el título
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:25:52Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762av-cabecera-que-salta.test.mjs`
+
+En la ficha del trabajo, con un rótulo de tramo largo, el botón de cobrar dejaba el título en 0 px a 1280 y se salía a 1024; a 800 lo tapaba
+también uno normal. Ahora, de 721 a 1200 px las acciones van en su propia fila, y desde 1201 el botón que no cabe en su columna baja a la
+siguiente, entero y en una línea. Medido en Chromium como en SCRUM-1762at, con 12.345,67 €. En ningún caso se tapa ni se sale nada:
+
+| Ancho | Título con «Anticipo (778,03 €)», antes → ahora | Con 52 letras y con 47 sin espacios | El botón largo |
+|---|---|---|---|
+| 721 | 95 → 289 px | 0 → 289 px | 2 y 3 líneas |
+| 800 | 0 → 504 | 0 → 504 | 3 líneas |
+| 900 | 2 → 604 | 0 → 604 | 2 y 3 líneas |
+| 1001 | 103 → 297 | 0 → 297 | 2 y 3 líneas |
+| 1024 | 126 → 320 | 0 → 320 | 2 y 3 líneas |
+| 1100 | 202 → 395 | 0 → 395 | 2 líneas |
+| 1200 | 302 → 494 | 0 → 494 | 2 líneas |
+| 1280 | 382 → 382 | 0 → 320 | 1 línea, en su fila |
+| 1440 | 542 → 542 | 117 y 144 → 480 | 1 línea, en su fila |
+
+A 1280 y 1440, con «Anticipo» y «Cobrar el resto» (778,03 y 12.345,67 €), un trabajo en curso y otro sin fecha, la captura es idéntica byte a
+byte. A 360, 390 y 430, también.
+
+**Un efecto:** en su fila, con un botón que no cabe desde 1201, «+ Gasto» y «⋯» quedan en la de debajo, a la derecha.
+
+**Límite:** desde 1201 el botón no parte (lo fija `SCRUM-1762at ②`). Con un rótulo de 73 letras el importe se lee, pero a 1201 y 1280 el
+principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
+
+Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
+
+## 28-dic-2026 · SCRUM-1762ba · El «⋯» ya no se cierra solo nada más abrirse
+
+**Medido contra:** `origin/main` = `82761f6586aeca8fcb59ad5480594b3967d29627` · 2026-12-28T08:16:10Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs`
+
+Al pulsar el «⋯», el botón baja 1 px y el navegador a veces lo compensa desplazando la página 1 px. El menú lo tomaba por un desplazamiento y
+se cerraba: se pulsaba y no se veía nada. Por eso `guard:lista-gastos` salía ciego a ratos. Ahora la página puede moverse hasta 2 px, en
+cualquier sentido, desde donde estaba al abrir. Con más se cierra como antes, y también al cambiar el tamaño de la ventana o al mover una caja
+con barra propia. En el móvil (hasta 640 px) no cambia nada: allí el menú no atiende al desplazamiento.
+
+Medido en Edge con el panel de verdad y ratón: Gastos, 1280×900, página recién abierta y bajada 136 px, 60 veces cada uno.
+
+| | Primer toque perdido | La página se movió sola |
+|---|---|---|
+| Antes | 4 de 60 | 4 |
+| Ahora | 0 de 60 | 20 |
+
+El menú sale pegado a su botón, igual que antes: a 5,33 px en casi todas y a 2 px en alguna, antes y ahora.
+
+**Límite:** en yaqu.app no se ha visto perder el toque, en unas 135 cargas. Está reproducido solo en el banco.
+
+Mutaciones: catálogo → tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs
+## 27-dic-2026 · SCRUM-1762ay · Los avisos en rojo de main
+
+**Medido contra:** `origin/main` = `e3201c6df01f444a325d9ff05e0e692b33409307` · 2026-12-28T08:46:36Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, verdes en los que terminaron. De los que solo avisan:
+
+| Aviso | Rojo desde | Causa | Estado |
+|---|---|---|---|
+| Meta-guard, una de sus siete partes muere y el veredicto sale ciego | #4094 (la prueba entró con #4090) | una mutación de `scrum2198m` compara miles de filas y no acaba | arreglado aquí |
+| Meta-guard, `scrum2198p` muda | #4107 a #4113 | su mutación ⑨ se había quedado sin efecto | ya lo arregló SCRUM-2198r |
+| Meta-guard, `scrum1403` muda | #4124 | SCRUM-1762am añade a la ficha del cliente otra llamada a la misma pregunta, y el recuento «al menos dos» ya no nota que falte la de las cifras | arreglado aquí: la ruta pregunta una vez y usa la respuesta en los dos sitios. Contesta lo mismo; la prueba no se toca |
+| Trinquete de zona, `scrum2198i` | #4115 | la hora de la visita se pinta con la del aparato, no con la de la empresa | arreglado en la prueba, que mide en Madrid. La pantalla no cambia: ver pendientes |
+
+**Pendiente, no hecho**
+- Las horas de todo el panel según la zona de la empresa. Hoy las citas se pintan y se escriben con la del aparato: `mantenimientosView.js`,
+  `jobDetailView.js`. Entre Madrid y Canarias es una hora; el día solo cambia cerca de medianoche o con el aparato en otro país.
+- `scripts/_marca-de-arbol.mjs`, `instalarRedDeSeguridad`: si paran el meta-guard, devuelve los ficheros y revienta con «salir is not a function»,
+  porque quien la llama le pasa `undefined`. Sale 1, que se lee como «muda», en vez de 3. Arreglarlo cambia ese código, y por eso queda apuntado.
+- `scrum2198m`: si alguien quitara el tope de detectores, la prueba se quedaría comparando en vez de decirlo. Hay que cambiar ese aserto.
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+Mutaciones: catálogo → tests/scrum1403-el-tecnico-y-las-otras-puertas.test.mjs
+
+## 28-dic-2026 · SCRUM-1762az · La pregunta de Bizum, entera, y el fallo que se lee al volver
+
+**Medido contra:** `origin/main` = `a1792bf9a874ed4331a36b83b90204d0298099b3` · 2026-12-28T09:04:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs`
+
+**La pregunta.** «¿Has recibido … en tu Bizum? Sí, confirmar» no partía en líneas y no se leía el final. Solo estilos, a todos los anchos. Medido
+en Edge con un nombre de 62 letras y 45.678,90 €: borde derecho del botón, y alto.
+
+| Ancho | Factura, antes | Factura, ahora | Trabajo, antes | Trabajo, ahora |
+|---|---|---|---|---|
+| 360 | 970 | 331 · 88 px | 843 | 331 · 76 px |
+| 390 | 970 | 361 · 88 px | 843 | 361 · 61 px |
+| 430 | 970 | 401 · 70 px | 843 | 401 · 61 px |
+| 1001 | 1234 | 956 · 52 px | 1107 | 600 · 76 px |
+| 1280 | 1234 | 919 · 52 px | 1107 | 879 · 46 px |
+| 1440 | 1234 | 1055 · 52 px | 1107 | 991 · 46 px |
+
+Con un nombre corto, a 1280 y 1440 queda igual que antes, porque ya cabía. También cabe con uno de 64 letras sin espacios. Sin preguntar, ni un elemento de las dos pantallas cambia de sitio.
+
+**El fallo.** Si se sale con el envío en marcha, se vuelve y falla, el aviso se pintaba en la pantalla de antes, que ya no está. Ahora el mismo
+texto sale en el aviso flotante, como en la lista de Trabajos: cobrar el resto, emitir desde la ficha del trabajo, facturar lo entregado, la
+factura del presupuesto y los dos Bizum. El de «Consolidar» sale dentro de su ventana si se ha vuelto a abrir, y flotando si no. Sin salir, donde
+siempre y solo ahí. Medido con la respuesta parada, con error del servidor y sin red: una petición, un aviso y a la vista a 360, 390, 430 y 1280.
+
+En la ficha del albarán pasaba lo mismo si se volvía por otra pantalla: ahora se lee al emitir, enviar a firmar, facturar con el presupuesto,
+enviar por WhatsApp, subir una foto y duplicar. Si solo falla la carga de la ficha y ya se ha salido, no se dice nada, como antes.
+
+Las peticiones no cambian, nada se repite solo y no hay textos nuevos.
+
+**Límites**
+- «Facturar con el presupuesto» desde el albarán está en la prueba, no medido en navegador.
+- No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs
+## 28-dic-2026 · SCRUM-1762bb · Cerrar el «⋯» tocando fuera ya no pulsa lo que hay debajo
+
+**Medido contra:** `origin/main` = `41aa1ab4e658d503af06dbb557b3e2ec3f285a87` · 2026-12-28T09:31:43Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bb-el-toque-no-atraviesa.test.mjs`
+
+En el móvil el «⋯» sale con una capa gris detrás. La capa se quitaba al apoyar el dedo, y el toque acababa en lo que hubiera debajo: un «Cobrar
+el resto», o el propio «⋯», que reabría. Ahora se quita al terminar el toque, como en las demás ventanas del panel. Si el dedo se arrastra no
+hay toque que esperar, y se cierra en cuanto el navegador lo da por arrastre. Con ratón (desde 641 px) no cambia nada.
+
+Medido en Edge a 390 con toque, las pantallas de Trabajos de verdad y datos inventados:
+
+| | Antes | Ahora |
+|---|---|---|
+| Tocar fuera, encima de «Cobrar el resto» (lista y ficha) | cierra y lo pulsa | solo cierra |
+| Tocar fuera, encima de un botón inventado que envía sin preguntar | cierra y envía: 1 petición | solo cierra: 0 peticiones |
+| El toque siguiente sobre ese botón | llega | llega |
+| Volver a tocar el «⋯» | se reabre, 20 de 20 | se cierra, 20 de 20, y el siguiente lo abre |
+| Escape, elegir una opción, arrastrar arriba, abajo o de lado | cierra | cierra |
+
+A 1280 con ratón, antes y ahora salen igual.
+
+**Quién más:** todos los «⋯» del panel usan este menú, así que el arreglo vale para todos. Ninguna otra ventana con capa se quita al apoyar el dedo.
+
+**Límite:** dos toques muy seguidos son dos toques: el primero cierra y el segundo pulsa lo de debajo. No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bb-el-toque-no-atraviesa.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bc · El «⋯» se va con su pantalla, y ni el doble toque ni el teclado se pierden
+
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T11:14:02Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs`
+
+- **«Atrás».** El menú se quedaba encima de la pantalla nueva. Ahora se cierra, y también si algo abre otra pantalla. Escucha «Atrás» y mira la
+  pantalla solo mientras está abierto. Si se repinta la misma pantalla no se cierra: el dedo caería en lo de debajo.
+- **Doble toque.** El segundo toque sobre una opción pulsaba lo que quedaba debajo. Ahora no hace nada, con la pieza de la casa
+  (`tragarClicRepetido`): 600 ms y a menos de 40 px. En cualquier otro sitio, el toque llega enseguida.
+- **Teclado.** Al elegir con Intro o Espacio, el foco vuelve al «⋯». No si la opción ha abierto una ventana, se ha llevado el foco o ha cambiado de
+  pantalla. Con el Intro aún apretado, el «⋯» no se reabre.
+- **Tecla apretada al abrir.** Un Intro o un Espacio mantenido al abrir el «⋯» elegía la primera opción, que puede ser de cobrar o enviar. Ahora no
+  elige, tampoco al soltarlo; una pulsación nueva sí.
+- **Tras deslizar.** Con la página aún en marcha, el toque solo la frena y el navegador no manda `click`: la capa se quedaba. Ahora se cierra a los
+  0,35 s de levantar el dedo, cuando ya no puede llegar un `click` a lo de debajo.
+
+Medido en Edge, con el panel de verdad, a 390 con toque y a 1280 con ratón:
+
+| | Antes | Ahora |
+|---|---|---|
+| «Atrás» con el menú abierto (trabajo, presupuesto y albarán) | se queda, 6 de 6 | se cierra, 6 de 6 |
+| Doble toque en una opción, con menos de 600 ms | pulsa lo de debajo | no pulsa nada |
+| Dejar Intro o Espacio apretado al abrir | elige la primera opción | no elige |
+| Elegir con Intro cinco veces seguidas | la segunda ya no llega | llegan las cinco |
+| Tocar fuera tras deslizar rápido la hoja, a 390 | se queda abierto 11 de 24 | 0 de 24 |
+
+**Límites**
+- Dos toques separados más de 600 ms son dos toques.
+- Si la opción repinta la fila («Marcar terminado»), el «⋯» de antes ya no existe y el foco se pierde, como hasta ahora.
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs
+## 28-dic-2026 · SCRUM-1762bd · Duplicar no te saca de donde te has ido, y el botón de Bizum vuelve como estaba
+
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:48:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs`
+
+**Duplicar.** Con la red lenta, quien pulsaba «Duplicar» en un albarán y se iba a otra pantalla acababa en el duplicado sin pedirlo. Ahora solo se
+abre si se sigue en la ficha. Si se ha ido, se queda donde está y lee flotando el mismo aviso que sale al abrir el duplicado. En el presupuesto
+pasaba igual con el editor de la copia: ya no se abre solo, y no se avisa porque aún no se ha creado nada.
+
+**Bizum en la factura.** Al caducar la pregunta, o si fallaba, el botón volvía con otro rótulo y otro color. Vuelve como estaba. Y si el envío
+tarda, sigue diciendo «Confirmando…» en vez de cambiar de rótulo a los 6 s.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada:
+
+| A 390 y a 1280, igual | Antes | Ahora |
+|---|---|---|
+| Duplicar un albarán e irse a Clientes | acaba en el duplicado | sigue en Clientes, con el aviso entero a la vista |
+| Duplicar un presupuesto e irse a Clientes | acaba en el editor | sigue en Clientes |
+| Duplicar cualquiera de los dos sin irse | se abre la copia | se abre la copia |
+| La pregunta de Bizum caduca, o falla | «📲 Confirmar Bizum recibido», gris | «Cobrar por Bizum», verde, como estaba |
+
+Las peticiones son las mismas y no hay textos nuevos.
+
+**Pendiente, sin tocar: otras acciones que mueven a quien ya se ha ido.** Medido a 1280 en la misma prueba:
+- Te llevan a otra pantalla: eliminar un presupuesto (a la lista), confirmar un Bizum y cancelar un cobro en la factura (a su ficha).
+- Pintan la ficha en la pantalla en la que estás: enviar un presupuesto por WhatsApp y cobrar el resto en el trabajo.
+
+**Límite:** no visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bg · El teclado entra en el aviso y no toca lo de detrás
+
+**Medido contra:** `origin/main` = `f51fc9c051577171d0538a0acf39af4f8fb69800` · 2026-12-28T12:53:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Las ventanas de Trabajos (`jobsModal`) se abrían sin llevarse el foco. Lo tenían ocho: Agendar, Reagendar, Cerrar trabajo, Eliminar, Parte nuevo,
+Terminar igualmente, Técnicos y Pasar a otro técnico.
+
+- **Al abrir**, el foco entra en la ventana, no en un botón ni en una casilla. Agendar y Reagendar siguen entrando en la fecha, como antes.
+- **Tab y Mayús+Tab** dan la vuelta dentro.
+- **Al cerrar**, por la vía que sea, vuelve al botón o al «⋯» que la abrió. Si la acción repinta la pantalla, al mismo botón de la misma fila; si
+  ya no está, al título de la pantalla. Se mira diez segundos y no se le quita el foco a nadie.
+- **Un Intro apretado** no pulsa dos veces un botón de la ventana, ni el botón al que vuelve el foco.
+
+No había una pieza común que usar: la hoja de cobro y la pregunta de facturar llevan la suya escrita dentro, y no se han tocado.
+
+Medido en Chromium con yaqu.app, los tres ficheros nuevos puestos encima y las respuestas de guardar inventadas, a 390 con toque y a 1280. En los
+dos anchos sale igual:
+
+| | Antes | Ahora |
+|---|---|---|
+| Al abrir, el foco está dentro | Agendar, Reagendar y Parte nuevo | las ocho |
+| De 9 Tab, los que caen fuera | de 2 a 9 | 0 |
+| Al cerrar con «Cancelar» o tocando fuera | se pierde en las ocho | vuelve a quien abrió |
+| Tras confirmar y repintar | se pierde (en Cerrar trabajo de la lista, el aviso sigue abierto) | al botón de su fila o al título |
+| Intro apretado sobre «Abrir parte» | crea el parte sin preguntar | sale el aviso y no se crea |
+| Intro apretado sobre «Marcar terminado», en la ficha | 13 peticiones y 13 avisos | 1 y 1 |
+| Intro apretado sobre «Cerrar trabajo», en el aviso de la lista | 13 peticiones | 1 |
+
+Peticiones y textos, los mismos.
+
+**Límites**
+- Al cerrar un trabajo desde la lista, el aviso se queda abierto después de cerrarlo (en la ficha no). Ya pasaba; no se ha tocado.
+- No se ha mirado en un iPhone ni con un lector de pantalla.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bh · La pregunta de Bizum dura lo que tiene que durar, y «Duplicar» dice que está leyendo
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T12:56:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs`
+
+**Bizum en la factura.** La pregunta caduca a los 6 s. Si se confirmaba, fallaba y se volvía a preguntar, el reloj de la primera seguía corriendo y
+se llevaba la segunda a los 2 o 3 s. Ahora se para al confirmar. Al volver a preguntar no queda ninguno: o ya venció, o se paró al confirmar.
+
+**Duplicar un presupuesto.** Mientras se leía no había ninguna señal y el botón se podía volver a pulsar. Ahora queda ocupado con la pieza del panel
+(`ocuparBoton`) y su «Cargando…», y al fallar vuelve con su rótulo y su foco.
+
+Medido en navegador con el panel de yaqu.app, cambiando solo estos dos ficheros, a 390 con toque y a 1280 con ratón, y con las respuestas de escritura
+inventadas (ninguna sale):
+
+| A 390 y a 1280, igual | Antes | Ahora |
+|---|---|---|
+| Bizum falla y se vuelve a preguntar: la segunda pregunta dura | 2,8 s | 6 s |
+| Bizum sin contestar: la pregunta dura | 6 s | 6 s |
+| Doble clic en «Cobrar por Bizum» | no confirma | no confirma |
+| Duplicar, mientras se lee | «⎘ Duplicar», encendido | «Cargando…», apagado |
+| Segundo toque en «Duplicar» mientras se lee | otra lectura | ninguna |
+
+La petición y los textos de Bizum son los mismos, y no hay textos nuevos.
+
+**Pendiente, sin tocar porque cobra: «📲 Confirmar Bizum recibido» en la ficha del trabajo** (`jobDetailView.js`). Es el único otro botón de `public/` que
+pregunta y se desarma con un reloj sin cancelar. Medido en yaqu.app a 390 y a 1280:
+- Si falla y se vuelve a preguntar, la segunda pregunta dura unos 3 s.
+- Si el envío tarda más de 6 s, el botón deja de decir «Confirmando…» y vuelve a su rótulo y su gris. Sigue apagado: no se puede enviar dos veces.
+
+**Límite:** no se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bi · Al cerrar un trabajo desde la lista, el aviso se quita
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:25:49Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+El aviso «Cerrar trabajo» de la lista se quedaba abierto encima del trabajo ya cerrado, con su botón vivo. Ahora se quita cuando el servidor dice
+que sí. Si falla, se queda, el fallo se lee y el botón vuelve a servir.
+
+Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de guardar inventadas. A 390 con toque y a 1280 sale igual:
+
+| En la lista | Antes | Ahora |
+|---|---|---|
+| Sale bien | el aviso se queda | se quita, y se lee «Trabajo cerrado» |
+| Falla el servidor o no hay red | se queda, se lee el fallo y el botón sirve | igual |
+| Red lenta (2,5 s) y se toca dos veces | 2 peticiones y el aviso se queda | 1 petición; el aviso sigue hasta la respuesta y se quita |
+
+**Las otras ventanas:** ninguna se queda abierta al salir bien. Petición y textos, los mismos.
+
+**Límites**
+- En la ficha, el aviso se quita antes de enviar, así que si falla hay que volver a abrirlo. Es lo que ya hacía y no se ha tocado.
+- No se ha mirado en un móvil real.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bf · Una respuesta que llega tarde no te mueve de pantalla ni pinta encima de otra
+
+**Medido contra:** `origin/main` = `499ebb84dfff20681458e5645f6b861a8b7afc90` · 2026-12-28T13:54:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs`
+
+Con la red lenta, quien mandaba algo y se iba a otra pantalla acababa donde no había pedido, o con la ficha de antes pintada encima; y si fallaba, casi
+nunca se enteraba. Ahora se queda donde está y lee flotando el mismo aviso que ya tenía esa acción, haya salido bien o mal. Sin irse, todo igual.
+Una sola pregunta para las fichas, `sigueEnLaFicha` (`confirmarEnvio.js`): si en el hueco sigue la ficha de ESE documento. Vale también para quien se
+va y vuelve: la ficha se pone al día. Las ventanas y el parte comparan la dirección de cuando se pulsó.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 1280 antes y ahora, y a 390 ahora:
+
+| Se manda, se va a Clientes y contesta | Antes | Ahora |
+|---|---|---|
+| Presupuesto: WhatsApp, correo, crear o cancelar el recordatorio | la ficha encima | sigue en Clientes, con su aviso |
+| Presupuesto: eliminar · guardar el plan · crear revisión | a la lista · a la ficha · a la revisión | sigue en Clientes |
+| Trabajo: terminar, archivar, técnicos, nombre, dirección, tarea, emitir o editar un albarán | la ficha encima | sigue en Clientes |
+| Trabajo: eliminar · abrir o crear un parte · crear desde su ventana | a la lista · al parte · a la ficha | sigue en Clientes |
+| Trabajo: presupuesto desde un parte · «+ Nuevo albarán» | se abre encima | no se abre |
+| Presupuesto rápido de Inicio | a la ficha | sigue en Clientes |
+| El fallo | mudo, menos en el plan, los recordatorios, el parte y emitir un albarán | se lee flotando, una vez |
+
+Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el plan», y al volver a la ficha le espera el aviso entero junto al plan de ahora.
+Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
+Las peticiones son las mismas.
+
+**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
+o la revisión creados; y, si la respuesta no llega al eliminar o archivar, que no se sabe si se ha hecho. Archivar un presupuesto y el tipo de trabajo, que no
+movían pero se callaban, también dicen ahora cómo han acabado.
+
+**Con el foco de SCRUM-1762bg:** eliminar un trabajo, crear un parte desde su aviso y terminar, a 390 y a 1280. A quien se ha ido no se le mueve el foco, ni
+escribiendo en un buscador ni sin él; sin irse, vuelve donde dice 1762bg.
+
+**Sin tocar, con el mismo defecto o parecido:** lo que cobra, factura, acepta o aprueba, la ficha de la factura y borrar un cliente. La lista de trabajos se
+repinta encima tras sus acciones. En el presupuesto rápido, cerrar la ventana mientras se crea deja un borrador sin decirlo.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs
+## 28-dic-2026 · SCRUM-1762bk · Lo que escribes tras cerrar un aviso no pulsa botones
+
+**Medido contra:** `origin/main` = `39241bcfa38138e66ac0ab1ac5df23588df9099b` · 2026-12-28T14:10:24Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Fallo de 1762bg, visto en yaqu.app. Con el guardado lento, quien cerraba un aviso de Trabajos y se ponía a escribir perdía el campo al repintarse la
+pantalla, y el foco saltaba al «⋯». Desde ahí, cada espacio pulsaba: uno abría el menú y el siguiente elegía la primera opción.
+
+Ahora, si la persona lleva el foco a otro sitio o teclea, se deja de mirar y el foco ya no se mueve. Perderlo porque el repintado se lleva el botón
+no cuenta como moverse: el navegador avisa de dónde entra el foco, no de que un repintado se lo lleve.
+
+Medido en Chromium con el panel de yaqu.app, este fichero puesto encima y las respuestas de guardar inventadas (tardan 2 o 3 s), a 390 y a 1280:
+
+| En los dos anchos, igual | Antes | Ahora |
+|---|---|---|
+| Reagendar en la ficha y escribir «llamar antes de ir a la obra» en lo que hay que hacer | se abre sola «Reagendar» | no se pulsa nada |
+| Agendar en la lista y escribir en el filtro de Técnico | se abren el «⋯» o «Técnicos» | no se pulsa nada |
+| Guardar con el teclado y no tocar nada | vuelve al «⋯» | vuelve al «⋯» |
+| Otra ventana abierta mientras se repinta | el foco sigue en ella | el foco sigue en ella |
+| Las ocho ventanas: entrar, Tab, cuatro formas de cerrar, Intro y Espacio apretados | bien | igual |
+
+**Límites**
+- El repintado se sigue llevando el campo y corta lo que se escribía. Ya pasaba antes de 1762bg.
+- Perdido el campo, una «n» abre «Trabajo nuevo»: es el atajo del panel y también pasaba antes de 1762bg. No se ha tocado.
+- Quien recorre la pantalla con Tab mientras se repinta puede quedarse sin foco: ya no se le devuelve al «⋯».
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bj · La lista de Trabajos no se pinta encima, la pregunta de Bizum del trabajo dura entera y el rápido sin enviar lo dice
+
+**Medido contra:** `origin/main` = `db563c082fa17117291b1a8db7403e73e99345e4` · 2026-12-28T14:59:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs`
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Lista: agendar, reagendar, terminar, cerrar, guardar técnicos o cobrar el resto, y se va a Clientes | la lista se pinta encima | sigue en Clientes, con el aviso de siempre |
+| Lista: abrir «Técnicos», o terminar una revisión a medias, y se va | la ventana se abre encima | no se abre; en la de terminar lee «No se pudo guardar» |
+| Bizum en el trabajo, 6,5 s después de preguntar y aún enviando | vuelve a ofrecer «📲 Confirmar Bizum recibido» | «Confirmando…» |
+| Bizum en el trabajo: falla y se vuelve a preguntar | la segunda pregunta dura 2,3 s | 6 s |
+| Presupuesto rápido: se cierra la ventana mientras se crea | queda en borrador sin decirlo | lo dice |
+
+Sin irse, la lista se pone al día igual que antes. «Pasar a otro técnico» usa la misma recarga y está en la prueba, no en el navegador. Las peticiones son las mismas.
+Texto nuevo, uno: `docs/microcopy/2026-12-28-SCRUM-1762-rapido-sin-enviar.md`.
+
+**Sin tocar:** «Pasar a otro técnico» no dice nada al salir bien, ni antes ni ahora. Si la ventana del presupuesto rápido se cierra con la pregunta de envío ya puesta,
+también queda en borrador y no se dice.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs
+
+## 28-dic-2026 · SCRUM-1762be · Firmar sin cobertura con un cambio del parte sin subir
+
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:47:53Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs`
+
+En un parte corriente, con una nota, unas horas o una línea sin subir, al firmar sin cobertura se decía «No hace falta volver a firmar». Si ese
+cambio sube antes que la firma, sí hace falta. Ahora sale la frase que SCRUM-2198ae estrenó en los partes con lista: «Hay un cambio del parte sin
+subir: puede que tengas que volver a firmar.». Vale para el técnico y para el cliente. Sin nada pendiente, la de siempre.
+
+Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. Los albaranes no cambian. Va encima de SCRUM-2198ae.
+
+**Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
+
+Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs

@@ -17,11 +17,11 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
+import { esperar, hastaQue } from './_hasta-que.mjs';
 import { todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ID = 7;
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const TRAZO = 'data:image/png;base64,' + 'A'.repeat(300);
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -89,7 +89,7 @@ async function fichaConPad(parte) {
   const boton = cont.querySelector('[data-parte-firmar]');
   assert.ok(boton, '🔴 SUELO: la ficha no ofrece firmar al cliente');
   boton.click();
-  await esperar(20);
+  await hastaQue(() => pad.abierto);
   assert.equal(pad.abierto, true, '🔴 SUELO: el pad no se ha abierto');
   return { b, red, pad, cont };
 }
@@ -147,13 +147,13 @@ test('SCRUM-1977 ② · la ficha del parte le pasa al pad lo que su PDF imprime,
 test('SCRUM-1977 ③ · firmado, el foco va a «Descargar PDF»; cancelado, no', async () => {
   const { pad, cont } = await fichaConPad(PARTE);
   await pad.opts.onConfirm(TRAZO, { firmadoPorNombre: 'Ana Ruiz' });
-  await esperar(20);
+  await hastaQue(() => cont.querySelector('[data-parte-pdf]'));
   const pdf = cont.querySelector('[data-parte-pdf]');
   assert.ok(pdf, '🔴 SUELO: firmado, la ficha repintada no ofrece «Descargar PDF» (SCRUM-1952)');
   let enfocado = false;
   pdf.focus = () => { enfocado = true; };
   await pad.cerrar(true);
-  await esperar(20);
+  await hastaQue(() => enfocado);
   assert.equal(enfocado, true, '🔴 firmado, el foco no va a «Descargar PDF»');
 
   const otro = await fichaConPad(PARTE);

@@ -1328,3 +1328,183 @@ pasó a la caja de un parte firmado sí se borra si otra cuenta abre ese parte, 
 - 🟠 Si lo dictado llevaba solo tiempo, sin líneas, no se sabe si entró, y la caja lo dice.
 - 🟠 Con la respuesta de «Añadir al parte» perdida y el parte sin firmar, volver a pulsarlo añade las líneas otra vez. Ya pasaba.
 - 🟠 Un texto de foto que no se guarda vuelve al de antes (SCRUM-1938): se dice, pero hay que escribirlo otra vez.
+
+## 27-dic-2026 · SCRUM-1762ay · La mutación del tope de detectores, sin tirar el meta-guard
+
+**Medido contra:** `origin/main` = `e3201c6df01f444a325d9ff05e0e692b33409307` · 2026-12-28T08:46:36Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+La mutación que quitaba el tope de 15.000 detectores hacía comparar la respuesta entera, con miles de filas, contra un error de una línea: no acababa
+y se llevaba por delante su parte del meta-guard, con todo lo que esa parte juzgaba después. Ahora la mutación cambia el tope a 14.000 y cae por el mismo
+aserto en un segundo. Ninguna comprobación cambia.
+
+- 🟠 Pendiente: si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
+- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`), como el resto del panel.
+  Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+## 2198ac · «Añadir al parte» no añade dos veces
+
+**Puesto:** S4 · **Rama:** `scrum-2198ac-anadir-al-parte-una-vez` · 28-dic-2026
+**Medido contra:** `origin/main` = `a1792bf9a874ed4331a36b83b90204d0298099b3` · 2026-12-28T09:00:07Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ac-anadir-al-parte-una-vez.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ac-anadir-al-parte-una-vez.test.mjs`
+
+Cierra el límite de 2198aa: con la respuesta perdida, volver a pulsar añadía las líneas otra vez. Pasaba cuando el parte se había vuelto a leer (se
+salió y se entró, o se repintó la ficha), porque la propuesta seguía ahí y las líneas ya estaban. Vale para todas las empresas. El servidor no cambia.
+
+- **Al volver a abrir el parte**, si lo mandado está entero y no se ha tocado después, la propuesta ya no sale.
+- **Al volver a pulsar sin haber tenido respuesta**, primero se lee el parte. Si las líneas están, no se mandan y queda como si hubiera salido bien; si
+  no están, se mandan, encima de lo que haya ahora en YaQu. Si no se puede leer, no se manda nada y sale «No se han podido guardar las líneas — vuelve a intentarlo».
+- **Lo corregido después** corrige la línea que entró, con su id. Lo que se quedó sin cantidad entra solo. Si se vuelve a ordenar, lo que ya está no se repite.
+- **Con la duda** (están solo algunas, o la oficina cambió justo la que aquí se corrigió) no se elige por nadie: se enseña el parte, sale el mismo aviso y,
+  si se vuelve a pulsar, entra todo.
+- **Lo mismo dos veces a propósito** se puede: con el primero contestado no se pregunta nada.
+- **El tiempo dicho** tampoco se apunta dos veces.
+
+**Las líneas a mano** ya lo hacían desde 2198z cuando la respuesta tarda o falla YaQu. No cambia.
+
+### Límites
+
+- 🟠 **Línea a mano, si la conexión se corta a mitad** («Failed to fetch»): la ficha da por hecho que no llegó. Si llegó, entra dos veces. Lo fijan dos casos de
+  `scrum2198r` («otro apunta una línea igual que la mía, escrita sin red: son dos» y «se sabe que la línea no llegó aunque ya se hubiera salido»).
+- 🟠 Si lo dictado no entró y, mientras, otro apuntó justo las mismas líneas, se toman por las dictadas.
+- 🟠 Si la oficina cambió la única línea dictada, o borró todas, no se reconoce que entró: con la cantidad cambiada, se avisa; con otra descripción, o borradas, se manda otra vez.
+- 🟠 Lo dictado que era solo tiempo sigue en su casilla al volver a abrir. No se apunta dos veces.
+
+## 2198ad · Tiempo de otro día en el parte, y «Parar» a la vista
+
+**Puesto:** S4 · **Rama:** `scrum-2198ad-tiempo-de-otro-dia` · 28-dic-2026
+**Medido contra:** `origin/main` = `f46fda86ffddd07a0df5a7ae763d23229d2319da` · 2026-12-28T09:40:23Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ad-tiempo-de-otro-dia.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ad-tiempo-de-otro-dia.test.mjs`
+
+**Tiempo de otro día** (solo con `MAINTENANCE_ENABLED`). La pantalla del contrato de 2198u.
+
+- «Añadir tiempo a mano» lleva arriba un desplegable: hoy, ayer y los seis días de antes. «Hoy» se manda sin día: cuál es hoy lo decide YaQu.
+- Cada tiempo lleva una clave nueva. Volver a pulsar lo mismo sin haber tenido respuesta lleva la misma, y no se apunta dos veces.
+- Si el día ya no vale, o la hora no existe por el cambio de hora, se dice con su frase. Con el parte firmado no hay nada que apuntar.
+- Sus botones son rectangulares. Con los mantenimientos apagados se ve y se manda lo mismo que antes.
+- Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-tiempo-de-otro-dia.md`.
+
+**«Parar» junto al aviso** (todas las empresas). Al ir a firmar con el tiempo corriendo, debajo de «Para el tiempo antes de firmar» sale «Parar», y los dos
+se traen a la vista. Pulsa el «Parar» de siempre. Al parar se van los dos y el foco vuelve al botón de firmar. Si no se puede parar, se trae a la vista lo que
+se dice. Con el movimiento reducido, sin animación.
+
+**A decidir:** el registro no dice si el día debe verse en todas las empresas. Queda solo con el interruptor.
+
+### Límites
+
+- 🟠 Con los mantenimientos apagados no va la clave: repetir tras una respuesta perdida puede apuntar el tiempo dos veces, como hoy. `scrum1939` fija lo que se manda.
+- 🟠 Si tras una respuesta perdida se cambia lo escrito, o se sale de la ficha y se vuelve a escribir, es otro tiempo.
+- 🟠 Sin cobertura no se guarda en el móvil: dice «No se ha podido guardar el cambio — vuelve a intentarlo» y lo escrito sigue en la pantalla.
+- 🟠 Con un tiempo olvidado de otro día, «Parar» lleva a la casilla de la hora de fin en vez de pararlo.
+
+## 2198af · Cinco arreglos del ensayo de mantenimientos
+
+**Puesto:** S4 · **Rama:** `scrum-2198af-arreglos-del-ensayo` · 28-dic-2026
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T10:51:45Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198af-servidor.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`, `tests/scrum2198af-panel.test.mjs` y, con base, `tests/scrum2198af-postgres.test.mjs`
+
+**A · Terminar una revisión a medias.** «Marcar terminado», en la ficha y en la lista, dice cuántos puntos faltan (o que falta la firma del técnico) y deja
+seguir. Lo cuenta el servidor en ese momento, con lo contestado en todos los partes del trabajo. La primera vez contesta 409 `revision_incompleta` y no toca
+nada; con `aunqueFalten: true` se termina. Terminar así no completa la revisión.
+
+- Un trabajo **terminado** ya no es la visita abierta: la agenda no lo enseña y se puede crear otra. Uno **cerrado** sigue contando, como exige `scrum2198h` H4,
+  pero solo si es el último de su revisión: con otra creada después, la agenda, la ficha y el buscador enseñan esa, y al terminarla el viejo no vuelve a estorbar.
+- «Volver a en curso» mira antes, con el mismo cerrojo que «Crear visita», si ya hay otra: 409 `visit_already_open`. Con dos personas a la vez queda una.
+- Dos toques seguidos son uno.
+
+**B · De qué instalación es.** La cabecera del trabajo dice nombre, sitio y ubicación. Solo con `MAINTENANCE_ENABLED`.
+
+**C · Filtros con la lista cerrada.** Lo escrito con el teclado del móvil, pegado o dictado abre la lista y filtra. Vale para los filtros de
+Mantenimientos en los que se escribe y para los de «Traer instalaciones», que son el mismo componente.
+
+**D · El PDF de un parte con lista.** Piezas, Mano de obra, Materiales y Fotos llevan siempre debajo su primera fila. Cada foto dice de qué punto y de qué
+detector es. Un pie largo ya no se parte entre dos hojas. El de un parte sin lista sale igual, byte a byte (`scrum2198k`).
+
+**E · «Parar» junto a las firmas, sin poder subirlo** (todas las empresas). La frase «Parado a las {hora}. Se subirá cuando vuelva la conexión.» sale también
+donde se ha tocado y se va cuando sube. La cola de firmas no cambia: deja firmar, sube primero el paro y después la firma.
+
+Medido en navegador a 390 y 1280: sin desborde; botones del aviso de 44 px a 390 y de 30 px a 1280, los de siempre en esos avisos; la frase del paro, a la vista.
+
+Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
+
+### Límites
+
+- 🟠 Si se cierra el trabajo a medias antes de crear la visita nueva, la revisión sigue sin dejar crear otra hasta archivarlo, como hoy. Está a decidir.
+- 🟠 La visita nueva empieza la lista entera: no arrastra lo contestado en el trabajo que se terminó a medias.
+- 🟠 Si después se firma un parte viejo que ya estaba completo, la revisión se da por hecha aunque la visita nueva siga abierta.
+- 🟠 Desarchivar una visita puede dejar dos abiertas, como antes.
+- 🟠 Un «mal» sin decir qué falla cuenta como sin contestar, también en este aviso.
+- 🟠 Quien tenga abierto el panel de antes verá un error al terminar una revisión a medias hasta que recargue.
+- 🟠 Si el servidor rechaza el paro (400), el tiempo vuelve a correr, se dice, y la firma guardada espera hasta que se pare bien.
+## 2198ah · Traer instalaciones: cada aviso dice en qué columna está
+
+**Puesto:** S4 · **Rama:** `scrum-2198ah-aviso-con-su-columna` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:56:35Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+
+Con dos fechas mal en la misma fila salía dos veces «Fecha que no se entiende: 31/02/2025», sin decir de cuál hablaba. Le pasaba a todos los avisos y motivos.
+
+- Debajo de cada uno sale su columna, con la letra y el título que tiene en el Excel: «Columna C «Última revisión»». Si habla de dos, salen las dos.
+- La letra va siempre: dos columnas pueden llamarse igual. Sin título, sale solo la letra.
+- Lo que se leería igual en la misma fila sale una vez («12; 12» en los detectores).
+- El título es texto, nunca HTML. Uno larguísimo se corta a dos líneas en la pantalla; la letra va delante y no se corta.
+- «Sin revisión: no trae fecha» ya no señala la última revisión cuando sí la trae y es la que no vale.
+- **Contrato** de `/import/analizar` y `/import/ejecutar`: cada aviso, y cada fila que no entra, gana `columnas` (números, 0 es la primera) si está en alguna. No cambia nada más.
+- Texto nuevo: `docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md`.
+
+### Límites
+
+- 🟠 Siguen sin columna, porque no están en ninguna: «Ya está en YaQu», «Repetida en el archivo», «Se parece a una que ya tienes», «Sin nombre en el Excel: le ponemos este», y los
+  de cada cuánto o de la fecha si el Excel no trae esa columna.
+- 🟠 «Otra fila de esta instalación dice otra cosa» dice la columna, pero no cuál es la otra fila.
+- 🟠 Al terminar, las que no han entrado se cuentan por motivo, sin fila ni columna, como antes.
+
+## 2198ae · Firmar una revisión contestada sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198ae-firmar-sin-cobertura` · 28-dic-2026
+**Medido contra:** `origin/main` = `7161cb80b76fee4b9149d6bd4c4edbf5822b5144` · 2026-12-28T10:44:20Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+
+Con respuestas sin subir, la firma dada en la obra se rechazaba al volver la red, después de decir «No hace falta volver a firmar». Con
+todo sin subir, no dejaba firmar: «Este parte está vacío». Solo cambia en los partes con lista de comprobación.
+
+- **Se firma lo que se ve:** lo de YaQu más lo de la lista que sigue en el móvil. Lo cuentan igual «parte vacío» y el recuadro de firmar.
+- **Una sola entrada en la cola:** la firma lleva dentro las respuestas que faltan. Suben ellas y después la firma, también si YaQu se cierra entre
+  medias y aunque no se vuelva a abrir el parte. Repetirlas no cambia nada.
+- **Cómo sabe el servidor que es lo que se vio:** con la firma viajan su huella de siempre (la de antes de subir), la lista que había entonces y la que se
+  enseñó. Firma solo si lo que hay ahora es la que se enseñó y, poniendo la de entonces, el parte da esa huella. Si no, `parte_cambiado`. La huella y lo que
+  se sella no cambian; no hay columnas nuevas.
+- **Si otra persona contestó el mismo punto de otra forma**, o ya no está una foto, la firma no llega a mandarse: se rechaza, y la ficha abierta lo dice y
+  pide firmar otra vez sin esperar a que se vuelva a abrir.
+- **Lo que se cambia después de firmar** no entra en esa firma. Si una firma entra y la otra se rechaza a la vez, la ficha dice las dos cosas: lo de la lista que no
+  se guardó y que hay que firmar otra vez. Los dos avisos salen juntos, donde las firmas. Lo primero se queda hasta salir de la ficha.
+- **Si la lista está subiendo cuando se rechaza una firma**, la ficha espera a que acabe antes de releerse: si no, enseñaba sin contestar lo que acababa de entrar.
+- **Una pestaña abierta con el YaQu de antes** no conoce la lista de la firma. La huella guardada va marcada: si la manda esa pestaña, no casa y hay que
+  firmar otra vez, en vez de sellarse menos de lo que se enseñó. Sin lista, y en los albaranes, se guarda como siempre.
+- **Si las respuestas suben con la ficha cerrada**, la copia para abrirla sin red se pone al día.
+- **El recuadro** dice que lo de la lista va en la firma. Y «No hace falta volver a firmar» no sale si queda otra cosa del parte sin subir.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-firmar-sin-cobertura.md`.
+
+Medido en navegador, a 390 y 1280, con servidor y Postgres locales: técnico y cliente sin red, recarga sin red con la cola llena, YaQu cerrado y vuelto a
+abrir, y otra persona cambiando un punto y las notas.
+
+### Límites
+
+- 🟠 Las notas, las horas y las líneas sin subir siguen sin ir en la firma, como hasta ahora: el recuadro lo avisa. Lo que llega primero al volver la red, la
+  firma o el cambio, decide si hay que firmar otra vez. En dos casos medidos en un parte corriente entró la firma y el cambio se quedó fuera.
+- 🟠 Un cambio hecho en la lista después de firmar, si sube antes que la firma, hace que se rechace. Nunca se sella.
+- 🟠 Una firma guardada en el móvil con la versión anterior no lleva la lista: se rechaza como antes.
+- 🟠 Las mismas fotos de un punto en otro orden cuentan como un cambio: la firma se rechaza y hay que repetirla.
+- 🟠 Si suben las respuestas y su contestación se pierde, al abrir sin red la copia puede enseñarlas sin contestar hasta que vuelva la red.
+- 🟠 La fecha de la firma sigue siendo la del día en que sube.

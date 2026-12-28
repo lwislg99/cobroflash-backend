@@ -321,6 +321,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198u-postgres.test.mjs': 5,
   // SCRUM-2198x: quitar un tiempo y su rastro, los dos o ninguno: quien deshace el borrado es el motor.
   'scrum2198x-postgres.test.mjs': 1,
+  // SCRUM-2198af: una persona reabre la visita vieja mientras otra crea la nueva; que quede una sola abierta lo decide el cerrojo del motor.
+  'scrum2198af-postgres.test.mjs': 1,
   // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
   'scrum2198g-revision-postgres.test.mjs': 5,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.

@@ -5592,6 +5592,15 @@ textarea.parte-linea-desc {
   box-shadow: none;
 }
 .parte-a-mano-anadir:hover { background: var(--neutral-200); }
+/* SCRUM-2198ad · el día del tiempo a mano, y «Parar» junto al aviso de las firmas. Rectangulares; con el día, también los del mismo formulario. */
+.parte-a-mano-dia { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.parte-a-mano-dia select { flex: 1 1 auto; min-width: 0; max-width: 20rem; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--input-border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: 16px; }
+.parte-a-mano--dia .parte-a-mano-chip,
+.parte-a-mano--dia .parte-a-mano-anadir { border-radius: var(--r-md); }
+.parte-parar-para-firmar { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; box-shadow: none; }
+.parte-parar-para-firmar:hover { background: var(--bg); }
+.parte-parar-para-firmar:focus-visible,
+.parte-a-mano-dia select:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (prefers-reduced-motion: reduce) {
   .parte-tiempo-boton { transition: none; }
   .parte-tiempo-crono::before { animation: none; }
@@ -7576,6 +7585,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 }
 .detail-page--trabajo .detail-head .detail-sub { font-size: 14px; color: var(--body); }
 .detail-page--trabajo .detail-head .detail-cita { color: var(--ink); font-weight: 600; margin-top: 2px; }
+.detail-page--trabajo .detail-head .detail-instalacion { white-space: normal; } /* SCRUM-2198af · entera: el final es lo que distingue dos alarmas */
 .detail-page--trabajo .detail-head-chips { margin-top: 10px; }
 
 /* Columna principal y rail: dos pilas de tarjetas con el mismo aire entre ellas (16 px, spacing.md). */
@@ -7758,6 +7768,10 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .presupuesto-ficha .btn-primary { overflow-wrap: anywhere; }
 }
+/* SCRUM-1762az · «¿Has recibido … en tu Bizum? Sí, confirmar» se salía por la derecha y no se leía el final. Parte en líneas dentro de su caja, en
+   la factura (al preguntar es la única primaria sin `btn-sm`) y en la fila de la factura del trabajo. */
+.detail-page--factura .detail-next .btn-primary:not(.btn-sm),
+.jobdet-inv-actions > .btn-primary { max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 
 /* ══ S2 · SCRUM-1768b · LA FICHA POR PESTAÑAS Y EL DINERO ARRIBA ═════════════════════════════════════════
    Vuelta 2 del formato (c.22113). Las pestañas son las secciones que ya existían (jobDetailView.js,
@@ -7800,6 +7814,25 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   clip-path: inset(50%); white-space: nowrap;
 }
 /* ══ fin S2 · SCRUM-1768b ══ */
+
+/* ══ SCRUM-1762av · LA CABECERA DEL TRABAJO SALTA DE FILA ANTES QUE TAPAR EL TÍTULO ══ */
+/* De 721 a 1200 no caben el título y las acciones lado a lado: las acciones van en su fila, y el dinero sube junto al título si a éste le
+   quedan 18rem. El botón de cobrar parte en líneas y deja 9rem para «+ Gasto» y «⋯», que no cambian de fila. */
+@media (min-width: 721px) and (max-width: 1200px) {
+  .detail-page--trabajo .detail-head { display: flex; gap: 12px 24px; }
+  .detail-page--trabajo .detail-head > .detail-head-izq { flex: 99 1 18rem; }
+  .detail-page--trabajo .detail-head > .detail-head-dinero { flex: 1 0 24rem; }
+  .detail-page--trabajo .detail-head > .detail-head-acciones { margin-left: auto; }
+  .detail-page--trabajo .detail-head > .detail-head-dinero ~ .detail-head-acciones { flex: 1 0 100%; }
+  .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: calc(100% - 9rem); padding-block: 6px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+}
+/* Desde 1201 la columna de las acciones no pasa de 40rem. Si el botón no cabe en ella baja él solo a la fila siguiente, por debajo del
+   título, y crece hacia la izquierda: el hueco del `::before` ocupa la primera fila, y cuando el botón cabe no mide nada. */
+@media (min-width: 1201px) {
+  .detail-page--trabajo .detail-head > .detail-head-acciones { max-width: 40rem; }
+  .detail-page--trabajo .detail-head > .detail-head-acciones::before { content: ""; flex: none; width: 0; height: 36px; margin-right: -8px; }
+}
+/* ══ fin SCRUM-1762av ══ */
 
 /* J3: SCRUM-1756h · las vistas de J3 del panel (onboardingView, plansView, settingsView, teamView, tutorial)
    sin style="…" en las cadenas de innerHTML: la CSP del paso 3 (style-src 'self') no los pinta (c.22122).
@@ -9692,6 +9725,8 @@ button.traer-paso__boton:hover .traer-paso__nombre { text-decoration: underline;
 .traer-linea--aviso { font-weight: 600; color: #92400e; }
 .traer-estado { font-size: 13px; }
 .traer-valor { font-weight: 400; color: var(--body); }
+/* SCRUM-2198ah: el título lo escribe la persona y puede ser larguísimo; la letra de la columna va delante y no se corta. */
+.traer-en-columna { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; color: var(--muted); }
 .traer-filas__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; }
 .traer-filas__pie > .traer-nota { margin: 0; line-height: 44px; }
 @media (max-width: 1180px) {

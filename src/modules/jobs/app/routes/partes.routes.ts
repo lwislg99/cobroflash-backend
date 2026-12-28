@@ -63,7 +63,7 @@ import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; /
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { diaDeLaRevision, empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
-import { algoContestado, contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
+import { algoContestado, contestarLista, listaDeAntesDeSubir, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
 import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; // SCRUM-2198g
 import { recordAudit, recordAuditOrThrow } from '../../../system/audit.service'; // SCRUM-2046 · SCRUM-2198x
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
@@ -405,6 +405,16 @@ function huellaDelParte(parte: any): string {
 /** La que manda quien firma, o `null` si no manda ninguna. Lo que no sea un texto no casará con nada. */
 function huellaQueSeVio(huella: unknown): string | null {
   return huella === undefined || huella === null ? null : String(huella);
+}
+
+/**
+ * SCRUM-2198ae · se firmó con respuestas de la lista que aún no habían subido: la huella que viaja es la de ANTES de
+ * subirlas. Si con la lista de antes el parte da esa huella, y la que hay ahora es la que se enseñó, no ha cambiado nada
+ * más: vale la de ahora. En cualquier otro caso, una que no casa con nada, y se contesta `parte_cambiado`.
+ */
+async function huellaTrasSubirLaLista(parte: any, huella: unknown, lista: unknown): Promise<string> {
+  const antes = await listaDeAntesDeSubir(prisma, parte, lista);
+  return antes && huellaDelParte({ ...parte, checklist: antes }) === huellaQueSeVio(huella) ? huellaDelParte(parte) : '';
 }
 
 /**
@@ -1186,6 +1196,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
 
     // El nombre es OBLIGATORIO, con la misma regla que el del cliente (SCRUM-300): el acto de
     // firmar lo exige aunque la columna sea nullable por las filas viejas.
+    if (req.body?.lista !== undefined) req.body.huella = await huellaTrasSubirLaLista(parte, req.body.huella, req.body.lista); // SCRUM-2198ae
     const nombre = exigirNombreFirmante(req.body?.firmadoTecnicoNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
@@ -1298,6 +1309,7 @@ router.post('/:id/firmar', async (req: any, res) => {
       textoLibre: req.body?.firmadoPorCalidadOtro,
     });
     if (!calidad.ok) return res.status(400).json({ error: calidad.error, message: calidad.message });
+    if (req.body?.lista !== undefined) req.body.huella = await huellaTrasSubirLaLista(parte, req.body.huella, req.body.lista); // SCRUM-2198ae
     const nombre = exigirNombreFirmante(req.body?.firmadoPorNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 

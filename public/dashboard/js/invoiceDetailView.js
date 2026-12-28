@@ -863,17 +863,22 @@ async function fetchInvoiceDetail(id) {
       btnBizum.className = 'btn-secondary btn-sm';
       btnBizum.textContent = 'Cobrar por Bizum';
       let armed = false;
+      let antes; // SCRUM-1762bd · cómo estaba el botón antes de preguntar
+      let caduca; // SCRUM-1762bh · el reloj de la pregunta en curso
+      const comoEstaba = () => { armed = false; [btnBizum.className, btnBizum.textContent] = antes; };
       btnBizum.addEventListener('click', async (ev) => {
         tragarClicRepetido(ev)(); // SCRUM-1762ao · un doble clic no contesta a la pregunta
         if (!armed) {
           armed = true;
+          antes = [btnBizum.className, btnBizum.textContent];
           btnBizum.className = 'btn-primary';
           btnBizum.textContent = `¿Has recibido ${amountTxt} de ${custName} en tu Bizum? Sí, confirmar`;
-          setTimeout(() => { // desarmar a los 6s si no confirma
-            if (armed) { armed = false; btnBizum.className = 'btn-secondary btn-sm'; btnBizum.textContent = '📲 Confirmar Bizum recibido'; }
+          caduca = setTimeout(() => { // desarmar a los 6s si no confirma
+            if (armed && !btnBizum.disabled) comoEstaba();
           }, 6000);
           return;
         }
+        clearTimeout(caduca); // SCRUM-1762bh · contestada: si falla y se vuelve a preguntar, este reloj quitaba la pregunta nueva
         btnBizum.disabled = true;
         btnBizum.textContent = 'Confirmando…';
         const fin = ponerEnMarcha('bizum:' + invoice.chargeId);
@@ -897,10 +902,9 @@ async function fetchInvoiceDetail(id) {
         } catch (e) {
           fin(false);
           setStatus('error', mensajeParaPersona(e, 'No se pudo confirmar el Bizum.')); // SCRUM-1233r
+          avisarSiNoSeVe(statusBox); // SCRUM-1762az
           btnBizum.disabled = false;
-          armed = false;
-          btnBizum.className = 'btn-secondary btn-sm';
-          btnBizum.textContent = '📲 Confirmar Bizum recibido';
+          comoEstaba();
         }
       });
       seguirEnMarcha('bizum:' + invoice.chargeId, btnBizum, 'Confirmando…');

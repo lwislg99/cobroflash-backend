@@ -55,19 +55,36 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
   return { ...plan, lastDoneOn: ultima, nextDueOn, limitOn, pastLimit: limitOn !== null && nextDueOn > limitOn };
 }
 
-/** Sin completar y sin archivar. */
+/** Sin completar y sin archivar. Falta mirar su estado: `lasQueSiguenAbiertas`. */
 export const VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null } as const;
+type Visita = { id: number; status: string; maintenancePlanId: number | null };
+/**
+ * SCRUM-2198af · De esas, las que cuentan como abiertas. A un trabajo terminado ya no va a ir nadie. Uno cerrado sí cuenta, pero solo si es el
+ * último de su revisión: si después se creó otro, manda ese, y al terminarlo el viejo no vuelve a estorbar. Las cerradas van delante, para que
+ * con una abierta de verdad gane ella.
+ */
+export async function lasQueSiguenAbiertas<T extends Visita>(db: Pick<typeof prisma, 'job'>, merchantId: number, visitas: T[]): Promise<T[]> {
+  const cerradas = visitas.filter((t) => t.status === 'cerrado');
+  const sinTerminar = visitas.filter((t) => t.status !== 'terminado' && t.status !== 'cerrado');
+  if (cerradas.length === 0) return sinTerminar;
+  const todas = await db.job.findMany({
+    where: { merchantId, maintenancePlanId: { in: cerradas.map((t) => t.maintenancePlanId as number) } },
+    orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true },
+  });
+  const ultima = new Map(todas.map((t) => [t.maintenancePlanId, t.id]));
+  return [...cerradas.filter((t) => ultima.get(t.maintenancePlanId) === t.id), ...sinTerminar];
+}
 
 /**
- * La visita ABIERTA de cada plan: el trabajo de esa revisión, sin completar y sin archivar. Su estado de trabajo no cuenta:
- * firmar un parte no completa la revisión (Parte L). Archivarla es decir que no se hizo, y deja crear otra.
+ * La visita ABIERTA de cada plan: el trabajo de esa revisión al que todavía hay que ir. Terminarlo a medias, o archivarlo, deja
+ * crear otra, y no completa la revisión: eso solo lo hace contestar todos sus puntos y la firma del técnico (Parte L).
  */
 export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId: number, planes: number[]) {
   const trabajos = await db.job.findMany({
     where: { merchantId, maintenancePlanId: { in: planes }, ...VISITA_ABIERTA },
-    orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
+    orderBy: { id: 'asc' }, select: { id: true, status: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
   });
-  return new Map(trabajos.map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
+  return new Map((await lasQueSiguenAbiertas(db, merchantId, trabajos)).map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
 }
 
 /** Cada plan como sale en una lista: con su instalación y la visita que tenga abierta. Lo usan la agenda y el buscador. */

@@ -13,7 +13,7 @@
 **Población:** 2.962 ficheros `.ts/.mjs/.js` en `src/`, `scripts/` y `tests/` (sin `.d.ts`, sin
 `node_modules`, y sin los dos ficheros del propio instrumento — el script y su trinquete).
 
-**«Media docena» era una impresión. Eran 15 ficheros el 4-sep-2026 y hoy son 24**, más el bloque
+**«Media docena» era una impresión. Eran 15 ficheros el 4-sep-2026 y hoy son 25** (28-dic-2026), más el bloque
 `prisma` de `package.json`.
 
 > **Totales del 14-dic-2026, copiados de la salida del censo:** `Prisma.dmmf` 15 · fichero del
@@ -27,7 +27,7 @@
 Las superficies **se solapan a propósito** (quien lanza el CLI nombra también su ruta), así que el
 número que manda es el de **ficheros distintos**, no la suma de las columnas.
 
-### 🟠 `Prisma.dmmf` — el modelo de datos compilado dentro del cliente generado · **15 ficheros** · superficie `dmmf`
+### 🟠 `Prisma.dmmf` — el modelo de datos compilado dentro del cliente generado · **16 ficheros** · superficie `dmmf`
 
 | fichero | para qué |
 |---|---|
@@ -38,6 +38,7 @@ número que manda es el de **ficheros distintos**, no la suma de las columnas.
 | `src/modules/exports/domain/portabilidadCompleta.ts` | qué modelos son del merchant (RGPD) |
 | `tests/_censo-frontera.mjs` | qué modelos llevan `merchantId`, para medir si una ruta enseña lo de otro comercio |
 | `tests/scrum1515-nuestra-puerta-de-alta.test.mjs` | las tablas que cuelgan de un merchant, para comparar el alta con su foto |
+| `tests/scrum2202b-lo-que-se-compara.test.mjs` | las columnas de cada modelo, para cambiarlas una a una y mirar si cuentan como otro envío |
 | `tests/scrum222-deriva-arranque.test.mjs` | vigila el censo de deriva |
 | `tests/scrum235-cliente-por-columnas.test.mjs` | cliente vs schema por nombre de columna |
 | `tests/scrum242-restauracion-cubre-todos-los-tipos.test.mjs` | cobertura de la restauración |
@@ -48,14 +49,16 @@ número que manda es el de **ficheros distintos**, no la suma de las columnas.
 | `tests/scrum815-el-modelo-apunta-a-la-tabla.test.mjs` | los `@map` de `GatewayEvent` contra las columnas reales de `gateway_events` |
 
 **No cuentan, y es el dato que justifica el método:** `scripts/_pares-del-schema.mjs` y
-`tests/scrum461-censo-no-encoge.test.mjs` **sólo lo nombran en un comentario**. Por texto son 17;
-de verdad son 15.
+`tests/scrum461-censo-no-encoge.test.mjs` **sólo lo nombran en un comentario**. Por texto son 18;
+de verdad son 16.
 
 > **Actualizado el 15-sep-2026 (SCRUM-815).** Eran 9 cuando se escribió esta tabla y hoy son 13:
 > `scrum729`, `scrum742` y `scrum805` entraron sin anotarse aquí, y `scrum815` es el de este
 > cambio. Se anotan los cuatro: el censo existe para que la decisión de subir de versión se tome
 > con el número de hoy, y un censo que va por detrás la toma con datos viejos.
 
+> **Actualizado el 28-dic-2026 (SCRUM-2202).** Eran 15 y hoy son 16: entra `tests/scrum2202b-lo-que-se-compara.test.mjs`.
+>
 > **Actualizado el 14-dic-2026 (SCRUM-2064).** La tabla listaba 13 y hoy son 15. Entran
 > `_censo-frontera`, `scrum1515` y `scrum665b`, que se añadieron al árbol sin anotarse aquí; sale
 > `scrum742`, que es el propio instrumento y el censo no cuenta. El trinquete dice **16** porque él sí
@@ -149,7 +152,7 @@ comprobar; y lo que no consta, se dice que no consta en vez de suponerlo estable
 ## 3 · Lo que esto significa, dicho sin adornos
 
 **El golpe no es el bloque de `package.json`** —una clave `seed` que se muda a un fichero de
-configuración—. **El golpe es el DMMF.** Quince ficheros lo leen, y entre ellos están:
+configuración—. **El golpe es el DMMF.** Dieciséis ficheros lo leen, y entre ellos están:
 
 * el **chequeo de deriva del ARRANQUE** (`src/core/db/schemaDrift.ts`),
 * la **portabilidad RGPD** (`portabilidadCompleta.ts`), que decide qué se le entrega a un merchant
@@ -158,7 +161,7 @@ configuración—. **El golpe es el DMMF.** Quince ficheros lo leen, y entre ell
 * y el generador del censo que el fundador pega en producción.
 
 Si el DMMF deja de estar, esos cuatro no fallan por igual: los tres primeros son **camino de
-producción**; el cuarto es herramienta. Y hay un quinto efecto, más callado: **diez de los quince
+producción**; el cuarto es herramienta. Y hay un quinto efecto, más callado: **once de los dieciséis
 viven en `tests/`**, o sea que parte de la red que vigila los otros cinco también se apoya en el DMMF.
 
 **El segundo golpe es `output` obligatorio**: si el cliente deja de vivir en

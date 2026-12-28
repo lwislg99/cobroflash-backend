@@ -193,6 +193,27 @@ function seguirEnMarcha(clave, boton, rotulo, alAcabarBien) {
   });
 }
 
+/**
+ * SCRUM-1762az · Y SI FALLA, QUE SE LEA. El aviso se pinta en la pantalla que mandó el envío; si se ha salido de ella, esa caja ya no está en
+ * el documento y no lo ve nadie. Entonces el MISMO texto sale en el aviso flotante, como en la lista de Trabajos. Con la caja puesta, nada más.
+ */
+function avisarSiNoSeVe(caja) {
+  if (caja.isConnected === false && caja.textContent) showToast(caja.textContent, 'error');
+}
+
+/**
+ * SCRUM-1762bf · Y SI LA RESPUESTA LLEGA TARDE, NO MUEVE A NADIE DE DONDE ESTÉ NI PINTA ENCIMA. ¿Sigue en su hueco la ficha que mandó el envío?
+ * Vale también si entretanto se ha repintado: se mira de qué es (`data-ficha`), no si es el mismo nodo.
+ */
+function sigueEnLaFicha(container, page) {
+  return [...container.children].some(function (n) { return n.dataset && n.dataset.ficha === page.dataset.ficha; });
+}
+
+/** SCRUM-1762bf · la respuesta no llegó y ya no se está en la ficha, que es la que se vuelve a leer sola. */
+function avisarQueNoSeSabe() {
+  showToast('No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.', 'warn'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+}
+
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
 function preguntarJuntoA(d) {
   const antes = textoLimpio(d.antes);

@@ -17,11 +17,11 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
+import { esperar, hastaQue } from './_hasta-que.mjs';
 import { todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ID = 7;
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const TRAZO = 'data:image/png;base64,' + 'A'.repeat(300);
 const FIRMA = { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'X' };
 
@@ -133,11 +133,14 @@ function loQueDice(cont) {
 }
 const GUARDADA = [`${ETIQUETA} ${DETALLE}`];
 
-async function pulsarFirmar(cont, quien) {
+/** Pulsa «Firmar» y espera a lo que toque: el pad, o la pregunta si se va a contestar que no. */
+async function pulsarFirmar(cont, quien, { pad, avisos }) {
   const boton = cont.querySelector(SELECTOR[quien]);
   assert.ok(boton, `🔴 SUELO: la ficha no ofrece firmar (${quien})`);
+  const [abiertos, preguntas] = [pad.aperturas, avisos.preguntas.length];
   boton.click();
-  await esperar(30);
+  await hastaQue(() => pad.aperturas > abiertos || (!avisos.acepta && avisos.preguntas.length > preguntas));
+  if (pad.aperturas === abiertos) await esperar(30); // dijo que no: que el pad NO se abra no tiene condición que esperar
 }
 
 // ═══ ACEPTACIÓN 1 · la caja, dentro de la caja de SU firma ══════════════════════════════════════
@@ -205,12 +208,12 @@ test('SCRUM-1426 · firmar otra vez la del CLIENTE: pregunta con su texto; si di
   await b.ctx.encolarFirma(ID, FIRMA, TIPO.cliente);
   const cont = await abrirFicha(b, pad);
   avisos.acepta = false;
-  await pulsarFirmar(cont, 'cliente');
+  await pulsarFirmar(cont, 'cliente', { pad, avisos });
   assert.deepEqual(avisos.preguntas, [PREGUNTA.cliente], '🔴 no pregunta antes de reemplazar la firma guardada del cliente');
   assert.equal(pad.aperturas, 0, '🔴 dijo que no y el pad se abrió');
   assert.equal((await b.ctx.leerFirmasPendientes()).firmas.length, 1, 'la firma guardada sigue ahí');
   avisos.acepta = true;
-  await pulsarFirmar(cont, 'cliente');
+  await pulsarFirmar(cont, 'cliente', { pad, avisos });
   assert.equal(avisos.preguntas.length, 2, 'aceptando también se pregunta antes');
   assert.equal(pad.aperturas, 1, '🔴 dijo que sí y el pad no se abrió');
 });
@@ -220,7 +223,7 @@ test('SCRUM-1426 · firmar otra vez la del TÉCNICO: pregunta con el texto del t
   await b.ctx.encolarFirma(ID, FIRMA, TIPO.tecnico);
   const cont = await abrirFicha(b, pad);
   avisos.acepta = false;
-  await pulsarFirmar(cont, 'tecnico');
+  await pulsarFirmar(cont, 'tecnico', { pad, avisos });
   assert.deepEqual(avisos.preguntas, [PREGUNTA.tecnico], '🔴 no pregunta, o pregunta por la firma que no es');
   assert.equal(pad.aperturas, 0);
 });
@@ -229,7 +232,7 @@ test('SCRUM-1426 · con la del técnico guardada, firmar la del CLIENTE no pregu
   const { b, pad, avisos } = montar();
   await b.ctx.encolarFirma(ID, FIRMA, TIPO.tecnico);
   const cont = await abrirFicha(b, pad);
-  await pulsarFirmar(cont, 'cliente');
+  await pulsarFirmar(cont, 'cliente', { pad, avisos });
   assert.deepEqual(avisos.preguntas, [], '🔴 pregunta por una firma que no se va a sustituir');
   assert.equal(pad.aperturas, 1, 'y el pad se abre');
 });
@@ -238,18 +241,18 @@ test('SCRUM-1426 · se pregunta EN EL CLIC: firmar sin red, cerrar el pad y volv
   const { b, red, pad, avisos } = montar();
   const cont = await abrirFicha(b, pad);
   red.conRed = false;
-  await pulsarFirmar(cont, 'cliente');
+  await pulsarFirmar(cont, 'cliente', { pad, avisos });
   assert.deepEqual(avisos.preguntas, [], 'suelo: la primera firma, con la cola vacía, no pregunta');
   assert.ok(await pad.confirmar(), '🔴 SUELO: sin red el pad tenía que quedarse abierto con su aviso');
   assert.equal((await b.ctx.leerFirmasPendientes()).firmas.length, 1, '🔴 SUELO: la firma no ha quedado en la cola');
   pad.cerrar(false);
-  await esperar(30);
+  await hastaQue(() => conAtributo(cont, 'data-parte-firma-guardada', 'cliente').length);
   // Sin reabrir la ficha: la caja aparece al cerrarse el pad.
   const d = loQueDice(cont);
   assert.deepEqual(d.cliente.guardada, GUARDADA, '🔴 cerrado el pad, la ficha no dice que la firma está guardada');
   assert.equal(d.cliente.falta, 0);
   avisos.acepta = false;
-  await pulsarFirmar(cont, 'cliente');
+  await pulsarFirmar(cont, 'cliente', { pad, avisos });
   assert.deepEqual(avisos.preguntas, [PREGUNTA.cliente]);
 });
 
@@ -265,7 +268,7 @@ test('SCRUM-1426 · almacén ilegible: ni caja ni pregunta, y «falta» se sigue
   const d = loQueDice(cont);
   assert.equal(d.cajasEnTotal, 0, '🔴 sin poder leer el almacén se afirma que hay una firma guardada');
   assert.equal(d.cliente.falta, 1, '🔴 sin poder leer el almacén se calla que falta la firma');
-  await pulsarFirmar(cont, 'cliente');
+  await pulsarFirmar(cont, 'cliente', { pad, avisos });
   assert.deepEqual(avisos.preguntas, []);
   assert.equal(pad.aperturas, 1, 'y firmar sigue pudiéndose');
 });
@@ -288,7 +291,8 @@ test('SCRUM-1426 · la firma sube (SCRUM-1422): la caja desaparece y la ficha di
   const cont = await abrirFicha(b, pad);
   assert.deepEqual(loQueDice(cont).cliente.guardada, GUARDADA, '🔴 SUELO: la caja no estaba antes de subir');
   await b.ctx.drenarAlAbrir();
-  await esperar(120);
+  await hastaQue(() => cont.querySelector('[data-parte-firmar-hecha]'));
+  await esperar(120); // y que la caja no vuelva a salir después
   assert.equal((await b.ctx.leerFirmasPendientes()).firmas.length, 0, '🔴 SUELO: la cola no se ha vaciado');
   const d = loQueDice(cont);
   assert.equal(d.cajasEnTotal, 0, '🔴 la firma ya subió y la ficha sigue diciendo «Solo en este móvil»');

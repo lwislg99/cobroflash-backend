@@ -66,6 +66,8 @@ const DECLARADAS = {
   'pasarTrabajo.js:okPasar':
     'MODAL. Confirma la hoja «¿A quién se lo pasas?» del técnico: elegir al compañero y pulsar «Pasar» '
     + 'son dos gestos, y ninguno es el que navega.',
+  'jobsCierreTrabajo.js:b':
+    'MODAL. Confirma «Terminar igualmente» en el aviso de una revisión a medias (SCRUM-2198af). En el móvil mide 44 px, como todas las de `jobsModal`.',
   'jobsView.js:okAsignar':
     'MODAL. El «Guardar» del diálogo de técnicos, y es el CANDADO del ticket: asignar no puede '
     + 'dispararse con el mismo gesto con el que se navega, así que hay que entrar en el menú y '

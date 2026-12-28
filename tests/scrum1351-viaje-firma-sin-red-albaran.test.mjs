@@ -36,6 +36,7 @@ import { createRequire } from 'node:module';
 import { montarAlmacen, porQueEstariaCiego, indexedDBQueAbortaTrasEscribir } from './_banco-almacen-local.mjs';
 import { pintarVista, todos } from './_banco-vistas.mjs';
 import { defectosDeclarados } from './_defectos-viaje-firma.mjs';
+import { esperar, hastaQue } from './_hasta-que.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -59,7 +60,6 @@ const DEFECTOS_QUE_SE_SABEN_MEDIR = [
 
 const ID = 7;
 const CLAVE = 'firma:albaran:' + ID;
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const albaranDelServidor = (estado, cliente = {}) => ({
   id: ID, numero: 'ALB-2026-007', estado, fecha: '2026-09-29T08:00:00.000Z', lugarEntrega: 'C/ Mayor 3',
@@ -131,6 +131,16 @@ function montar(opciones = {}) {
     }
     return n;
   };
+  b.avisos = avisos;
+  // Cuántas veces se está pintando la ficha AHORA: la primera, y cada vez que se vuelve a pedir.
+  b.pintando = 0;
+  const pintar = b.ctx.renderAlbaranDetailView;
+  if (typeof pintar === 'function') {
+    b.ctx.renderAlbaranDetailView = async (...a) => {
+      b.pintando += 1;
+      try { return await pintar(...a); } finally { b.pintando -= 1; }
+    };
+  }
   return { b, red, avisos };
 }
 
@@ -154,7 +164,7 @@ async function cola(b) {
  */
 async function abrirDetalle(b, { sinRed = false } = {}) {
   const v = await pintarVista(b, 'renderAlbaranDetailView', ID);
-  await esperar(60);
+  await hastaQue(() => b.pintando === 0);
   assert.equal(v.error || null, null, 'el detalle del albarán tiene que pintarse sin error');
   if (sinRed) {
     assert.match(textoDe(v.contenedor), /ALB-2026-007/, 'sin red tiene que pintarse el albarán precargado, no una pantalla vacía');
@@ -167,7 +177,8 @@ async function abrirDetalle(b, { sinRed = false } = {}) {
 
 async function confirmarPad(b, pad) {
   pad.ok.click();
-  await esperar(150);
+  // «Guardando…» desde el toque hasta que el envío acaba, bien (ya con la ficha vuelta a pintar) o mal.
+  await hastaQue(() => pad.ok._texto !== 'Guardando…');
   return {
     padAbierto: enDocumento(b, pad.overlay),
     aviso: pad.aviso.style.display === 'none' ? '' : pad.aviso._texto,
@@ -184,8 +195,11 @@ async function pulsarFirmar(b, cont) {
   const btn = todos(cont).find((n) => n && n.dataset && n.dataset.accion === 'btnFirmarAqui');
   assert.ok(btn, 'la pantalla tiene que ofrecer «Firmar aquí mismo»: sin botón no hay viaje que medir');
   const antes = padsAbiertos(b).length;
+  const preguntas = b.avisos.confirm;
   btn.click();
-  await esperar(40); // el clic consulta la cola antes de abrir el pad (SCRUM-1353)
+  // El clic consulta la cola antes de abrir el pad, o de preguntar (SCRUM-1353).
+  await hastaQue(() => padsAbiertos(b).length > antes || (!b.avisos.acepta && b.avisos.confirm > preguntas));
+  if (padsAbiertos(b).length === antes) await esperar(40); // dijo que no: que el pad NO se abra no tiene condición que esperar
   const ahora = padsAbiertos(b);
   return ahora.length > antes ? ahora.pop() : null;
 }
@@ -542,14 +556,19 @@ test('SCRUM-1353 · sin almacén que leer no se afirma nada: ni caja, ni aviso, 
 
 const getsDelAlbaran = (red) => red.gets.filter((u) => /\/admin\/albaranes\/\d+$/.test(u)).length;
 
-/** Vuelve la red con el drenado enganchado, como en la app. Devuelve lo que la cola avisó. */
-async function vuelveLaRed(b, red) {
+/**
+ * Vuelve la red con el drenado enganchado, como en la app. Devuelve lo que la cola avisó. `ficha`: la que tiene que pasar a
+ * «firmado» sola. Los 300 ms de después se quedan: hay quien comprueba que NO se vuelve a pedir, o que se pide una sola vez.
+ */
+async function vuelveLaRed(b, red, { avisos = 1, ficha = null } = {}) {
   const avisado = [];
   const dejar = b.ctx.alConfirmarseFirmas((l) => { avisado.push(...l.map((c) => `${c.tipo}:${c.documentoId}`)); });
   const { win, doc } = emisores();
   b.ctx.activarDrenadoAlVolver(win, doc);
   red.conRed = true;
   win.disparar('online');
+  await hastaQue(() => avisado.length >= avisos);
+  if (ficha) await hastaQue(() => b.pintando === 0 && /firmado/.test(textoDe(ficha)));
   await esperar(300);
   dejar();
   return avisado;
@@ -559,7 +578,7 @@ test('SCRUM-1374 · detalle abierto + firma en la cola + vuelve la red: pasa a �
   const { b, red } = await conUnaFirmaEnCola();
   const v = await abrirDetalle(b, { sinRed: true });
   assert.equal(ofreceFirmar(v.contenedor), true, 'suelo: antes de volver la red la pantalla ofrece firmar');
-  assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
+  assert.deepEqual(await vuelveLaRed(b, red, { ficha: v.contenedor }), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
   assert.match(textoDe(v.contenedor), /firmado/, 'la pantalla pasa a «firmado» sin recargar a mano');
   assert.equal(ofreceFirmar(v.contenedor), false, 'y ya no ofrece «Firmar aquí mismo»');
   assert.equal(cajaDeFirmaGuardada(v.contenedor), undefined, 'ni dice que la firma sigue sólo en este móvil');
@@ -575,7 +594,7 @@ test('SCRUM-1374 · con el pad de firma ABIERTO: al subir la firma se cierra sol
   const r = await firmarEnPantalla(b, v.contenedor);
   assert.equal(r.padAbierto, true, 'suelo: sin red el pad se queda abierto, con el trazo a la vista');
   const lecturas = getsDelAlbaran(red);
-  assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
+  assert.deepEqual(await vuelveLaRed(b, red, { ficha: v.contenedor }), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
   assert.equal(enDocumento(b, r.pad.overlay), false, 'el pad se ha cerrado solo');
   assert.equal(getsDelAlbaran(red), lecturas + 1, 'la ficha se ha pedido UNA vez');
   assert.match(textoDe(v.contenedor), /firmado/, 'y lo que queda en pantalla está firmado');
@@ -590,7 +609,7 @@ test('SCRUM-1374 · el aviso de OTRO documento no repinta: ni otro albarán, ni 
   const firma = { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'X' };
   await b.ctx.encolarFirma(ID + 1, firma, 'albaran');
   await b.ctx.encolarFirma(ID, firma, 'parte');
-  const avisado = await vuelveLaRed(b, red);
+  const avisado = await vuelveLaRed(b, red, { avisos: 2 });
   assert.deepEqual([...avisado].sort(), [`albaran:${ID + 1}`, `parte:${ID}`], 'suelo: las dos subieron y de las dos se avisó');
   assert.equal(getsDelAlbaran(red), lecturas, 'la ficha no se ha vuelto a pedir');
   assert.equal(textoDe(v.contenedor), antes, 'y la pantalla está como estaba');
@@ -626,7 +645,7 @@ async function conElPadAbiertoSinRed() {
 test('SCRUM-1420 · pad abierto + la firma sube: el pad se cierra solo y la ficha pasa a «firmado» sin recargar a mano', async () => {
   const { b, red, v, pad } = await conElPadAbiertoSinRed();
   const lecturas = getsDelAlbaran(red);
-  assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
+  assert.deepEqual(await vuelveLaRed(b, red, { ficha: v.contenedor }), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
   // SCRUM-307 (T7): nadie lo cierra a mano.
   assert.equal(enDocumento(b, pad.overlay), false, 'el pad se ha cerrado solo');
   assert.equal(getsDelAlbaran(red), lecturas + 1, 'al cerrarse el pad la ficha se pide UNA vez');
@@ -654,7 +673,7 @@ test('SCRUM-1420 · con el pad abierto llega el aviso de OTRO documento: al cerr
   const firma = { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'X' };
   await b.ctx.encolarFirma(ID + 1, firma, 'albaran');
   await b.ctx.encolarFirma(ID, firma, 'parte');
-  const avisado = await vuelveLaRed(b, red);
+  const avisado = await vuelveLaRed(b, red, { avisos: 2 });
   assert.deepEqual([...avisado].sort(), [`albaran:${ID + 1}`, `parte:${ID}`], 'suelo: las dos ajenas subieron y de las dos se avisó');
   const lecturas = getsDelAlbaran(red);
   cerrarPad(pad);
@@ -666,7 +685,7 @@ test('SCRUM-1420 · con el pad abierto llega el aviso de OTRO documento: al cerr
 
 test('SCRUM-1420 · el aviso llega con el pad abierto y la ficha deja de estar en pantalla: cerrar el pad no la pinta encima', async () => {
   const { b, red, v, pad } = await conElPadAbiertoSinRed();
-  assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
+  assert.deepEqual(await vuelveLaRed(b, red, { ficha: v.contenedor }), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
   v.contenedor.innerHTML = ''; // se navegó con el pad aún abierto
   const lecturas = getsDelAlbaran(red);
   cerrarPad(pad);
@@ -707,7 +726,6 @@ async function recienFirmadoConRed(cliente = {}) {
   const v = await abrirDetalle(m.b);
   assert.deepEqual(recordatorios(v.contenedor), [], 'suelo: antes de firmar no hay recordatorio');
   const r = await firmarEnPantalla(m.b, v.contenedor);
-  await esperar(150);
   assert.equal(r.padAbierto, false, 'suelo: con red el pad se cierra');
   assert.equal(firmadaYASalvo(v.contenedor), true, 'suelo: la ficha que queda está firmada y dice «A salvo»');
   return { ...m, v };
@@ -773,7 +791,7 @@ test('SCRUM-1460 · al REABRIR la ficha ya firmada el recordatorio no sale: la f
 test('SCRUM-1460 · LÍMITE FIRMADO: la firma que sube desde la cola SIN pad abierto no trae recordatorio', async () => {
   const { b, red } = await conUnaFirmaEnCola();
   const v = await abrirDetalle(b, { sinRed: true });
-  assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
+  assert.deepEqual(await vuelveLaRed(b, red, { ficha: v.contenedor }), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
   assert.equal(firmadaYASalvo(v.contenedor), true, 'suelo: la ficha pasó sola a firmada');
   assert.deepEqual(recordatorios(v.contenedor), [],
     'la firma de SCRUM-1460 (c.18330 y c.18374) deja fuera la subida por la cola sin pad; ampliarlo pide firma');
@@ -783,7 +801,7 @@ test('SCRUM-1460 · LÍMITE FIRMADO: la firma que sube desde la cola SIN pad abi
 // ficha pasa a firmada. La cola no manda la copia y quien cierra el pad está mirando la ficha.
 test('SCRUM-1460 · firmar sin red, sube con el pad ABIERTO y el pad se cierra solo: la ficha firmada recuerda la copia', async () => {
   const { b, red, v, pad } = await conElPadAbiertoSinRed();
-  assert.deepEqual(await vuelveLaRed(b, red), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
+  assert.deepEqual(await vuelveLaRed(b, red, { ficha: v.contenedor }), [`albaran:${ID}`], 'suelo: la cola subió y avisó de ESTE albarán');
   assert.equal(enDocumento(b, pad.overlay), false, 'el pad se ha cerrado solo'); // SCRUM-307 (T7)
   assert.equal(firmadaYASalvo(v.contenedor), true, 'suelo: al cerrar el pad la ficha pasa a firmada');
   const [aviso, ...mas] = recordatorios(v.contenedor);
@@ -795,8 +813,9 @@ test('SCRUM-1460 · firmar sin red, sube con el pad ABIERTO y el pad se cierra s
 /** Pulsa «Enviar por WhatsApp» y confirma: desde SCRUM-2169 pregunta antes de enviar. */
 async function mandarLaCopia(v) {
   todos(v.contenedor).find((n) => n && n.dataset && n.dataset.accion === 'btnWhatsApp').click();
-  await esperar(20);
-  const enviar = todos(v.contenedor).find((n) => n && n.getAttribute && n.getAttribute('data-confirmar-envio-enviar') !== null);
+  const elDeEnviar = () => todos(v.contenedor).find((n) => n && n.getAttribute && n.getAttribute('data-confirmar-envio-enviar') !== null);
+  await hastaQue(elDeEnviar);
+  const enviar = elDeEnviar();
   assert.ok(enviar, 'suelo: el botón no ha preguntado antes de enviar');
   enviar.click();
 }
@@ -806,7 +825,8 @@ test('SCRUM-1460 · mandar la copia y que salga bien QUITA el recordatorio', asy
   assert.equal(recordatorios(v.contenedor).length, 1, 'suelo: antes de mandarla el recordatorio está');
   red.respuestaWhatsApp = { sent: true };
   await mandarLaCopia(v);
-  await esperar(150);
+  await hastaQue(() => firmadaYASalvo(v.contenedor) && !recordatorios(v.contenedor).length);
+  await esperar(150); // y que el recordatorio no vuelva a salir después
   assert.deepEqual(red.posts.slice(-1), [`/admin/albaranes/${ID}/enviar-whatsapp`], 'suelo: el envío se pidió');
   assert.equal(firmadaYASalvo(v.contenedor), true, 'suelo: la ficha sigue pintada y firmada');
   assert.deepEqual(recordatorios(v.contenedor), [], 'la copia ya salió: «todavía no tiene su copia» sería falso');
@@ -816,7 +836,8 @@ test('SCRUM-1460 · si el envío NO sale, el recordatorio se queda (el cliente s
   const { red, v } = await recienFirmadoConRed();
   red.respuestaWhatsApp = { sent: false, message: 'No se pudo enviar el WhatsApp.' };
   await mandarLaCopia(v);
-  await esperar(150);
+  await hastaQue(() => /No se pudo enviar el WhatsApp\./.test(textoDe(v.contenedor)));
+  await esperar(150); // y que el recordatorio NO se quite después
   assert.deepEqual(red.posts.slice(-1), [`/admin/albaranes/${ID}/enviar-whatsapp`], 'suelo: el envío se pidió');
   assert.match(textoDe(v.contenedor), /No se pudo enviar el WhatsApp\./, 'suelo: el fallo se dice');
   assert.equal(recordatorios(v.contenedor).length, 1, 'y el recordatorio sigue ahí');
@@ -864,7 +885,8 @@ async function defectosObservados() {
     b.ctx.activarDrenadoAlVolver(win, doc);
     red.conRed = true;
     win.disparar('online');
-    await esperar(300);
+    await hastaQue(() => b.pintando === 0 && /firmado/.test(textoDe(v.contenedor)));
+    await esperar(300); // y que no se mande otra vez
     assert.deepEqual(red.posts, [`/admin/albaranes/${ID}/firmar`], 'suelo: al volver la red la cola SUBE');
     assert.equal((await cola(b)).n, 0, 'suelo: y queda vacía');
     // ③ · el servidor ya la tiene y la pantalla abierta sigue igual, ofreciendo firmar.

@@ -792,6 +792,9 @@ function lineasDeQuoteParaAlbaran(lines) {
 // Las que no están (emitir, nuevo…) no envían nada y no piden confirmación.
 const ENVIO_DEL_CTA = Object.freeze({ cobrar: 'cobro', recordar: 'recordatorio', firmar: 'albaranAFirmar' });
 
+// SCRUM-1762az · la última ventana de «Consolidar» de cada trabajo: si se sale con el envío en marcha y se vuelve a abrir, el fallo va a ésta.
+const ventanaDeConsolidar = new Map();
+
 // `avisoAlVolver` (SCRUM-1986m) · el aviso de error que ya se estaba leyendo cuando la ficha se recarga sola.
 async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver) {
   // SCRUM-1768 (vuelta 2) · la pestaña abierta se conserva sólo si se repinta ESTA ficha (un `refresh()`
@@ -809,6 +812,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   // (tarjeta por bloque, styles.css, bloque «S2 · SCRUM-1725»). `.detail-page` lo comparten cinco
   // fichas; la clase es la frontera para que ninguna otra cambie. Forma, no función.
   page.className = 'detail-page detail-page--trabajo';
+  page.dataset.ficha = 'trabajo:' + id; // SCRUM-1762bf
   container.appendChild(page);
 
   const head = document.createElement('div');
@@ -857,6 +861,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const cita = document.createElement('p');
   cita.className = 'detail-sub detail-cita';
   headLeft.appendChild(cita);
+  const instalacion = document.createElement('p'); // SCRUM-2198af · de qué instalación es
+  instalacion.className = 'detail-sub detail-instalacion';
+  instalacion.style.display = 'none';
+  headLeft.appendChild(instalacion);
   // ── SCRUM-316 (G1) · los DOS chips, en la cabecera y juntos ──────────────────────────
   // Estado del TRABAJO y estado de COBRO. Bajaban del bloque de resumen; aquí están donde el
   // patrón los pide, al lado del título.
@@ -907,6 +915,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     caja.className = 'alert' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
     caja.style.display = type || msg ? 'block' : 'none';
     irAlAviso(caja);
+    return caja;
   };
 
   // SCRUM-316 (G1): `cuerpo` es la rejilla del patrón — columna principal + rail derecho. El rail
@@ -933,6 +942,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   // SCRUM-31 (F1): refresh se define arriba porque el CTA de cobro se pinta ahora en el
   // HÉROE (antes vivía al fondo, en 'Cobros'). Lo reutilizan también las acciones de albarán/factura.
   const refresh = () => renderJobDetailView(container, job.id);
+  // SCRUM-1762bf · lo mismo, si se sigue en esta ficha: la respuesta que llega tarde no se pinta encima de otra pantalla, y su fallo sale flotando.
+  // Lo que cobra o factura sigue con `refresh`.
+  const refrescar = () => (sigueEnLaFicha(container, page) ? refresh() : undefined);
+  const decirFallo = (texto) => avisarSiNoSeVe(setStatus('error', texto));
 
   // ── SCRUM-317 (G2) · el Trabajo se llama por su nombre ───────────────────────────────
   //     SCRUM-917f · …y el que manda es el nombre DEL TRABAJO, no el del cliente.
@@ -997,6 +1010,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const cuandoCita = fechaCita(job.scheduledAt);
   cita.textContent = cuandoCita ? `Cita: ${cuandoCita}` : '';
   cita.style.display = cuandoCita ? '' : 'none';
+  // SCRUM-2198af · dos alarmas del mismo cliente se veían iguales hasta abrir el parte. Solo llega con los mantenimientos encendidos.
+  if (job.instalacion) {
+    instalacion.textContent = 'Instalación: ' + unirCon(' · ', job.instalacion.nombre, job.instalacion.sitio, job.instalacion.ubicacion); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
+    instalacion.style.display = '';
+  }
 
   // SCRUM-2029 · RESPONSABLE (bloque del rail) dice los ASIGNADOS, o «Sin asignar»: lo mismo que la línea
   // «Quién lo ejecuta» y que la lista. Antes decía quién lo creó (`job.operario`, SCRUM-57), y el mismo
@@ -1303,7 +1321,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           await apiRequest(`/admin/albaranes/${nextAct.albaranId}/emitir`, { method: 'POST' });
           fin(true);
           showToast('✓ Albarán emitido.');
-          refresh();
+          refrescar();
         } else if (nextAct.kind === 'nuevo') {
           // SCRUM-303: este atajo creaba un albarán VACÍO de un POST —sin prellenar siquiera— y con
           // el número ya quemado. Ahora abre la MISMA hoja que el botón de la sección: un solo alta
@@ -1327,7 +1345,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             try {
               await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify(cuerpo) });
               if (ok) showToast(ok);
-              refresh();
+              refrescar();
             } catch (e) {
               // 🔴 EL MISMO SITIO QUE EL `catch` DE ABAJO, y no una copia. El trinquete de
               // SCRUM-644 cuenta los SITIOS que pintan un `.message` crudo del servidor, y el
@@ -1335,7 +1353,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
               // **Un trinquete sólo baja.** Los dos caminos —el fallo de la acción y el del
               // agendado— pasan por `falloDelCta`, así que el número no se mueve y el día que
               // alguien traduzca ese mensaje hay UN punto donde hacerlo, no dos.
-              falloDelCta(e);
+              avisarSiNoSeVe(falloDelCta(e));
             }
           });
         }
@@ -1345,6 +1363,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } catch (err) {
         fin(false);
         falloDelCta(err);
+        if (claveDelCta) avisarSiNoSeVe(statusBox); // SCRUM-1762az · cobrar y emitir
         // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
         if (nextAct.kind === 'cobrar' && err && err.status === 409 && err.code === 'trabajo_cambiado') {
           if (page.parentNode === container) await renderJobDetailView(container, job.id, undefined, statusBox.textContent);
@@ -1369,9 +1388,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     try {
       await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify(cuerpo) });
       if (ok) showToast(ok);
-      refresh();
+      refrescar();
     } catch (e) {
-      setStatus('error', mensajeDeFallo('No se pudo completar la acción', e));
+      // SCRUM-1762bf · si se ha ido, la pregunta no se le abre encima: se le dice que no se ha hecho.
+      if (sigueEnLaFicha(container, page)) if (preguntarSiTerminar(e, () => patchTrabajo({ ...cuerpo, aunqueFalten: true }, ok))) return; // SCRUM-2198af
+      decirFallo(mensajeDeFallo('No se pudo completar la acción', e));
     }
   };
   if (job.status === 'en_curso') {
@@ -1381,7 +1402,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     // es el mismo sin el emoji.
     terminarBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44 con-icono con-icono--hecho'; // SCRUM-962 (AB6), como «+ Añadir gasto»
     terminarBtn.textContent = 'Marcar terminado';
-    terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));
+    terminarBtn.addEventListener('click', deUnaVez(() => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado')));
     enCabecera('btnTerminar', terminarBtn);
   }
   // ── SCRUM-2010 B2 · «VOLVER A EN CURSO» ─────────────────────────────────────────────────────────
@@ -1518,13 +1539,13 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     try {
       await apiRequest(`/admin/jobs/${job.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
       showToast(archivar ? TEXTOS_ARCHIVAR_TRABAJO.archivado : TEXTOS_ARCHIVAR_TRABAJO.desarchivado);
-      refresh();
+      refrescar();
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-      if (err && err.incierto) { refresh(); return; }
+      if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refresh(); else avisarQueNoSeSabe(); return; }
       archivando = false;
       boton.disabled = false;
-      setStatus('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
+      decirFallo(mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
     }
   };
   if (job.archivedAt) {
@@ -1603,19 +1624,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         await apiRequest(`/admin/jobs/${job.id}`, { method: 'DELETE' });
         cerrarConfirmacion();
         // 204: a la lista de Trabajos, que se relee del servidor y ya no lo trae.
-        if (window.renderAppView) window.renderAppView('jobs');
+        if (!sigueEnLaFicha(container, page)) showToast('Trabajo eliminado.'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+        else if (window.renderAppView) window.renderAppView('jobs');
       } catch (err) {
         cerrarConfirmacion();
         // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-        if (err && err.incierto) { refresh(); return; }
+        if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refresh(); else avisarQueNoSeSabe(); return; }
         eliminando = false;
         const textoMotivo = mensajeParaPersona(err, '');
         if (err && err.status === 409 && err.code === 'trabajo_con_documentos' && textoMotivo) {
           pintarBloqueo(textoMotivo, err.data || {});
           // El motivo ya está dicho (T5): el control se deshabilita, no se esconde (canon de SCRUM-823).
           eliminarTrabajoBtn.disabled = true;
+          if (!sigueEnLaFicha(container, page)) showToast(textoMotivo, 'error'); // SCRUM-1762bf
         } else {
-          setStatus('error', mensajeDeFallo('No se pudo completar la acción', err));
+          decirFallo(mensajeDeFallo('No se pudo completar la acción', err));
         }
       }
     };
@@ -1723,10 +1746,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       if (campoTarea.value.trim() === tarea) return; // nada que guardar
       try {
         await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ queHayQueHacer: campoTarea.value }) });
-        refresh();
+        refrescar();
       } catch {
         campoTarea.value = tarea; // se deshace lo tecleado: mentir sería peor
-        setStatus('error', ERROR_GUARDAR_TAREA);
+        decirFallo(ERROR_GUARDAR_TAREA);
       }
     });
   }
@@ -1792,10 +1815,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     if (nuevo === nombreTrabajo) return; // nada que guardar
     try {
       await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { titulo: nuevo } });
-      refresh(); // la cabecera y las migas se recalculan desde el dato, no a mano
+      refrescar(); // la cabecera y las migas se recalculan desde el dato, no a mano
     } catch {
       nombreInput.value = nombreTrabajo; // se deshace lo tecleado: mentir sería peor
-      setStatus('error', 'No se pudo guardar el nombre del trabajo.');
+      decirFallo('No se pudo guardar el nombre del trabajo.');
     }
   });
 
@@ -1843,12 +1866,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     if (nueva === direccionObra) return; // nada que guardar
     try {
       await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { direccion: nueva } });
-      refresh(); // el rail se repinta desde el dato: el bloque DÓNDE aparece solo
+      refrescar(); // el rail se repinta desde el dato: el bloque DÓNDE aparece solo
     } catch (e) {
       dirInput.value = direccionObra; // se deshace lo tecleado: mentir sería peor
       // El 409 de la firma sellada trae su propio motivo y se enseña TAL CUAL: «no se pudo» sin
       // decir por qué obligaría al profesional a adivinar por qué su trabajo es distinto.
-      setStatus('error', mensajeParaPersona(e, 'No se pudo guardar la dirección de la obra.'));
+      decirFallo(mensajeParaPersona(e, 'No se pudo guardar la dirección de la obra.'));
     }
   });
   // ── SCRUM-650 (T1) · QUIÉN EJECUTA ESTE TRABAJO — Y PUEDEN SER TRES ─────────────────────
@@ -1932,13 +1955,13 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
                 method: 'PATCH',
                 body: JSON.stringify(cuerpoDeAsignacion(sel.idsMarcados())),
               });
-              refresh();
+              refrescar();
             } catch (e) {
               // Se deshace la casilla: dejarla marcada diría que se guardó, y no se guardó.
               sel.casillas.forEach((c, i) => { c.checked = antes[i]; });
               // 🔴 NO se pinta el `.message` del servidor (SCRUM-644): un `invalid_assignee` en
               // pantalla es una tubería interna asomando. El texto es de la pantalla y va marcado.
-              setStatus('error', TEXTOS_ASIGNADOS.noSeGuardo);
+              decirFallo(TEXTOS_ASIGNADOS.noSeGuardo);
             }
           });
         });
@@ -2021,7 +2044,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         tipoActual = prev;
         paintTipoCards();
         TIPO_CARDS.forEach((x) => tipoCardEls[x.value].setAttribute('aria-pressed', String(x.value === tipoActual)));
-        setStatus('error', mensajeDeFallo('No se pudo guardar el tipo de trabajo', e));
+        decirFallo(mensajeDeFallo('No se pudo guardar el tipo de trabajo', e));
       }
     });
     tipoCardEls[c.value] = card;
@@ -2423,6 +2446,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } finally {
         b.disabled = false;
       }
+      if (!sigueEnLaFicha(container, page)) return; // SCRUM-1762bf
       window.renderAppView('quotes-new', {
         template: plantilla || { deTrabajo: { jobId: job.id, customerId: job.customer && job.customer.id != null ? job.customer.id : null } },
       });
@@ -2674,7 +2698,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } catch (e) {
         fin(false);
         goM.disabled = false;
-        setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.'));
+        avisoEnVentana = ventanaDeConsolidar.get(job.id);
+        avisarSiNoSeVe(setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.'))); // SCRUM-1762az
       }
     });
     seguirEnMarcha('consolidar:' + job.id, goM, goM.textContent, () => overlay.remove()); // SCRUM-1762ao · cerrada y vuelta a abrir
@@ -2684,6 +2709,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     avisoAqui.className = 'alert';
     avisoAqui.style.display = 'none';
     avisoEnVentana = { ventana: overlay, caja: avisoAqui };
+    ventanaDeConsolidar.set(job.id, avisoEnVentana);
     card.append(avisoAqui, btnRow);
     overlay.appendChild(card);
     overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
@@ -2744,6 +2770,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       const q = await apiRequest(`/admin/quotes/${job.quote.id}`).catch(() => null);
       quoteLeido = !!q;
       lineasQuote = q && Array.isArray(q.lines) ? q.lines : [];
+      if (!sigueEnLaFicha(container, page)) return; // SCRUM-1762bf · aún no se ha creado nada
     }
     const decision = decidirAperturaAlbaran({ modoValoracion, tieneQuote, quoteLeido, lineasQuote });
     // Y AQUÍ SE ABRE, NO SE CREA. El POST vive dentro del sheet, en el botón de guardar.
@@ -2975,7 +3002,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             ? `✓ Albarán creado con ${nLineas} ${nLineas === 1 ? 'línea' : 'líneas'}.`
             : '✓ Albarán creado (borrador).',
         );
-        if (precargado) openAlbEditorSheet(precargado, { cur, refresh, setStatus, direccionSugerida: job.direccion || null });
+        if (precargado) openAlbEditorSheet(precargado, { cur, refresh: refrescar, setStatus, direccionSugerida: job.direccion || null });
       },
       // SCRUM-993 · «UN TOQUE»: crea (por `crearAlbaran`, arriba — un solo alta, SCRUM-303), EMITE
       // y ENVÍA A FIRMAR, encadenados. Si el envío falla, el albarán YA está emitido (paso
@@ -3025,9 +3052,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         // Cualquier otra cosa —un 409 que lanza, un `sent:false` con 200, una respuesta sin `sent`—
         // es «emitido y no enviado», y sale el aviso firmado en el comentario 17263.
         if (envio && envio.sent === true) showToast('✓ Albarán entregado y enviado a firmar.');
+        // SCRUM-2202 · no se sabe si salió: no se dice que falló. La frase, ya aprobada, la trae el servidor.
+        else if (envio && envio.error === 'envio_sin_confirmar') showToast(mensajeParaPersona({ data: envio }, ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO), 'warn');
         else showToast(ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO, 'warn');
       },
-    }, { cur, refresh, setStatus });
+    }, { cur, refresh: refrescar, setStatus });
     (bodyEl.querySelector('.input') || closeBtn).focus();
   }
 
@@ -3124,7 +3153,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     // SCRUM-300 (C5): `direccionSugerida` viaja como UN STRING, no como el `job` entero — el
     // editor necesita un dato, no acceso a media pantalla. Es la precarga del lugar de entrega,
     // y solo como placeholder (ver `buildAlbEditor`).
-    const editBtn = () => mkBtn('Editar líneas', () => openAlbEditorSheet(alb, { cur, refresh, setStatus, direccionSugerida: job.direccion || null }));
+    const editBtn = () => mkBtn('Editar líneas', () => openAlbEditorSheet(alb, { cur, refresh: refrescar, setStatus, direccionSugerida: job.direccion || null }));
 
     // SCRUM-302 (C2) · LA FILA YA NO ES UNA BARRA DE ACCIONES: ES UNA ENTRADA.
     //
@@ -3316,15 +3345,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
           bz.className = 'btn-secondary btn-sm job-toolbar-btn-44';
           bz.textContent = '📲 Confirmar Bizum recibido';
           let armed = false;
+          let caduca; // SCRUM-1762bj · el reloj de la pregunta en curso, como en la ficha de la factura (SCRUM-1762bh)
           bz.addEventListener('click', async (ev) => {
             tragarClicRepetido(ev)(); // SCRUM-1762ao · un doble clic no contesta a la pregunta
             if (!armed) {
               armed = true;
               bz.className = 'btn-primary btn-sm job-toolbar-btn-44';
               bz.textContent = `¿Has recibido ${amountTxt} de ${custName} en tu Bizum? Sí, confirmar`;
-              setTimeout(() => { if (armed) { armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido'; } }, 6000);
+              caduca = setTimeout(() => { if (armed) { armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido'; } }, 6000);
               return;
             }
+            clearTimeout(caduca); // contestada: este reloj quitaba el «Confirmando…», y si falla y se vuelve a preguntar, la pregunta nueva
             bz.disabled = true;
             bz.textContent = 'Confirmando…';
             const fin = ponerEnMarcha('bizum:' + inv.chargeId);
@@ -3341,6 +3372,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
               fin(false);
               const msgs = { bizum_disabled: 'Los cobros por Bizum no están activados todavía.', charge_not_pending: 'Este cobro ya no está pendiente.' };
               setStatus('error', msgs[e?.data?.error] || 'No se pudo confirmar el Bizum.');
+              avisarSiNoSeVe(statusBox); // SCRUM-1762az
               bz.disabled = false; armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido';
             }
           });
@@ -4470,6 +4502,7 @@ function decirEnLaHoja(caja, msg) {
   caja.style.display = msg ? 'block' : 'none';
   if (!msg) return;
   if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
+  avisarSiNoSeVe(caja); // SCRUM-1762bf · la hoja se cerró con el guardado en marcha
 }
 
 function openAlbEditorSheet(alb, ctx) {
@@ -4731,6 +4764,7 @@ function openFacturarParcialSheet(alb, ctx) {
       fin(false);
       err.textContent = mensajeParaPersona(e, 'No se pudo emitir la factura.');
       err.style.display = 'block';
+      avisarSiNoSeVe(err); // SCRUM-1762az · la hoja se cerró
       soltarEmitir();
     }
   });
