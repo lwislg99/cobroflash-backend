@@ -181,6 +181,16 @@ test('SCRUM-993 · 🔴 un 409 del ENVÍO (lanza en apiRequest) cierra la hoja c
   assert.ok(!mensajes.includes('✓ Albarán entregado y enviado a firmar.'), '🔴 éxito pintado con el envío caído');
 });
 
+test('SCRUM-993 · 🔴 SCRUM-2202 · si no se sabe si salió, el aviso es la frase del servidor y no dice que falló', async () => {
+  const frase = 'Este envío todavía no está confirmado. Espera unos minutos y vuelve a mirar.';
+  const { doc, entregar } = await prepararConHojaAbierta({ envio: { ok: true, sent: false, error: 'envio_sin_confirmar', message: frase } });
+  await pulsar(entregar);
+  await pulsar(doc.getElementById('alb-confirmar-continuar'));
+  const mensajes = [...(doc.getElementById('yaqu-toasts')?.children || [])].map((t) => t.dataset.msg);
+  assert.ok(mensajes.includes(frase), `🔴 falta la frase del servidor. Toasts: ${JSON.stringify(mensajes)}`);
+  assert.ok(!mensajes.some((m) => m.includes('falló')), `🔴 dice que falló y no se sabe. Toasts: ${JSON.stringify(mensajes)}`);
+});
+
 test('SCRUM-993 · 🔴 el aviso de ÉXITO solo sale con `sent === true` (condición de su firma)', async () => {
   const { doc, entregar } = await prepararConHojaAbierta({ envio: { ok: true, sent: true } });
   await pulsar(entregar);
