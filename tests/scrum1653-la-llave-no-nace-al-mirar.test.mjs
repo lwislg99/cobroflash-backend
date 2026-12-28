@@ -86,6 +86,7 @@ inyectarBase({
   'job.findMany': () => [],
   'quote.findUnique': ({ where }) => (where.id === banco.fila.id ? banco.fila : null),
   'quote.update': ({ where, data }) => { banco.escrituras.push({ id: where.id, ...data }); Object.assign(banco.fila, data); return banco.fila; },
+  'quote.updateMany': ({ where, data }) => { banco.escrituras.push({ id: where.id, ...data }); Object.assign(banco.fila, data); return { count: 1 }; }, // SCRUM-2202d
 }, [RUTA, FICHA, ...PUERTA]);
 const { getQuoteDetailAdmin } = moduloDeDist(FICHA);
 const router = moduloDeDist(RUTA).default;

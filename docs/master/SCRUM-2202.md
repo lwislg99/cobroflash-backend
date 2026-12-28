@@ -70,3 +70,16 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 - Un cambio de logo o de dirección no manda otro aviso de «para firmar» en esos dos minutos: el enlace ya enseña lo nuevo.
 - La prueba con Postgres se lanza a mano; no corre en el CI (pediría una línea en el inventario de `scrum419`).
 - La fila de un proceso muerto queda en la tabla, sin que nadie la lea, hasta el siguiente envío de ese negocio.
+
+## 28-dic-2026 · SCRUM-2202d · La llave del enlace del presupuesto se pone una vez
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:20:52Z
+**Rama:** `scrum-2202d-llave-del-enlace`
+A9: comprobación → `tests/scrum2202d-la-llave-del-enlace.test.mjs`
+
+`ensureQuoteDecisionToken` pone la llave con la condición dentro de la escritura, igual que `ensurePortalToken` y `asegurarLlaveDeEspera`.
+Todos los que piden el enlace reciben la llave guardada, que es la que abre. Una llave que ya existe no se toca: los enlaces ya enviados siguen valiendo.
+Sin cambio de esquema ni de textos.
+
+Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/la-llave-del-enlace.mjs`, 40 presupuestos, los dos con la llave guardada en los 40. Se lanza a mano.
+Mutaciones: catálogo → tests/scrum2202d-la-llave-del-enlace.test.mjs
