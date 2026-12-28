@@ -10,6 +10,7 @@ import { DECIMALES_PRECIO_UNITARIO } from '../../../core/validation/schemas';
 import { invalidTipoIva } from '../../../core/validation/fiscalInput';
 import { diaExiste } from '../../../core/zonaDelMerchant';
 import { aFecha } from './agendaRevisiones';
+import { conLaCuotaSujeta, recolocarPeriodos } from './periodosDeCuota'; // SCRUM-2198an
 
 /** Cuándo sale en «toca facturar». No hay valor por defecto: lo elige la empresa. */
 const CUANDO_SE_FACTURA = ['al_empezar', 'al_acabar', 'tras_revision'] as const;
@@ -39,8 +40,7 @@ export const cuotaSchema = z.strictObject({
   endsOn: dia('hasta'),
   /** La versión que se tenía delante; `null` si no había cuota. Si otra persona guardó entre medias, se dice y no se pisa. */
   updatedAt: z.iso.datetime(codigo('version')).nullable(),
-}).refine((c) => !c.firstPeriodStart || !c.endsOn || c.endsOn >= c.firstPeriodStart, { ...codigo('hasta_antes'), path: ['endsOn'] })
-  .refine(({ lines }) => lines.reduce((suma, l) => suma + l.qty * l.price, 0) <= SIN_IVA_MAX, { ...codigo('total_alto'), path: ['lines'] });
+}).refine(({ lines }) => lines.reduce((suma, l) => suma + l.qty * l.price, 0) <= SIN_IVA_MAX, { ...codigo('total_alto'), path: ['lines'] });
 type Cuota = z.infer<typeof cuotaSchema>;
 
 const COLUMNAS_DE_CUOTA = {
@@ -67,16 +67,33 @@ export async function leerCuota(db: LectorDeCuota, merchantId: number, equipment
   return fila && cuotaParaFuera(fila);
 }
 
-type Hecho = { fee: CuotaParaFuera | null } | { conflicto: CuotaParaFuera | null } | { conPeriodos: true };
+type Hecho = { fee: CuotaParaFuera | null } | { conflicto: CuotaParaFuera | null } | { conPeriodos: true } | { hastaAntes: true } | { noAntesDe: string };
 
-/** Crea o cambia la cuota. Repetir lo que ya está guardado no escribe. Con la transacción que tiene el cerrojo. */
-export async function guardarCuota(tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, { updatedAt, ...datos }: Cuota): Promise<Hecho> {
+/** Hace algo con la cuota SUJETA: mientras, nadie factura un periodo suyo ni la cambia. Si no la hay, no hay nada que sujetar. */
+async function conSuFila(tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, hacer: (tx: Prisma.TransactionClient) => Promise<Hecho>): Promise<Hecho> {
+  const cuota = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId }, select: { id: true } });
+  return cuota ? conLaCuotaSujeta(tx, merchantId, [cuota.id], hacer) : hacer(tx);
+}
+
+/**
+ * Crea o cambia la cuota. Repetir lo que ya está guardado no escribe. Con la transacción que tiene el cerrojo. SCRUM-2198an: el intervalo
+ * y el primer día, con algo ya facturado, solo cambian de ahí en adelante; `hoy` decide qué periodos han empezado.
+ */
+export const guardarCuota = (tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, datos: Cuota, hoy: string) =>
+  conSuFila(tx, merchantId, equipmentId, (tx: Prisma.TransactionClient) => guardarSujeta(tx, merchantId, equipmentId, datos, hoy));
+async function guardarSujeta(tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, { updatedAt, ...datos }: Cuota, hoy: string): Promise<Hecho> {
   const actual = await leerCuota(tx, merchantId, equipmentId);
   if (actual && huella(actual) === huella(datos)) return { fee: actual };
   if ((actual?.updatedAt ?? null) !== (updatedAt && new Date(updatedAt).toISOString())) return { conflicto: actual };
+  const suya = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId }, select: { id: true } });
+  const r = actual && suya ? await recolocarPeriodos(tx, merchantId, suya.id, actual, datos, hoy) : { firstPeriodStart: datos.firstPeriodStart, conHistoria: false };
+  if ('noAntesDe' in r) return r;
+  const c = { firstPeriodStart: r.firstPeriodStart, endsOn: datos.endsOn };
+  // Con algo ya facturado el primer día es el de lo que queda por venir, y la baja puede caer dentro de lo facturado.
+  if (!r.conHistoria && c.firstPeriodStart && c.endsOn && !(c.endsOn >= c.firstPeriodStart)) return { hastaAntes: true };
   const columnas = {
     ...datos,
-    firstPeriodStart: datos.firstPeriodStart && aFecha(datos.firstPeriodStart),
+    firstPeriodStart: c.firstPeriodStart && aFecha(c.firstPeriodStart),
     endsOn: datos.endsOn && aFecha(datos.endsOn),
   };
   if (actual) await tx.maintenanceFee.updateMany({ where: { merchantId, equipmentId }, data: columnas });
@@ -88,7 +105,9 @@ export async function guardarCuota(tx: Prisma.TransactionClient, merchantId: num
  * Quita la cuota. Si alguno de sus periodos ya está facturado o cerrado no se puede: se perdería qué está cobrado, y al
  * volver a ponerla se cobraría otra vez. Para eso está la fecha de baja.
  */
-export async function quitarCuota(tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, updatedAt: string): Promise<Hecho> {
+export const quitarCuota = (tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, updatedAt: string) =>
+  conSuFila(tx, merchantId, equipmentId, (tx: Prisma.TransactionClient) => quitarSujeta(tx, merchantId, equipmentId, updatedAt));
+async function quitarSujeta(tx: Prisma.TransactionClient, merchantId: number, equipmentId: number, updatedAt: string): Promise<Hecho> {
   const fila = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId }, select: COLUMNAS_DE_CUOTA });
   if (!fila) return { fee: null };
   if (fila.updatedAt.toISOString() !== new Date(updatedAt).toISOString()) return { conflicto: cuotaParaFuera(fila) };

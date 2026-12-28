@@ -1664,3 +1664,57 @@ desde la anterior. Todo detrás de `MAINTENANCE_ENABLED`, solo para el administr
 - 🟠 El historial no dice quién hizo las firmadas en YaQu: lo dice su trabajo.
 - 🟠 La última revisión que trajo un Excel no es una fila del historial: solo consta su fecha.
 - 🟠 Una instalación traída de un Excel con una revisión apuntada ya no se quita al deshacer esa importación, aunque la revisión se deshaga después.
+- 🟠 Nada crea periodos todavía: esta pieza solo los cuenta y los borra. Qué pasa con ellos si se cambia cada cuánto se cobra o desde cuándo, lo decide la que los cree.
+- 🟠 «Aparece para facturar una semana antes» y «YaQu las pondrá en cada factura» dicen lo que harán las piezas siguientes: no se enciende sin ellas.
+- 🟠 Al borrar una instalación o un cliente, la pregunta de confirmación no nombra la cuota que se va con ellos.
+- 🟠 No queda apuntado quién cambió la cuota ni cuánto valía antes.
+- 🟠 Con «atrás» del navegador se sale sin preguntar por los cambios, como en el editor de listas.
+
+## 2198an · La factura de una cuota, con su periodo
+
+**Puesto:** ayudante del orquestador · **Rama:** `scrum-2198an-factura-de-la-cuota` · 28-dic-2026
+**Medido contra:** `origin/main` = `0bb6c708a1e5c2f2ada1e64494c54fffdbe5a473` · 2026-12-28T19:54:11Z
+A9: comprobación → `tests/scrum2198an-factura-de-la-cuota.test.mjs`
+A9: comprobación → `tests/scrum2198an-postgres.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198an-factura-de-la-cuota.test.mjs`
+
+Las mutaciones que piden un Postgres delante están en `MUTACIONES_CON_BASE`, en `tests/scrum2198an-postgres.test.mjs`. Se comprobaron a mano: caen las tres.
+
+**Autorización del fundador**, las dos trasladadas por el orquestador:
+
+- 2026-12-28T17:13:22.412Z, uuid `27e4fbb3-acdf-448e-bbb6-c26cefce7b48`, SCRUM-2198 c.25357: «sí, añade las cuotas de mantenimiento a la base de datos, deja
+  emitir sus facturas una por alarma y sin recordatorios automáticos, y súbelo apagado con sus pruebas nuevas».
+- 2026-12-28T18:58:14.329Z, uuid `8e3ca690-07f0-4c1b-b407-c216a36b6815`: «sí, apunta las cuotas de mantenimiento y su factura en las listas de pruebas que ya
+  existen, pasa de 6 a 7 los sitios de donde sale una factura y cambia las dos huellas del archivo de los números, sin quitar ninguna comprobación, y súbelo
+  apagado».
+
+🔴 **NO SE ENCIENDE PARA NADIE TODAVÍA.** Con `MAINTENANCE_ENABLED` puesto en una empresa, estas facturas llevarían los recordatorios automáticos de cualquier
+otra, y el permiso dice «sin recordatorios automáticos». Falta que `invoiceReminder.service.ts` (J2) deje fuera las facturas que tienen un periodo.
+
+Solo servidor: aún no hay pantalla.
+
+- **Una factura, de un periodo, de una instalación.** Sale por `emitInvoice`, que no cambia, con el origen nuevo `C7-mantenimiento`. La factura y el periodo se
+  guardan a la vez: o las dos cosas o ninguna, tampoco el número.
+- **Se factura lo que se estaba viendo.** Quien la pide manda el periodo, el importe y la versión de la cuota. Si algo ya no coincide, no se factura.
+- **Pedirla dos veces no hace dos:** la segunda contesta qué factura es.
+- **Los mismos requisitos que la factura suelta:** interruptor de facturas (regla 24), SII, líneas, IVA, vencimiento a 30 días y formas de pago de la empresa.
+- **Los periodos** se cuentan siempre desde el primer día, sin huecos: el que empieza un 31 vuelve al 31 después de febrero. No tienen fila hasta que pasa algo.
+- **Cuándo toca:** al empezar, desde siete días antes; al acabar, al día siguiente; tras la revisión, cuando conste la del plan más largo, también si se hizo a distancia o en papel (2198am).
+- **Sin factura:** un periodo se puede marcar «facturado fuera de YaQu» o «no se cobra», y deshacerlo.
+- **Al anular o rectificar entera**, el periodo queda libre con sus mismas fechas, y queda escrito en la auditoría. Rectificada en parte, sigue facturado.
+- **Cambiar el intervalo o el primer día con algo ya facturado** vale desde el día siguiente a lo ya empezado. Lo empezado sin facturar no se pierde.
+- **Una instalación con un periodo facturado no se borra**, hasta que se anule esa factura.
+- **Nadie escribe un periodo sin tener sujeta la fila de su cuota.** Una prueba lo mira en el código.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-factura-de-la-cuota.md`.
+
+**Pruebas que ya existían y a las que solo se añade:** las dos huellas de `invoiceNumber.service.ts` (`scrum291`, `scrum523d`), los orígenes (`scrum347`, de 6 a
+7), y las listas o bases simuladas de `scrum389`, `scrum619`, `scrum337`, `scrum419`, `_banco-volver-a-facturar`, `scrum1763-r1`, `scrum308-caracterizacion` y
+`scrum624y`.
+
+### Límites
+
+- 🟠 La factura no lleva un campo para el número de abonado ni la forma de pago «recibo domiciliado». El número se puede escribir en el concepto de la cuota.
+- 🟠 Con «tras la revisión», sin la revisión hecha no se puede facturar aunque se quiera: hay que cambiar cuándo se factura.
+- 🟠 Al cambiar el precio, lo atrasado sin facturar también sale con el precio nuevo.
+- 🟠 No queda apuntado quién marcó un periodo como «facturado fuera» o «no se cobra».
+- 🟠 Las tres rutas aún no las usa ninguna pantalla.

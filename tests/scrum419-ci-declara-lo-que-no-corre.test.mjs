@@ -333,6 +333,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198ak-postgres.test.mjs': 4,
   // SCRUM-2198am · la revisión de fuera: el mismo envío a la vez, «Crear visita» y una firma entre medias. Los cerrojos los pone el motor.
   'scrum2198am-postgres.test.mjs': 4,
+  // SCRUM-2198an: la factura de una cuota pedida por dos a la vez, anulada, cambiada o borrada a la vez, y el fallo que se lleva también el número; quien
+  // hace esperar y deshace es el motor. Sólo el desechable (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Lo autoriza la frase de Luis del
+  // 28-dic-2026 18:58:14Z (docs/master/SCRUM-2198.md, 2198an). Los 15 en memoria corren siempre en scrum2198an-factura-de-la-cuota.
+  'scrum2198an-postgres.test.mjs': 5,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
   'scrum2198p-postgres.test.mjs': 1,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
