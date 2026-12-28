@@ -1925,7 +1925,7 @@ function openHomePrefsPanel() {
           </label>`).join('')}
       </div>
       <div class="home-prefs-botones">
-        <button id="hp-cancel" class="btn-ghost btn-sm">Cancelar</button>
+        <button id="hp-cancel" class="btn-ghost btn-sm" data-cierra-ventana>Cancelar</button>
         <button id="hp-save" class="btn-primary btn-sm">Guardar</button>
       </div>
     </div>`;

@@ -1684,3 +1684,32 @@ Sin texto nuevo: dos usos más de textos aprobados, en `docs/microcopy/2026-12-2
 **Límites:** no visto en yaqu.app ni en un iPhone. Si se cobra con un campo a medias, el repintado se lo lleva, como hasta hoy.
 
 Mutaciones: catálogo → tests/scrum1762bl-no-se-corta-lo-escrito.test.mjs
+## 28-dic-2026 · SCRUM-1762bm · «Atrás» con una ventana abierta cierra la ventana, y la pantalla se queda
+
+**Medido contra:** `origin/main` = `92d97f1834bce224f18e7c899f716dd15fbb51e7` · 2026-12-28T16:30:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bm-atras-cierra-la-ventana.test.mjs`
+
+Medido en yaqu.app con la cuenta de QA, solo lectura, con `history.back()`, a 390 y a 1280. «Ahora» es la misma página con estos ficheros puestos encima:
+
+| Qué hay abierto al dar «Atrás» | Antes | Ahora |
+|---|---|---|
+| Una ventana del panel sin nada escrito (trabajos, fichas, firma, editor, gastos, productos, proveedores, equipo, plantillas, solicitudes, presupuesto rápido) | cambia la pantalla de debajo y la ventana se queda encima de otra | se cierra y la pantalla se queda; el siguiente «Atrás» ya cambia de pantalla |
+| La misma, con algo escrito, elegido o un trazo de firma | igual: se queda encima de otra pantalla | no se mueve nada; se sale con ✕ o «Cancelar» |
+| Una ventana con un envío en marcha | no medido | se cierra si no había nada escrito; una sola petición, y el resultado se lee en la pantalla |
+| Menú «⋯» | se cierra y cambia la pantalla | igual (SCRUM-1762bc) |
+| Factura: anular | se queda encima de otra pantalla | igual: no se toca |
+| Ficha de cliente: editar y fusionar | se queda encima de otra pantalla | igual: no se toca |
+| Clientes: nuevo y editar | se cierra y se pierde lo escrito | igual: no se toca |
+| «Adelante» con una ventana abierta | cambia la pantalla de debajo | como «Atrás»: se cierra, o no se mueve si hay algo escrito |
+| Un enlace, una dirección escrita a mano o una pantalla que abre el propio panel, con la ventana abierta | va a donde pide, con la ventana encima | igual, en el momento |
+
+Una pieza, `ventanaYAtras.js`, para todas. No apila nada en el historial al abrir: deja que «Atrás» ocurra, lo deshace y el router no se
+entera. Solo cuenta moverse por el historial, y eso lo dice el navegador (`navigation`). El que no lo dice, sin esa función, prueba a volver: si no hay
+a dónde, pinta la pantalla pedida a los 0,6 s, y «Adelante» se queda como antes. Cierra con el botón de la propia ventana, así que el foco vuelve a donde volvía. Sin textos nuevos.
+
+**Límites:** recién abierto el panel, sin pantalla anterior, «Atrás» sale de YaQu con la ventana abierta, como antes. Si la pantalla cambia por
+código, y no con «Atrás», la ventana sigue quedándose encima. «Presupuesto generado» no tiene botón de cierre: con «Atrás» se queda, sobre su
+pantalla, y se quita tocando fuera. La confirmación de consolidar albaranes y la hoja de los filtros no entran: siguen como antes. No visto en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762bm-atras-cierra-la-ventana.test.mjs

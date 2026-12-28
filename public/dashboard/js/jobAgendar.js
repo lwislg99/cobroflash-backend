@@ -150,6 +150,7 @@ function jobsModal(titulo, cuerpo, acciones, boton) {
   const cancelar = document.createElement('button');
   cancelar.className = 'btn-secondary btn-sm';
   cancelar.textContent = 'Cancelar';
+  cancelar.setAttribute('data-cierra-ventana', ''); // SCRUM-1762bm · «Atrás» la cierra por aquí
   cancelar.addEventListener('click', cerrar);
   pie.appendChild(cancelar);
   acciones(pie, cerrar);
