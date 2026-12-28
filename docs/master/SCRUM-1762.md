@@ -1464,6 +1464,30 @@ pregunta y se desarma con un reloj sin cancelar. Medido en yaqu.app a 390 y a 12
 
 Mutaciones: catálogo → tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs
 
+## 28-dic-2026 · SCRUM-1762bi · Al cerrar un trabajo desde la lista, el aviso se quita
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:25:49Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+El aviso «Cerrar trabajo» de la lista se quedaba abierto encima del trabajo ya cerrado, con su botón vivo. Ahora se quita cuando el servidor dice
+que sí. Si falla, se queda, el fallo se lee y el botón vuelve a servir.
+
+Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de guardar inventadas. A 390 con toque y a 1280 sale igual:
+
+| En la lista | Antes | Ahora |
+|---|---|---|
+| Sale bien | el aviso se queda | se quita, y se lee «Trabajo cerrado» |
+| Falla el servidor o no hay red | se queda, se lee el fallo y el botón sirve | igual |
+| Red lenta (2,5 s) y se toca dos veces | 2 peticiones y el aviso se queda | 1 petición; el aviso sigue hasta la respuesta y se quita |
+
+**Las otras ventanas:** ninguna se queda abierta al salir bien. Petición y textos, los mismos.
+
+**Límites**
+- En la ficha, el aviso se quita antes de enviar, así que si falla hay que volver a abrirlo. Es lo que ya hacía y no se ha tocado.
+- No se ha mirado en un móvil real.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
 ## 28-dic-2026 · SCRUM-1762bf · Una respuesta que llega tarde no te mueve de pantalla ni pinta encima de otra
 
 **Medido contra:** `origin/main` = `499ebb84dfff20681458e5645f6b861a8b7afc90` · 2026-12-28T13:54:00Z
