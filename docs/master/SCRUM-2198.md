@@ -1509,6 +1509,20 @@ abrir, y otra persona cambiando un punto y las notas.
 - 🟠 Si suben las respuestas y su contestación se pierde, al abrir sin red la copia puede enseñarlas sin contestar hasta que vuelva la red.
 - 🟠 La fecha de la firma sigue siendo la del día en que sube.
 
+## 2198ag · Un trabajo cerrado tampoco cuenta como visita abierta
+
+**Puesto:** S4 · **Rama:** `scrum-2198ag-cerrado-tambien` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:42:00Z
+A9: comprobación → `tests/scrum2198h-crear-visita.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`
+
+**Decisión de Luis:** «sí, que un trabajo cerrado con la revisión a medias deje crear otra visita, cambia esa prueba y súbelo» (2026-12-28T16:08:19Z, 580dcf26-1671-4f45-ab3b-9d7f4fbd42bf) y «sí, cambia también las otras dos pruebas del trabajo cerrado a medias y súbelo» (2026-12-28T16:10:35Z, 3e263b36-c610-4ccf-83e4-67373f676a7f), escritas por Luis en la ventana del orquestador. La segunda cubre A4 y A4b de `scrum2198af-servidor` y la comprobación de `scrum2198af-postgres`.
+
+Cambia lo que exigía H4 de `scrum2198h`: con el trabajo cerrado, crear otra visita daba 409. Ahora, cerrado a medias, se puede crear otra, y la agenda, la
+ficha y el buscador dejan de enseñar la vieja. La revisión sigue pendiente. Con la visita abierta, archivada o completada, H4 exige lo mismo que antes.
+
+Sustituye a la regla de 2198af («cerrado cuenta si es el último de su revisión») y quita su límite.
+
 ## 2198ai · Los datos que faltaban en el papel de la revisión
 
 **Puesto:** S1 · **Rama:** `scrum-2198ai-datos-en-el-papel` · 28-dic-2026
@@ -1544,16 +1558,3 @@ Solo en los partes con lista de comprobación, y con Mantenimientos encendido. U
 - 🟠 La pantalla no enseña al firmar la marca, el modelo, el nº de serie ni el nº de autorización, y van en lo que se firma. Tampoco avisa de que falten.
 - 🟠 El nombre, el NIF, la dirección y el teléfono de la empresa se siguen leyendo de su ficha al generar el papel, en todos los partes.
 - 🟠 En un autónomo, el nº de autorización lo identifica, y dentro de lo firmado no se puede borrar sin romper la huella.
-## 2198ag · Un trabajo cerrado tampoco cuenta como visita abierta
-
-**Puesto:** S4 · **Rama:** `scrum-2198ag-cerrado-tambien` · 28-dic-2026
-**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:42:00Z
-A9: comprobación → `tests/scrum2198h-crear-visita.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`
-
-**Decisión de Luis:** «sí, que un trabajo cerrado con la revisión a medias deje crear otra visita, cambia esa prueba y súbelo» (2026-12-28T16:08:19Z, 580dcf26-1671-4f45-ab3b-9d7f4fbd42bf) y «sí, cambia también las otras dos pruebas del trabajo cerrado a medias y súbelo» (2026-12-28T16:10:35Z, 3e263b36-c610-4ccf-83e4-67373f676a7f), escritas por Luis en la ventana del orquestador. La segunda cubre A4 y A4b de `scrum2198af-servidor` y la comprobación de `scrum2198af-postgres`.
-
-Cambia lo que exigía H4 de `scrum2198h`: con el trabajo cerrado, crear otra visita daba 409. Ahora, cerrado a medias, se puede crear otra, y la agenda, la
-ficha y el buscador dejan de enseñar la vieja. La revisión sigue pendiente. Con la visita abierta, archivada o completada, H4 exige lo mismo que antes.
-
-Sustituye a la regla de 2198af («cerrado cuenta si es el último de su revisión») y quita su límite.
