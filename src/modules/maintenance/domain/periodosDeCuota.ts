@@ -13,7 +13,6 @@
 // Aquí no se emite nada ni se avisa a nadie.
 import type { Prisma } from '@prisma/client';
 import { diaNaturalEn } from '../../../core/zonaDelMerchant';
-import { conAlgoTrasElTitulo } from '../../invoicing/infra/pdf/conceptoLinea';
 import { aFecha, SOLO_REVISIONES, sumarMeses } from './agendaRevisiones';
 import { historialDelPlan } from './revisionDeFuera';
 
@@ -67,10 +66,10 @@ function esDeEsteRitmo(p: Dias, intervalMonths: number): boolean {
 const escrito = (dia: string) => dia.split('-').reverse().join('/');
 /**
  * Lo que dice en la factura una línea de la cuota: su concepto y el periodo. Si el concepto lleva una descripción (detrás de un salto de
- * línea, SCRUM-603), el periodo va en el título.
+ * línea, SCRUM-603), el periodo va al final de la primera línea, que es el título. Partirlos es cosa del PDF: aquí no se parte nada.
  */
 export function conceptoConPeriodo(concepto: string, p: Dias): string {
-  return conAlgoTrasElTitulo(concepto, `, periodo del ${escrito(p.periodStart)} al ${escrito(masDias(p.periodEnd, 1))}`);
+  return concepto.replace(/\s*(?=\n|$)/, `, periodo del ${escrito(p.periodStart)} al ${escrito(masDias(p.periodEnd, 1))}`);
 }
 
 /** Los que han empezado a día `hasta`, en orden. */
