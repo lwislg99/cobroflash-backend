@@ -1239,7 +1239,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
       : firmar(tx));
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db: Prisma.TransactionClient) => conSuRevision(db, async (tx) => (await dejarLaFicha(tx, found.parte, parte), tx.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db: Prisma.TransactionClient) => conSuRevision(db, async (tx: Prisma.TransactionClient) => (await dejarLaFicha(tx, found.parte, parte), tx.parteTrabajo.update({
       where: { id: parte.id, firmadoTecnicoAt: null },
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
@@ -1338,7 +1338,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     // SCRUM-1302s: la ranura del cliente, leída vacía, va en el `where` (ver `/firmar-tecnico`).
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), async (db) => (await dejarLaFicha(db, found.parte, parte), db.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), async (db: Prisma.TransactionClient) => (await dejarLaFicha(db, found.parte, parte), db.parteTrabajo.update({
       where: { id: parte.id, firmadoAt: null },
       data: {
         // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.

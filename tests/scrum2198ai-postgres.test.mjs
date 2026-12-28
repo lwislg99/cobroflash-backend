@@ -22,13 +22,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'const copiada = await guardarLaFicha(tx, abierta, alDia) ? listaDelParte(alDia) as ListaDelParte : primera;', a: 'const copiada = primera;', cae: 'segunda visita' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: "estado: 'borrador', checklist: { equals: leido.checklist as Prisma.InputJsonValue } }", a: "estado: 'borrador' }", cae: 'guardado colado' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'where: { merchantId, id: { in: ids } }', a: 'where: { id: { in: ids } }', cae: 'otra empresa' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conSuRevision(db, async (tx) => (await dejarLaFicha(tx, found.parte, parte),', a: 'conSuRevision(db, async (tx) => (', cae: 'tras firmar' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'async (db) => (await dejarLaFicha(db, found.parte, parte),', a: 'async (db) => (', cae: 'dos firmas en momentos' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'conSuRevision(db, async (tx: Prisma.TransactionClient) => (await dejarLaFicha(tx, found.parte, parte),', a: 'conSuRevision(db, async (tx: Prisma.TransactionClient) => (', cae: 'tras firmar' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'async (db: Prisma.TransactionClient) => (await dejarLaFicha(db, found.parte, parte),', a: 'async (db: Prisma.TransactionClient) => (', cae: 'dos firmas en momentos' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'equals: found.parte.checklist as Prisma.InputJsonValue };', a: 'equals: parte.checklist as Prisma.InputJsonValue };', cae: 'contestar' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'huella: huellaDelParte(alDia),', a: 'huella: huellaDelParte(found.parte),', cae: 'tras firmar' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'select: { firmadoTecnicoDni: true } }))?.firmadoTecnicoDni ?? null', a: 'select: { firmadoTecnicoNombre: true } }))?.firmadoTecnicoNombre ?? null', cae: 'tras firmar' },
 ];
-const opciones = { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' };
 
 let prisma; let srv;
 before(async () => {
@@ -128,7 +127,7 @@ async function comoAntes(c, id) {
 }
 const cambiado = (r) => assert.deepEqual([r.status, r.cuerpo.error], [409, 'parte_cambiado']);
 
-test('sin firmar se copia otra vez de la ficha; tras firmar, cambiarla no mueve ni el papel ni la huella', opciones, () => conRevision(async (c) => {
+test('sin firmar se copia otra vez de la ficha; tras firmar, cambiarla no mueve ni el papel ni la huella', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p = await c.abrir();
   assert.deepEqual(datos((await c.fila(p.id)).checklist), HOY);
   assert.deepEqual((await c.fila(p.id)).checklist.elementos[0], { id: c.detector.id, nombre: 'Detector', ubicacion: null, marca: 'Marca', modelo: null, serie: null }, 'un hueco en blanco no es un dato');
@@ -158,7 +157,7 @@ test('sin firmar se copia otra vez de la ficha; tras firmar, cambiarla no mueve 
   assert.doesNotMatch(abierto, /X1234567L/, '🔴 el DNI sale al abrir el parte');
 }));
 
-test('dos firmas en momentos distintos con la ficha cambiada en medio: valen las dos, con la misma huella', opciones, async () => {
+test('dos firmas en momentos distintos con la ficha cambiada en medio: valen las dos, con la misma huella', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
   for (const [una, otra] of [['tecnico', 'cliente'], ['cliente', 'tecnico']]) {
     await conRevision(async (c) => {
       const p = await c.abrir();
@@ -176,7 +175,7 @@ test('dos firmas en momentos distintos con la ficha cambiada en medio: valen las
   }
 });
 
-test('las dos firmas a la vez con la ficha recién cambiada: entran las dos', opciones, () => conRevision(async (c) => {
+test('las dos firmas a la vez con la ficha recién cambiada: entran las dos', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p = await c.abrir();
   await bien(c.guardar(p.id, { checklist: todo(c) }));
   await c.cambiarLaFicha();
@@ -185,7 +184,7 @@ test('las dos firmas a la vez con la ficha recién cambiada: entran las dos', op
   assert.equal((await c.fila(p.id)).contenidoHash, huella);
 }));
 
-test('desde la segunda visita las dos dicen lo mismo, y ya no se vuelve a copiar', opciones, () => conRevision(async (c) => {
+test('desde la segunda visita las dos dicen lo mismo, y ya no se vuelve a copiar', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p1 = await c.abrir();
   await bien(c.guardar(p1.id, { checklist: { respuestas: [punto('red', null)] } }));
   await c.cambiarLaFicha();
@@ -202,7 +201,7 @@ test('desde la segunda visita las dos dicen lo mismo, y ya no se vuelve a copiar
   assert.deepEqual([datos((await c.fila(p1.id)).checklist), datos((await c.fila(p2.id)).checklist)], [DESPUES, DESPUES]);
 }));
 
-test('un parte abierto antes, sin estos datos, sigue como estaba: huella 3, papel sin ellos y sin DNI', opciones, () => conRevision(async (c) => {
+test('un parte abierto antes, sin estos datos, sigue como estaba: huella 3, papel sin ellos y sin DNI', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p = await c.abrir();
   await bien(c.guardar(p.id, { checklist: todo(c) }));
   await comoAntes(c, p.id);
@@ -231,7 +230,7 @@ async function firmarSinCobertura(c, id) {
   };
 }
 
-test('una firma guardada en el móvil antes de este cambio entra: con su huella 3 y con lo que se vio', opciones, async () => {
+test('una firma guardada en el móvil antes de este cambio entra: con su huella 3 y con lo que se vio', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
   for (const quien of ['tecnico', 'cliente']) {
     await conRevision(async (c) => {
       const p = await c.abrir();
@@ -245,7 +244,7 @@ test('una firma guardada en el móvil antes de este cambio entra: con su huella 
   }
 });
 
-test('una firma sin cobertura de un parte de ahora: entra si la ficha sigue igual, y si cambió se dice', opciones, async () => {
+test('una firma sin cobertura de un parte de ahora: entra si la ficha sigue igual, y si cambió se dice', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
   for (const quien of ['tecnico', 'cliente']) {
     await conRevision(async (c) => {
       const p = await c.abrir();
@@ -267,7 +266,7 @@ test('una firma sin cobertura de un parte de ahora: entra si la ficha sigue igua
   }
 });
 
-test('contestar con la ficha recién cambiada se guarda, y el móvil sigue con la huella buena', opciones, () => conRevision(async (c) => {
+test('contestar con la ficha recién cambiada se guarda, y el móvil sigue con la huella buena', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const p = await c.abrir();
   await c.cambiarLaFicha();
   const { huella } = await c.ver(p.id);
@@ -279,7 +278,7 @@ test('contestar con la ficha recién cambiada se guarda, y el móvil sigue con l
   await bien(c.tecnico(p.id, { huella: n.huella }));
 }));
 
-test('un guardado colado mientras se firma no se pierde ni se pisa: no se firma', opciones, () => conRevision(async (c) => {
+test('un guardado colado mientras se firma no se pierde ni se pisa: no se firma', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   const { conLaFichaDeAhora, guardarLaFicha } = requiere('../dist/modules/jobs/domain/listaComprobacion.js');
   const p = await c.abrir();
   await c.cambiarLaFicha();
@@ -293,7 +292,7 @@ test('un guardado colado mientras se firma no se pierde ni se pisa: no se firma'
   assert.equal((await c.fila(p.id)).checklist.respuestas[0].nota, 'Sin luz', '🔴 se ha perdido la respuesta del otro móvil');
 }));
 
-test('la ficha de otra empresa no entra, y un aparato que ya no está conserva lo copiado', opciones, () => conRevision(async (c) => {
+test('la ficha de otra empresa no entra, y un aparato que ya no está conserva lo copiado', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, () => conRevision(async (c) => {
   await conRevision(async (otra) => {
     const p = await c.abrir();
     const { checklist } = await c.fila(p.id);

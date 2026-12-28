@@ -13,7 +13,7 @@ const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: '(listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL)', a: '3', cae: 'un parte SIN lista da la huella de siempre' },
   { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'if (params.checklist && version !== 3) throw', a: 'if (false) throw', cae: 'cambiar cualquier dato de la lista' },
-  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: '      resultado: r.resultado,\n', a: '', cae: 'cambiar cualquier dato de la lista' },
+  { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: '\n      elementoId: r.elementoId,\n      resultado: r.resultado,\n', a: '\n      elementoId: r.elementoId,\n', cae: 'cambiar cualquier dato de la lista' },
   { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: 'checklist: listaCanonicaParte(params.checklist),', a: 'checklist: params.checklist,', cae: 'no depende del orden' },
   { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: "  'checklist',\n] as const;", a: '] as const;', cae: 'un parte firmado no admite' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'return vista ?? (listaDelParte(parte) ? huellaDelParte(parte) : null);', a: 'return vista;', cae: 'un guardado colado' },
