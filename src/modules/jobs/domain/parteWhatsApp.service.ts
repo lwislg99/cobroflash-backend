@@ -17,7 +17,7 @@ import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/en
 import { sendWhatsAppDocument, sendWhatsAppTemplate, uploadWhatsAppMedia } from '../../../integrations/whatsapp';
 import { buildAlbaranFirmado } from '../../../integrations/whatsappTemplates';
 import { SEND_FAILURE_MESSAGES, type SendFailureReason } from '../../../lib/sendOutcome';
-import { isServiceWindowOpen } from '../../messaging/domain/whatsappLog.service';
+import { extractWaMessageId, isServiceWindowOpen } from '../../messaging/domain/whatsappLog.service';
 import { fechaYHoraDeFirma } from './firmasDelParte';
 
 /** El espacio del cerrojo es propio: 1748 a 1751 ya tienen dueño. */
@@ -116,19 +116,35 @@ async function reservarEnvio(merchantId: number, parteId: number, customerId: nu
 const soltarReserva = (id: number) => prisma.whatsAppMessage.deleteMany({ where: { id, status: 'queued' } });
 
 /**
- * Salió: la reserva sobra en cuanto consta la fila del sender, que se escribe sin esperarla. Si no llega a
- * constar, la constancia es la propia reserva: sin ella, otra pestaña lo mandaría otra vez.
+ * El proveedor lo aceptó: la reserva sobra en cuanto consta la fila del sender, que se escribe sin esperarla. Si no
+ * llega a constar, la constancia es la propia reserva, con el identificador del mensaje: sin ella, otra pestaña lo
+ * mandaría otra vez, y sin él, el aviso de que no llegó no encontraría a quién apuntárselo.
+ * Contesta si sigue constando como salido: `false` = ya han avisado de que no llegó (SCRUM-2202c).
  */
-async function cerrarReservaEnviada(id: number, merchantId: number, parteId: number, to: string): Promise<void> {
-  for (let i = 0; i < 10; i += 1) {
-    const fila = await prisma.whatsAppMessage.findFirst({
-      where: { ...deEsteParteA(merchantId, parteId, to), status: SALIDO },
-      select: { id: true },
-    });
-    if (fila) { await soltarReserva(id); return; }
+async function cerrarReservaEnviada(id: number, merchantId: number, parteId: number, to: string, waMessageId: string | null): Promise<boolean> {
+  // La de ESTE envío nace después de la reserva. Un fallo sin identificador es un intento anterior que no salió.
+  const suFila = async () => (await prisma.whatsAppMessage.findMany({
+    where: { ...deEsteParteA(merchantId, parteId, to), status: { not: 'queued' } },
+    select: { id: true, status: true, waMessageId: true },
+  })).find((f) => f.id > id && (f.status !== 'failed' || f.waMessageId));
+
+  let fila = await suFila();
+  for (let i = 0; !fila && i < 10; i += 1) {
     await new Promise((r) => setTimeout(r, 100));
+    fila = await suFila();
   }
-  await prisma.whatsAppMessage.update({ where: { id }, data: { status: 'sent' } });
+  if (!fila) {
+    try {
+      await prisma.whatsAppMessage.update({ where: { id }, data: { status: 'sent', waMessageId } });
+      return true;
+    } catch (e) {
+      // El identificador es único: si ya lo tiene otra, la fila del sender ha llegado mientras tanto.
+      fila = await suFila();
+      if (!fila) throw e;
+    }
+  }
+  await soltarReserva(id);
+  return fila.status !== 'failed';
 }
 
 /**
@@ -183,7 +199,10 @@ export async function sendParteFirmadoWhatsApp(p: {
       });
       r = await sendWhatsAppTemplate({ to, merchantId, ...msg, log });
     }
-    if (r?.ok) { await cerrarReservaEnviada(reserva.id, merchantId, parte.id, to); return { ok: true }; }
+    if (r?.ok) {
+      const consta = await cerrarReservaEnviada(reserva.id, merchantId, parte.id, to, extractWaMessageId(r.data));
+      return consta ? { ok: true } : noSalio();
+    }
     // Sin respuesta de Meta no se sabe si salió: la reserva se queda e impide otro durante un rato.
     if (r?.desenlace === 'sin_respuesta') return sinConfirmar();
     await soltarReserva(reserva.id);
