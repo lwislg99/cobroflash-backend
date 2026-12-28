@@ -1183,6 +1183,7 @@ function jobCierreSection(j, patch) {
  * dice que no hay a quién asignar.
  */
 async function abrirAsignar(j, refrescar) {
+  const alPulsar = pantallaDeAhora();
   let miembros = [];
   try {
     const r = await apiRequest('/admin/team');
@@ -1191,6 +1192,7 @@ async function abrirAsignar(j, refrescar) {
     showToast('No se pudo cargar el equipo', 'error');
     return;
   }
+  if (pantallaDeAhora() !== alPulsar) return; // SCRUM-1762bj · aún no se ha tocado nada: la ventana no se abre encima de otra pantalla
 
   const cuerpo = document.createElement('div');
   cuerpo.className = 'jobs-modal-cuerpo';
@@ -1327,6 +1329,9 @@ function importeComoHoy(tdImporte, j) {
 /** SCRUM-2008 · los compañeros a quien el técnico puede pasar un trabajo; los carga renderJobsView. */
 let companerosParaPasarEnLaLista = [];
 
+/** SCRUM-1762bj · dónde se está ahora. La respuesta que llega tarde no pinta la lista ni abre una ventana encima de otra pantalla. */
+const pantallaDeAhora = () => (window.location || {}).hash;
+
 function jobRow(j, container, equipo) {
   const tr = document.createElement('tr');
   tr.className = 'jobs-fila';
@@ -1338,7 +1343,8 @@ function jobRow(j, container, equipo) {
 
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: el dinero es admin-only (403)
 
-  const refresh = () => renderJobsView(container);
+  const laLista = pantallaDeAhora();
+  const refresh = () => { if (pantallaDeAhora() === laLista) renderJobsView(container); };
   // SCRUM-1762bi · `alGuardar` corre solo si ha salido bien, y antes de repintar la lista.
   const patch = async (body, okMsg, alGuardar) => {
     try {
@@ -1347,7 +1353,8 @@ function jobRow(j, container, equipo) {
       if (alGuardar) alGuardar();
       refresh();
     } catch (err) {
-      if (preguntarSiTerminar(err, () => patch({ ...body, aunqueFalten: true }, okMsg))) return; // SCRUM-2198af
+      // SCRUM-1762bj · si se ha ido, la pregunta no se le abre encima: se le dice que no se ha guardado.
+      if (pantallaDeAhora() === laLista) if (preguntarSiTerminar(err, () => patch({ ...body, aunqueFalten: true }, okMsg))) return; // SCRUM-2198af
       if (err?.data?.error === 'invalid_transition') showToast('Ese cambio de estado no está permitido.', 'error');
       else avisoDeFallo('No se pudo guardar', err);
     }
