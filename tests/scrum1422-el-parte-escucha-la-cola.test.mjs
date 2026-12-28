@@ -21,18 +21,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
+import { esperar, hastaQue } from './_hasta-que.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ID = 7;
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-/**
- * SCRUM-1422b · espera a que algo pase, con tope: si no pasa, lo dice el aserto que va detrás. Con un tiempo fijo y la máquina cargada, el
- * plazo vencía antes que la lectura de la cola que hay entre el toque en «Firmar» y el pad.
- */
-const hastaQue = async (pase, tope = 10_000) => {
-  const fin = Date.now() + tope;
-  while (!pase() && Date.now() < fin) await esperar(1);
-};
 const TRAZO = 'data:image/png;base64,' + 'A'.repeat(300);
 
 const parteDelServidor = (e) => ({
