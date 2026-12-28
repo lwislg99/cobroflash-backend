@@ -1430,22 +1430,6 @@ Peticiones y textos, los mismos.
 - No se ha mirado en un iPhone ni con un lector de pantalla.
 
 Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
-
-## 28-dic-2026 · SCRUM-1762be · Firmar sin cobertura con un cambio del parte sin subir
-
-**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:47:53Z
-**Skill UI:** cargada
-A9: comprobación → `tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs`
-
-En un parte corriente, con una nota, unas horas o una línea sin subir, al firmar sin cobertura se decía «No hace falta volver a firmar». Si ese
-cambio sube antes que la firma, sí hace falta. Ahora sale la frase que SCRUM-2198ae estrenó en los partes con lista: «Hay un cambio del parte sin
-subir: puede que tengas que volver a firmar.». Vale para el técnico y para el cliente. Sin nada pendiente, la de siempre.
-
-Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. Los albaranes no cambian. Va encima de SCRUM-2198ae.
-
-**Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
-
-Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
 ## 28-dic-2026 · SCRUM-1762bh · La pregunta de Bizum dura lo que tiene que durar, y «Duplicar» dice que está leyendo
 
 **Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T12:56:40Z
@@ -1479,3 +1463,19 @@ pregunta y se desarma con un reloj sin cancelar. Medido en yaqu.app a 390 y a 12
 **Límite:** no se ha mirado en un iPhone.
 
 Mutaciones: catálogo → tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs
+
+## 28-dic-2026 · SCRUM-1762be · Firmar sin cobertura con un cambio del parte sin subir
+
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:47:53Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs`
+
+En un parte corriente, con una nota, unas horas o una línea sin subir, al firmar sin cobertura se decía «No hace falta volver a firmar». Si ese
+cambio sube antes que la firma, sí hace falta. Ahora sale la frase que SCRUM-2198ae estrenó en los partes con lista: «Hay un cambio del parte sin
+subir: puede que tengas que volver a firmar.». Vale para el técnico y para el cliente. Sin nada pendiente, la de siempre.
+
+Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. Los albaranes no cambian. Va encima de SCRUM-2198ae.
+
+**Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
+
+Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
