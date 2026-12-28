@@ -351,6 +351,10 @@
     aManoRato: 'Un rato', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     aManoAnadir: 'Añadir', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     tramoQuitar: 'Quitar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    // [PENDIENTE microcopy oficial] — SCRUM-2198ad, en docs/microcopy/2026-12-28-SCRUM-2198-tiempo-de-otro-dia.md. Solo salen con los mantenimientos encendidos.
+    aManoDia: 'Día',
+    aManoDiaNoVale: 'Solo puedes apuntar tiempo de hoy o de los siete días de antes.',
+    aManoHoraNoVale: 'Esa hora no existe ese día, por el cambio de hora. Pon otra.',
     cambiadoMientrasEscribias: 'Esto ha cambiado en YaQu mientras lo escribías. Mira lo que hay y elige.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25174)
     firmadoSinGuardarEsto: 'El parte ya está firmado. Esto que escribiste no se ha guardado.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25174)
     pararAntesDeFirmar: 'Para el tiempo antes de firmar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
@@ -1555,12 +1559,27 @@
     return html + '</div>';
   }
 
+  /** SCRUM-2198ad · ¿se puede apuntar tiempo de otro día? Lo dice YaQu en `/admin/me` (`app.js`). Apagado, todo sigue como estaba. */
+  function hayOtroDia() { return window.appMantenimientosEncendidos === true; }
+  /**
+   * De hoy a siete días atrás, en el día del negocio. «Hoy» va vacío y no se manda: qué día es hoy lo sabe YaQu, y una ficha abierta desde ayer no.
+   * Los demás llevan su fecha escrita por lo mismo.
+   */
+  function pintarElDia(hoy) {
+    var opciones = '<option value="">' + esc(TEXTOS.tramosHoy) + '</option>';
+    for (var i = 1; i <= 7; i++) {
+      var dia = new Date(Date.parse(hoy + 'T12:00:00Z') - i * 86400000).toISOString().slice(0, 10);
+      opciones += '<option value="' + dia + '">' + esc((i === 1 ? nombreDelDia(dia, hoy) + ' · ' : '') + nombreDelDia(dia, dia)) + '</option>';
+    }
+    return '<label class="parte-a-mano-dia"><span>' + esc(TEXTOS.aManoDia) + '</span><select data-a-mano-dia="1">' + opciones + '</select></label>';
+  }
+
   /** «Añadir tiempo a mano», plegado (`<details>`, el patrón de PR-C): secundario, no estorba. */
-  function pintarAMano() {
+  function pintarAMano(hoy) {
     return (
-      '<details class="parte-a-mano" data-tramo-a-mano="1">' +
+      '<details class="parte-a-mano' + (hayOtroDia() ? ' parte-a-mano--dia' : '') + '" data-tramo-a-mano="1">' +
       '<summary class="parte-a-mano-cabeza">' + esc(TEXTOS.anadirAMano) + '</summary>' +
-      '<div class="parte-a-mano-cuerpo">' +
+      '<div class="parte-a-mano-cuerpo">' + (hayOtroDia() ? pintarElDia(hoy) : '') +
       '<label class="parte-a-mano-modo"><input type="radio" name="parte-a-mano-modo" value="rango" data-a-mano-modo="rango">' +
       '<span id="parte-a-mano-rango">' + esc(TEXTOS.aManoRango) + '</span></label>' +
       '<span class="parte-a-mano-rango">' +
@@ -1592,7 +1611,7 @@
         ? '<p class="parte-tiempo-desde" data-tramo-sin-subir="1" role="status">' + esc(TEXTOS.paradoSinSubir.replace('{hora}', horaDelParo(parte.paroPendiente, t))) + '</p>'
         : '') +
       pintarListaDeTramos(t, editable) +
-      (editable ? pintarAMano() : '') +
+      (editable ? pintarAMano(t.hoy) : '') +
       '<div class="parte-tiempo-aviso" data-tramo-aviso="1" role="status" aria-live="polite"></div>' +
       '</div>';
   }
@@ -3784,6 +3803,48 @@
   function avisarDelTiempo(contenedor, texto) {
     var hueco = contenedor.querySelector && contenedor.querySelector('[data-tramo-aviso]');
     if (hueco) hueco.textContent = texto || '';
+    // SCRUM-2198ad · parado desde las firmas y no ha podido ser: lo que se dice está más arriba, y se trae a la vista.
+    var deAbajo = texto && hueco && contenedor.querySelector('[data-parar-para-firmar][data-pulsado]');
+    if (deAbajo) { deAbajo.removeAttribute('data-pulsado'); traerALaVista(hueco, 'center'); }
+  }
+  function traerALaVista(nodo, donde) {
+    var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (nodo && nodo.scrollIntoView) nodo.scrollIntoView({ block: donde, behavior: quieto ? 'instant' : 'smooth' });
+  }
+
+  /**
+   * SCRUM-2198ad · «PARAR», TAMBIÉN JUNTO A «Para el tiempo antes de firmar». A 390 el de siempre queda más arriba, fuera de la vista, y había que
+   * buscarlo. Este pulsa aquél: es el mismo gesto, con su hora real si el tiempo es de otro día. Al parar se van los dos, y se sigue en «Firmar».
+   */
+  function ponerPararJuntoAlAviso(contenedor, aviso, selectorDeFirmar) {
+    if (!aviso || !aviso.insertAdjacentHTML) return;
+    aviso.insertAdjacentHTML('afterend', '<button type="button" class="parte-parar-para-firmar" data-parar-para-firmar="' + esc(selectorDeFirmar) + '">' +
+      esc(TEXTOS.tramoParar) + '</button>');
+    var boton = contenedor.querySelector('[data-parar-para-firmar]');
+    if (!boton) return;
+    boton.addEventListener('click', function () {
+      var elDeSiempre = contenedor.querySelector('[data-tramo-parar]');
+      if (!elDeSiempre) return;
+      boton.setAttribute('data-pulsado', '1');
+      elDeSiempre.click();
+    });
+    traerALaVista(boton, 'nearest');
+  }
+  function quitarPararJuntoAlAviso(contenedor) {
+    var boton = contenedor.querySelector && contenedor.querySelector('[data-parar-para-firmar]');
+    if (!boton) return;
+    var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
+    if (aviso && aviso.textContent === TEXTOS.pararAntesDeFirmar) aviso.remove();
+    var firmar = boton.hasAttribute('data-pulsado') && contenedor.querySelector(boton.getAttribute('data-parar-para-firmar'));
+    boton.remove();
+    if (firmar && firmar.focus) firmar.focus({ preventScroll: true });
+  }
+
+  /** SCRUM-2198ad · de 8 a 64 letras, cifras, `-` o `_`, como la pide YaQu. */
+  function claveDeUnTiempo() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    var azar = function () { return Math.random().toString(36).slice(2, 12); };
+    return 't-' + Date.now().toString(36) + '-' + azar() + azar();
   }
 
   /** La sección del tiempo con la vista que acaba de dar el servidor. También la usa el dictado (SCRUM-1682). */
@@ -3811,6 +3872,7 @@
       hueco.innerHTML = pintarDuracion(e ? e.value : parte.entrada, s ? s.value : parte.salida, editable, callada);
     }
     atarElTiempo(contenedor, parte, parteId, pedir);
+    if (!elTiempoImpideFirmar(parte)) quitarPararJuntoAlAviso(contenedor); // SCRUM-2198ad
   }
 
   function atarElTiempo(contenedor, parte, parteId, pedir) {
@@ -3823,7 +3885,7 @@
     var repintar = function (tiempo) { repintarElTiempo(contenedor, parte, parteId, pedir, tiempo); };
 
     var ocupado = false;
-    var accion = async function (ruta, metodo, cuerpo) {
+    var accion = async function (ruta, metodo, cuerpo, alFallar) {
       if (ocupado) return false;   // dos toques seguidos son UN gesto
       ocupado = true;
       try {
@@ -3835,6 +3897,7 @@
         if (r && r.tiempo) repintar(r.tiempo);
         return true;
       } catch (e) {
+        if (alFallar) alFallar(e);
         decirQueNo(e);
         return false;
       } finally {
@@ -3846,6 +3909,10 @@
       if (e && (e.code === 'tramo_ya_corriendo' || e.code === 'tramo_no_corriendo')) return;
       if (e && e.code === 'tramo_pide_hora_de_fin') { pedirLaHora(); return; }
       var suFrase = e && e.code === 'parte_locked' && e.data && e.data.message; // SCRUM-2198aa · firmado: repetirlo no va a servir
+      if (hayOtroDia() && e && (e.code === 'tramo_dia_invalido' || e.code === 'tramo_hora_invalida')) {
+        avisarDelTiempo(contenedor, e.code === 'tramo_dia_invalido' ? TEXTOS.aManoDiaNoVale : TEXTOS.aManoHoraNoVale);
+        return;
+      }
       avisarDelTiempo(contenedor, e && e.code === 'tramo_fin_antes_que_inicio'
         ? TEXTOS.tramoFinAntesQueInicio : suFrase || TEXTOS.noSeGuardoElCambio);
     };
@@ -3921,6 +3988,22 @@
         });
       }(chips[c]));
     }
+    // SCRUM-2198ad · cada tiempo lleva su clave, y el reintento del mismo, la misma: así YaQu sabe si ya lo tiene. Se queda mientras no se sepa si
+    // entró: con un sí la sección se pinta de nuevo y empieza sin clave; con un no de YaQu se olvida aquí.
+    var envio = null;
+    var apuntarAMano = async function (cuerpo) {
+      if (ocupado) return false;
+      var dia, clave; // apagado no van: sale lo mismo que antes
+      if (hayOtroDia()) {
+        dia = (de('[data-a-mano-dia]') || {}).value || undefined;
+        var que = JSON.stringify([dia, cuerpo]);
+        if (!envio || envio.que !== que) envio = { que: que, clave: claveDeUnTiempo() };
+        clave = envio.clave;
+      }
+      return accion('/admin/partes/' + parteId + '/tramos', 'POST', { de: cuerpo.de, a: cuerpo.a, minutos: cuerpo.minutos, dia: dia, claveEnvio: clave }, function (e) {
+        if (e && (e.status === 400 || e.status === 409)) envio = null;
+      });
+    };
     var anadir = de('[data-a-mano-anadir]');
     if (anadir) {
       anadir.addEventListener('click', function () {
@@ -3931,13 +4014,13 @@
           if (!desde.value) { desde.focus(); return; }
           if (!hasta.value) { hasta.focus(); return; }
           if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-          accion('/admin/partes/' + parteId + '/tramos', 'POST', { de: desde.value, a: hasta.value });
+          apuntarAMano({ de: desde.value, a: hasta.value });
           return;
         }
         var h = de('[data-a-mano-h]');
         var total = leerRato(h, de('[data-a-mano-min]'));
         if (!total || total < 1) { if (h && h.focus) h.focus(); return; }
-        accion('/admin/partes/' + parteId + '/tramos', 'POST', { minutos: total });
+        apuntarAMano({ minutos: total });
       });
     }
 
@@ -5457,11 +5540,14 @@
     // cliente — y eso, en un documento firmado, no se deshace.
     // SCRUM-890 · el aviso va DENTRO de la sección de firmas, junto al botón que se pulsó.
     // `.alert warning` y no `error`: no se ha roto nada, al parte le falta contenido.
+    var seQuiereFirmarEn = '[data-parte-firmar]'; // el botón que se ha pulsado
     var avisar = function (texto, arribaDe) {
       var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-firmas]');
       if (!seccion) return;
       var previo = seccion.querySelector('[data-parte-firma-rechazada]') || contenedor.querySelector('[data-parte-firma-rechazada]');
       if (previo && previo.remove) previo.remove();
+      var elParar = seccion.querySelector('[data-parar-para-firmar]');
+      if (elParar && elParar.remove) elParar.remove(); // SCRUM-2198ad
       var aviso = document.createElement('div');
       aviso.className = 'alert warning';
       aviso.setAttribute('role', 'alert');
@@ -5470,6 +5556,7 @@
       aviso.textContent = texto;
       if (arribaDe) arribaDe.insertBefore(aviso, arribaDe.firstChild);
       else seccion.appendChild(aviso);
+      if (texto === TEXTOS.pararAntesDeFirmar) ponerPararJuntoAlAviso(contenedor, aviso, seQuiereFirmarEn); // SCRUM-2198ad
       return aviso;
     };
     // SCRUM-307 · la firma recién hecha no ha valido porque el parte cambió: el aviso va en lo que ha cambiado, y
@@ -5686,6 +5773,7 @@
       var boton = contenedor.querySelector && contenedor.querySelector(par[0]);
       if (!boton || !boton.addEventListener) return;
       var abrirLaFirma = async function () {
+        seQuiereFirmarEn = par[0];
         // 🔴 SCRUM-307 (T1) · EL PAD ENSEÑA LO GUARDADO. Primero se reintenta lo que se quedó sin guardar
         // y se espera a lo que está de camino (el toque en «Firmar» es el que saca el cursor de la
         // casilla). Si con eso ha salido un aviso NUEVO, el pad no se le pone encima: se lee antes. Con
