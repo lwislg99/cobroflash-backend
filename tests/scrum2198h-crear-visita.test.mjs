@@ -138,23 +138,25 @@ test('SCRUM-2198h H3 · nace un trabajo agendado con su gente, su fecha y su ins
   assert.deepEqual(globalThis.__waDryRunOutbox, [], '🔴 ha salido un WhatsApp');
 });
 
-test('SCRUM-2198h H4 · con la visita abierta lo dice y no crea otra; completada o archivada, sí', async () => {
+test('SCRUM-2198h H4 · con la visita abierta lo dice y no crea otra; cerrada, completada o archivada, sí', async () => {
   const { jobId } = (await crear()).cuerpo;
   const otra = await crear({ scheduledAt: '2027-01-20T09:00:00Z' });
   const abierta = { jobId, scheduledAt: '2027-01-12T08:00:00.000Z', dueOn: '2027-01-10' };
   assert.deepEqual(otra, { status: 409, cuerpo: { error: 'visit_already_open', details: abierta } });
   assert.equal(T.job.length, 1);
-  T.job[0].status = 'cerrado';
-  assert.equal((await crear()).status, 409, 'cerrar el trabajo no completa la revisión');
-  assert.deepEqual((await pedir('GET', `/instalaciones/${INST}`)).cuerpo.plans.map((p) => p.openVisit), [abierta]);
-  const agenda = (await pedir('GET', '/revisiones')).cuerpo;
-  assert.deepEqual(['vencidas', 'esteMes', 'proximas'].flatMap((k) => agenda[k].revisiones.map((x) => x.openVisit)).at(0), abierta);
+  const enLaFicha = async () => (await pedir('GET', `/instalaciones/${INST}`)).cuerpo.plans.map((p) => p.openVisit);
+  const enLaAgenda = async () => { const agenda = (await pedir('GET', '/revisiones')).cuerpo; return ['vencidas', 'esteMes', 'proximas'].flatMap((k) => agenda[k].revisiones.map((x) => x.openVisit)).at(0); };
+  assert.deepEqual([await enLaFicha(), await enLaAgenda()], [[abierta], abierta]);
 
-  T.job[0].archivedAt = new Date();
+  // SCRUM-2198ag: a un trabajo cerrado ya no va a ir nadie. La revisión sigue pendiente, y se puede crear otra visita.
+  T.job[0].status = 'cerrado';
+  assert.deepEqual([await enLaFicha(), await enLaAgenda()], [[null], null]);
+  assert.equal((await crear()).status, 201, 'cerrada a medias = hay que volver');
+  T.job[1].archivedAt = new Date();
   assert.equal((await crear()).status, 201, 'archivada = no se hizo');
-  T.job[1].maintenanceCompletedOn = new Date();
+  T.job[2].maintenanceCompletedOn = new Date();
   assert.equal((await crear()).status, 201, 'completada = toca la siguiente');
-  assert.equal(T.job.length, 3);
+  assert.equal(T.job.length, 4);
 });
 
 test('SCRUM-2198h H5 · pausado no; la hora lleva su zona; sin técnico es el propietario, dicho y no olvidado', async () => {
