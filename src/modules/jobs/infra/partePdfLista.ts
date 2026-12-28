@@ -16,6 +16,13 @@ export const LISTA_PDF_ROTULOS = {
   norma: 'Norma de referencia: ',
   fechaNorma: '{norma} · texto del {fecha}',
   instalacion: 'Instalación: ',
+  // SCRUM-2198ai · APROBADOS por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25352)
+  marcaYModelo: 'Marca y modelo',
+  serie: 'Número de serie',
+  aparatos: 'Aparatos de la instalación',
+  aparato: 'Aparato',
+  noConsta: 'No consta',
+  autorizacion: 'Nº de autorización: ',
   resumen: 'Resultado: ',
   soloPendientes: 'En esta visita solo se miran los puntos que quedaron pendientes.',
   punto: 'Punto',
@@ -42,7 +49,7 @@ export interface Lienzo {
   color: { tinta: string; texto: string; suave: string; borde: string; fondo: string };
   abajo: () => number;
   tituloDeSeccion: (t: string, conLoSuyo?: number) => void;
-  rotuloYValor: (rotulo: string, valor: string) => void;
+  rotuloYValor: (rotulo: string, valor: string, ...mas: [rotulo: string, valor: string][]) => void;
   rellenar: (plantilla: string, datos: Record<string, string>) => string;
   /** «AAAA-MM-DD» → «DD/MM/AAAA». */
   fecha: (iso: string) => string;
@@ -56,6 +63,8 @@ const CABECERA = 20;
 const clave = (c: Casilla) => `${c.puntoId}/${c.elementoId ?? ''}`;
 const pendientesDe = (l: ListaDelParte) => new Set((listaParaVer({ checklist: l }).checklist?.faltan ?? []).map(clave));
 
+const marcaYModelo = (e: ListaDelParte['elementos'][number]) => [e.marca, e.modelo].filter(Boolean).join(' ') || R.noConsta;
+
 /** Qué lista, de qué instalación y cuántos hay de cada. Va al empezar, y otra vez sobre las firmas si caen solas en una hoja. */
 export function pintarResumen(l: ListaDelParte, z: Lienzo, conNorma = false): void {
   const pendientes = pendientesDe(l);
@@ -64,6 +73,10 @@ export function pintarResumen(l: ListaDelParte, z: Lienzo, conNorma = false): vo
     z.rotuloYValor(R.norma, l.lista.fechaNorma ? z.rellenar(R.fechaNorma, { norma: l.lista.norma, fecha: z.fecha(l.lista.fechaNorma) }) : l.lista.norma);
   }
   if (l.instalacion) z.rotuloYValor(R.instalacion, [l.instalacion.nombre, l.instalacion.ubicacion].filter(Boolean).join(' · '));
+  // SCRUM-2198ai · solo al empezar: sobre las firmas basta con decir qué instalación es.
+  if (conNorma && l.instalacion && l.autorizacion !== undefined) {
+    z.rotuloYValor(`${R.marcaYModelo}: `, `${marcaYModelo(l.instalacion)} · `, [`${R.serie}: `, l.instalacion.serie || R.noConsta]);
+  }
   const cuantos = (r: ResultadoPunto) => l.respuestas.filter((x) => x.resultado === r && !pendientes.has(clave(x))).length;
   z.rotuloYValor(R.resumen, [
     ...(['bien', 'mal', 'no_aplica'] as const).map((r) => `${R.resultados[r]}: ${cuantos(r)}`),
@@ -111,6 +124,30 @@ export function pintarLista(l: ListaDelParte, numeroDeFoto: ReadonlyMap<number, 
     pintar(y + 6);
     doc.y = y + CABECERA;
   };
+
+  // ── Los aparatos, con lo que decía su ficha al firmar (SCRUM-2198ai) ─────────────────────────
+  if (l.autorizacion !== undefined && l.elementos.length) {
+    const anchos = [W - 300, 170, 130];
+    const equis = [M, M + anchos[0], M + anchos[0] + anchos[1]];
+    const celdas = (textos: string[], y: number) => textos.forEach((t, i) => doc.text(t, equis[i] + PAD, y, { width: anchos[i] - PAD * 2 }));
+    const filas = l.elementos.map((e) => {
+      const textos = [equipo(e.id), marcaYModelo(e), e.serie || R.noConsta];
+      return { textos, alto: Math.max(...textos.map((t, i) => altoDe(t, anchos[i] - PAD * 2, 10))) + 8 };
+    });
+    z.tituloDeSeccion(R.aparatos, CABECERA + filas[0].alto);
+    filas.forEach(({ textos, alto }, i) => {
+      const salta = doc.y + (i === 0 ? CABECERA : 0) + alto > z.abajo();
+      if (salta) doc.addPage();
+      if (salta || i === 0) banda((y) => celdas([R.aparato, R.marcaYModelo, R.serie], y));
+      const y = doc.y;
+      doc.fontSize(10).font('Helvetica').fillColor(color.texto);
+      celdas(textos, y + 4);
+      raya(y + alto);
+      doc.y = y + alto;
+    });
+    doc.x = M;
+    doc.y += 12;
+  }
 
   // ── Los puntos de esta visita ────────────────────────────────────────────────────────────────
   const colRes = 86;

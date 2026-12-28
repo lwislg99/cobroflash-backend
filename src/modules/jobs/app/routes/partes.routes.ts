@@ -63,7 +63,7 @@ import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; /
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
-import { algoContestado, contestarLista, listaDeAntesDeSubir, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
+import { algoContestado, conLaFichaDeAhora, contestarLista, guardarLaFicha, listaDeAntesDeSubir, listaDelParte, llevaLosDatosDeLasFichas, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
 import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; // SCRUM-2198g
 import { recordAudit, recordAuditOrThrow } from '../../../system/audit.service'; // SCRUM-2046 · SCRUM-2198x
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
@@ -446,6 +446,11 @@ async function firmarLoQueSeVio(parte: any, huellaVista: string | null, escribir
   });
 }
 
+/** SCRUM-2198ai · con la firma queda escrito lo que se copió de las fichas; si el parte cambió entre medias, no se firma. */
+async function dejarLaFicha(tx: Prisma.TransactionClient, leido: any, ahora: any): Promise<void> {
+  if (!(await guardarLaFicha(tx, leido, ahora))) throw new ParteCambiadoError();
+}
+
 /** Las veces que un guardado vuelve a empezar porque el parte cambió de estado mientras viajaba. */
 const REINTENTOS_DEL_GUARDADO = 3;
 
@@ -801,7 +806,8 @@ router.get('/:id', async (req: any, res) => {
         return null;
       });
     const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
-    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...listaParaVer(found.parte), huella: huellaDelParte(found.parte), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
+    const alDia = await conLaFichaDeAhora(prisma, found.parte); // SCRUM-2198ai · la huella, con lo que se firmaría ahora
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...listaParaVer(alDia), huella: huellaDelParte(alDia), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -827,6 +833,11 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { id: true, data: true, mime: true, texto: true, createdAt: true },
   });
+  // SCRUM-2198ai · el DNI que se copió AL FIRMAR, nunca el de su ficha de ahora. La columna no sale en las lecturas: aquí se pide.
+  // Solo en los partes que llevan los datos de las fichas: el papel de los firmados antes no cambia.
+  const dniDelTecnico = llevaLosDatosDeLasFichas(parte)
+    ? (await prisma.parteTrabajo.findFirst({ where: { id: parte.id, merchantId }, select: { firmadoTecnicoDni: true } }))?.firmadoTecnicoDni ?? null
+    : undefined;
   let tiempo = null;
   try {
     // SCRUM-2187 · lo escrito a mano, con la zona con la que se GUARDÓ. Lo fichado, con la de pintar (2187d).
@@ -863,6 +874,7 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
     firmas: firmasParaVer(parte, zona),
     contenidoHash: parte.contenidoHash ?? null,
     lista: listaDelParte(parte), // SCRUM-2198k
+    dniDelTecnico,
   };
 }
 
@@ -921,7 +933,7 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     if (!found.ok) {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
-    const { parte } = found;
+    const parte = await conLaFichaDeAhora(prisma, found.parte); // SCRUM-2198ai
 
     // SCRUM-1078: `precios` es del admin; el técnico, con uno solo, ve rechazada la petición entera.
     if (!seesAllJobs(req.userRole)) {
@@ -1088,7 +1100,7 @@ router.patch('/:id', async function editarParte(req: any, res: Response, _next?:
     // casa se vuelve a empezar, y con el estado nuevo deciden los candados de arriba.
     // SCRUM-1535b · y sólo si sigue con la factura que se leyó (ninguna): facturar no cambia el estado.
     // SCRUM-2198p · y, si toca la lista, sólo si sigue siendo la que se leyó: el otro móvil pudo guardar entre medias.
-    const laMismaLista = { equals: parte.checklist as Prisma.InputJsonValue };
+    const laMismaLista = { equals: found.parte.checklist as Prisma.InputJsonValue };
     let updated;
     try {
       updated = data.checklist === undefined
@@ -1165,7 +1177,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     if (!found.ok) {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
-    const { parte } = found;
+    const parte = await conLaFichaDeAhora(prisma, found.parte); // SCRUM-2198ai
 
     // Mismo código `parte_locked` que la del cliente: la cola lo trata como ÉXITO al drenar.
     const ranura = puedeFirmarTecnico(parte);
@@ -1227,7 +1239,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
       : firmar(tx));
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db: Prisma.TransactionClient) => conSuRevision(db, (tx) => tx.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db: Prisma.TransactionClient) => conSuRevision(db, async (tx: Prisma.TransactionClient) => (await dejarLaFicha(tx, found.parte, parte), tx.parteTrabajo.update({
       where: { id: parte.id, firmadoTecnicoAt: null },
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
@@ -1241,7 +1253,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
       },
-    })));
+    }))));
     } catch (e: any) {
       if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
@@ -1264,7 +1276,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     if (!found.ok) {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
-    const { parte } = found;
+    const parte = await conLaFichaDeAhora(prisma, found.parte); // SCRUM-2198ai
 
     // 🔴 SCRUM-653 · EL CANDADO PASA A SER POR RANURA, NO POR ESTADO.
     //
@@ -1326,7 +1338,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     // SCRUM-1302s: la ranura del cliente, leída vacía, va en el `where` (ver `/firmar-tecnico`).
     let updated;
     try {
-    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), (db) => db.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaParaFirmar(parte, huellaVista), async (db: Prisma.TransactionClient) => (await dejarLaFicha(db, found.parte, parte), db.parteTrabajo.update({
       where: { id: parte.id, firmadoAt: null },
       data: {
         // SCRUM-1226: sube, nunca baja. Los precios de un parte facturado los cierra `invoiceId`, que aquí no se escribe.
@@ -1340,7 +1352,7 @@ router.post('/:id/firmar', async (req: any, res) => {
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? versionDeContenido(parte),
       },
-    }));
+    })));
     } catch (e: any) {
       if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
