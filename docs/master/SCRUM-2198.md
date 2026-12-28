@@ -1727,4 +1727,7 @@ Para facturar aún no hay pantalla. En la de la cuota (2198ak) cambian dos aviso
 - 🟠 Con «tras la revisión», sin la revisión hecha no se puede facturar aunque se quiera: hay que cambiar cuándo se factura.
 - 🟠 Al cambiar el precio, sin cambiar cada cuánto se cobra, lo atrasado sin facturar también sale con el precio nuevo.
 - 🟠 No queda apuntado quién marcó un periodo como «facturado fuera» o «no se cobra».
+- 🟠 Con «tras la revisión», una que tocaba en un periodo y se hizo en el siguiente deja facturar los dos, cada uno una vez. Si no contara, el segundo se atascaría.
+- 🟠 Con «tras la revisión», una cuota más frecuente que las revisiones deja periodos esperando. Al guardarla no se avisa.
+- 🟠 Quien abra el candado añade una prueba de que no sale ninguno de los dos recordatorios: la de ahora solo mira que el fichero use los periodos.
 - 🟠 Las tres rutas aún no las usa ninguna pantalla: están en `scripts/_sin-consumir-declarados.json`.

@@ -253,7 +253,7 @@
     faltaCuando: 'Elige cuándo se factura.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     malDia: 'Esa fecha no vale. Mírala otra vez.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     hastaAntes: 'La fecha de «hasta cuándo» no puede ser anterior a la de «desde cuándo».', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
-    antesDeLoFacturado: 'Ya hay periodos facturados. Lo nuevo puede empezar desde el {fecha}.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25384)
+    antesDeLoFacturado: 'Esa fecha pisa periodos que ya hay. Lo nuevo puede empezar desde el {fecha}.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25393)
     totalAlto: 'El total es demasiado alto. Revisa las cantidades y los precios.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     cambiadaPorOtro: 'Alguien ha cambiado esta cuota mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la cuota como está ahora.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     cambiadaAntesDeQuitar: 'Alguien ha cambiado esta cuota. Mírala como está ahora antes de quitarla.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)

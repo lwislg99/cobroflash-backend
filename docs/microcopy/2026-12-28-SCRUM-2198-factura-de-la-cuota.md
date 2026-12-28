@@ -1,8 +1,6 @@
 # La factura de una cuota de mantenimiento
 
-**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25384.
-
-La frase del apartado 3 es nueva y está por firmar. No la pinta ningún código.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25384. La frase de `de_otro_ritmo`, en el comentario 25392, y la de la fecha que pisa periodos, en el 25393.
 
 ## 1 · Lo que dice cada línea de la factura
 
@@ -16,7 +14,7 @@ Por ejemplo: «Conexión con la central, periodo del 01/07/2026 al 01/07/2027».
 
 Esta ya se lee en el formulario de la cuota (`public/dashboard/js/mantenimientosView.js`), si la fecha pisa lo que ya hay:
 
-> Ya hay periodos facturados. Lo nuevo puede empezar desde el {fecha}.
+> Esa fecha pisa periodos que ya hay. Lo nuevo puede empezar desde el {fecha}.
 
 Las demás esperan a su pantalla: el servidor contesta con un código y ningún texto. Van en tabla y no como cita porque ningún código las pinta todavía.
 
@@ -32,13 +30,8 @@ Las demás esperan a su pantalla: el servidor contesta con un código y ningún 
 | `periodo_no_facturable` · `baja` | Este periodo empieza después de la baja. |
 | `periodo_no_facturable` · `fuera_de_yaqu` | Este periodo está marcado como facturado fuera de YaQu. |
 | `periodo_no_facturable` · `no_se_cobra` | Este periodo está marcado como que no se cobra. |
+| `periodo_no_facturable` · `de_otro_ritmo` | Este periodo es de antes de cambiar cada cuánto se cobra, y YaQu no guarda qué precio tenía. Haz una factura aparte y márcalo como facturado fuera de YaQu. |
 | `instalacion_con_facturas` | Esta instalación tiene cuotas facturadas y no se puede borrar. Si ya no se cobra, pon hasta cuándo. |
 | `factura_sin_lineas` | La cuota suma cero: no hay nada que facturar. |
 
 `facturacion_no_disponible`, `sii_declarado`, `sii_no_consta`, `tipo_iva_no_emitible`, `causa_linea_no_emitible` y `serie_ocupada` son los de las demás facturas.
-
-## 3 · Por firmar
-
-| Código | Frase propuesta |
-|---|---|
-| `periodo_no_facturable` · `de_otro_ritmo` | Este periodo es de antes de cambiar cada cuánto se cobra, y YaQu no guarda qué precio tenía. Haz una factura aparte y márcalo como facturado fuera de YaQu. |

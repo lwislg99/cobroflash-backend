@@ -39,7 +39,7 @@ test('SCRUM-2198an V1 · si el primer día pisa lo facturado se dice desde cuán
   p.desde().focus = () => { conFoco = !p.desde().disabled; }; // apagado, el navegador no se lo da
   await p.pon(0, '2027-06-01'); await p.enviar();
   await new Promise((r) => setTimeout(r, 5));
-  assert.equal(p.error(), 'Ya hay periodos facturados. Lo nuevo puede empezar desde el 01/01/2028.');
+  assert.equal(p.error(), 'Esa fecha pisa periodos que ya hay. Lo nuevo puede empezar desde el 01/01/2028.');
   assert.equal(p.conflicto(), '', 'nadie más la ha cambiado');
   assert.ok(p.desde().classList.contains('input-error'));
   assert.equal(conFoco, true, 'el foco, en la fecha que hay que cambiar');
