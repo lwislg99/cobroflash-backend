@@ -1055,38 +1055,6 @@ A 1280, once capturas de 2600 px de alto (las dos fichas y la lista) son idénti
 se pidió idéntico. La pregunta que sale al pulsar no dice el importe: su texto necesita firma. No probado en un móvil real.
 
 Mutaciones: catálogo → tests/scrum1762at-importe-a-la-vista.test.mjs
-## 27-dic-2026 · SCRUM-1762av · La cabecera del trabajo salta de fila antes que tapar el título
-
-**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:25:52Z
-**Skill UI:** cargada
-A9: comprobación → `tests/scrum1762av-cabecera-que-salta.test.mjs`
-
-En la ficha del trabajo, con un rótulo de tramo largo, el botón de cobrar dejaba el título en 0 px a 1280 y se salía a 1024; a 800 lo tapaba
-también uno normal. Ahora, de 721 a 1200 px las acciones van en su propia fila, y desde 1201 el botón que no cabe en su columna baja a la
-siguiente, entero y en una línea. Medido en Chromium como en SCRUM-1762at, con 12.345,67 €. En ningún caso se tapa ni se sale nada:
-
-| Ancho | Título con «Anticipo (778,03 €)», antes → ahora | Con 52 letras y con 47 sin espacios | El botón largo |
-|---|---|---|---|
-| 721 | 95 → 289 px | 0 → 289 px | 2 y 3 líneas |
-| 800 | 0 → 504 | 0 → 504 | 3 líneas |
-| 900 | 2 → 604 | 0 → 604 | 2 y 3 líneas |
-| 1001 | 103 → 297 | 0 → 297 | 2 y 3 líneas |
-| 1024 | 126 → 320 | 0 → 320 | 2 y 3 líneas |
-| 1100 | 202 → 395 | 0 → 395 | 2 líneas |
-| 1200 | 302 → 494 | 0 → 494 | 2 líneas |
-| 1280 | 382 → 382 | 0 → 320 | 1 línea, en su fila |
-| 1440 | 542 → 542 | 117 y 144 → 480 | 1 línea, en su fila |
-
-A 1280 y 1440, con «Anticipo» y «Cobrar el resto» (778,03 y 12.345,67 €), un trabajo en curso y otro sin fecha, la captura es idéntica byte a
-byte. A 360, 390 y 430, también.
-
-**Un efecto:** en su fila, con un botón que no cabe desde 1201, «+ Gasto» y «⋯» quedan en la de debajo, a la derecha.
-
-**Límite:** desde 1201 el botón no parte (lo fija `SCRUM-1762at ②`). Con un rótulo de 73 letras el importe se lee, pero a 1201 y 1280 el
-principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
-
-Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
-
 ## 27-dic-2026 · SCRUM-1762au · El atajo «Pendientes de cobro» del Inicio, solo para el administrador
 
 **Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T22:43:13Z
@@ -1198,3 +1166,35 @@ comprobación cambia. En `scrum1945` y `scrum2198u-postgres` se pone al día el 
 - La prueba del repositorio es con la base de mentira; la de Postgres se hizo aparte y no está en la tanda. No probado en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs
+## 27-dic-2026 · SCRUM-1762av · La cabecera del trabajo salta de fila antes que tapar el título
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:25:52Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762av-cabecera-que-salta.test.mjs`
+
+En la ficha del trabajo, con un rótulo de tramo largo, el botón de cobrar dejaba el título en 0 px a 1280 y se salía a 1024; a 800 lo tapaba
+también uno normal. Ahora, de 721 a 1200 px las acciones van en su propia fila, y desde 1201 el botón que no cabe en su columna baja a la
+siguiente, entero y en una línea. Medido en Chromium como en SCRUM-1762at, con 12.345,67 €. En ningún caso se tapa ni se sale nada:
+
+| Ancho | Título con «Anticipo (778,03 €)», antes → ahora | Con 52 letras y con 47 sin espacios | El botón largo |
+|---|---|---|---|
+| 721 | 95 → 289 px | 0 → 289 px | 2 y 3 líneas |
+| 800 | 0 → 504 | 0 → 504 | 3 líneas |
+| 900 | 2 → 604 | 0 → 604 | 2 y 3 líneas |
+| 1001 | 103 → 297 | 0 → 297 | 2 y 3 líneas |
+| 1024 | 126 → 320 | 0 → 320 | 2 y 3 líneas |
+| 1100 | 202 → 395 | 0 → 395 | 2 líneas |
+| 1200 | 302 → 494 | 0 → 494 | 2 líneas |
+| 1280 | 382 → 382 | 0 → 320 | 1 línea, en su fila |
+| 1440 | 542 → 542 | 117 y 144 → 480 | 1 línea, en su fila |
+
+A 1280 y 1440, con «Anticipo» y «Cobrar el resto» (778,03 y 12.345,67 €), un trabajo en curso y otro sin fecha, la captura es idéntica byte a
+byte. A 360, 390 y 430, también.
+
+**Un efecto:** en su fila, con un botón que no cabe desde 1201, «+ Gasto» y «⋯» quedan en la de debajo, a la derecha.
+
+**Límite:** desde 1201 el botón no parte (lo fija `SCRUM-1762at ②`). Con un rótulo de 73 letras el importe se lee, pero a 1201 y 1280 el
+principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
+
+Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
+
