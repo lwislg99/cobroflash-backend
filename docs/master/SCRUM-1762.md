@@ -1328,6 +1328,39 @@ A 1280 con ratón, antes y ahora salen igual.
 
 Mutaciones: catálogo → tests/scrum1762bb-el-toque-no-atraviesa.test.mjs
 
+## 28-dic-2026 · SCRUM-1762bc · El «⋯» se va con su pantalla, y ni el doble toque ni el teclado se pierden
+
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T11:14:02Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs`
+
+- **«Atrás».** El menú se quedaba encima de la pantalla nueva. Ahora se cierra, y también si algo abre otra pantalla. Escucha «Atrás» y mira la
+  pantalla solo mientras está abierto. Si se repinta la misma pantalla no se cierra: el dedo caería en lo de debajo.
+- **Doble toque.** El segundo toque sobre una opción pulsaba lo que quedaba debajo. Ahora no hace nada, con la pieza de la casa
+  (`tragarClicRepetido`): 600 ms y a menos de 40 px. En cualquier otro sitio, el toque llega enseguida.
+- **Teclado.** Al elegir con Intro o Espacio, el foco vuelve al «⋯». No si la opción ha abierto una ventana, se ha llevado el foco o ha cambiado de
+  pantalla. Con el Intro aún apretado, el «⋯» no se reabre.
+- **Tecla apretada al abrir.** Un Intro o un Espacio mantenido al abrir el «⋯» elegía la primera opción, que puede ser de cobrar o enviar. Ahora no
+  elige, tampoco al soltarlo; una pulsación nueva sí.
+- **Tras deslizar.** Con la página aún en marcha, el toque solo la frena y el navegador no manda `click`: la capa se quedaba. Ahora se cierra a los
+  0,35 s de levantar el dedo, cuando ya no puede llegar un `click` a lo de debajo.
+
+Medido en Edge, con el panel de verdad, a 390 con toque y a 1280 con ratón:
+
+| | Antes | Ahora |
+|---|---|---|
+| «Atrás» con el menú abierto (trabajo, presupuesto y albarán) | se queda, 6 de 6 | se cierra, 6 de 6 |
+| Doble toque en una opción, con menos de 600 ms | pulsa lo de debajo | no pulsa nada |
+| Dejar Intro o Espacio apretado al abrir | elige la primera opción | no elige |
+| Elegir con Intro cinco veces seguidas | la segunda ya no llega | llegan las cinco |
+| Tocar fuera tras deslizar rápido la hoja, a 390 | se queda abierto 11 de 24 | 0 de 24 |
+
+**Límites**
+- Dos toques separados más de 600 ms son dos toques.
+- Si la opción repinta la fila («Marcar terminado»), el «⋯» de antes ya no existe y el foco se pierde, como hasta ahora.
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs
 ## 28-dic-2026 · SCRUM-1762bd · Duplicar no te saca de donde te has ido, y el botón de Bizum vuelve como estaba
 
 **Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:48:00Z
@@ -1359,3 +1392,40 @@ Las peticiones son las mismas y no hay textos nuevos.
 **Límite:** no visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bf · Una respuesta que llega tarde no te mueve de pantalla ni pinta encima de otra
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:16:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs`
+
+Con la red lenta, quien mandaba algo y se iba a otra pantalla acababa donde no había pedido, o con la ficha de antes pintada encima; y si fallaba, casi
+nunca se enteraba. Ahora se queda donde está y lee flotando el mismo aviso que ya tenía esa acción, haya salido bien o mal. Sin irse, todo igual.
+Una sola pregunta para las fichas, `sigueEnLaFicha` (`confirmarEnvio.js`): si en el hueco sigue la ficha de ESE documento. Vale también para quien se
+va y vuelve: la ficha se pone al día. Las ventanas y el parte comparan la dirección de cuando se pulsó.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 1280 antes y ahora, y a 390 ahora:
+
+| Se manda, se va a Clientes y contesta | Antes | Ahora |
+|---|---|---|
+| Presupuesto: WhatsApp, correo, crear o cancelar el recordatorio | la ficha encima | sigue en Clientes, con su aviso |
+| Presupuesto: eliminar · guardar el plan · crear revisión | a la lista · a la ficha · a la revisión | sigue en Clientes |
+| Trabajo: terminar, archivar, técnicos, nombre, dirección, tarea, emitir o editar un albarán | la ficha encima | sigue en Clientes |
+| Trabajo: eliminar · abrir o crear un parte · crear desde su ventana | a la lista · al parte · a la ficha | sigue en Clientes |
+| Trabajo: presupuesto desde un parte · «+ Nuevo albarán» | se abre encima | no se abre |
+| Presupuesto rápido de Inicio | a la ficha | sigue en Clientes |
+| El fallo | mudo, menos en el plan, los recordatorios, el parte y emitir un albarán | se lee flotando, una vez |
+
+Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el plan», y al volver a la ficha le espera el aviso entero junto al plan de ahora.
+Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
+Las peticiones son las mismas y no hay textos nuevos.
+
+**Sin aviso todavía, porque no hay texto:** al irse, eliminar un trabajo y crear una revisión, un parte o un trabajo se quedan callados cuando salen bien;
+también una respuesta que no llega al eliminar o archivar.
+
+**Sin tocar, con el mismo defecto o parecido:** lo que cobra, factura, acepta o aprueba, la ficha de la factura y borrar un cliente. La lista de trabajos se
+repinta encima tras sus acciones. Archivar un presupuesto y el tipo de operación del trabajo no mueven, pero su fallo es mudo.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs

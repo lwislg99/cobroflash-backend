@@ -35,7 +35,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "      if (!sigueEnLaFicha(container, page)) return; // SCRUM-1762bf\n", a: '', cae: 'SCRUM-1762bf ⑦ · lo que solo lee antes de abrir otra pantalla: si se ha ido, no se abre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "      if (!sigueEnLaFicha(container, page)) return; // SCRUM-1762bf · aún no se ha creado nada\n", a: '', cae: 'SCRUM-1762bf ⑦ · lo que solo lee antes de abrir otra pantalla: si se ha ido, no se abre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "'Editar líneas', () => openAlbEditorSheet(alb, { cur, refresh: refrescar,", a: "'Editar líneas', () => openAlbEditorSheet(alb, { cur, refresh,", cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: 'if (sigueEnLaFicha(container, page)) if (preguntarSiTerminar(', a: 'if (preguntarSiTerminar(', cae: 'SCRUM-1762bf ⑩ · terminar una revisión a medias: la pregunta solo se abre si se sigue en la ficha; si no, se dice que no se ha hecho' },
   { fichero: 'public/dashboard/js/jobDocsReparto.js', de: 'window.renderAppView && (window.location || {}).hash === desde', a: 'window.renderAppView', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/jobDocsReparto.js', de: 'crearElParte = async (desde = alPulsar)', a: 'crearElParte = async (desde = (window.location || {}).hash)', cae: 'SCRUM-1762bf ⑪ · «Abrir parte» lee antes de crear: quien se va durante la lectura tampoco acaba en el parte' },
   { fichero: 'public/dashboard/js/jobNuevoModal.js', de: ' && (window.location || {}).hash === desde) alCrear(job)', a: ') alCrear(job)', cae: 'SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se sigue en la pantalla' },
   { fichero: 'public/dashboard/js/jobNuevoModal.js', de: "      if (typeof avisarSiNoSeVe === 'function') avisarSiNoSeVe(alerta); // SCRUM-1762bf · la ventana se cerró\n", a: '', cae: 'SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se sigue en la pantalla' },
   { fichero: 'public/dashboard/js/homeView.js', de: 'window.renderAppView && window.location.hash === desde', a: 'window.renderAppView', cae: 'SCRUM-1762bf ⑨ · el presupuesto rápido se abre solo si se sigue en Inicio' },
@@ -240,6 +242,34 @@ test('SCRUM-1762bf ⑦ · lo que solo lee antes de abrir otra pantalla: si se ha
     await p.llega();
     assert.equal(abierto(p), !irse, `🔴 ${cual}: ${irse ? 'se ha ido y se le abre' : 'sin irse ya no se abre'}`);
     assert.deepEqual(p.mandado, []);
+  }
+});
+
+test('SCRUM-1762bf ⑩ · terminar una revisión a medias: la pregunta solo se abre si se sigue en la ficha; si no, se dice que no se ha hecho', async () => {
+  for (const irse of [true, false]) {
+    const p = preparar({ falla: () => resp(409, { ok: false, error: 'revision_incompleta', faltan: 2, total: 5 }) });
+    await p.pintar('renderJobDetailView', 9);
+    await p.clic(/^Marcar terminado$/);
+    await p.sale();
+    if (irse) await p.irse();
+    await p.llega();
+    assert.equal(p.nodos().some((n) => /^Faltan 2 puntos de 5/.test(texto(n))), !irse, irse ? '🔴 se le abre la pregunta encima de otra pantalla' : '🔴 sin irse ya no se pregunta');
+    assert.equal(p.avisos.length, irse ? 1 : 0, '🔴 no se entera de que el trabajo no está terminado');
+    if (irse) assert.deepEqual([ACCION.test(p.avisos[0][0]), p.avisos[0][1]], [true, 'error']);
+  }
+});
+
+test('SCRUM-1762bf ⑪ · «Abrir parte» lee antes de crear: quien se va durante la lectura tampoco acaba en el parte', async () => {
+  for (const irse of [true, false]) {
+    const p = preparar({ parar: /^GET .*\/partes$/ });
+    p.ctx.location.hash = '#jobs-detail/9';
+    await p.pintar('renderJobDetailView', 9);
+    await p.clicEn('data-abrir-parte');
+    await p.sale();
+    if (irse) await p.irse();
+    await p.llega();
+    assert.deepEqual(p.idas.map(([v]) => v), irse ? [] : ['parte-detail']);
+    assert.deepEqual(p.mandado, ['POST /admin/partes'], '🔴 cambia lo que se manda');
   }
 });
 

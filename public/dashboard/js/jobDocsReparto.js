@@ -320,14 +320,13 @@ async function abrirParteDelTrabajo(job, o) {
   const avisarDelFallo = (o && o.avisarDelFallo) || (() => {});
   const cal = window.quoteCaducidad;
   // SCRUM-1762bf · `desde` es dónde se estaba al pulsar: si se ha ido a otra pantalla, no se le lleva al parte.
-  const abrirElParte = (parte, desde) => {
+  const alPulsar = (window.location || {}).hash;
+  const abrirElParte = (parte, desde = alPulsar) => {
     if (window.renderAppView && (window.location || {}).hash === desde) window.renderAppView('parte-detail', { parteId: parte.id });
   };
-  const crearElParte = async () => {
-    const desde = (window.location || {}).hash;
+  const crearElParte = async (desde = alPulsar) => {
     abrirElParte(await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }), desde);
   };
-  const alPulsar = (window.location || {}).hash;
   if (boton) boton.disabled = true;
   try {
     const [lista, merchant] = await Promise.all([apiRequest('/admin/partes'), apiRequest('/admin/merchant')]);
@@ -335,7 +334,7 @@ async function abrirParteDelTrabajo(job, o) {
     const suyos = (lista && Array.isArray(lista.partes) ? lista.partes : [])
       .filter((p) => p && p.jobId === job.id);
     const deHoy = borradorDeHoy(suyos, merchant, new Date(), cal);
-    if (deHoy) { abrirElParte(deHoy, alPulsar); return; }
+    if (deHoy) { abrirElParte(deHoy); return; }
     // Crear el parte de un trabajo sin empezar lo EMPIEZA (servidor, SCRUM-1900b): si estaba agendado
     // para otro día, se pregunta antes. Con «Cancelar» no se crea nada.
     if (pideAvisoDeOtroDia(job, merchant, new Date(), cal)) {
@@ -346,7 +345,7 @@ async function abrirParteDelTrabajo(job, o) {
     }
     if (pideAvisoDeVisitaNueva(suyos)) {
       // SCRUM-1751 · el último está FIRMADO y no hay borrador: crear es empezar OTRA visita.
-      avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFallo));
+      avisarDeVisitaNueva(() => crearElParte((window.location || {}).hash).catch(avisarDelFallo));
     } else {
       await crearElParte();
     }
