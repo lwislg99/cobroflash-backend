@@ -241,7 +241,10 @@ test('SCRUM-359 · ⑥ 🔴 y HOY NO VIAJA: el reloj del dispositivo se descarta
   // cablear `contrastarReloj` en el camino de firma (`docs/master/SCRUM-359.md` §5).
   const cola = leer('public/dashboard/js/colaDeFirmas.js');
   const cuerpo = cola.slice(cola.indexOf('function subirFirmaDeLaCola'));
-  assert.ok(!/encoladaEn/.test(cuerpo.slice(0, cuerpo.indexOf('window.apiRequest'))),
+  // SCRUM-2198ab · la hora sigue sin viajar. Lo único que sale de ella es CUÁNTO HACE que firmó el técnico, y de una sola forma:
+  // el servidor lo resta de su reloj y solo lo usa para el día en que consta la revisión.
+  assert.deepEqual(cuerpo.slice(0, cuerpo.indexOf('window.apiRequest')).split('\n').filter((l) => /encoladaEn/.test(l)).map((l) => l.trim()),
+    ["const hace = firma.tipo === 'parte-tecnico' && firma.encoladaEn > 0 ? Date.now() - firma.encoladaEn : null;"],
     '🔴 `encoladaEn` ya viaja al servidor. Si es intencionado, este ticket ha pasado de fase: ' +
     'toca guardar los tres relojes y cablear `contrastarReloj`, y actualizar §5 del documento.');
 
