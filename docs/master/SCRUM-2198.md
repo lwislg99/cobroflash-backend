@@ -1422,7 +1422,7 @@ Con dos fechas mal en la misma fila salía dos veces «Fecha que no se entiende:
 
 ### Límites
 
-- 🟠 Siguen sin columna, porque no están en ninguna: «Ya está en YaQu», «Está repetida en el Excel», «Se parece a una que ya tienes», «Sin nombre en el Excel: le ponemos este», y los
+- 🟠 Siguen sin columna, porque no están en ninguna: «Ya está en YaQu», «Repetida en el archivo», «Se parece a una que ya tienes», «Sin nombre en el Excel: le ponemos este», y los
   de cada cuánto o de la fecha si el Excel no trae esa columna.
 - 🟠 «Otra fila de esta instalación dice otra cosa» dice la columna, pero no cuál es la otra fila.
 - 🟠 Al terminar, las que no han entrado se cuentan por motivo, sin fila ni columna, como antes.
