@@ -1312,3 +1312,33 @@ aserto en un segundo. Ninguna comprobación cambia.
   Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+## 2198aa · Firmar con el tiempo corriendo en otro móvil
+
+**Puesto:** S4 · **Rama:** `scrum-2198aa-firmar-sin-tiempo-corriendo` · 28-dic-2026
+**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:22:16Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mjs`
+
+1. **El tiempo se relee antes de abrir la firma**, la del cliente y la del técnico. Si en YaQu corre, sale «Para el tiempo antes de firmar», aparece «Parar»
+   y la firma no se abre. Si aquí corría y ya lo paró otro, se abre. Sin cobertura, si la lectura falla o si pasa de tres segundos, decide lo que hay en el
+   móvil, como hasta ahora. El servidor no cambia.
+2. **Dos toques seguidos** en los botones de firmar, el mismo o los dos, abren una firma. Antes, tres toques abrían tres.
+3. **La copia con la cuenta en el nombre** caduca a los siete días aunque su dueño no vuelva: se quita al abrir cualquier parte.
+4. **Lo dictado que ya entró** (la respuesta de «Añadir al parte» se perdió y luego firmó otro) no sale en la caja como no guardado. Se sabe si se mandó
+   entero, no se ha tocado después y cada línea está en YaQu y no estaba al mandarla. Con cualquier duda, se avisa.
+5. **«Quitar» con dos pestañas:** la otra ni lo enseña ni lo vuelve a guardar. Lo que no cupo en el móvil no cuenta como quitado.
+6. **Fotos:** si no se puede quitar una o guardar su texto, dice «No se ha podido guardar el cambio — vuelve a intentarlo». Si ya estaba quitada, enseña las que quedan.
+7. **Tiempo a mano en un parte ya firmado:** dice la frase de YaQu, no «vuelve a intentarlo».
+
+**Corrige el punto 11 de 2198z**, que decía «Nadie ve, sube, pisa ni borra lo de otro». Eso vale para la lista y para lo dictado sin añadir. Lo dictado que ya
+pasó a la caja de un parte firmado sí se borra si otra cuenta abre ese parte, igual que las notas, los campos y las líneas.
+
+### Límites
+
+- 🟠 Si el servidor no pudo leer el tiempo al abrir el parte (`tiempo: null`), no se relee al firmar: `scrum307t1` («CONTROL: sin nada pendiente, «Firmar» no espera
+  ni pide nada») fija que no se pida nada, y su parte viene así.
+- 🟠 El tiempo que se ponga en marcha con la firma ya abierta no la para: solo lo podría impedir el servidor.
+- 🟠 Si lo dictado llevaba solo tiempo, sin líneas, no se sabe si entró, y la caja lo dice.
+- 🟠 Con la respuesta de «Añadir al parte» perdida y el parte sin firmar, volver a pulsarlo añade las líneas otra vez. Ya pasaba.
+- 🟠 Un texto de foto que no se guarda vuelve al de antes (SCRUM-1938): se dice, pero hay que escribirlo otra vez.
