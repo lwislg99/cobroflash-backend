@@ -1151,11 +1151,11 @@ function jobCierreSection(j, patch) {
   // no se puede deshacer: la que menos puede pulsarse por error de puntería.
   btnCerrar.style.minHeight = '44px';
   btnCerrar.textContent = textoCierre('boton', importeFmt);
-  btnCerrar.addEventListener('click', () => {
+  btnCerrar.addEventListener('click', deUnaVez(async () => { // SCRUM-1762bi · con la red lenta, un segundo toque no lo manda otra vez
     // AVISO, NO BLOQUEO: se puede seguir. Sin saldo no hay confirm — un clic, como siempre.
     if (aviso.haySaldoPendiente && !window.confirm(textoCierre('confirmar', importeFmt))) return;
-    patch({ status: 'cerrado' }, '🔒 Trabajo cerrado');
-  });
+    await patch({ status: 'cerrado' }, '🔒 Trabajo cerrado');
+  }));
   sec.appendChild(btnCerrar);
 
   return sec;
@@ -1339,10 +1339,12 @@ function jobRow(j, container, equipo) {
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: el dinero es admin-only (403)
 
   const refresh = () => renderJobsView(container);
-  const patch = async (body, okMsg) => {
+  // SCRUM-1762bi · `alGuardar` corre solo si ha salido bien, y antes de repintar la lista.
+  const patch = async (body, okMsg, alGuardar) => {
     try {
       await apiRequest(`/admin/jobs/${j.id}`, { method: 'PATCH', body: JSON.stringify(body) });
       if (okMsg) showToast(okMsg);
+      if (alGuardar) alGuardar();
       refresh();
     } catch (err) {
       if (preguntarSiTerminar(err, () => patch({ ...body, aunqueFalten: true }, okMsg))) return; // SCRUM-2198af
@@ -1715,8 +1717,10 @@ function jobRow(j, container, equipo) {
     opcion('Cerrar trabajo', () => {
       const cuerpo = document.createElement('div');
       cuerpo.className = 'jobs-modal-cuerpo';
-      cuerpo.appendChild(jobCierreSection(j, patch));
-      jobsModal('Cerrar trabajo', cuerpo, () => {});
+      // SCRUM-1762bi · cerrado el trabajo, el aviso se quita. Si falla, se queda: el fallo se lee encima y se puede volver a intentar.
+      let cerrarAviso = null;
+      cuerpo.appendChild(jobCierreSection(j, (body, okMsg) => patch(body, okMsg, () => cerrarAviso())));
+      cerrarAviso = jobsModal('Cerrar trabajo', cuerpo, () => {});
     });
   }
 
