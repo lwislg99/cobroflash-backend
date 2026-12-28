@@ -770,6 +770,49 @@
     if (!m || !Array.isArray(m.lineas) || !m.lineas.length || !Array.isArray(m.sabidas)) return false;
     return sinLasQueLlegaron(m.lineas.map(function (l) { return { bloque: l.bloque, unds: l.unds, desc: l.descripcion, dudosa: true }; }), parte, m.sabidas).length === 0;
   }
+  /**
+   * SCRUM-2198ac · LO ÚLTIMO QUE «AÑADIR AL PARTE» MANDÓ SIN SABER SI ENTRÓ: sus líneas, en qué fila de la propuesta estaban, los minutos y las líneas
+   * que ya había. Va con lo dictado en el móvil, y aquí por si no cupo. Se olvida cuando YaQu contesta.
+   */
+  var LO_INTENTADO = {};
+  function intentoDelDictado(parteId) { return (leerBorradorDelDictado(parteId) || {}).intento || LO_INTENTADO[cuentaDeAhora() + ':' + parteId] || null; }
+  function apuntarIntentoDelDictado(parteId, intento) {
+    LO_INTENTADO[cuentaDeAhora() + ':' + parteId] = intento;
+    guardarBorradorDelDictado(parteId, { intento: intento });
+  }
+  /**
+   * ¿Entró aquel intento? `parte` es lo que hay ahora en YaQu y `ahora`, lo confirmado en pantalla. Un guardado entra entero o no entra:
+   *   · ninguna de sus líneas está → `no`: se manda todo;
+   *   · están todas → `si`, con lo que falta (`nuevas`: lo que entonces no iba) y lo corregido después (`corregidas`, por el id de su línea);
+   *   · están solo algunas, o la oficina ha cambiado la que aquí se corrigió → `duda`: ni se manda ni se da por hecho.
+   */
+  function queFueDelIntento(intento, parte, ahora) {
+    var libres = (parte.lineas || []).filter(function (l) { return intento.sabidas.indexOf(String(l.id)) === -1; });
+    var laSuya = function (casa) {
+      for (var i = 0; i < libres.length; i++) if (casa(libres[i])) return libres.splice(i, 1)[0];
+      return null;
+    };
+    var igual = intento.lineas.map(function (m) { return laSuya(function (l) { return l.bloque === m.bloque && mismaLinea(l, m.unds, m.descripcion); }); });
+    var cambiada = intento.lineas.map(function (m, k) { return !igual[k] && laSuya(function (l) { return l.bloque === m.bloque && mismoDato(l.descripcion, m.descripcion); }); });
+    var estan = intento.lineas.filter(function (_, k) { return igual[k] || cambiada[k]; }).length;
+    if (!estan) return { entro: 'no' };
+    var que = { entro: estan === intento.lineas.length && igual.some(Boolean) ? 'si' : 'duda', exacto: igual.every(Boolean), nuevas: [], corregidas: {}, intento: { lineas: intento.lineas.slice(), filas: intento.lineas.map(function () { return -1; }), minutos: intento.minutos, sabidas: intento.sabidas, antes: intento } };
+    var contadas = [];
+    ahora.lineas.forEach(function (c, j) {
+      var esLaMisma = function (m) { return m.bloque === c.bloque && mismaLinea(m, c.unds, c.descripcion); };
+      var k = -1;
+      // Con otra propuesta las filas ya no son las mismas: vale la línea que diga lo mismo, y una sola vez.
+      if (!intento.otraPropuesta) k = intento.filas.indexOf(ahora.filas[j]);
+      else intento.lineas.some(function (m, n) { if (contadas.indexOf(n) !== -1 || !esLaMisma(m)) return false; k = n; return true; });
+      if (k === -1) { que.nuevas.push(c); que.intento.lineas.push(c); que.intento.filas.push(ahora.filas[j]); return; }
+      contadas.push(k);
+      que.intento.lineas[k] = c;
+      que.intento.filas[k] = ahora.filas[j];
+      if (esLaMisma(intento.lineas[k])) return;
+      if (igual[k]) que.corregidas[igual[k].id] = c; else que.entro = 'duda';
+    });
+    return que;
+  }
   /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. */
   function pintarLoQueNoSubio(contenedor, parte, escrito) {
     var filas = [];
@@ -2593,7 +2636,7 @@
     try {
       var b = leerBorradorDelDictado(parteId) || {};
       // SCRUM-2198aa · lo que se mandó era lo de antes: con otro texto u otra corrección, ya no dice nada de lo que hay.
-      if (cambios && !cambios.mandado && Object.keys(cambios).some(function (p) { return JSON.stringify(b[p]) !== JSON.stringify(cambios[p]); })) delete b.mandado;
+      if (cambios && !cambios.mandado && !('intento' in cambios) && Object.keys(cambios).some(function (p) { return JSON.stringify(b[p]) !== JSON.stringify(cambios[p]); })) delete b.mandado;
       Object.keys(cambios || {}).forEach(function (p) { b[p] = cambios[p]; });
       if (!String(b.texto || '').trim() && !b.respuesta) {
         window.localStorage.removeItem(`yaqu_parte_dictado_${n}`);
@@ -2846,11 +2889,12 @@
    * la rechazaría igual en el servidor, pero decírselo aquí le ahorra el viaje.
    */
   function lineasConfirmadas(contenedor) {
-    if (!contenedor) return { lineas: [], sinCantidad: 0 };
+    if (!contenedor) return { lineas: [], sinCantidad: 0, filas: [] };
     var filas = contenedor.querySelectorAll('[data-propuesta="1"]');
     var lineas = [];
+    var deQueFila = []; // SCRUM-2198ac
     var sinCantidad = 0;
-    Array.prototype.forEach.call(filas, function (fila) {
+    Array.prototype.forEach.call(filas, function (fila, i) {
       var campoUnds = fila.querySelector('[data-propuesta-unds="1"]');
       // SCRUM-1266 · la descripción es un CAMPO: se guarda lo que el técnico dejó escrito, no lo
       // que dijo la máquina. Vacía no se descarta aquí: el servidor la rechaza con su motivo, que es
@@ -2869,8 +2913,9 @@
       var marca = marcaQueSigue(descripcion, marcaDeLaFila(fila));
       if (marca.length) linea.datosNoRespaldados = marca;
       lineas.push(linea);
+      deQueFila.push(i);
     });
-    return { lineas: lineas, sinCantidad: sinCantidad };
+    return { lineas: lineas, sinCantidad: sinCantidad, filas: deQueFila };
   }
 
   /** Los tokens que el servidor marcó en esta fila de la propuesta (SCRUM-725), o []. */
@@ -2985,6 +3030,8 @@
       respuesta: pintada ? respuesta : null,
       correcciones: null,
     });
+    var intento = intentoDelDictado(parte.id);
+    if (intento) apuntarIntentoDelDictado(parte.id, Object.assign({}, intento, { otraPropuesta: true })); // SCRUM-2198ac
     return pintada;
   }
 
@@ -3496,13 +3543,54 @@
     var dictadoAlPulsar = cuadro && typeof cuadro.value === 'string' ? cuadro.value : null;
 
     var guardado = false;
+    var sinMandar = false;
+    var anterior = null;
+    var mandando = false;
+    var sinLinea = false;
     try {
       // SCRUM-1266 · en su turno: lo que ya había se lee DESPUÉS de que vuelva el guardado anterior.
       await enOrdenDelParte(parte, async function () {
+        // SCRUM-2198ac · lo de antes se quedó sin respuesta: se mira qué hay en YaQu y solo se manda lo que falte. Si no se puede mirar, nada.
+        anterior = intentoDelDictado(parteId);
+        var porMandar = confirmadas.lineas;
+        var que = { entro: 'no' };
+        var hayQueRepintar = false;
+        var alli;
+        if (anterior) {
+          alli = await pedir('/admin/partes/' + parteId);
+          if (!alli || !Array.isArray(alli.lineas) || (anterior.minutos && !vistaDelTiempo(alli))) throw new Error('no se ha podido mirar qué hay en YaQu');
+          que = queFueDelIntento(anterior, alli, confirmadas);
+          // Con varios seguidos sin respuesta puede haber entrado solo uno de los primeros: lo que falta es lo que cambió después.
+          for (var otro = anterior.antes; otro && !que.exacto; otro = otro.antes) {
+            var deAquel = queFueDelIntento(otro, alli, confirmadas);
+            if (deAquel.exacto) que = deAquel;
+          }
+          var seToca = !!(alli.puedeEditarContenido && alli.puedeEditarContenido.ok);
+          if (!seToca || que.entro === 'duda') {
+            if (seToca) apuntarIntentoDelDictado(parteId, null); // se le enseña lo que hay: si lo vuelve a pulsar, es que lo quiere
+            sinMandar = true;
+            await renderParteDetailView(contenedor, parteId, o, alli);
+            if (seToca) avisarEnElDictado(contenedor, 'data-dictado-no-guardado', TEXTOS.noSeGuardo);
+            return;
+          }
+          hayQueRepintar = que.entro === 'si' || !mismasLineas(alli, parte);
+          parte.lineas = alli.lineas;
+          if (que.entro === 'si') {
+            porMandar = que.nuevas;
+            parte.lineas = alli.lineas.map(function (l) { return que.corregidas[l.id] ? Object.assign({}, que.corregidas[l.id], { id: l.id }) : l; });
+          }
+          if (alli.tiempo) repintarElTiempo(contenedor, parte, parteId, pedir, alli.tiempo);
+        }
+        var hayLineasQueMandar = porMandar.length > 0 || Object.keys(que.corregidas || {}).length > 0;
+        var faltaElTiempo = que.entro !== 'si' && minutosPorAnadir(parte, { minutosDichos: minutos }) > 0;
+        apuntarIntentoDelDictado(parteId, que.entro === 'si' ? que.intento
+          : { lineas: porMandar, filas: confirmadas.filas, minutos: faltaElTiempo ? minutos : 0, sabidas: idsDeLasLineas(parte) });
+        mandando = true;
+        sinLinea = !!window.navigator && window.navigator.onLine === false;
         // SCRUM-1682 · el tiempo dicho, ANTES que las líneas: si falla, no se ha guardado nada y la
         // propuesta sigue; y si lo que falla son las líneas, `parte.tiempo` ya lo tiene y el segundo
         // toque no lo repite (se vuelve a preguntar aquí, no al pintar).
-        if (minutosPorAnadir(parte, { minutosDichos: minutos })) {
+        if (faltaElTiempo) {
           var t = await pedir('/admin/partes/' + parteId + '/tramos', {
             method: 'POST',
             body: JSON.stringify({ minutos: minutos }),
@@ -3510,10 +3598,10 @@
           if (t && t.tiempo) repintarElTiempo(contenedor, parte, parteId, pedir, t.tiempo);
         }
         var yaHabia = (Array.isArray(parte.lineas) ? parte.lineas : []).map(lineaQueSeGuarda);
-        var lista = yaHabia.concat(confirmadas.lineas);
+        var lista = yaHabia.concat(porMandar);
         // SCRUM-2198aa · por si la respuesta no vuelve. Solo si va entero: lo que se queda sin cantidad no ha entrado.
-        if (confirmadas.lineas.length && !confirmadas.sinCantidad) guardarBorradorDelDictado(parteId, { mandado: { lineas: confirmadas.lineas, sabidas: idsDeLasLineas(parte) } });
-        var r = !confirmadas.lineas.length ? { lineas: parte.lineas || [] } : await pedir('/admin/partes/' + parteId, {
+        if (confirmadas.lineas.length && !confirmadas.sinCantidad) guardarBorradorDelDictado(parteId, { mandado: que.entro === 'si' ? (leerBorradorDelDictado(parteId) || {}).mandado : { lineas: confirmadas.lineas, sabidas: idsDeLasLineas(parte) } });
+        var r = !hayLineasQueMandar ? { lineas: parte.lineas || [] } : await pedir('/admin/partes/' + parteId, {
           method: 'PATCH',
           body: JSON.stringify({ lineas: lista }),
         });
@@ -3524,18 +3612,24 @@
         // dos veces. Lo que el técnico haya empezado a dictar mientras viajaba NO es de esta
         // propuesta: se queda en el cuadro y en el móvil.
         borrarBorradorDelDictado(parteId);
+        delete LO_INTENTADO[cuentaDeAhora() + ':' + parteId];
         var sigueDictando = !!cuadro && typeof cuadro.value === 'string' && cuadro.value !== dictadoAlPulsar;
         if (sigueDictando) guardarBorradorDelDictado(parteId, { texto: cuadro.value });
-        if (lineas && typeof asentar === 'function' && asentar(lineas, lista, yaHabia.length, !sigueDictando)) return;
+        if (!hayQueRepintar && lineas && typeof asentar === 'function' && asentar(lineas, lista, yaHabia.length, !sigueDictando)) return;
         // No se pudo asentar: se vuelve a traer del servidor en vez de adivinar. Lo que se enseña es
         // lo que quedó guardado, no lo que creemos que mandamos (mismo criterio que tras firmar).
         // Y lo guardado se apunta igual (como `guardarLineasEnOrden`): un guardado de ESTA ficha que
         // esperase detrás arma su lista con `parte.lineas`.
         parte.lineas = lineas || lista;
-        await renderParteDetailView(contenedor, parteId, o);
+        await renderParteDetailView(contenedor, parteId, o, hayLineasQueMandar ? undefined : alli);
       });
     } catch (e) {
-      if (guardado) throw e;   // se guardó; lo que falló fue repintar, y eso no es «no se guardó»
+      if (guardado || sinMandar) throw e;   // se guardó; lo que falló fue repintar, y eso no es «no se guardó»
+      // SCRUM-2198ac · YaQu ha dicho que no, o el móvil ya estaba sin línea al pulsar: esto no ha entrado. Lo demás (se cortó, un 5xx, sin respuesta) no se sabe.
+      if (mandando && e && (e.sinRed === true ? sinLinea : e.status >= 400 && e.status < 500)) {
+        LO_INTENTADO[cuentaDeAhora() + ':' + parteId] = anterior;
+        guardarBorradorDelDictado(parteId, { intento: anterior, mandado: null });
+      }
       if (caja && caja.removeAttribute) caja.removeAttribute('data-propuesta-viajando');
       // SCRUM-1493b · 409 y 404, lo mismo que «Ordenar» ante esos dos (conducta 2 de SCRUM-1302 C):
       // se RELEE el parte y no se dice nada nuevo. El 409 del `PATCH` es `parte_locked` (firmado desde
@@ -3554,7 +3648,7 @@
       avisarEnElDictado(contenedor, 'data-dictado-no-guardado', TEXTOS.noSeGuardo);
       return false;
     }
-    return true;
+    return !sinMandar;
   }
 
   /**
@@ -3956,6 +4050,11 @@
       suelto.punto = suelto.punto || yaEscrito.sueltos.punto;
       yaEscrito.sueltos = null;
       copiarLoEscrito(parteId, yaEscrito);
+    }
+    // SCRUM-2198ac · lo dictado que se mandó sin respuesta y ya está en el parte, sin tocar desde entonces: no se vuelve a ofrecer.
+    if (parte.puedeEditarContenido && parte.puedeEditarContenido.ok && !parte.copiaDe && loDictadoYaEntro(leerBorradorDelDictado(parteId), parte)) {
+      borrarBorradorDelDictado(parteId);
+      delete LO_INTENTADO[cuentaDeAhora() + ':' + parteId];
     }
     if (!renderParte(contenedor, parte)) return pintarQueNoSePudoCargar(contenedor);
     var seccionDeFirmas = contenedor.querySelector && contenedor.querySelector('[data-parte-firmas]');
