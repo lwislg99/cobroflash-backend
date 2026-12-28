@@ -22,10 +22,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobDetailView.js', de: '      avisarSiNoSeVe(err); // SCRUM-1762az · la hoja se cerró\n', a: '', cae: 'SCRUM-1762az ③ · «Facturar lo entregado»: cerrada la hoja, el fallo se lee; abierta, dentro' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: '    ventanaDeConsolidar.set(job.id, avisoEnVentana);\n', a: '', cae: 'SCRUM-1762az ④ · «Consolidar»: el fallo se lee en la ventana abierta, y si no la hay, flotando' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "avisarSiNoSeVe(setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.')));", a: "setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.'));", cae: 'SCRUM-1762az ④ · «Consolidar»: el fallo se lee en la ventana abierta, y si no la hay, flotando' },
-  { fichero: 'public/dashboard/css/styles.css', de: 'padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere;', a: 'padding-bottom: 8px; overflow-wrap: anywhere;', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en el móvil; en el ordenador, como estaba' },
-  { fichero: 'public/dashboard/css/styles.css', de: '  .detail-page--factura .detail-next .btn-primary:not(.btn-sm),\n', a: '', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en el móvil; en el ordenador, como estaba' },
-  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--factura .detail-next .btn-primary:not(.btn-sm),\n  .jobdet-inv-actions > .btn-primary {', a: '.detail-page--factura .detail-next .btn-primary:not(.btn-sm) {', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en el móvil; en el ordenador, como estaba' },
-  { fichero: 'public/dashboard/css/styles.css', de: '@media (max-width: 1000px) {\n  .detail-page--factura .detail-next', a: '@media (min-width: 1px) {\n  .detail-page--factura .detail-next', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en el móvil; en el ordenador, como estaba' },
+  { fichero: 'public/dashboard/css/styles.css', de: 'padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere;', a: 'padding-bottom: 8px; overflow-wrap: anywhere;', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en su caja, en el móvil y en el ordenador' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--factura .detail-next .btn-primary:not(.btn-sm),\n', a: '', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en su caja, en el móvil y en el ordenador' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--factura .detail-next .btn-primary:not(.btn-sm),\n.jobdet-inv-actions > .btn-primary {', a: '.detail-page--factura .detail-next .btn-primary:not(.btn-sm) {', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en su caja, en el móvil y en el ordenador' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.detail-page--factura .detail-next .btn-primary:not(.btn-sm),\n.jobdet-inv-actions > .btn-primary { max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }', a: '@media (max-width: 1000px) {\n.detail-page--factura .detail-next .btn-primary:not(.btn-sm),\n.jobdet-inv-actions > .btn-primary { max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }\n}', cae: 'SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en su caja, en el móvil y en el ordenador' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "    if (enviando && tipo === 'error') avisarSiNoSeVe(box);\n", a: '', cae: 'SCRUM-1762az ⑥ · los seis envíos de la ficha del albarán: se sale, falla y el aviso sale una vez; sin salir, donde siempre' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: '    enviando = true;\n', a: '', cae: 'SCRUM-1762az ⑥ · los seis envíos de la ficha del albarán: se sale, falla y el aviso sale una vez; sin salir, donde siempre' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "if (enviando && tipo === 'error') avisarSiNoSeVe", a: "if (tipo === 'error') avisarSiNoSeVe", cae: 'SCRUM-1762az ⑦ · salir mientras la ficha del albarán carga no dice nada en la pantalla de después' },
 ];
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -46,13 +49,17 @@ const PRESUPUESTO = { id: 1, number: 12, quoteNumber: 12, revision: 0, numeroCon
   lines: [{ concept: 'ZZ', qty: 1, price: 100, tax: 0 }], createdAt: '2026-09-20T10:00:00.000Z', updatedAt: '2026-09-20T10:00:00.000Z', customer: CLIENTE, merchant: { id: 7, name: 'QA', defaultCurrency: 'EUR' },
   charge: null, invoices: [], decision: { paymentTerms: 'FULL_UPFRONT' }, billingPlan: [], nextStage: null, hasCustomPlan: false, asignados: [], albaranOrigen: { elegible: false } };
 
+const FICHA_ALBARAN = { id: 1, numero: 'AB260001', estado: 'firmado', modoValoracion: 'SIN_VALORAR', estadoFacturacion: 'sin_facturar', quote: { id: 7, number: 12 }, invoiceId: null, job: { id: 9, titulo: 'Baño' },
+  customer: { id: 3, name: 'Ana', puedeRecibirWhatsApp: true }, pendientes: [], lineas: [{ concepto: 'Tubo', cantidad: 1 }], cabenMasFotos: true, enviadoParaFirma: false, entregaParaFirmar: { estado: 'nunca_enviado' } };
+
 /** El banco. Lo mandado se queda parado hasta `llega()`; `avisos` es lo que sale flotando. */
-function preparar({ trabajo = {}, contesta = mal } = {}) {
+function preparar({ trabajo = {}, albaran = {}, leerAlbaran = null, contesta = mal } = {}) {
   const p = { mandado: [], avisos: [] };
   const parados = [];
-  const leer = (u) => (/jobs\/9$/.test(u) ? { ...TRABAJO, ...trabajo } : /invoices\/84$/.test(u) ? FACTURA : /quotes\/1$/.test(u) ? PRESUPUESTO : []);
+  const leer = (u) => (/jobs\/9$/.test(u) ? { ...TRABAJO, ...trabajo } : /invoices\/84$/.test(u) ? FACTURA : /albaranes\/1$/.test(u) ? { ...FICHA_ALBARAN, ...albaran } : /customers\/3$/.test(u) ? CLIENTE : /quotes\/1$/.test(u) ? PRESUPUESTO : []);
   const fetch = async (url, o = {}) => {
     const u = String(url).replace(/^.*\/admin/, '/admin');
+    if (leerAlbaran && /albaranes\/1$/.test(u)) return leerAlbaran();
     if (!o.method || o.method === 'GET') return resp(200, structuredClone(leer(u)));
     p.mandado.push(`${o.method} ${u}`);
     await new Promise((ok) => parados.push(ok));
@@ -69,7 +76,7 @@ function preparar({ trabajo = {}, contesta = mal } = {}) {
     return n;
   };
   Object.assign(ctx, { appModoEmision: 'fiscal', appUserRole: 'admin', appBizumManualEnabled: true, renderAppView: () => {}, showToast: (msg, tipo) => p.avisos.push([msg, tipo]),
-    confirmarEnvio: async () => true, confirmarEmision: async () => true, preguntarAntesDeFacturar: async () => true });
+    confirmarEnvio: async () => true, confirmarEmision: async () => true, fotoParaGuardar: async () => 'data:image/png;base64,AA', preguntarAntesDeFacturar: async () => true });
   p.ctx = ctx;
   p.boton = (re) => { const n = todos(ctx.document.body).filter((x) => x.tagName === 'BUTTON' && re.test(texto(x))).pop(); assert.ok(n, `🔴 CIEGO: no encuentro ${re}`); return n; };
   p.clic = async (re) => { const n = p.boton(re); (n._oyentes.click || []).slice().forEach((f) => f.call(n, { type: 'click', detail: 1, target: n, currentTarget: n, preventDefault() {}, stopPropagation() {} })); await espera(15); };
@@ -163,7 +170,7 @@ test('SCRUM-1762az ④ · «Consolidar»: el fallo se lee en la ventana abierta,
   }
 });
 
-test('SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en el móvil; en el ordenador, como estaba', async () => {
+test('SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en su caja, en el móvil y en el ordenador', async () => {
   const reglas = parsearReglas(fs.readFileSync(`${RAIZ}public/dashboard/css/styles.css`, 'utf8'));
   const clases = (n) => String((n && n.className) || '').split(/\s+/);
   const dentroDe = (n, c) => { for (let x = n._padre; x; x = x._padre) if (clases(x).includes(c)) return true; return false; };
@@ -178,8 +185,57 @@ test('SCRUM-1762az ⑤ · la pregunta de Bizum parte en líneas en el móvil; en
     const b = p.boton(/^¿Has recibido 100,00\s€ de Ana en tu Bizum\? Sí, confirmar$/);
     assert.ok(clases(b).includes('btn-primary') && casa(b), `🔴 ${cual}: la regla ya no alcanza al botón`);
     const suyas = reglas.filter((r) => r.selectores.includes(selector));
-    assert.deepEqual(suyas.map((r) => r.medias), [['@media (max-width: 1000px)']], `🔴 ${cual}: tiene que valer en el móvil y no en el ordenador`);
+    assert.deepEqual(suyas.map((r) => r.medias), [[]], `🔴 ${cual}: tiene que valer a todos los anchos`);
     const d = Object.fromEntries(suyas[0].decls);
     assert.deepEqual([d['white-space'], d['overflow-wrap'], d['max-width']], ['normal', 'anywhere', '100%'], `🔴 ${cual}: la pregunta se vuelve a salir`);
   }
+});
+
+const ENVIOS_DEL_ALBARAN = [
+  ['btnEmitir', { estado: 'borrador' }, 'emitir'],
+  ['btnEnviarFirmar', { estado: 'emitido' }, 'enviar-para-firmar'],
+  ['btnConvertirFactura', {}, 'convertir-en-factura'],
+  ['btnWhatsApp', {}, 'enviar-whatsapp'],
+  ['btnFoto', { estado: 'borrador' }, 'fotos'],
+  ['btnDuplicar', {}, 'duplicar'],
+];
+test('SCRUM-1762az ⑥ · los seis envíos de la ficha del albarán: se sale, falla y el aviso sale una vez; sin salir, donde siempre', async () => {
+  for (const [accion, albaran, ruta] of ENVIOS_DEL_ALBARAN) for (const vuelve of ['al trabajo', 'al albarán', 'sin salir']) {
+    const p = preparar({ albaran });
+    await p.pintar('renderAlbaranDetailView', 1);
+    const pulsar = (n) => (n._oyentes.click || []).slice().forEach((f) => f.call(n, { type: 'click', detail: 1, target: n, currentTarget: n, preventDefault() {}, stopPropagation() {} }));
+    const busca = () => todos(p.ctx.document.body).find((x) => x.dataset && x.dataset.accion === accion);
+    if (!busca()) pulsar(todos(p.ctx.document.body).find((x) => /overflow-trigger/.test(String(x.className)))); // vive en el «⋯»
+    assert.ok(busca(), `🔴 CIEGO: no está ${accion}`);
+    pulsar(busca());
+    await espera(15);
+    if (accion === 'btnFoto') {
+      const campo = todos(p.ctx.document.body).find((x) => x.tagName === 'INPUT' && x.type === 'file');
+      campo.files = [{ type: 'image/png', size: 10 }];
+      campo.disparar('change');
+      await espera(15);
+    }
+    assert.deepEqual(p.mandado, [`POST /admin/albaranes/1/${ruta}`], `🔴 CIEGO: ${accion} no manda`);
+    if (vuelve === 'al trabajo') await p.pintar('renderJobDetailView', 9);
+    if (vuelve === 'al albarán') { await p.pintar('renderQuotesListView'); await p.pintar('renderAlbaranDetailView', 1); }
+    await p.llega();
+    const salen = [...p.avisos.map(([que]) => que), ...p.enPantalla()];
+    assert.equal(salen.length, 1, `🔴 ${accion}, ${vuelve}: salen ${salen.length} avisos`);
+    assert.match(salen[0], /^No se (ha podido completar la acción|pudo subir la foto)/);
+    if (vuelve === 'al trabajo') assert.equal(p.avisos[0]?.[1], 'error', `🔴 ${accion}: fuera del albarán tiene que salir flotando`);
+    if (vuelve === 'sin salir') assert.deepEqual(p.avisos, [], `🔴 ${accion}: sin salir, sale flotando`);
+    assert.equal(p.mandado.length, 1, `🔴 ${accion}: se ha vuelto a mandar solo`);
+  }
+});
+
+test('SCRUM-1762az ⑦ · salir mientras la ficha del albarán carga no dice nada en la pantalla de después', async () => {
+  let llega;
+  const p = preparar({ leerAlbaran: () => new Promise((ok) => { llega = () => ok(mal()); }) });
+  const cargando = p.ctx.renderAlbaranDetailView(p.ctx.document.createElement('div'), 1);
+  await espera(15);
+  assert.ok(llega, '🔴 CIEGO: la ficha no ha pedido el albarán');
+  await p.pintar('renderJobDetailView', 9);
+  llega();
+  await cargando;
+  assert.deepEqual([p.avisos, p.mandado], [[], []]);
 });
