@@ -261,7 +261,7 @@ export type PresupuestoEnviado = {
   ok: true; repetido?: true; resend?: true; acuseId?: string | null; eml?: string; smtp?: boolean;
 };
 
-const NO_LLEGO_A_SALIR = new Set(['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'EDNS', 'EAUTH', 'EENVELOPE']);
+const NO_LLEGO_A_SALIR = ['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'EDNS', 'EAUTH', 'EENVELOPE'];
 
 /**
  * SCRUM-2202 · ¿el fallo dice CLARAMENTE que no salió? Un «no» del proveedor (4xx, menos el 408, que es un
@@ -269,9 +269,10 @@ const NO_LLEGO_A_SALIR = new Set(['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENETUNREAC
  * manda dos: el mismo criterio que `desenlaceDeMeta`.
  */
 function comoFalloElCorreo(motivo: string | null): ComoAcabo {
-  const codigo = (motivo ?? '').split(':')[0]; // `constanciaDeFallo` lo escribe «código: mensaje»
-  if (codigo === 'ERR_BAD_REQUEST' && motivo?.includes('408')) return 'sin_respuesta';
-  return NO_LLEGO_A_SALIR.has(codigo) ? 'no_salio' : 'sin_respuesta';
+  // `constanciaDeFallo` escribe «código: mensaje», o sólo el código.
+  const codigo = NO_LLEGO_A_SALIR.find((c) => motivo === c || motivo?.startsWith(`${c}: `));
+  if (!codigo || (codigo === 'ERR_BAD_REQUEST' && motivo?.includes('408'))) return 'sin_respuesta';
+  return 'no_salio';
 }
 
 /**
