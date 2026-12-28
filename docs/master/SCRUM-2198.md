@@ -1343,3 +1343,32 @@ aserto en un segundo. Ninguna comprobación cambia.
   Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+## 2198ac · «Añadir al parte» no añade dos veces
+
+**Puesto:** S4 · **Rama:** `scrum-2198ac-anadir-al-parte-una-vez` · 28-dic-2026
+**Medido contra:** `origin/main` = `a1792bf9a874ed4331a36b83b90204d0298099b3` · 2026-12-28T09:00:07Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ac-anadir-al-parte-una-vez.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ac-anadir-al-parte-una-vez.test.mjs`
+
+Cierra el límite de 2198aa: con la respuesta perdida, volver a pulsar añadía las líneas otra vez. Pasaba cuando el parte se había vuelto a leer (se
+salió y se entró, o se repintó la ficha), porque la propuesta seguía ahí y las líneas ya estaban. Vale para todas las empresas. El servidor no cambia.
+
+- **Al volver a abrir el parte**, si lo mandado está entero y no se ha tocado después, la propuesta ya no sale.
+- **Al volver a pulsar sin haber tenido respuesta**, primero se lee el parte. Si las líneas están, no se mandan y queda como si hubiera salido bien; si
+  no están, se mandan, encima de lo que haya ahora en YaQu. Si no se puede leer, no se manda nada y sale «No se han podido guardar las líneas — vuelve a intentarlo».
+- **Lo corregido después** corrige la línea que entró, con su id. Lo que se quedó sin cantidad entra solo. Si se vuelve a ordenar, lo que ya está no se repite.
+- **Con la duda** (están solo algunas, o la oficina cambió justo la que aquí se corrigió) no se elige por nadie: se enseña el parte, sale el mismo aviso y,
+  si se vuelve a pulsar, entra todo.
+- **Lo mismo dos veces a propósito** se puede: con el primero contestado no se pregunta nada.
+- **El tiempo dicho** tampoco se apunta dos veces.
+
+**Las líneas a mano** ya lo hacían desde 2198z cuando la respuesta tarda o falla YaQu. No cambia.
+
+### Límites
+
+- 🟠 **Línea a mano, si la conexión se corta a mitad** («Failed to fetch»): la ficha da por hecho que no llegó. Si llegó, entra dos veces. Lo fijan dos casos de
+  `scrum2198r` («otro apunta una línea igual que la mía, escrita sin red: son dos» y «se sabe que la línea no llegó aunque ya se hubiera salido»).
+- 🟠 Si lo dictado no entró y, mientras, otro apuntó justo las mismas líneas, se toman por las dictadas.
+- 🟠 Si la oficina cambió la única línea dictada, o borró todas, no se reconoce que entró: con la cantidad cambiada, se avisa; con otra descripción, o borradas, se manda otra vez.
+- 🟠 Lo dictado que era solo tiempo sigue en su casilla al volver a abrir. No se apunta dos veces.
