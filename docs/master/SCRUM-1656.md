@@ -76,4 +76,6 @@ del menú» (2026-12-28T16:17:13.269Z, uuid 78700cbd-d550-404d-adec-7aed2779a212
 | 675 | no decía que el operario ve si es rectificativa, justificante o anulada | lo ve desde SCRUM-1762am |
 | 685 | el operario ve todos los globos del menú | el de Facturas no le sale desde SCRUM-1762as |
 
-Solo cambia el documento. Sin comprobación automática nueva.
+A9: sin fallo que generalice — es un cambio de máster firmado, no la cura de un defecto de código.
+
+Solo cambia el documento.
