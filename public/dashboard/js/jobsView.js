@@ -1649,7 +1649,7 @@ function jobRow(j, container, equipo) {
       b.disabled = true; b.textContent = 'Enviando…';
       const fin = ponerEnMarcha('cobrar:' + j.id);
       try {
-        const r = await apiRequest(`/admin/jobs/${j.id}/collect-rest`, { method: 'POST' });
+        const r = await apiRequest(`/admin/jobs/${j.id}/collect-rest`, { method: 'POST', body: j.siguienteCobro ? JSON.stringify({ quoteId: j.siguienteCobro.quoteId, tramo: j.siguienteCobro.tramo, importe: j.siguienteCobro.importe }) : undefined });
         fin(true);
         const waSent = waCollectRestSent(r.whatsapp);
         showToast(waSent

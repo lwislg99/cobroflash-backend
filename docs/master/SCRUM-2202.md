@@ -104,3 +104,36 @@ Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/parte-y-llave-de
 - Los partes que ya constan como enviados por una constancia anterior, sin identificador, se quedan como están.
 
 Mutaciones: catálogo → tests/scrum2202c-parte-y-llave-del-albaran.test.mjs
+
+## 28-dic-2026 · SCRUM-2202f · Se factura el plazo que se está viendo
+
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:32:01Z
+**Rama:** `scrum-2202f-solo-el-plazo-que-se-ve`
+A9: comprobación → `tests/scrum2202f-solo-el-plazo-que-se-ve.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; en `public/` sólo cambia lo que se manda; ni textos, ni estilos, ni componentes)
+
+**Autorización:** Luis, en la ventana del orquestador, 2026-12-28T16:16:49.478Z, uuid `e32a2a50-fd59-4ec2-835a-270f179d6b92`:
+«sí, que YaQu solo facture el plazo que se está viendo, también desde el presupuesto, y súbelo con sus pruebas nuevas».
+
+La pantalla manda el plazo que enseña y el servidor lo compara con el que toca, con el cerrojo de serie tomado, después de recontar y
+antes de pedir número. Si es el mismo, factura; si no, contesta 409, no factura y no gasta número, y la pantalla se vuelve a leer.
+
+| Desde | Manda | Si el plazo ya es otro |
+|---|---|---|
+| La ficha del presupuesto (`POST /admin/quotes/:id/invoice`) | `{ tramo, importe }`, de `nextStage` | 409 `version_superada` |
+| La ficha del trabajo y la lista de trabajos (`POST /admin/jobs/:id/collect-rest`) | `{ quoteId, tramo, importe }`, de `siguienteCobro` | 409 `trabajo_cambiado` |
+
+- **`siguienteCobro`** es nuevo en la respuesta del trabajo: el plazo que facturaría «Cobrar el resto», elegido como lo elige la ruta, también
+  cuando es de un presupuesto adicional. Al operario le llega vacío.
+- **Por qué va también el importe:** cambiar los plazos no mueve la posición del que toca. El importe lo compara la misma función que lo puso en la pantalla.
+- **Sin decir el plazo** se factura el que toca, como hasta ahora: así siguen valiendo las pestañas abiertas de antes. Mal formado: 400 `invalid_tramo`.
+- No cambian el cálculo, el número, la huella ni el sellado. Sin cambio de esquema, sin textos nuevos y sin envíos nuevos.
+
+Con Postgres, dos y cuatro peticiones a la vez del mismo plazo: `tests/scrum2202f-solo-el-plazo-que-se-ve-postgres.test.mjs`, en el check obligatorio.
+
+**Límites**
+- Si sólo cambia el nombre del plazo y no su importe, se factura con el nombre nuevo.
+- Si ya no queda ningún plazo, la respuesta y su frase son las de siempre.
+- Fuera de aquí, porque no facturan un plazo: la factura entera a mano (`invoice-manual`), la factura del trabajo, la del parte y las del albarán.
+
+Mutaciones: catálogo → tests/scrum2202f-solo-el-plazo-que-se-ve.test.mjs

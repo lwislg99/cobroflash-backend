@@ -1602,7 +1602,7 @@ Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
 
 ## 28-dic-2026 · SCRUM-1762ar · El parte firmado dice siempre lo que decía el día que se firmó
 
-**Medido contra:** `origin/main` = `3d077a8ab9e654a6dacce5843e80455a10c958c6` · 2026-12-28T16:58:38Z
+**Medido contra:** `origin/main` = `3a0a8dd489b7506d05dcc5fa57550c494c72a4ea` · 2026-12-28T18:36:59Z
 A9: comprobación → `tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs`
 
 El papel del parte leía en cada descarga la ficha del cliente y la de la empresa. Con cambiar un nombre, un NIF o la zona horaria, la copia de
