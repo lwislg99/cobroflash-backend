@@ -25,7 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: "'al_acabar' ? masDias(p.periodEnd, 1)", a: "'al_acabar' ? p.periodEnd", cae: 'SCRUM-2198an A3' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'if (cuota.endsOn && p.periodStart > cuota.endsOn)', a: 'if (false)', cae: 'SCRUM-2198an A3' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'dentro(r.hecha) || dentro(r.tocaba)', a: 'dentro(r.hecha)', cae: 'SCRUM-2198an A4' },
-  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'candidatos.filter((p) => p.intervalMonths === largo)', a: 'candidatos', cae: 'SCRUM-2198an A4' },
+  { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: 'candidatos.filter((p) => p.intervalMonths === cuenta)', a: 'candidatos', cae: 'SCRUM-2198an A4' },
   { fichero: 'src/modules/maintenance/domain/periodosDeCuota.ts', de: '(await historialDelPlan(db, merchantId, id, zona))?.done ?? []', a: '((await historialDelPlan(db, merchantId, id, zona))?.done ?? []).filter((h) => h.signed)', cae: 'SCRUM-2198an A4' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.post('/instalaciones/:id/cuota/facturar', soloConMantenimientos, requireRole('admin'),", a: "router.post('/instalaciones/:id/cuota/facturar', soloConMantenimientos,", cae: 'SCRUM-2198an B1' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.get('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'),", a: "router.get('/instalaciones/:id/cuota/periodos', requireRole('admin'), soloConMantenimientos,", cae: 'SCRUM-2198an B1' },
@@ -440,7 +440,7 @@ test('SCRUM-2198an D5 · 🔴 un primer día puesto tarde por error se puede ade
   const pon = (firstPeriodStart, mas) => guardar(PUT({ firstPeriodStart, ...mas }));
   es(await pon('2028-01-01'), 200, 'más tarde vale: el hueco es a propósito');
   assert.deepEqual([filas(), estados(await ver())], [[DE_2025, LIBRE_2026], [['2025-01-01', 'facturado'], ['2026-01-01', 'toca'], ['2028-01-01', 'aun_no']]]);
-  assert.deepEqual(es(await pon('2025-12-31'), 409), { error: 'fee_start_before_billed', details: { from: '2026-01-01' } }, 'lo cobrado no se pisa');
+  for (const pisa of ['2025-12-31', '2025-01-01', '2023-06-01']) assert.deepEqual(es(await pon(pisa), 409, pisa), { error: 'fee_start_before_billed', details: { from: '2026-01-01' } }, 'lo cobrado no se pisa ni se vuelve a contar');
   assert.deepEqual(es(await pon('2026-06-01'), 409).details, { from: '2027-01-01' }, 'en medio de uno sin cobrar dejaría sus primeros meses sin cobrar');
   assert.equal(es(await pon('2027-01-01'), 200).fee.firstPeriodStart, '2027-01-01');
   assert.deepEqual([filas(), estados(await ver())], [[DE_2025, LIBRE_2026], [['2025-01-01', 'facturado'], ['2026-01-01', 'toca'], ['2027-01-01', 'toca']]]);
