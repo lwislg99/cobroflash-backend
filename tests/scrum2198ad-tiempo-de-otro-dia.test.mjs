@@ -16,7 +16,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "for (var i = 1; i <= 7; i++) {\n      var dia", a: "for (var i = 1; i <= 8; i++) {\n      var dia", cae: "② encendido" },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "(i === 1 ? nombreDelDia(dia, hoy) + ' · ' : '') + nombreDelDia(dia, dia)", a: "nombreDelDia(dia, hoy)", cae: "② encendido" },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "dia = (de('[data-a-mano-dia]') || {}).value || undefined;", a: "dia = undefined;", cae: "③ el tiempo va" },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "'<option value=\"\">' + esc(TEXTOS.tramosHoy)", a: "'<option value=\"' + hoy + '\">' + esc(TEXTOS.tramosHoy)", cae: "③ el tiempo va" },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "'<option value=\"\">' + esc(TEXTOS.tramosHoy)", a: "'<option value=\"' + hoy + '\">' + esc(TEXTOS.tramosHoy)", cae: "② encendido" },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "clave: claveDeUnTiempo() }", a: "clave: 'siempre-la-misma' }", cae: "④ cada tiempo" },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "return 't-' + Date.now()", a: "return 't.' + Date.now()", cae: "④ cada tiempo" },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!envio || envio.que !== que) envio =", a: "envio =", cae: "⑤ el reintento" },
@@ -183,6 +183,7 @@ test('2198ad ⑦ dos toques seguidos en «Añadir» son uno', async () => {
   f.uno('data-a-mano-h').value = '1'; const b = f.uno('data-a-mano-anadir');
   b.disparar('click'); b.disparar('click'); await pausa(60);
   assert.equal(s.tramos().length, 1);
+  assert.equal(cuerpos(s).length, 1, 'y se manda una sola vez');
 });
 
 test('2198ad ⑧ con el tiempo corriendo, «Parar» sale junto al aviso; al pararlo se van los dos y se puede firmar', async () => {

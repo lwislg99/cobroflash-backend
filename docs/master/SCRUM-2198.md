@@ -1372,3 +1372,32 @@ aserto en un segundo. Ninguna comprobación cambia.
   Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+
+## 2198ad · Tiempo de otro día en el parte, y «Parar» a la vista
+
+**Puesto:** S4 · **Rama:** `scrum-2198ad-tiempo-de-otro-dia` · 28-dic-2026
+**Medido contra:** `origin/main` = `41aa1ab4e658d503af06dbb557b3e2ec3f285a87` · 2026-12-28T09:24:27Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ad-tiempo-de-otro-dia.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ad-tiempo-de-otro-dia.test.mjs`
+
+**Tiempo de otro día** (solo con `MAINTENANCE_ENABLED`). La pantalla del contrato de 2198u.
+
+- «Añadir tiempo a mano» lleva arriba un desplegable: hoy, ayer y los seis días de antes. «Hoy» se manda sin día: cuál es hoy lo decide YaQu.
+- Cada tiempo lleva una clave nueva. Volver a pulsar lo mismo sin haber tenido respuesta lleva la misma, y no se apunta dos veces.
+- Si el día ya no vale, o la hora no existe por el cambio de hora, se dice con su frase. Con el parte firmado no hay nada que apuntar.
+- Sus botones son rectangulares. Con los mantenimientos apagados se ve y se manda lo mismo que antes.
+- Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-tiempo-de-otro-dia.md`.
+
+**«Parar» junto al aviso** (todas las empresas). Al ir a firmar con el tiempo corriendo, debajo de «Para el tiempo antes de firmar» sale «Parar», y los dos
+se traen a la vista. Pulsa el «Parar» de siempre. Al parar se van los dos y el foco vuelve al botón de firmar. Si no se puede parar, se trae a la vista lo que
+se dice. Con el movimiento reducido, sin animación.
+
+**A decidir:** el registro no dice si el día debe verse en todas las empresas. Queda solo con el interruptor.
+
+### Límites
+
+- 🟠 Con los mantenimientos apagados no va la clave: repetir tras una respuesta perdida puede apuntar el tiempo dos veces, como hoy. `scrum1939` fija lo que se manda.
+- 🟠 Si tras una respuesta perdida se cambia lo escrito, o se sale de la ficha y se vuelve a escribir, es otro tiempo.
+- 🟠 Sin cobertura no se guarda en el móvil: dice «No se ha podido guardar el cambio — vuelve a intentarlo» y lo escrito sigue en la pantalla.
+- 🟠 Con un tiempo olvidado de otro día, «Parar» lleva a la casilla de la hora de fin en vez de pararlo.
