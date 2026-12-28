@@ -62,3 +62,18 @@ Fichero nuevo: en `origin/main` no existía `docs/master/SCRUM-1656.md`, ni en n
   este PR entre en `main`.
 - No pone la variable en Railway. La pone el fundador (Parte P, flag global = stop condition AA1.4).
 - No toca código, ni textos que vea el usuario, ni `INVOICING_ES_ENABLED`.
+
+## 28-dic-2026 · SCRUM-1656ms · Tres frases del máster que se habían quedado viejas
+
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:27:50Z
+
+Decisión del fundador: «sí, corrige esas tres frases del documento maestro: el estado del parte, las facturas del operario y los números
+del menú» (2026-12-28T16:17:13.269Z, uuid 78700cbd-d550-404d-adec-7aed2779a212; Jira SCRUM-1656 c.25353).
+
+| Línea | Qué decía | Qué es |
+|---|---|---|
+| 403 | el código declara y lee un estado `facturado` del parte | `ESTADOS_PARTE` es `borrador` y `firmado`; facturado se sabe por `invoiceId` |
+| 675 | no decía que el operario ve si es rectificativa, justificante o anulada | lo ve desde SCRUM-1762am |
+| 685 | el operario ve todos los globos del menú | el de Facturas no le sale desde SCRUM-1762as |
+
+Solo cambia el documento. Sin comprobación automática nueva.
