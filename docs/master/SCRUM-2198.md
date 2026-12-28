@@ -1619,7 +1619,7 @@ desde la anterior. Todo detrás de `MAINTENANCE_ENABLED`, solo para el administr
 - **Deshacer**, solo si nada viene detrás (`cannot_undo`): otra revisión, también una firmada el mismo día, una visita abierta, o la próxima fecha cambiada a mano.
 - **A la vez:** el cerrojo de instalaciones y la fila del plan, que es lo que toca la firma de un parte, que no coge ese cerrojo.
 - **La firma de un parte ya no lleva el plan hacia atrás.** Firmado sin cobertura el 8 y subido cuando ya consta otra del 10, el trabajo guarda el 8 y el plan se queda en el 10.
-- **Rastro:** `revision_de_fuera_apuntada` y `revision_de_fuera_deshecha`, en la misma transacción, con fechas y sin nombres ni la nota. **Las dos acciones están pendientes de firma** (regla 5).
+- **Rastro:** `revision_de_fuera_apuntada` y `revision_de_fuera_deshecha`, en la misma transacción, con fechas y sin nombres ni la nota. Las dos, APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374).
 
 ### Límites
 

@@ -182,8 +182,8 @@ export type AuditAction =
   | 'tramo_quitado'
   // SCRUM-2198am · una revisión de mantenimiento hecha a distancia o en papel, apuntada a mano, y su deshacer. `entityType:
   // 'maintenance_plan'` y, en `meta`, `{ revisionId, doneOn, how, antes, despues }`: fechas, sin nombres ni la nota. DENTRO de la
-  // transacción que mueve el plan (`recordAuditOrThrow` con la `tx`). La regla 5 se levantaría para ESTAS DOS y ninguna más.
-  // PENDIENTE DE FIRMA · SCRUM-2198am
+  // transacción que mueve el plan (`recordAuditOrThrow` con la `tx`). La regla 5 se levanta para ESTAS DOS y ninguna más.
+  // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
   | 'revision_de_fuera_apuntada'
   | 'revision_de_fuera_deshecha';
 
