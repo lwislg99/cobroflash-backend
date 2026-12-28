@@ -197,7 +197,8 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   // A20.5 (J5): en fallo de WhatsApp, SIEMPRE ofrecer las 3 salidas
   // SCRUM-1653 · abrir la ficha ya no crea la llave: si falta, se pide AQUÍ, al fallar el envío, y no al pulsar
   // «Copiar enlace» (Safari solo deja copiar pegado al toque). Si no se consigue, la barra sale sin copiar.
-  async function showWaFallback(quote, retryFn) {
+  // SCRUM-2202b · `noSeSabe`: puede haber salido. No se ofrece reintentar; el botón de siempre se queda.
+  async function showWaFallback(quote, retryFn, { noSeSabe = false } = {}) {
     if (!quote.payToken) {
       const pedida = await apiRequest("/admin/quotes/" + quote.id + "/enlace", { method: "POST" }).catch(() => null);
       if (pedida && pedida.payToken) quote.payToken = pedida.payToken;
@@ -210,7 +211,11 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       link: llave ? location.origin + "/pay/quote/" + llave : null,
       alCopiar: () => apuntarEnlaceCopiado(quote),
       onEmail: quote.customer && quote.customer.email
-        ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" }).catch((e) => {
+        ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" }).then((d) => {
+          if (d && d.error === 'email_send_failed') throw { noSeSabe: mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.presupuestoCorreo) }; // SCRUM-2202b
+          return d;
+        }).catch((e) => {
+          if (envioSinRespuestaClara(e) && !e.noSeSabe) e.noSeSabe = ENVIO_NO_SE_SABE.presupuestoCorreo;
           if (e && e.data && e.data.error === 'quote_has_newer_version') avisarALaVista('error', mensajeParaPersona(e, '')); // SCRUM-1762ai · y se va la barra
           throw e;
         })
@@ -218,7 +223,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       emailDisabledReason: quote.customer && quote.customer.email ? null : "Este cliente no tiene email guardado",
       // S2 · SCRUM-1907b · el correo de respaldo también enseña a quién va antes de salir.
       confirmarCorreo: { que: 'presupuesto', nombre: quote.customer && quote.customer.name, contacto: quote.customer && quote.customer.email },
-      onRetry: retryFn,
+      onRetry: noSeSabe ? null : retryFn,
     });
     statusBox.appendChild(bar);
     irAlAviso(); // SCRUM-1762ai · la barra llega después que el aviso: que se vea entera
@@ -802,6 +807,11 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       btnSend.disabled = true;
       const original = btnSend.textContent;
       btnSend.textContent = 'Enviando…';
+      const map = {
+        customer_missing_phone: 'Este cliente no tiene teléfono; añádelo para enviar por WhatsApp.',
+        invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
+        pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
+      };
       try {
         const res = await fetch(`/admin/quotes/${quote.id}/send-whatsapp`, {
           method: 'POST',
@@ -810,13 +820,10 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const map = {
-            customer_missing_phone: 'Este cliente no tiene teléfono; añádelo para enviar por WhatsApp.',
-            invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
-            pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
-          };
-          avisarALaVista('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'))); avisarSiNoSeVe(statusBox); // SCRUM-1762bf
-          if (data.error !== 'quote_has_newer_version') showWaFallback(quote, () => btnSend.click()); // A20.5 · SCRUM-1444m: la sustituida no se ofrece
+          const noSeSabe = envioSinRespuestaClara({ status: res.status, data }); // SCRUM-2202e
+          if (noSeSabe) { avisarALaVista('error', ENVIO_NO_SE_SABE.presupuestoWhatsApp); avisoDeNoSeSabe(statusBox); }
+          else avisarALaVista('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'))); avisarSiNoSeVe(statusBox); // SCRUM-1762bf
+          if (data.error !== 'quote_has_newer_version') showWaFallback(quote, () => btnSend.click(), { noSeSabe }); // A20.5 · SCRUM-1444m: la sustituida no se ofrece
           btnSend.disabled = false;
           btnSend.textContent = original;
           return;
@@ -827,17 +834,20 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
           if (sigueAqui()) await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`
         } else {
           setStatus('error', data.message || 'No se pudo enviar por WhatsApp — copia el enlace y mándaselo por SMS o llámale.');
+          const noSeSabe = data.error === 'whatsapp_send_failed'; // SCRUM-2202b · aquí ese código es «no sabemos si ha salido»
+          if (noSeSabe) avisoDeNoSeSabe(statusBox);
           irAlAviso(); // SCRUM-1762ai · WhatsApp no salió
           avisarSiNoSeVe(statusBox); // SCRUM-1762bf
-          showWaFallback(quote, () => btnSend.click()); // A20.5 (incl. 131026: número sin WhatsApp)
+          showWaFallback(quote, () => btnSend.click(), { noSeSabe }); // A20.5 (incl. 131026: número sin WhatsApp)
           btnSend.disabled = false;
           btnSend.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        setStatus('error', mensajeParaPersona(err, ENVIO_NO_SE_SABE.presupuestoWhatsApp));
+        avisoDeNoSeSabe(statusBox); // SCRUM-2202e · WhatsApp sin red
         irAlAviso(); // SCRUM-1762ai · WhatsApp sin red
         avisarSiNoSeVe(statusBox); // SCRUM-1762bf
-        showWaFallback(quote, () => btnSend.click()); // A20.5
+        showWaFallback(quote, () => btnSend.click(), { noSeSabe: true }); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
       }
@@ -883,14 +893,18 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
             not_found: 'No se encontró el presupuesto.',
           };
-          setStatus('error', data.message || map[data.error] || 'No se pudo enviar por correo — inténtalo de nuevo.');
+          const sinRespuesta = envioSinRespuestaClara({ status: res.status, data }); // SCRUM-2202e
+          setStatus('error', data.message || map[data.error] || (sinRespuesta ? ENVIO_NO_SE_SABE.presupuestoCorreo : 'No se pudo enviar por correo — inténtalo de nuevo.'));
+          if (sinRespuesta) avisoDeNoSeSabe(statusBox);
+          if (data.error === 'email_send_failed') avisoDeNoSeSabe(statusBox); // SCRUM-2202b
           irAlAviso(); // SCRUM-1762ai · correo no salió
           avisarSiNoSeVe(statusBox); // SCRUM-1762bf
           btnEmail.disabled = false;
           btnEmail.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        setStatus('error', mensajeParaPersona(err, ENVIO_NO_SE_SABE.presupuestoCorreo));
+        avisoDeNoSeSabe(statusBox); // SCRUM-2202e · correo sin red
         irAlAviso(); // SCRUM-1762ai · correo sin red
         avisarSiNoSeVe(statusBox); // SCRUM-1762bf
         btnEmail.disabled = false;

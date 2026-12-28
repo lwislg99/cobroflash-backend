@@ -21,3 +21,4 @@ Salen flotando, y solo si al llegar la respuesta la persona ya no está en la pa
 ## Sin texto nuevo
 
 - Eliminar un presupuesto y archivar ya tenían su aviso: sale ese, y no dos.
+- En la lista de Trabajos, el texto del punto 2 sale también al cambiar el estado de un trabajo, se siga o no en ella (SCRUM-1762bl): la lista se vuelve a leer, y sin el aviso no se sabría por qué.

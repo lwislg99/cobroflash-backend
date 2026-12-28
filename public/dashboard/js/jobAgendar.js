@@ -150,6 +150,7 @@ function jobsModal(titulo, cuerpo, acciones, boton) {
   const cancelar = document.createElement('button');
   cancelar.className = 'btn-secondary btn-sm';
   cancelar.textContent = 'Cancelar';
+  cancelar.setAttribute('data-cierra-ventana', ''); // SCRUM-1762bm · «Atrás» la cierra por aquí
   cancelar.addEventListener('click', cerrar);
   pie.appendChild(cancelar);
   acciones(pie, cerrar);
@@ -202,6 +203,59 @@ function propuestaDeAgenda(ahora) {
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T09:00`;
 }
 
+// ── SCRUM-1762bo · QUIÉN VA, EN LA MISMA VENTANA ─────────────────────────────────────────────────
+// La lista y la ficha ya leen el equipo al pintarse y lo dejan aquí: así la ventana lo trae puesto. Si aún no ha llegado, se pide al abrir.
+let equipoParaAgendar = null;
+function recordarEquipoParaAgendar(miembros) {
+  if (Array.isArray(miembros) && miembros.length) equipoParaAgendar = miembros;
+}
+
+/**
+ * El bloque «Técnicos» de «Agendar». Devuelve `{ elemento, cuerpo() }`, o `null` si solo está el dueño; `cuerpo()` es lo que se añade a la petición: NADA si no se ha
+ * cambiado a nadie, para no pisar una asignación hecha mientras tanto. Mientras el equipo llega se reserva su sitio: la fecha y los botones no se mueven.
+ */
+function tecnicosAlAgendar(j) {
+  const elemento = document.createElement('div');
+  elemento.className = 'jobs-agendar-tecnicos';
+  const asignados = (Array.isArray(j.asignados) ? j.asignados : []).filter((a) => a && a.id != null);
+  let selector = null;
+  let alAbrir = '';
+  const marcados = () => selector.idsMarcados().join();
+  const pintar = (equipo) => {
+    const asignables = tecnicosAsignables(equipo); // sin equipo leído, lanza: no es «no hay nadie»
+    // Delante, los que ya van y en su orden: con veinte se ven sin desplazar, y el primero sigue siendo el primero al guardar.
+    const yaVan = asignados.map((a) => asignables.find((m) => m.id === a.id) || a);
+    const resto = asignables.filter((m) => m.status !== 'suspended' && !asignados.some((a) => a.id === m.id));
+    elemento.replaceChildren();
+    if (!yaVan.length && !resto.length) return; // solo está el dueño: no hay a quién elegir
+    const rotulo = document.createElement('div');
+    rotulo.className = 'jobs-modal-label';
+    rotulo.id = 'jobs-agendar-tecnicos';
+    rotulo.textContent = 'Técnicos';
+    elemento.setAttribute('role', 'group');
+    elemento.setAttribute('aria-labelledby', rotulo.id);
+    selector = construirSelectorAsignados(document, { miembros: yaVan.concat(resto), asignados, puedeEditar: true, sinTitulo: true });
+    alAbrir = marcados();
+    elemento.appendChild(rotulo);
+    elemento.appendChild(selector.elemento);
+  };
+
+  if (equipoParaAgendar) {
+    pintar(equipoParaAgendar);
+    if (!selector) return null;
+  } else {
+    elemento.classList.add('jobs-agendar-tecnicos--espera');
+    const nota = document.createElement('div');
+    nota.className = 'jobs-modal-nota';
+    nota.setAttribute('role', 'status');
+    nota.textContent = 'Cargando…';
+    elemento.appendChild(nota);
+    apiRequest('/admin/team').then((equipo) => { pintar(equipo); recordarEquipoParaAgendar(equipo); })
+      .catch(() => { nota.textContent = 'No se pudo cargar el equipo'; });
+  }
+  return { elemento, cuerpo: () => (selector && marcados() !== alAbrir ? cuerpoDeAsignacion(selector.idsMarcados()) : {}) };
+}
+
 function abrirAgendarTrabajo(j, patch) {
   const cuerpo = document.createElement('div');
   cuerpo.className = 'jobs-modal-cuerpo';
@@ -222,6 +276,9 @@ function abrirAgendarTrabajo(j, patch) {
   lab.textContent = 'Fecha y hora';
   cuerpo.appendChild(lab);
   cuerpo.appendChild(dt);
+  // SCRUM-1762bo · repartir es del jefe: el operario ni ve el bloque ni pide el equipo (le daría 403).
+  const tecnicos = window.appUserRole === 'admin' ? tecnicosAlAgendar(j) : null;
+  if (tecnicos) cuerpo.appendChild(tecnicos.elemento);
 
   jobsModal(j.status === 'agendado' ? 'Reagendar' : 'Agendar', cuerpo, (pie, cerrar) => {
     const okAgendar = document.createElement('button');
@@ -230,7 +287,7 @@ function abrirAgendarTrabajo(j, patch) {
     okAgendar.addEventListener('click', () => {
       if (!dt.value) { showToast('Elige fecha y hora primero.', 'warn'); return; }
       cerrar();
-      patch({ status: 'agendado', scheduledAt: new Date(dt.value).toISOString() }, '📅 Trabajo agendado');
+      patch({ status: 'agendado', scheduledAt: new Date(dt.value).toISOString(), ...(tecnicos ? tecnicos.cuerpo() : {}) }, '📅 Trabajo agendado');
     });
     pie.appendChild(okAgendar);
   });
@@ -244,4 +301,5 @@ if (typeof window !== 'undefined') {
   window.jobsModal = jobsModal;
   window.abrirAgendarTrabajo = abrirAgendarTrabajo;
   window.propuestaDeAgenda = propuestaDeAgenda;
+  window.recordarEquipoParaAgendar = recordarEquipoParaAgendar;
 }

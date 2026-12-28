@@ -252,6 +252,8 @@ const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 // SCRUM-1762ak · lo que salió bien, en el aviso flotante: la caja de la ficha se la lleva el repintado. Con la ficha igual que antes, sin
 // esto no se sabía si había salido. APROBADOS por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1762 comentario 25201).
 const TEXTO_ALBARAN_ENVIADO = 'Albarán enviado por WhatsApp.'; // APROBADO · SCRUM-1762 comentario 25201
+// SCRUM-2202e · el de la ficha del trabajo para este mismo envío. APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario 25344).
+const TEXTO_ENVIADO_PARA_FIRMAR = '✓ Enviado al cliente para firmar.';
 const TEXTO_FOTO_ANADIDA = 'Foto añadida.'; // APROBADO · SCRUM-1762 comentario 25201
 
 // SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
@@ -498,7 +500,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // SCRUM-1762ak · y SE LLEVA A LA VISTA: la caja va encima de todo y los botones, más abajo. Con la ficha bajada, medido a
   // 390 y a 1280, ni un fallo se veía. `quieta` es para el «Procesando…» de antes de una pregunta, que sale junto al botón.
   let enviando = false; // SCRUM-1762az · con un envío en marcha: si falla y esta ficha ya no está, el fallo se dice igual (`avisarSiNoSeVe`)
-  const setStatus = (tipo, texto, { quieta = false } = {}) => {
+  const setStatus = (tipo, texto, { quieta = false, noSeSabe = false } = {}) => {
     const enPantalla = enPantallaEste() || page;
     let box = enPantalla.querySelector('.alb-status');
     if (!box) {
@@ -507,6 +509,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       enPantalla.prepend(box);
     }
     box.className = 'alb-status alert ' + (tipo === 'error' ? 'error' : 'info');
+    if (noSeSabe) avisoDeNoSeSabe(box); // SCRUM-2202b
     box.textContent = texto || '';
     box.style.display = texto ? 'block' : 'none';
     box.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
@@ -591,17 +594,24 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // el pad (`onClose`, más abajo) la ficha se pone al día. Antes se tiraba, y cerrar el pad dejaba
   // «emitido» con el servidor ya firmado.
   let subioConElPadAbierto = false;
+  // SCRUM-1762bn · si YaQu la ha rechazado hay que volver a firmar: el aviso que acaba de pintarse, a la vista.
+  const ensenarElRechazo = () => container.querySelector('[data-firma-rechazada]')?.scrollIntoView?.({ block: 'center' });
   if (alb.estado !== 'firmado' && typeof window.alConfirmarseFirmas === 'function') {
-    const dejar = window.alConfirmarseFirmas(async (confirmadas) => {
+    const alSaberDeLaCola = async (firmas) => {
       // Esta ficha ya no es la que está en pantalla (se navegó, o se repintó): se suelta sola.
       if (container.querySelector('.detail-page') !== page) { dejar(); return; }
-      if (!vieneEsteAlbaran(confirmadas, alb.id)) return;
+      if (!vieneEsteAlbaran(firmas, alb.id)) return;
       // 🔴 Con el pad abierto NO se repinta: alguien está firmando, o leyendo el aviso del pad.
       if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
       // Por `refrescar`, como toda recarga de esta pantalla: la firma YA salió, y si la lectura
       // falla se dice eso, no se deja una promesa rechazada sin dueño (SCRUM-379).
       await refrescar();
-    });
+      ensenarElRechazo();
+    };
+    const oyentes = [window.alConfirmarseFirmas(alSaberDeLaCola)];
+    // SCRUM-1762bn · y si la rechaza: la ficha seguía diciendo que la firma estaba guardada en este móvil.
+    if (typeof window.alRechazarseFirmas === 'function') oyentes.push(window.alRechazarseFirmas(alSaberDeLaCola));
+    const dejar = () => oyentes.forEach((soltar) => soltar());
     dejarDeEscucharLaColaDelAlbaran = dejar;
   }
 
@@ -797,7 +807,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // un fallo suele existir, pero la ficha que está en pantalla puede ser de antes del primer envío:
   // se RELEE. Sin token no se pinta nada — un enlace que no lleva a ningún sitio es peor que ninguno
   // (SCRUM-1233h). La barra es la compartida (`waFallbackBar`): sus textos, ninguno nuevo.
-  const ofrecerCopiarEnlaceDeFirma = async () => {
+  // SCRUM-2202b · `noSeSabe`: puede haber salido, así que se copia el enlace pero no se ofrece reintentar.
+  const ofrecerCopiarEnlaceDeFirma = async (noSeSabe = false) => {
     let token = null;
     try { token = (await apiRequest(`/admin/albaranes/${alb.id}`)).firmaToken || null; } catch { token = null; }
     if (!token || typeof waFallbackBar !== 'function') return;
@@ -806,7 +817,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     box.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
     const barra = waFallbackBar({
       link: location.origin + '/albaran/' + token,
-      onRetry: () => {
+      onRetry: noSeSabe ? null : () => {
         const b = (container.querySelector('.detail-page') || page).querySelector('[data-accion="btnEnviarFirmar"]');
         if (b) b.click();
       },
@@ -836,6 +847,15 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     });
   };
 
+  // SCRUM-2202b · si no se sabe si salió, se dice eso, en ámbar, y devuelve `true`. Un no claro lo dice cada botón como siempre.
+  const decirQueNoSeSabe = (texto) => {
+    setStatus('error', texto, { noSeSabe: true });
+    return true;
+  };
+  const noSeSabeSiSalio = (d) => !!d && d.error === 'envio_sin_confirmar' && decirQueNoSeSabe(mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran));
+  // Se acabó el plazo sin respuesta. Sin red, o un 500 sin motivo, siguen con su texto (lo fija `scrum1233k`).
+  const seAcaboElPlazo = (e) => envioSinRespuestaClara(e) && !e.status && decirQueNoSeSabe(ENVIO_NO_SE_SABE.albaran);
+
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
@@ -853,10 +873,13 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       if (!await confirmarA('albaranAFirmar', ev.currentTarget)) return;
       await unEnvioCadaVez(boton, ultimoClic, async () => {
         setStatus('info', TEXTO_PROCESANDO);
+        let d;
         try {
-          const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
+          d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
+          if (noSeSabeSiSalio(d)) { await ofrecerCopiarEnlaceDeFirma(true); return; }
           if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
         } catch (e) {
+          if (seAcaboElPlazo(e)) { await ofrecerCopiarEnlaceDeFirma(true); return; }
           setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
           await ofrecerCopiarEnlaceDeFirma();
           return;
@@ -864,6 +887,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // SCRUM-379 · el WhatsApp YA SALIÓ. Repetir esto manda un segundo aviso al cliente y quema
         // una de sus tres plazas diarias de J6, así que el silencio de antes no era gratis.
         await refrescar();
+        if (d?.sent === true) showToast(TEXTO_ENVIADO_PARA_FIRMAR); // SCRUM-2202e · solo si el servidor dice que salió
       });
     }),
     // ⚠️ LOS DOS PUENTES QUE QUEDAN, y son un CONTRATO con la fila del Trabajo.
@@ -1079,6 +1103,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           // SCRUM-1460 (c.18374) · también aquí se recuerda la copia: la firma subió por la cola,
           // que no envía nada, y quien cierra el pad está mirando la ficha.
           await refrescar({ recienFirmadoEnElPad: true });
+          ensenarElRechazo();
         },
       });
     }),
@@ -1091,8 +1116,10 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         let d;
         try {
           d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
+          if (noSeSabeSiSalio(d)) return;
           if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
         } catch (e) {
+          if (seAcaboElPlazo(e)) return;
           setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
           return;
         }
