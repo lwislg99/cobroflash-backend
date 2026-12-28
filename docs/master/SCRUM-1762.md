@@ -1488,3 +1488,32 @@ Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de 
 - No se ha mirado en un móvil real.
 
 Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bk · Lo que escribes tras cerrar un aviso no pulsa botones
+
+**Medido contra:** `origin/main` = `39241bcfa38138e66ac0ab1ac5df23588df9099b` · 2026-12-28T14:10:24Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Fallo de 1762bg, visto en yaqu.app. Con el guardado lento, quien cerraba un aviso de Trabajos y se ponía a escribir perdía el campo al repintarse la
+pantalla, y el foco saltaba al «⋯». Desde ahí, cada espacio pulsaba: uno abría el menú y el siguiente elegía la primera opción.
+
+Ahora, si la persona lleva el foco a otro sitio o teclea, se deja de mirar y el foco ya no se mueve. Perderlo porque el repintado se lleva el botón
+no cuenta como moverse: el navegador avisa de dónde entra el foco, no de que un repintado se lo lleve.
+
+Medido en Chromium con el panel de yaqu.app, este fichero puesto encima y las respuestas de guardar inventadas (tardan 2 o 3 s), a 390 y a 1280:
+
+| En los dos anchos, igual | Antes | Ahora |
+|---|---|---|
+| Reagendar en la ficha y escribir «llamar antes de ir a la obra» en lo que hay que hacer | se abre sola «Reagendar» | no se pulsa nada |
+| Agendar en la lista y escribir en el filtro de Técnico | se abren el «⋯» o «Técnicos» | no se pulsa nada |
+| Guardar con el teclado y no tocar nada | vuelve al «⋯» | vuelve al «⋯» |
+| Otra ventana abierta mientras se repinta | el foco sigue en ella | el foco sigue en ella |
+| Las ocho ventanas: entrar, Tab, cuatro formas de cerrar, Intro y Espacio apretados | bien | igual |
+
+**Límites**
+- El repintado se sigue llevando el campo y corta lo que se escribía. Ya pasaba antes de 1762bg.
+- Perdido el campo, una «n» abre «Trabajo nuevo»: es el atajo del panel y también pasaba antes de 1762bg. No se ha tocado.
+- Quien recorre la pantalla con Tab mientras se repinta puede quedarse sin foco: ya no se le devuelve al «⋯».
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
