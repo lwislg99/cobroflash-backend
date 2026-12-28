@@ -98,6 +98,19 @@ export async function empezarTrabajoAlAbrirParte(
   return true;
 }
 
+/** SCRUM-2198ab · lo más atrás que se admite: una firma que lleve más tiempo en el móvil cuenta el día en que llega. */
+const FIRMA_EN_LA_COLA_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * SCRUM-2198ab · DE QUÉ DÍA ES LA REVISIÓN. Firmada sin cobertura el 31 y subida el 2, es del 31. `haceMs` es lo que el
+ * móvil dice que lleva firmada, restado del reloj del SERVIDOR, como el «Parar» de SCRUM-307. Sin él, en el futuro, de
+ * más de siete días o con cualquier otra cosa, la hora en que llegó. 🔴 Solo para la fecha de la revisión: la hora de la
+ * firma, la huella y el papel llevan siempre la del servidor.
+ */
+export function diaDeLaRevision(haceMs: unknown, llegada: Date): Date {
+  return typeof haceMs === 'number' && haceMs >= 0 && haceMs <= FIRMA_EN_LA_COLA_MAX_MS ? new Date(llegada.getTime() - haceMs) : llegada;
+}
+
 /**
  * SCRUM-2198g · EL TÉCNICO FIRMA UN PARTE CON LISTA: se guarda su firma y, si entre todas las visitas firmadas no
  * queda nada sin contestar, se apunta la revisión como hecha y se calcula la próxima. Todo o nada.

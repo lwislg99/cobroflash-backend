@@ -218,13 +218,19 @@ export async function quitarAutorizacionSiApagado(req: Request, _res: Response, 
   } catch (err) { next(err); }
 }
 
+/** SCRUM-2198ab · un parte con solo la firma del técnico también está firmado: su papel sale con el logo de ese día. */
+function parteSoloDelTecnicoDesde(tx: Prisma.TransactionClient, merchantId: number, desde: Date): Promise<{ id: number } | null> {
+  return tx.parteTrabajo.findFirst({ where: { merchantId, firmadoAt: { equals: null }, firmadoTecnicoAt: { gte: desde } }, select: { id: true } });
+}
+
 /** SCRUM-1921 · ¿se ha emitido o firmado algo desde esa fecha? Decide si una elección del logo la usa alguien. */
 async function algoCerradoDesde(tx: Prisma.TransactionClient, merchantId: number, desde: Date): Promise<boolean> {
   const select = { id: true };
   return !!(await tx.invoice.findFirst({ where: { merchantId, createdAt: { gte: desde } }, select })
     ?? await tx.quote.findFirst({ where: { merchantId, acceptedAt: { gte: desde } }, select })
     ?? await tx.albaran.findFirst({ where: { merchantId, firmadoAt: { gte: desde } }, select })
-    ?? await tx.parteTrabajo.findFirst({ where: { merchantId, firmadoAt: { gte: desde } }, select }));
+    ?? await tx.parteTrabajo.findFirst({ where: { merchantId, firmadoAt: { gte: desde } }, select })
+    ?? await parteSoloDelTecnicoDesde(tx, merchantId, desde));
 }
 
 /**

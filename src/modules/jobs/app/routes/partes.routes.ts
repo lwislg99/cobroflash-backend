@@ -62,7 +62,7 @@ import {
 import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; // SCRUM-1674
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
-import { empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
+import { diaDeLaRevision, empezarTrabajoAlAbrirParte, firmarYCompletarRevision } from '../../domain/job.service'; // SCRUM-1900 (obra B) · SCRUM-2198g
 import { algoContestado, contestarLista, listaDelParte, listaParaLaVisita, listaParaVer, usaLaFoto, versionDeContenido } from '../../domain/listaComprobacion'; // SCRUM-2198g
 import { zonaDeLaEmpresa } from '../../../maintenance/domain/agendaRevisiones'; // SCRUM-2198g
 import { recordAudit, recordAuditOrThrow } from '../../../system/audit.service'; // SCRUM-2046 · SCRUM-2198x
@@ -836,6 +836,11 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
       logoUrl: merchant?.logoUrl ?? null,
       logoTamano: tamanoDelLogoEnDocumento(merchant, parte.firmadoAt), // SCRUM-1921
       logoConTope: logoConTope(parte.firmadoAt), // SCRUM-1921d
+      // SCRUM-2198ab · con solo la firma del técnico ya está firmado: manda ese día. Si después firma el cliente, el suyo.
+      ...(!parte.firmadoAt && parte.firmadoTecnicoAt ? {
+        logoTamano: tamanoDelLogoEnDocumento(merchant, new Date(parte.firmadoTecnicoAt)),
+        logoConTope: logoConTope(new Date(parte.firmadoTecnicoAt)),
+      } : {}),
     },
     cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
     obra: parte.obra ?? null,
@@ -1212,7 +1217,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
       });
     }
     const conSuRevision = (tx: Prisma.TransactionClient, firmar: (tx: Prisma.TransactionClient) => Promise<any>): Promise<any> => (lista
-      ? firmarYCompletarRevision(tx, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: firmadoTecnicoAt, zona }, firmar)
+      ? firmarYCompletarRevision(tx, { merchantId: req.merchantId, jobId: parte.jobId, lista, firmadoEl: diaDeLaRevision(req.body?.firmadaHaceMs, firmadoTecnicoAt), zona }, firmar)
       : firmar(tx));
     let updated;
     try {
