@@ -440,7 +440,7 @@
   // ── EL CABLE ────────────────────────────────────────────────────────────────────────────────────
   /**
    * `o`: `pedir` · `enOrden(fn)`, la fila de guardados del parte · `alGuardar(r)`, lo que contestó el servidor ·
-   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos`.
+   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos` · `visita`, lo que dura de un repintado a otro.
    */
   function atar(contenedor, parte, o) {
     var lista = listaDe(parte);
@@ -479,6 +479,9 @@
       m = nuevaMemoria();
       copiarAlMovil(parte.id, m);
       delete MEMORIA[parte.id];
+      // SCRUM-2198ae · la copia se borra aquí, y la ficha se repinta más veces: si una firma entra y la otra no, dos seguidas.
+      if (perdido && o.visita) o.visita.listaSinGuardar = true;
+      perdido = perdido || !!(o.visita && o.visita.listaSinGuardar);
       if (perdido) avisar(TEXTOS_LISTA.yaFirmado);
       return null;
     }
@@ -851,11 +854,10 @@
   // ── SCRUM-2198ae · FIRMAR CON RESPUESTAS QUE AÚN NO HAN SUBIDO ──────────────────────────────────
   // Se firma lo que se ve: lo de YaQu más lo de este móvil. Con la firma viajan la lista que había en YaQu, la que se
   // enseñó y lo que falta por subir, y el servidor solo la da por buena si lo que hay es justo lo que se enseñó.
-  // Sin `huella` (un servidor de antes) no hay con qué comprobarlo: cuenta solo lo guardado.
 
   /** Lo pendiente que puede ir en la firma, o `null`. */
   function porSubir(parte) {
-    if (!listaDe(parte) || typeof parte.huella !== 'string' || !(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) return null;
+    if (!listaDe(parte) || !(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) return null;
     var m = memoriaDe(parte.id);
     casar(listaDe(parte), m);
     return hayQueMandar(m) ? m : null;
@@ -899,7 +901,11 @@
       if (mismasPiezas(m.piezas, sube.piezas)) { m.piezas = null; m.piezasAntes = null; } else m.piezasAntes = sube.piezas;
     }
     copiarAlMovil(parteId, m);
-    if (!vista) return;
+    if (!vista) {
+      // Con la ficha cerrada, a su copia: si no, al abrirla sin red saldría sin contestar lo que ya está en YaQu.
+      if (r && typeof window.apuntarEnLaCopia === 'function') window.apuntarEnLaCopia(parteId, r).catch(function () {});
+      return;
+    }
     vista.alGuardar(r);
     vista.ponerAlDia(seVeia);
   }

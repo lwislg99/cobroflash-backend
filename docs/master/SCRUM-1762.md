@@ -1342,3 +1342,68 @@ Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. 
 **Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
 
 Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bc · El «⋯» se va con su pantalla, y ni el doble toque ni el teclado se pierden
+
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T11:14:02Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs`
+
+- **«Atrás».** El menú se quedaba encima de la pantalla nueva. Ahora se cierra, y también si algo abre otra pantalla. Escucha «Atrás» y mira la
+  pantalla solo mientras está abierto. Si se repinta la misma pantalla no se cierra: el dedo caería en lo de debajo.
+- **Doble toque.** El segundo toque sobre una opción pulsaba lo que quedaba debajo. Ahora no hace nada, con la pieza de la casa
+  (`tragarClicRepetido`): 600 ms y a menos de 40 px. En cualquier otro sitio, el toque llega enseguida.
+- **Teclado.** Al elegir con Intro o Espacio, el foco vuelve al «⋯». No si la opción ha abierto una ventana, se ha llevado el foco o ha cambiado de
+  pantalla. Con el Intro aún apretado, el «⋯» no se reabre.
+- **Tecla apretada al abrir.** Un Intro o un Espacio mantenido al abrir el «⋯» elegía la primera opción, que puede ser de cobrar o enviar. Ahora no
+  elige, tampoco al soltarlo; una pulsación nueva sí.
+- **Tras deslizar.** Con la página aún en marcha, el toque solo la frena y el navegador no manda `click`: la capa se quedaba. Ahora se cierra a los
+  0,35 s de levantar el dedo, cuando ya no puede llegar un `click` a lo de debajo.
+
+Medido en Edge, con el panel de verdad, a 390 con toque y a 1280 con ratón:
+
+| | Antes | Ahora |
+|---|---|---|
+| «Atrás» con el menú abierto (trabajo, presupuesto y albarán) | se queda, 6 de 6 | se cierra, 6 de 6 |
+| Doble toque en una opción, con menos de 600 ms | pulsa lo de debajo | no pulsa nada |
+| Dejar Intro o Espacio apretado al abrir | elige la primera opción | no elige |
+| Elegir con Intro cinco veces seguidas | la segunda ya no llega | llegan las cinco |
+| Tocar fuera tras deslizar rápido la hoja, a 390 | se queda abierto 11 de 24 | 0 de 24 |
+
+**Límites**
+- Dos toques separados más de 600 ms son dos toques.
+- Si la opción repinta la fila («Marcar terminado»), el «⋯» de antes ya no existe y el foco se pierde, como hasta ahora.
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs
+## 28-dic-2026 · SCRUM-1762bd · Duplicar no te saca de donde te has ido, y el botón de Bizum vuelve como estaba
+
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:48:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs`
+
+**Duplicar.** Con la red lenta, quien pulsaba «Duplicar» en un albarán y se iba a otra pantalla acababa en el duplicado sin pedirlo. Ahora solo se
+abre si se sigue en la ficha. Si se ha ido, se queda donde está y lee flotando el mismo aviso que sale al abrir el duplicado. En el presupuesto
+pasaba igual con el editor de la copia: ya no se abre solo, y no se avisa porque aún no se ha creado nada.
+
+**Bizum en la factura.** Al caducar la pregunta, o si fallaba, el botón volvía con otro rótulo y otro color. Vuelve como estaba. Y si el envío
+tarda, sigue diciendo «Confirmando…» en vez de cambiar de rótulo a los 6 s.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada:
+
+| A 390 y a 1280, igual | Antes | Ahora |
+|---|---|---|
+| Duplicar un albarán e irse a Clientes | acaba en el duplicado | sigue en Clientes, con el aviso entero a la vista |
+| Duplicar un presupuesto e irse a Clientes | acaba en el editor | sigue en Clientes |
+| Duplicar cualquiera de los dos sin irse | se abre la copia | se abre la copia |
+| La pregunta de Bizum caduca, o falla | «📲 Confirmar Bizum recibido», gris | «Cobrar por Bizum», verde, como estaba |
+
+Las peticiones son las mismas y no hay textos nuevos.
+
+**Pendiente, sin tocar: otras acciones que mueven a quien ya se ha ido.** Medido a 1280 en la misma prueba:
+- Te llevan a otra pantalla: eliminar un presupuesto (a la lista), confirmar un Bizum y cancelar un cobro en la factura (a su ficha).
+- Pintan la ficha en la pantalla en la que estás: enviar un presupuesto por WhatsApp y cobrar el resto en el trabajo.
+
+**Límite:** no visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs

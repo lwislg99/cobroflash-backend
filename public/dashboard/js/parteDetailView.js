@@ -3442,8 +3442,7 @@
         try {
           r = await firmar(parte.id, cuerpo, function () {
             var mandar = function () {
-              var viaja = cuerpo.lista ? Object.assign({}, cuerpo, { lista: window.listaDeLaFirma(cuerpo.lista) }) : cuerpo;
-              return pedir(cual.ruta(parte.id), { method: 'POST', body: JSON.stringify(viaja) });
+              return pedir(cual.ruta(parte.id), { method: 'POST', body: JSON.stringify(cuerpo) });
             };
             return cuerpo.lista ? window.subirConSuLista(parte.id, cuerpo.lista, pedir, mandar) : mandar();
           }, cual.tipo);
@@ -3846,8 +3845,24 @@
     var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
     if (aviso && aviso.textContent === TEXTOS.pararAntesDeFirmar) aviso.remove();
     var firmar = boton.hasAttribute('data-pulsado') && contenedor.querySelector(boton.getAttribute('data-parar-para-firmar'));
+    // SCRUM-2198af · su sitio, por si el paro se queda en este móvil: ahí se dice.
+    if (boton.hasAttribute('data-pulsado') && boton.insertAdjacentHTML) boton.insertAdjacentHTML('afterend', '<p class="parte-tiempo-desde" data-parado-aqui="1" hidden></p>');
     boton.remove();
     if (firmar && firmar.focus) firmar.focus({ preventScroll: true });
+  }
+  /**
+   * SCRUM-2198af · parado desde las firmas y sin poder subirlo: el aviso se quitaba como si ya estuviera, y lo que pasaba se
+   * decía arriba, fuera de la vista. Se dice también aquí, con la frase de siempre, y se va cuando sube. Lo lee en voz alta la de arriba.
+   */
+  function decirElParoDondeSePulso(contenedor, parte) {
+    var aqui = contenedor.querySelector && contenedor.querySelector('[data-parado-aqui]');
+    if (!aqui) return;
+    var arriba = contenedor.querySelector('[data-tramo-sin-subir]');
+    if (!arriba) { aqui.remove(); return; }
+    aqui.textContent = arriba.textContent;
+    if (!aqui.hidden) return;
+    aqui.hidden = false;
+    traerALaVista(aqui, 'nearest');
   }
 
   /** SCRUM-2198ad · de 8 a 64 letras, cifras, `-` o `_`, como la pide YaQu. */
@@ -3883,6 +3898,7 @@
     }
     atarElTiempo(contenedor, parte, parteId, pedir);
     if (!elTiempoImpideFirmar(parte)) quitarPararJuntoAlAviso(contenedor); // SCRUM-2198ad
+    decirElParoDondeSePulso(contenedor, parte); // SCRUM-2198af
   }
 
   function atarElTiempo(contenedor, parte, parteId, pedir) {
@@ -4084,6 +4100,8 @@
   // SCRUM-1422 · una sola escucha de la cola viva para esta vista: cada pintado suelta la anterior.
   var dejarDeEscucharLaColaDelParte = null;
   var dejarDeEscucharLosParos = null; // SCRUM-307 (T4)
+  var dejarDeEscucharLosRechazos = null; // SCRUM-2198ae
+  function soltarLosRechazos() { if (dejarDeEscucharLosRechazos) dejarDeEscucharLosRechazos(); dejarDeEscucharLosRechazos = null; }
 
   /** ¿Hay un pad de firma en pantalla? Se mira el DOM, igual que en el albarán (SCRUM-1374). */
   function hayPadDeFirmaAbierto() {
@@ -4110,6 +4128,7 @@
     if (dejarDeReleer) dejarDeReleer();
     if (dejarDeSubirSolo) dejarDeSubirSolo();
     if (dejarDeEscucharLosParos) { dejarDeEscucharLosParos(); dejarDeEscucharLosParos = null; }
+    soltarLosRechazos();
 
     var parte;
     try {
@@ -5649,11 +5668,12 @@
     }
     // SCRUM-2198ae · y si YaQu la ha rechazado, la ficha lo dice sin esperar a que se vuelva a abrir.
     if (seccionDeFirmas && parte.checklist && tiposQueEspera.length && typeof window.alRechazarseFirmas === 'function') {
-      var dejarRechazos = window.alRechazarseFirmas(async function (rechazadas) {
-        if (!sigueEnPantalla()) { dejarRechazos(); return; }
+      soltarLosRechazos(); // dos repintados a la vez: solo escucha el último
+      dejarDeEscucharLosRechazos = window.alRechazarseFirmas(async function (rechazadas) {
         if (!rechazadas.some(function (c) { return tiposQueEspera.indexOf(c.tipo) !== -1 && String(c.documentoId) === String(parte.id); })) return;
         if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
-        await ponerseAlDia();
+        // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.
+        await enOrdenDelParte(parte, ponerseAlDia);
         var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
         if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
       });
@@ -5723,6 +5743,8 @@
       alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); },
       alCambiar: function () { ponerFirmasAlDia(); }, // SCRUM-2198ae · contestado sin cobertura, ya se puede firmar
       releer: function () { return repintarSiSePuedeLeer(null); },
+      // SCRUM-2198ae · `o` pasa de un repintado al siguiente: lo que no se guardó se dice hasta que se salga de la ficha.
+      visita: o,
     });
 
     var cuantosSinGuardar = function () {
@@ -5879,6 +5901,10 @@
     // SCRUM-307 (T5) · con los botones ya enganchados: si el almacén tarda, «Firma aquí» responde desde el principio.
     await pintarLoGuardadoAqui();
     await avisarDeUnRechazo(parte, avisar);
+    // SCRUM-2198ae · con una firma por repetir, lo que no se guardó de la lista se dice a su lado: arriba no se ve.
+    var porRepetir = contenedor.querySelector && contenedor.querySelector('[data-parte-firma-rechazada]');
+    var deLaLista = porRepetir && o.listaSinGuardar && contenedor.querySelector('[data-lista-aviso]');
+    if (deLaLista) porRepetir.parentNode.insertBefore(deLaLista, porRepetir);
     return true;
   }
 

@@ -27,7 +27,7 @@ import { ALBARAN_ROTULOS } from '../domain/albaranFirmante';
 import type { FirmaParaVer, FirmasParaVer } from '../domain/firmasDelParte';
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
 import type { ListaDelParte } from '../domain/listaComprobacion'; // SCRUM-2198k
-import { LISTA_PDF_ROTULOS, numerarHojas, pintarLista, pintarResumen, type Lienzo } from './partePdfLista';
+import { puntosDeCadaFoto, LISTA_PDF_ROTULOS, numerarHojas, pintarLista, pintarResumen, type Lienzo } from './partePdfLista';
 
 // ═══ LOS RÓTULOS DEL PAPEL ═══════════════════════════════════════════════════════════════════════════
 // Cada uno con SU firma en su línea (regla 39). Los NUEVOS son los cinco de SCRUM-1952, firmados por el
@@ -211,8 +211,9 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
     doc.fontSize(10).font('Helvetica-Bold').fillColor(INK).text(rotulo, M, doc.y, { continued: true })
       .font('Helvetica').fillColor(BODY).text(valor);
   };
-  const tituloDeSeccion = (t: string) => {
-    sitio(40);
+  /** `conLoSuyo`: lo que tiene que caber debajo del título para que no se quede solo al pie (SCRUM-2198af). Sin decirlo, lo de siempre. */
+  const tituloDeSeccion = (t: string, conLoSuyo = 0) => {
+    sitio(40 + conLoSuyo);
     doc.moveDown(0.6);
     doc.fontSize(11).font('Helvetica-Bold').fillColor(INK).text(t, M, doc.y);
     doc.moveDown(0.3);
@@ -270,8 +271,9 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   const rotuloCantidad = cabeceraDeCantidad(p.firmas);
   const pad = 6;
   for (const [bloque, rotulo] of [['mano_obra', R.manoObra], ['materiales', R.materiales]] as const) {
-    tituloDeSeccion(rotulo);
     const suyas = p.lineas.filter((l) => l && l.bloque === bloque);
+    const altoDeLinea = (desc: string) => Math.max(20, doc.fontSize(10).font('Helvetica').heightOfString(desc, { width: W - colUnds - pad * 2 }) + 10);
+    tituloDeSeccion(rotulo, p.lista && suyas.length ? 20 + altoDeLinea(String(suyas[0].descripcion ?? '')) : 0);
     if (!suyas.length) {
       doc.fontSize(10).font('Helvetica').fillColor(MUTED).text(R.sinLineasCerrado, M, doc.y);
       continue;
@@ -285,8 +287,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
     doc.y = yCab + 20;
     for (const l of suyas) {
       const desc = String(l.descripcion ?? '');
-      doc.fontSize(10).font('Helvetica');
-      const alto = Math.max(20, doc.heightOfString(desc, { width: W - colUnds - pad * 2 }) + 10);
+      const alto = altoDeLinea(desc);
       sitio(alto);
       const y = doc.y;
       doc.fillColor(BODY).text(l.unds === null || l.unds === undefined ? '' : formatNumeroEs(Number(l.unds)), M + pad, y + 5, { width: colUnds - pad * 2, align: 'right' });
@@ -323,16 +324,23 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   // pdfkit lee JPEG y PNG; una foto que no sabe abrir (WebP) o sin bytes se salta sin tumbar el papel.
   // Con lista van numeradas, que es como las nombra cada punto; y la que no se puede abrir deja su hueco dicho.
   if (fotos.length) {
-    tituloDeSeccion(R.fotos);
     const lado = 110;
     const hueco = 12;
     const porFila = Math.max(1, Math.floor((W + hueco) / (lado + hueco)));
+    const suyos = p.lista ? puntosDeCadaFoto(p.lista) : null; // SCRUM-2198af
+    const pieDe = (f: (typeof fotos)[number], i: number) => {
+      const pie = [p.lista ? rellenar(R.lista.foto, { n: String(i + 1) }) : null, f.texto && String(f.texto).trim() ? String(f.texto).trim() : null, fmtDia(f.createdAt)].filter(Boolean).join(' · ');
+      return [pie, ...((f.id !== undefined && suyos?.get(f.id)) || [])].join('\n');
+    };
+    /** Lo que ocupan los pies de la fila que empieza en `i`. Con lista son largos: dicen el punto entero. */
+    const altoDePies = (i: number) => Math.max(...fotos.slice(i, i + porFila).map((f, k) => doc.fontSize(8).font('Helvetica').heightOfString(pieDe(f, i + k), { width: lado })));
+    tituloDeSeccion(R.fotos, p.lista ? lado + 3 + altoDePies(0) : 0);
     let col = 0;
     let yFila = doc.y;
     let altoFila = 0;
     for (const [i, f] of fotos.entries()) {
       if (col === 0) {
-        if (yFila + lado + 30 > abajo()) { doc.addPage(); yFila = doc.y; }
+        if (yFila + lado + (p.lista ? 3 + altoDePies(i) : 30) > abajo()) { doc.addPage(); yFila = doc.y; }
         altoFila = 0;
       }
       const x = M + col * (lado + hueco);
@@ -348,8 +356,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
       }
       if (puesta) {
         doc.rect(x, yFila, lado, lado).strokeColor(BORDER).lineWidth(0.5).stroke();
-        const pie = [p.lista ? rellenar(R.lista.foto, { n: String(i + 1) }) : null, f.texto && String(f.texto).trim() ? String(f.texto).trim() : null, fmtDia(f.createdAt)].filter(Boolean).join(' · ');
-        doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(pie, x, yFila + lado + 3, { width: lado });
+        doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(pieDe(f, i), x, yFila + lado + 3, { width: lado });
         altoFila = Math.max(altoFila, doc.y - yFila);
         col++;
       }
