@@ -27,6 +27,76 @@
 // Depende de `showToast` (api.js), así que este script CARGA DESPUÉS de api.js y ANTES de las dos
 // vistas que lo usan. Las clases (`jobs-modal*`) ya están en la hoja y no se tocan.
 
+// ── SCRUM-1762bg · EL FOCO DE LOS AVISOS ─────────────────────────────────────────────────────────
+// Al abrir, el foco entra en la ventana y no en un botón: el Intro que la abrió, aún apretado, no confirma nada. Tab da la vuelta dentro.
+// Al cerrar, vuelve a donde estaba; si la acción repinta la pantalla, al mismo botón ya repintado; y si ya no está, al título de la pantalla.
+const PARADAS_DEL_TABULADOR = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+const sePuedeEnfocar = (n) => Boolean(n && n.isConnected && !n.disabled && n.getClientRects().length > 0);
+const enfocar = (n) => { if (n && typeof n.focus === 'function') n.focus({ preventScroll: true }); };
+const nadieTieneElFoco = () => !document.activeElement || document.activeElement === document.body;
+
+/** Apunta quién tiene el foco ahora. Devuelve cómo encontrarlo después, aunque la pantalla se haya repintado: el nodo, o `null`. */
+function apuntarQuienAbre(boton) {
+  // Las opciones del «⋯» desaparecen con su menú: quien queda es el «⋯».
+  const quien = document.querySelector('.overflow-trigger[aria-expanded="true"]') || boton || (nadieTieneElFoco() ? null : document.activeElement);
+  if (!quien || typeof quien.closest !== 'function') return () => null;
+  const fila = quien.closest('[data-trabajo]');
+  const zona = fila ? `#view-container [data-trabajo="${fila.getAttribute('data-trabajo')}"]` : '#view-container';
+  const rotulo = (n) => n.getAttribute('aria-label') || n.textContent.trim();
+  const suRotulo = rotulo(quien);
+  const suPantalla = window.location.hash;
+  return () => {
+    if (sePuedeEnfocar(quien)) return quien;
+    if (window.location.hash !== suPantalla) return null;
+    const donde = document.querySelector(zona);
+    return donde ? Array.from(donde.querySelectorAll('button, a[href]')).find((n) => rotulo(n) === suRotulo && sePuedeEnfocar(n)) || null : null;
+  };
+}
+
+function enfocarElTitulo() {
+  const titulo = document.getElementById('view-title');
+  if (!titulo) return;
+  titulo.setAttribute('tabindex', '-1');
+  enfocar(titulo);
+}
+
+/** El Intro con el que se ha cerrado la ventana, aún apretado, no pulsa el botón al que vuelve el foco. Una pulsación nueva sí. */
+function tragarIntroApretado(e) {
+  if (e.repeat && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); return; }
+  document.removeEventListener('keydown', tragarIntroApretado, true);
+}
+
+let dejarDeVigilarElFoco = null; // el de la última ventana cerrada
+function devolverElFoco(quienAbrio) {
+  const destino = quienAbrio();
+  if (destino) enfocar(destino); else enfocarElTitulo();
+  document.addEventListener('keydown', tragarIntroApretado, true);
+
+  // Guardar repinta la pantalla después de cerrar, y se lleva el botón. Se mira 10 s, y solo se toca el foco si nadie lo tiene.
+  const pantalla = document.getElementById('view-container');
+  if (!pantalla || typeof MutationObserver !== 'function') return;
+  let alTitulo = 0;
+  const vigia = new MutationObserver(() => {
+    const enElTitulo = document.activeElement && document.activeElement.id === 'view-title';
+    if (!nadieTieneElFoco() && !enElTitulo) return;
+    const otraVez = quienAbrio();
+    clearTimeout(alTitulo);
+    if (otraVez) enfocar(otraVez);
+    else if (!enElTitulo) alTitulo = setTimeout(() => { if (nadieTieneElFoco()) enfocarElTitulo(); }, 400);
+  });
+  const parar = () => {
+    vigia.disconnect();
+    clearTimeout(alTitulo);
+    clearTimeout(fin);
+    document.removeEventListener('pointerdown', parar, true);
+    dejarDeVigilarElFoco = null;
+  };
+  const fin = setTimeout(parar, 10000);
+  vigia.observe(pantalla, { childList: true, subtree: true });
+  document.addEventListener('pointerdown', parar, true);
+  dejarDeVigilarElFoco = parar;
+}
+
 /**
  * El modal de la casa. No estrena componente: `.modal-overlay` + `.modal` son los que ya usan el
  * resto de pantallas, y el `Escape`/clic fuera se comportan igual que allí.
@@ -34,7 +104,9 @@
  * Se mueve aquí porque `abrirAgendarTrabajo` lo necesita; `jobsView.js` lo sigue usando por el
  * global, que es como se comparte todo en un panel sin bundler (regla 4).
  */
-function jobsModal(titulo, cuerpo, acciones) {
+function jobsModal(titulo, cuerpo, acciones, boton) {
+  if (dejarDeVigilarElFoco) dejarDeVigilarElFoco();
+  const quienAbrio = apuntarQuienAbre(boton); // `boton`: solo si quien llama lo apaga mientras pregunta al servidor, y así pierde el foco
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   const panel = document.createElement('div');
@@ -42,6 +114,7 @@ function jobsModal(titulo, cuerpo, acciones) {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
   panel.setAttribute('aria-label', titulo);
+  panel.setAttribute('tabindex', '-1');
 
   const h = document.createElement('div');
   h.className = 'jobs-modal-titulo';
@@ -51,8 +124,20 @@ function jobsModal(titulo, cuerpo, acciones) {
 
   const pie = document.createElement('div');
   pie.className = 'jobs-modal-pie';
-  const cerrar = () => { document.removeEventListener('keydown', onKey, true); overlay.remove(); };
-  function onKey(e) { if (e.key === 'Escape') cerrar(); }
+  let cerrada = false;
+  const cerrar = () => {
+    document.removeEventListener('keydown', onKey, true);
+    overlay.remove();
+    if (!cerrada) devolverElFoco(quienAbrio);
+    cerrada = true;
+  };
+  function onKey(e) {
+    if (e.key === 'Escape') cerrar();
+    // Un botón de la ventana se pulsa una vez, por mucho que se tenga apretado el Intro.
+    else if (e.key === 'Enter' && e.repeat && e.target && e.target.tagName === 'BUTTON') e.preventDefault();
+    // Si el foco se ha quedado fuera (al desactivarse el botón que lo tenía), el Tab sigue desde la ventana.
+    else if (e.key === 'Tab' && !overlay.contains(document.activeElement)) enfocar(panel);
+  }
   const cancelar = document.createElement('button');
   cancelar.className = 'btn-secondary btn-sm';
   cancelar.textContent = 'Cancelar';
@@ -61,10 +146,21 @@ function jobsModal(titulo, cuerpo, acciones) {
   acciones(pie, cerrar);
   panel.appendChild(pie);
 
+  // Un tope a cada lado: al llegar a él, el Tab da la vuelta. Entre los dos manda el navegador (día, mes y hora de una fecha; círculos).
+  const tope = (alLlegar) => {
+    const n = document.createElement('span');
+    n.setAttribute('tabindex', '0');
+    n.addEventListener('focus', alLlegar);
+    return n;
+  };
+  const paradas = () => Array.from(panel.querySelectorAll(PARADAS_DEL_TABULADOR)).filter(sePuedeEnfocar);
+  overlay.appendChild(tope(() => enfocar(paradas().pop())));
   overlay.appendChild(panel);
+  overlay.appendChild(tope(() => enfocar(paradas()[0])));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(); });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
+  enfocar(panel);
   return cerrar;
 }
 
