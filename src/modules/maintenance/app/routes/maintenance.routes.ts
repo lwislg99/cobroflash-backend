@@ -22,6 +22,7 @@ import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
+import { invalidTipoIva } from '../../../../core/validation/fiscalInput'; // SCRUM-2198ap
 import { cuotaSchema, guardarCuota, leerCuota, quitarCuota } from '../../domain/cuotaDeInstalacion'; // SCRUM-2198ak
 import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHizo } from '../../domain/revisionDeFuera'; // SCRUM-2198am
 import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
@@ -741,17 +742,22 @@ router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (re
  */
 const FILAS_MAX = 2500, DETECTORES_MAX = 15_000;
 const demasiadas = (error: 'demasiadas_filas' | 'demasiados_detectores', max: number) => new Rechazo(400, { error, details: { max } });
-const loQueContesta = z.object({ mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false) }); // SCRUM-2198u: los sitios
+/** SCRUM-2198ap · Lo que se contesta de las cuotas para todo el Excel. Ninguna tiene respuesta por defecto. */
+const deLasCuotas = z.strictObject({
+  conIva: z.boolean().nullable().default(null), iva: z.number().refine((v) => invalidTipoIva(v) === null).nullable().default(null), meses: meses.nullable().default(null),
+  cuando: cuotaSchema.shape.billWhen.nullable().default(null), hasta: z.enum(['cubierto', 'empieza']).nullable().default(null),
+});
+const loQueContesta = z.object({ mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false), cuota: deLasCuotas.prefault({}) }); // SCRUM-2198u: los sitios
 
 async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
-  const { mesesSiNoDice, crearSitios } = leer(loQueContesta, req.body ?? {});
+  const { mesesSiNoDice, crearSitios, cuota } = leer(loQueContesta, req.body ?? {});
   const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
   if (p.ok ? p.tabla.filas.length > FILAS_MAX : p.error === 'demasiadas_filas') throw demasiadas('demasiadas_filas', FILAS_MAX);
   if (!p.ok) throw new Rechazo(p.status, { error: p.error });
   const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
   if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
-  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios } };
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
 }
 function loteDeLaRuta(bruto: unknown): string {
   if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });
@@ -762,7 +768,7 @@ function loteDeLaRuta(bruto: unknown): string {
 router.post('/import/analizar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
     const { huella, tabla, plan, ctx } = await prepararInstalaciones(req, 'analizar');
-    const { instalaciones: _dentro, ...cotejado } = await cotejar(prisma, req.merchantId, plan, ctx);
+    const { instalaciones: _dentro, completan: _tambien, ...cotejado } = await cotejar(prisma, req.merchantId, plan, ctx);
     return res.json({ huella, codificacion: tabla.codificacion, origen: plan.origen, hoja: plan.hoja, mapeo: plan.mapeo, columnas: plan.columnas, ...cotejado });
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/analizar', err); }
 });
@@ -773,6 +779,7 @@ router.post('/import/ejecutar', soloConMantenimientos, requireRole('admin'), asy
     const { huella, plan, ctx } = await prepararInstalaciones(req, 'ejecutar');
     const merchantId = req.merchantId;
     const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx));
+    if ('faltaContestar' in r) throw new Rechazo(409, { error: 'falta_contestar', details: { cuales: r.faltaContestar } }); // SCRUM-2198ap
     if ('faltanListas' in r) throw new Rechazo(409, { error: 'faltan_listas', details: { claves: r.faltanListas } });
     recordAudit({
       merchantId, teamMemberId: req.teamMemberId ?? null, action: 'importacion_ejecutada', entityType: 'equipment',
@@ -808,8 +815,9 @@ router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('a
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/lote/:lote/deshacer', err); }
 });
 
-const paraDeshacer = ({ seQuitan, seQuedan, sitios }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
+const paraDeshacer = ({ seQuitan, seQuedan, sitios, cuotas }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
   seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan, sitios,
+  ...(cuotas && { cuotas: { seQuitan: cuotas.seQuitan.map(({ equipmentId, name }) => ({ id: equipmentId, name })), seQuedan: cuotas.seQuedan.map(({ equipmentId, name, motivo }) => ({ id: equipmentId, name, motivos: [motivo] })) } }),
 });
 
 // GET /admin/maintenance/revisiones/buscar — SCRUM-2198o: lo que vence y lo pausado en una lista, con sus filtros
