@@ -1620,6 +1620,9 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
     let preguntandoFactura = false;
     seguirEnMarcha('factura-presupuesto:' + quote.id, btnInvoice, 'Generando…'); // SCRUM-1762ao · la ficha se ha vuelto a pintar
     const importeDeLaFactura = quote.nextStage ? quote.nextStage.amount : quote.total;
+    // SCRUM-2202f · el servidor factura este plazo o ninguno. Sin plazos no hay nada que mandar.
+    const elPlazoQueSeVe = quote.nextStage && Number.isInteger(quote.nextStage.index)
+      ? JSON.stringify({ tramo: quote.nextStage.index, importe: quote.nextStage.amount }) : undefined;
     btnInvoice.addEventListener('click', async () => {
       if (preguntandoFactura) return;
       preguntandoFactura = true;
@@ -1643,6 +1646,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         const res = await fetch(`/admin/quotes/${quote.id}/${invoiceEndpoint}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          body: elPlazoQueSeVe,
         });
         const data = await res.json().catch(() => ({}));
         fin(res.ok);

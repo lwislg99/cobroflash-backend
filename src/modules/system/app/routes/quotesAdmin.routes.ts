@@ -32,7 +32,7 @@ import { puedeArchivarse, ERROR_NO_ARCHIVABLE, COPY_NO_ARCHIVABLE } from '../../
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo, validarEdicionPlan } from '../../../quotes/domain/billingPlan'; // SCRUM-37
 import { facturasQueValen, tramosDelPlan } from '../../../quotes/domain/facturasQueValen'; // SCRUM-2195
 import { facturasDelPresupuesto, rectificadasEntre, tramoQueToca } from '../../../quotes/domain/facturasQueValen.repo';
-import { exigirPlazosVigentes, sonPlazosCambiados } from '../../../quotes/domain/plazosVigentes.repo'; // SCRUM-1986m
+import { exigirPlazosVigentes, exigirPlazoVisto, leerPlazoVisto, sonPlazosCambiados } from '../../../quotes/domain/plazosVigentes.repo'; // SCRUM-1986m · 2202f
 import { sendQuoteWhatsAppToCustomer } from '../../../quotes/domain/sendQuote.service';
 import { ensureQuoteDecisionToken } from '../../../quotes/domain/quoteToken.service'; // SCRUM-1653
 import { entregarPorEnlace, metaDeEntrega, seEntregoPorEnlace } from '../../../quotes/domain/entregaPorEnlace'; // SCRUM-1297
@@ -250,6 +250,8 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
     if (!cabeEnColumnaInt(quoteId)) {
       return res.status(400).json({ error: 'invalid_quote_id' });
     }
+    const visto = leerPlazoVisto(req.body); // SCRUM-2202f
+    if (visto === undefined) return res.status(400).json({ error: 'invalid_tramo' });
 
     const quote = await prisma.quote.findFirst({
       where: { id: quoteId, merchantId: req.merchantId }, // A12.1: scoped (regla 2)
@@ -368,6 +370,7 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
       }), rectificadas);
       const tramo = tramoTrasEmitidas(emitidas);
       if (!tramo) return null; // el plan se agotó mientras esperábamos: 409 fuera, sin número consumido
+      exigirPlazoVisto(visto, quote, plan, emitidas); // SCRUM-2202f
 
       // Las mismas dos puertas, sobre las líneas que de verdad se van a emitir. No son las de
       // arriba repetidas: si la carrera movió el tramo, éstas juzgan OTRAS líneas, y son las

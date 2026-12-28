@@ -1292,7 +1292,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       const fin = claveDelCta ? ponerEnMarcha(claveDelCta) : () => {};
       try {
         if (nextAct.kind === 'cobrar') {
-          const r = await apiRequest(`/admin/jobs/${job.id}/collect-rest`, { method: 'POST' });
+          const r = await apiRequest(`/admin/jobs/${job.id}/collect-rest`, { method: 'POST', body: job.siguienteCobro ? JSON.stringify(job.siguienteCobro) : undefined });
           fin(true);
           // SCRUM-126: la factura se crea siempre; el envío es un efecto secundario con su
           // propio resultado en r.whatsapp.sent (ver api.js: waCollectRestSent).

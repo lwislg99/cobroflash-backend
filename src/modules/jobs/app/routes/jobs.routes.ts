@@ -32,7 +32,7 @@ import { numeroVisibleDelPresupuesto } from '../../../quotes/domain/revision'; /
 import { primeroConTramoPendiente } from '../../domain/presupuestosDelTrabajo';
 import { tramosDelPlan, SELECT_FACTURA_DEL_PLAN } from '../../../quotes/domain/facturasQueValen'; // SCRUM-2195
 import { rectificadasEntre, tramoQueToca } from '../../../quotes/domain/facturasQueValen.repo';
-import { exigirPlazosVigentes, sonPlazosCambiados } from '../../../quotes/domain/plazosVigentes.repo'; // SCRUM-1986m
+import { exigirPlazosVigentes, exigirPlazoVisto, leerPlazoVisto, sonPlazosCambiados } from '../../../quotes/domain/plazosVigentes.repo'; // SCRUM-1986m · 2202f
 import { facturasSoltadas } from '../../domain/soltarLoFacturado';
 import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTrabajo'; // SCRUM-1355, SCRUM-1365
 // SCRUM-651 (T2): el nucleo del Trabajo sin presupuesto, puro y probado sin base.
@@ -615,6 +615,10 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     planView = buildBillingPlanView(dinero.quoteDelPlan, tramosDelPlan(dinero.quoteDelPlan, dinero.quoteDelPlan.Invoice, rectificadasEnteras).ocupados);
   }
 
+  // SCRUM-2202f · el plazo que facturaría «Cobrar el resto», elegido como lo elige la ruta. La pantalla lo devuelve al pulsar.
+  const porCobrar = primeroConTramoPendiente(dinero.aceptados, job.quoteId, resolveBillingPlan, rectificadasEnteras);
+  const suTramo = porCobrar && buildBillingPlanView(porCobrar, tramosDelPlan(porCobrar, porCobrar.Invoice, rectificadasEnteras).ocupados).nextStage;
+
   return {
     id: job.id,
     status: job.status,
@@ -684,6 +688,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     nextStage: planView?.nextStage
       ? { label: planView.nextStage.label, amount: planView.nextStage.amount, currency: planView.nextStage.currency }
       : null,
+    siguienteCobro: porCobrar && suTramo ? { quoteId: porCobrar.id, tramo: suTramo.index, importe: suTramo.amount } : null, // SCRUM-2202f
     pendingStagesCount: planView?.pendingStagesCount ?? 0,
     hasCustomPlan: planView?.hasCustomPlan ?? false,
     // SCRUM-816 · los dos que le faltaban a la escalera. El detalle los sobrescribe con su
@@ -2119,6 +2124,8 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    const visto = leerPlazoVisto(req.body, true); // SCRUM-2202f
+    if (visto === undefined) return res.status(400).json({ error: 'invalid_tramo' });
     const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId } });
     if (!job) return res.status(404).json({ error: 'not_found' });
     if (job.status !== 'terminado') {
@@ -2259,6 +2266,7 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
       }), rectificadas); // SCRUM-2195
       const tramo = tramoTrasEmitidas(emitidasAhora);
       if (!tramo) return null;   // el plan se agotó mientras esperábamos: 409 fuera
+      exigirPlazoVisto(visto, quote, plan, emitidasAhora); // SCRUM-2202f
 
       // Las mismas dos puertas, sobre las líneas que de verdad se van a emitir: si la carrera
       // movió el tramo, éstas juzgan OTRAS líneas.
