@@ -1392,3 +1392,99 @@ Las peticiones son las mismas y no hay textos nuevos.
 **Límite:** no visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bg · El teclado entra en el aviso y no toca lo de detrás
+
+**Medido contra:** `origin/main` = `f51fc9c051577171d0538a0acf39af4f8fb69800` · 2026-12-28T12:53:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Las ventanas de Trabajos (`jobsModal`) se abrían sin llevarse el foco. Lo tenían ocho: Agendar, Reagendar, Cerrar trabajo, Eliminar, Parte nuevo,
+Terminar igualmente, Técnicos y Pasar a otro técnico.
+
+- **Al abrir**, el foco entra en la ventana, no en un botón ni en una casilla. Agendar y Reagendar siguen entrando en la fecha, como antes.
+- **Tab y Mayús+Tab** dan la vuelta dentro.
+- **Al cerrar**, por la vía que sea, vuelve al botón o al «⋯» que la abrió. Si la acción repinta la pantalla, al mismo botón de la misma fila; si
+  ya no está, al título de la pantalla. Se mira diez segundos y no se le quita el foco a nadie.
+- **Un Intro apretado** no pulsa dos veces un botón de la ventana, ni el botón al que vuelve el foco.
+
+No había una pieza común que usar: la hoja de cobro y la pregunta de facturar llevan la suya escrita dentro, y no se han tocado.
+
+Medido en Chromium con yaqu.app, los tres ficheros nuevos puestos encima y las respuestas de guardar inventadas, a 390 con toque y a 1280. En los
+dos anchos sale igual:
+
+| | Antes | Ahora |
+|---|---|---|
+| Al abrir, el foco está dentro | Agendar, Reagendar y Parte nuevo | las ocho |
+| De 9 Tab, los que caen fuera | de 2 a 9 | 0 |
+| Al cerrar con «Cancelar» o tocando fuera | se pierde en las ocho | vuelve a quien abrió |
+| Tras confirmar y repintar | se pierde (en Cerrar trabajo de la lista, el aviso sigue abierto) | al botón de su fila o al título |
+| Intro apretado sobre «Abrir parte» | crea el parte sin preguntar | sale el aviso y no se crea |
+| Intro apretado sobre «Marcar terminado», en la ficha | 13 peticiones y 13 avisos | 1 y 1 |
+| Intro apretado sobre «Cerrar trabajo», en el aviso de la lista | 13 peticiones | 1 |
+
+Peticiones y textos, los mismos.
+
+**Límites**
+- Al cerrar un trabajo desde la lista, el aviso se queda abierto después de cerrarlo (en la ficha no). Ya pasaba; no se ha tocado.
+- No se ha mirado en un iPhone ni con un lector de pantalla.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bh · La pregunta de Bizum dura lo que tiene que durar, y «Duplicar» dice que está leyendo
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T12:56:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs`
+
+**Bizum en la factura.** La pregunta caduca a los 6 s. Si se confirmaba, fallaba y se volvía a preguntar, el reloj de la primera seguía corriendo y
+se llevaba la segunda a los 2 o 3 s. Ahora se para al confirmar. Al volver a preguntar no queda ninguno: o ya venció, o se paró al confirmar.
+
+**Duplicar un presupuesto.** Mientras se leía no había ninguna señal y el botón se podía volver a pulsar. Ahora queda ocupado con la pieza del panel
+(`ocuparBoton`) y su «Cargando…», y al fallar vuelve con su rótulo y su foco.
+
+Medido en navegador con el panel de yaqu.app, cambiando solo estos dos ficheros, a 390 con toque y a 1280 con ratón, y con las respuestas de escritura
+inventadas (ninguna sale):
+
+| A 390 y a 1280, igual | Antes | Ahora |
+|---|---|---|
+| Bizum falla y se vuelve a preguntar: la segunda pregunta dura | 2,8 s | 6 s |
+| Bizum sin contestar: la pregunta dura | 6 s | 6 s |
+| Doble clic en «Cobrar por Bizum» | no confirma | no confirma |
+| Duplicar, mientras se lee | «⎘ Duplicar», encendido | «Cargando…», apagado |
+| Segundo toque en «Duplicar» mientras se lee | otra lectura | ninguna |
+
+La petición y los textos de Bizum son los mismos, y no hay textos nuevos.
+
+**Pendiente, sin tocar porque cobra: «📲 Confirmar Bizum recibido» en la ficha del trabajo** (`jobDetailView.js`). Es el único otro botón de `public/` que
+pregunta y se desarma con un reloj sin cancelar. Medido en yaqu.app a 390 y a 1280:
+- Si falla y se vuelve a preguntar, la segunda pregunta dura unos 3 s.
+- Si el envío tarda más de 6 s, el botón deja de decir «Confirmando…» y vuelve a su rótulo y su gris. Sigue apagado: no se puede enviar dos veces.
+
+**Límite:** no se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bh-pregunta-de-seis-segundos.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bi · Al cerrar un trabajo desde la lista, el aviso se quita
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:25:49Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+El aviso «Cerrar trabajo» de la lista se quedaba abierto encima del trabajo ya cerrado, con su botón vivo. Ahora se quita cuando el servidor dice
+que sí. Si falla, se queda, el fallo se lee y el botón vuelve a servir.
+
+Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de guardar inventadas. A 390 con toque y a 1280 sale igual:
+
+| En la lista | Antes | Ahora |
+|---|---|---|
+| Sale bien | el aviso se queda | se quita, y se lee «Trabajo cerrado» |
+| Falla el servidor o no hay red | se queda, se lee el fallo y el botón sirve | igual |
+| Red lenta (2,5 s) y se toca dos veces | 2 peticiones y el aviso se queda | 1 petición; el aviso sigue hasta la respuesta y se quita |
+
+**Las otras ventanas:** ninguna se queda abierta al salir bien. Petición y textos, los mismos.
+
+**Límites**
+- En la ficha, el aviso se quita antes de enviar, así que si falla hay que volver a abrirlo. Es lo que ya hacía y no se ha tocado.
+- No se ha mirado en un móvil real.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
