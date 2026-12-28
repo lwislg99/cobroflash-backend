@@ -3837,7 +3837,7 @@
     if (aviso && aviso.textContent === TEXTOS.pararAntesDeFirmar) aviso.remove();
     var firmar = boton.hasAttribute('data-pulsado') && contenedor.querySelector(boton.getAttribute('data-parar-para-firmar'));
     // SCRUM-2198af · su sitio, por si el paro se queda en este móvil: ahí se dice.
-    if (boton.hasAttribute('data-pulsado') && boton.insertAdjacentHTML) boton.insertAdjacentHTML('afterend', '<p class="parte-tiempo-desde parte-parado-aqui" data-parado-aqui="1" hidden></p>');
+    if (boton.hasAttribute('data-pulsado') && boton.insertAdjacentHTML) boton.insertAdjacentHTML('afterend', '<p class="parte-tiempo-desde" data-parado-aqui="1" hidden></p>');
     boton.remove();
     if (firmar && firmar.focus) firmar.focus({ preventScroll: true });
   }

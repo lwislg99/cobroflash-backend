@@ -26,7 +26,7 @@ export async function loQueFaltaDeLaRevision(job: TrabajoDeRevision): Promise<{ 
   const listas = partes.map(listaDelParte).filter((l) => l !== null);
   if (listas.length === 0) {
     // Nadie ha abierto un parte con su lista: faltan todos.
-    const entera = await listaParaLaVisita(prisma, job.merchantId, job);
+    const entera = await prisma.$transaction((tx) => listaParaLaVisita(tx, job.merchantId, job));
     return entera && { faltan: entera.casillas.length, total: entera.casillas.length };
   }
   const { lista, elementos } = listas[0];

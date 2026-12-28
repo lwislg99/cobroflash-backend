@@ -73,22 +73,22 @@ async function pantalla(cual, servidor, mas = {}) {
 }
 const faltan = (n, total = 42) => (b) => { if (!b.aunqueFalten) throw no(409, { error: 'revision_incompleta', faltan: n, total }); };
 
-for (const cual of ['ficha', 'lista']) {
-  test(`2198af ① ${cual} · terminar a medias dice cuántos faltan y qué pasa; cancelar no hace nada y «Terminar igualmente» termina`, async () => {
-    for (const [n, titulo] of [[38, 'Faltan 38 puntos de 42 por contestar'], [1, 'Falta 1 punto de 42 por contestar'], [0, 'Falta la firma del técnico']]) {
-      const s = { alTerminar: faltan(n) };
-      const p = await pantalla(cual, s);
-      p.boton.click(); await pausa(40);
-      assert.deepEqual(p.dialogo(), [titulo, EXPLICACION, 'Cancelar', 'Terminar igualmente']);
-      assert.deepEqual(s.avisos, [], '🔴 dice «Trabajo terminado» antes de terminarlo');
-      p.de('Cancelar').click(); await pausa();
-      assert.deepEqual([p.dialogo(), s.mandado.length], [null, 1]);
-      p.boton.click(); await pausa(40);
-      p.de('Terminar igualmente').click(); await pausa(60);
-      assert.deepEqual([s.mandado.at(-1), p.dialogo(), s.avisos], [{ status: 'terminado', aunqueFalten: true }, null, ['✅ Trabajo terminado']]);
-    }
-  });
+async function terminarAMedias(cual) {
+  for (const [n, titulo] of [[38, 'Faltan 38 puntos de 42 por contestar'], [1, 'Falta 1 punto de 42 por contestar'], [0, 'Falta la firma del técnico']]) {
+    const s = { alTerminar: faltan(n) };
+    const p = await pantalla(cual, s);
+    p.boton.click(); await pausa(40);
+    assert.deepEqual(p.dialogo(), [titulo, EXPLICACION, 'Cancelar', 'Terminar igualmente']);
+    assert.deepEqual(s.avisos, [], '🔴 dice «Trabajo terminado» antes de terminarlo');
+    p.de('Cancelar').click(); await pausa();
+    assert.deepEqual([p.dialogo(), s.mandado.length], [null, 1]);
+    p.boton.click(); await pausa(40);
+    p.de('Terminar igualmente').click(); await pausa(60);
+    assert.deepEqual([s.mandado.at(-1), p.dialogo(), s.avisos], [{ status: 'terminado', aunqueFalten: true }, null, ['✅ Trabajo terminado']]);
+  }
 }
+test('2198af ① ficha · terminar a medias dice cuántos faltan y qué pasa; cancelar no hace nada y «Terminar igualmente» termina', () => terminarAMedias('ficha'));
+test('2198af ① lista · lo mismo, desde el «⋯»', () => terminarAMedias('lista'));
 
 test('2198af ② otro fallo se dice como siempre, y si no falta nada no se pregunta', async () => {
   for (const cual of ['ficha', 'lista']) {
