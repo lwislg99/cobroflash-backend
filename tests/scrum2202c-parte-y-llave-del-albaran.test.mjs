@@ -23,10 +23,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const TELEFONO = '34000002202';
 const E = {};
+const bien = (f) => { E.tabla.filas.push(f); };
 function reiniciar() {
   Object.assign(E, {
-    tabla: tablaDeReservas({ emailMessage: { findMany: async () => [] } }), ventana: false, salidas: [], n: 0,
-    apunta: (fila) => { E.tabla.filas.push(fila); }, // cómo queda la fila del envío
+    tabla: tablaDeReservas({ emailMessage: { findMany: async () => [] } }), ventana: false, salidas: [], n: 0, pideLlave: 0,
+    apunta: bien, // cómo queda la fila del envío
     cliente: { id: CLIENTE, merchantId: MERCHANT, name: 'Clienta', phone: TELEFONO, mobile: null },
     albaran: { id: 3, estado: 'emitido', jobId: 9, merchantId: MERCHANT, numero: 'ALB-1', firmaToken: null, customerName: 'Clienta', version: 1 },
   });
@@ -40,7 +41,7 @@ const resto = dobleDeLaBase({
   'albaran.findUnique': () => copia(E.albaran),
   'albaran.findFirst': ({ where }) => (casa(E.albaran, where) ? copia(E.albaran) : null),
   'albaran.update': ({ data }) => copia(Object.assign(E.albaran, data)),
-  'albaran.updateMany': ({ where, data }) => { if (!casa(E.albaran, where)) return { count: 0 }; Object.assign(E.albaran, data); return { count: 1 }; },
+  'albaran.updateMany': ({ where, data }) => { E.pideLlave += 1; if (!casa(E.albaran, where)) return { count: 0 }; Object.assign(E.albaran, data); return { count: 1 }; },
 });
 const base = new Proxy({}, { get: (_t, p) => (p in E.tabla && p !== 'filas' ? E.tabla[p] : resto[p]) });
 const fPrisma = requiere.resolve('../dist/core/db/prisma.js');
@@ -76,7 +77,6 @@ const callado = (fn) => async () => {
   console.error = console.log = console.warn = () => {};
   try { await fn(); } finally { [console.error, console.log, console.warn] = antes; }
 };
-const bien = (f) => { E.tabla.filas.push(f); };
 
 test('SCRUM-2202c · 🔴 si avisan de que no llegó mientras se cierra, no consta como enviado y se reenvía, uno', callado(async () => {
   reiniciar();
@@ -165,9 +165,6 @@ test('SCRUM-2202c · 🔴 la llave de firma que ya existe no se toca', callado(a
   E.albaran.firmaToken = 'la-de-antes';
   let enlace;
   wa.sendWhatsAppWindowFirst = async (p) => { enlace = p.windowCta.url.split('/').pop(); return { ok: true }; };
-  const { updateMany } = resto.albaran;
-  let escribe = 0;
-  resto.albaran.updateMany = (a) => { escribe += 1; return updateMany(a); };
-  try { await sendAlbaranParaFirmarWhatsApp(3); } finally { resto.albaran.updateMany = updateMany; }
-  assert.deepEqual([enlace, E.albaran.firmaToken, escribe], ['la-de-antes', 'la-de-antes', 0]);
+  await sendAlbaranParaFirmarWhatsApp(3);
+  assert.deepEqual([enlace, E.albaran.firmaToken, E.pideLlave], ['la-de-antes', 'la-de-antes', 0]);
 }));
