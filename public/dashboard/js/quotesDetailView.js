@@ -161,7 +161,15 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   duplicateBtn.className = 'btn-secondary btn-sm';
   duplicateBtn.innerHTML = '⎘ Duplicar';
   duplicateBtn.title = 'Crea un nuevo presupuesto con las mismas líneas';
-  duplicateBtn.addEventListener('click', () => duplicateQuote(id, () => page.parentNode === container));
+  duplicateBtn.addEventListener('click', async () => {
+    const soltar = ocuparBoton(duplicateBtn); // SCRUM-1762bh · mientras se lee, ocupado
+    const rotulo = duplicateBtn.innerHTML;
+    duplicateBtn.innerHTML = 'Cargando…';
+    try { await duplicateQuote(id, () => page.parentNode === container); } finally {
+      duplicateBtn.innerHTML = rotulo;
+      soltar();
+    }
+  });
 
   const backBtn = document.createElement('button');
   backBtn.className = 'btn-secondary btn-sm';
