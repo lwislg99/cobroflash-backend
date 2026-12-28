@@ -163,6 +163,9 @@ async function facturarCuota(args: { merchantId: number; equipmentId: number; vi
       const { cuota, periodo } = exigirQueToque(empresa, await leerPeriodos(tx, merchantId, equipmentId, zona), visto);
       if (cuota.feeId !== feeId) throw no('cuota_cambiada'); // la quitaron y pusieron otra: la sujeta es la vieja
       const lines = lineasDeLaCuota(cuota.lines, periodo);
+      // Ya mirado en la cuota (`loQueLoImpide`). Aquí, sobre lo que de verdad se emite y antes de pedir número (SCRUM-246 / SCRUM-771).
+      exigirLineasFacturables(lines);
+      exigirTiposDeIvaEmitibles(lines);
       const { total } = importeDe(lines); // SCRUM-624 · del mismo desglose que se guarda
       const inv = await emitInvoice(tx, {
         merchantId, customerId, total, currency, type: 'F1', lines, quoteId: null, actor,

@@ -52,3 +52,9 @@ export function partirConceptoYDescripcion(texto: unknown): ConceptoLinea {
     descripcion: partes.slice(1).join('\n'),
   };
 }
+
+/** El mismo concepto con algo más detrás del TÍTULO, y no detrás de la descripción (SCRUM-2198an: el periodo de una cuota). */
+export function conAlgoTrasElTitulo(texto: string, algo: string): string {
+  const { titulo, descripcion } = partirConceptoYDescripcion(texto);
+  return descripcion ? `${titulo}${algo}\n${descripcion}` : `${titulo}${algo}`;
+}

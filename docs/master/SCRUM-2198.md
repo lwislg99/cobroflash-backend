@@ -1677,6 +1677,7 @@ A9: comprobación → `tests/scrum2198an-postgres.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198an-factura-de-la-cuota.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198an-candado-recordatorios.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198an-pantalla-cuota.test.mjs`
+**Skill UI:** cargada (`yaqu-premium-ui`)
 
 Las mutaciones que piden un Postgres delante están en `MUTACIONES_CON_BASE`, en `tests/scrum2198an-postgres.test.mjs`. Se comprobaron a mano: caen las tres.
 

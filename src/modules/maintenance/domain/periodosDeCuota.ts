@@ -13,6 +13,7 @@
 // Aquí no se emite nada ni se avisa a nadie.
 import type { Prisma } from '@prisma/client';
 import { diaNaturalEn } from '../../../core/zonaDelMerchant';
+import { conAlgoTrasElTitulo } from '../../invoicing/infra/pdf/conceptoLinea';
 import { aFecha, SOLO_REVISIONES, sumarMeses } from './agendaRevisiones';
 import { historialDelPlan } from './revisionDeFuera';
 
@@ -69,8 +70,7 @@ const escrito = (dia: string) => dia.split('-').reverse().join('/');
  * línea, SCRUM-603), el periodo va en el título.
  */
 export function conceptoConPeriodo(concepto: string, p: Dias): string {
-  const [titulo, ...resto] = concepto.split('\n');
-  return [`${titulo.trimEnd()}, periodo del ${escrito(p.periodStart)} al ${escrito(masDias(p.periodEnd, 1))}`, ...resto].join('\n');
+  return conAlgoTrasElTitulo(concepto, `, periodo del ${escrito(p.periodStart)} al ${escrito(masDias(p.periodEnd, 1))}`);
 }
 
 /** Los que han empezado a día `hasta`, en orden. */
