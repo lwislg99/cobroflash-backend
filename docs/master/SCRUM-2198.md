@@ -1543,3 +1543,52 @@ de base: la fecha ya se guardaba. Con las dos firmas manda la del cliente, como 
 - 🟠 Si una revisión se hizo en varias visitas, consta el día de la que la completa al subir, aunque otra se firmara después.
 - 🟠 Las revisiones que ya constan no se corrigen.
 - 🟠 Un tamaño de logo que ya se perdió del historial no se recupera.
+## 2198ag · Un trabajo cerrado tampoco cuenta como visita abierta
+
+**Puesto:** S4 · **Rama:** `scrum-2198ag-cerrado-tambien` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:42:00Z
+A9: comprobación → `tests/scrum2198h-crear-visita.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`
+
+**Decisión de Luis:** «sí, que un trabajo cerrado con la revisión a medias deje crear otra visita, cambia esa prueba y súbelo» (2026-12-28T16:08:19Z, 580dcf26-1671-4f45-ab3b-9d7f4fbd42bf) y «sí, cambia también las otras dos pruebas del trabajo cerrado a medias y súbelo» (2026-12-28T16:10:35Z, 3e263b36-c610-4ccf-83e4-67373f676a7f), escritas por Luis en la ventana del orquestador. La segunda cubre A4 y A4b de `scrum2198af-servidor` y la comprobación de `scrum2198af-postgres`.
+
+Cambia lo que exigía H4 de `scrum2198h`: con el trabajo cerrado, crear otra visita daba 409. Ahora, cerrado a medias, se puede crear otra, y la agenda, la
+ficha y el buscador dejan de enseñar la vieja. La revisión sigue pendiente. Con la visita abierta, archivada o completada, H4 exige lo mismo que antes.
+
+Sustituye a la regla de 2198af («cerrado cuenta si es el último de su revisión») y quita su límite.
+
+## 2198ai · Los datos que faltaban en el papel de la revisión
+
+**Puesto:** S1 · **Rama:** `scrum-2198ai-datos-en-el-papel` · 28-dic-2026
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T15:44:21Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ai-datos-en-el-papel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ai-datos-en-el-papel.test.mjs`
+
+**Permiso del fundador** (2026-12-28T16:08:11.900Z, uuid `76993017-775e-4d9b-b61e-7facbdd7b971`): «sí, que el papel de la revisión lleve el DNI del técnico,
+la marca, el modelo y el número de serie, y el número de autorización de la empresa, y súbelo con sus pruebas nuevas».
+
+**Y para una prueba que ya existía** (2026-12-28T16:27:49.970Z, uuid `e0cc33f6-c382-4fb4-8bb6-decf1450c2e7`): «sí, cambia el número de versión del papel de 3 a 4 en
+esa prueba y súbelo». Es la línea 195 de `tests/scrum2198g-revision-postgres.test.mjs`: un parte nuevo se firma con la 4. No cambia nada más de ella.
+
+Solo en los partes con lista de comprobación, y con Mantenimientos encendido. Uno sin lista da el mismo papel y la misma huella, byte a byte.
+
+- **En el papel:** el nº de autorización bajo el NIF de la empresa; marca, modelo y nº de serie de la central, y una tabla con los de cada aparato. Lo que la
+  ficha no dice sale «No consta». Sin nº de autorización no sale su línea, como con el NIF.
+- **Lo que se firma, versión 4:** la 3 más esos datos. El parte guarda su copia (`ParteTrabajo.checklist`), y la versión la dice la copia: sin esos datos sigue
+  siendo la 3, firmada o no, y no se rellena.
+- **Hasta cuándo se copia:** mientras nadie ha firmado y es la única visita. Abrir el parte lo calcula sin escribir; lo guarda la firma, en su misma
+  transacción. Al abrir la segunda visita, la primera se queda con lo de ese día y las dos dicen lo mismo.
+- **Si la ficha cambia entre que se ve y se firma**, `parte_cambiado`, como con cualquier otro cambio. También con una firma dada sin cobertura.
+- **DECISIÓN · el DNI del técnico va en el papel y no en la huella.** Las dos firmas comparten huella y la fija la primera: si firma antes el cliente, el DNI
+  aún no existe, y la huella dependería de quién firma primero, que es lo que quitó la versión 2. Tampoco se podría tapar sin romperla.
+- **Qué DNI:** el que se copió al firmar (`firmadoTecnicoDni`), nunca el de su ficha de ahora. Si no consta, «NIF: No consta»; si el técnico no ha firmado, no sale la línea.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-datos-en-el-papel.md`.
+
+### Límites
+
+- 🟠 Un parte abierto antes de este cambio y sin firmar se firma como antes: huella 3 y papel sin estos datos ni el DNI. Su segunda visita también.
+- 🟠 Si firma el dueño, la pantalla aún no lo dice (`firmaElTitular`): su DNI no se copia y sale «No consta», salvo que esté en el equipo con ese nombre.
+- 🟠 La pantalla no enseña al firmar la marca, el modelo, el nº de serie ni el nº de autorización, y van en lo que se firma. Tampoco avisa de que falten.
+- 🟠 El nombre, el NIF, la dirección y el teléfono de la empresa se siguen leyendo de su ficha al generar el papel, en todos los partes.
+- 🟠 En un autónomo, el nº de autorización lo identifica, y dentro de lo firmado no se puede borrar sin romper la huella.
