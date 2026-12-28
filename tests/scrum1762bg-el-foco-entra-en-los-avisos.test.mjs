@@ -34,6 +34,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobAgendar.js', de: "  document.addEventListener('pointerdown', parar, true);\n", a: '', cae: 'SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: '  if (dejarDeVigilarElFoco) dejarDeVigilarElFoco();\n', a: '', cae: 'SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar' },
   { fichero: 'public/dashboard/js/jobsView.js', de: "  tr.setAttribute('data-trabajo', j.id);", a: '  ', cae: 'SCRUM-1762bg ⑦ · cada fila de la lista dice de qué trabajo es' },
+  // SCRUM-1762bi
+  { fichero: 'public/dashboard/js/jobsView.js', de: 'patch(body, okMsg, () => cerrarAviso())', a: 'patch(body, okMsg)', cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: '      if (alGuardar) alGuardar();\n', a: '', cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: '(body, okMsg) => patch(body, okMsg, () => cerrarAviso())', a: '(body, okMsg) => { cerrarAviso(); return patch(body, okMsg); }', cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: "    await patch({ status: 'cerrado' }", a: "    patch({ status: 'cerrado' }", cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
 ];
 
 /** Una pantalla con su título, dos filas con «⋯», un botón suelto, los relojes en la mano y un documento que sabe dónde está el foco. */
@@ -274,4 +279,47 @@ test('SCRUM-1762bg ⑦ · cada fila de la lista dice de qué trabajo es', () => 
   ctx.appUserRole = 'admin';
   const fila = ctx.jobRow({ id: 134, status: 'en_curso', customer: { name: 'Inventado' }, asignados: [] }, ctx.document.createElement('div'), []);
   assert.equal(fila.getAttribute('data-trabajo'), '134', '🔴 la fila no dice de qué trabajo es: al repintarse, el foco no la encuentra');
+});
+
+test('SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez', async () => {
+  const { ctx } = cargarDashboard(RAIZ);
+  ctx.appUserRole = 'admin';
+  ctx.setTimeout = () => 0;
+  const doc = ctx.document;
+  const peticiones = [];
+  const avisos = [];
+  let contesta = null;
+  ctx.apiRequest = (ruta, o) => new Promise((bien, mal) => { peticiones.push(`${o.method} ${ruta} ${o.body}`); contesta = { bien, mal }; });
+  ctx.showToast = (t) => avisos.push(t);
+  let repintadas = 0;
+  ctx.renderJobsView = () => { repintadas += 1; };
+  let opciones = [];
+  ctx.overflowMenu = (els) => { opciones = els; return doc.createElement('button'); };
+  ctx.jobRow({ id: 134, status: 'terminado', customer: { name: 'Inventado' }, asignados: [] }, doc.createElement('div'), []);
+  opciones.find((b) => b && b.textContent === 'Cerrar trabajo').click();
+  const ventana = () => doc.body.children.find((n) => n.className === 'modal-overlay') || null;
+  const boton = todos(ventana()).find((n) => n.tagName === 'BUTTON' && n.textContent !== 'Cancelar');
+  const espera = () => new Promise((r) => { setImmediate(r); });
+  const UNA = 'PATCH /admin/jobs/134 {"status":"cerrado"}';
+
+  boton.click();
+  await espera();
+  boton.click();
+  await espera();
+  assert.deepEqual(peticiones, [UNA], '🔴 con la red lenta, el segundo toque lo manda otra vez');
+  assert.ok(ventana(), '🔴 el aviso se quita antes de saber si se ha cerrado');
+  contesta.mal(new Error('internal_error'));
+  await espera();
+  assert.ok(ventana(), '🔴 ha fallado y el aviso se ha ido: no se puede volver a intentar');
+  assert.equal(avisos.length, 1, '🔴 el fallo no se dice');
+  assert.equal(repintadas, 0);
+
+  boton.click();
+  await espera();
+  assert.deepEqual(peticiones, [UNA, UNA], '🔴 después de un fallo, el botón no responde');
+  contesta.bien({});
+  await espera();
+  assert.equal(ventana(), null, '🔴 el trabajo está cerrado y el aviso sigue encima, con su botón para cerrarlo otra vez');
+  assert.equal(avisos[1], '🔒 Trabajo cerrado');
+  assert.equal(repintadas, 1, '🔴 la lista no se repinta');
 });
