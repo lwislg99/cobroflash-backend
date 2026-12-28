@@ -792,6 +792,9 @@ function lineasDeQuoteParaAlbaran(lines) {
 // Las que no están (emitir, nuevo…) no envían nada y no piden confirmación.
 const ENVIO_DEL_CTA = Object.freeze({ cobrar: 'cobro', recordar: 'recordatorio', firmar: 'albaranAFirmar' });
 
+// SCRUM-1762az · la última ventana de «Consolidar» de cada trabajo: si se sale con el envío en marcha y se vuelve a abrir, el fallo va a ésta.
+const ventanaDeConsolidar = new Map();
+
 // `avisoAlVolver` (SCRUM-1986m) · el aviso de error que ya se estaba leyendo cuando la ficha se recarga sola.
 async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver) {
   // SCRUM-1768 (vuelta 2) · la pestaña abierta se conserva sólo si se repinta ESTA ficha (un `refresh()`
@@ -857,6 +860,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const cita = document.createElement('p');
   cita.className = 'detail-sub detail-cita';
   headLeft.appendChild(cita);
+  const instalacion = document.createElement('p'); // SCRUM-2198af · de qué instalación es
+  instalacion.className = 'detail-sub detail-instalacion';
+  instalacion.style.display = 'none';
+  headLeft.appendChild(instalacion);
   // ── SCRUM-316 (G1) · los DOS chips, en la cabecera y juntos ──────────────────────────
   // Estado del TRABAJO y estado de COBRO. Bajaban del bloque de resumen; aquí están donde el
   // patrón los pide, al lado del título.
@@ -907,6 +914,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     caja.className = 'alert' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
     caja.style.display = type || msg ? 'block' : 'none';
     irAlAviso(caja);
+    return caja;
   };
 
   // SCRUM-316 (G1): `cuerpo` es la rejilla del patrón — columna principal + rail derecho. El rail
@@ -997,6 +1005,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   const cuandoCita = fechaCita(job.scheduledAt);
   cita.textContent = cuandoCita ? `Cita: ${cuandoCita}` : '';
   cita.style.display = cuandoCita ? '' : 'none';
+  // SCRUM-2198af · dos alarmas del mismo cliente se veían iguales hasta abrir el parte. Solo llega con los mantenimientos encendidos.
+  if (job.instalacion) {
+    instalacion.textContent = 'Instalación: ' + unirCon(' · ', job.instalacion.nombre, job.instalacion.sitio, job.instalacion.ubicacion); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
+    instalacion.style.display = '';
+  }
 
   // SCRUM-2029 · RESPONSABLE (bloque del rail) dice los ASIGNADOS, o «Sin asignar»: lo mismo que la línea
   // «Quién lo ejecuta» y que la lista. Antes decía quién lo creó (`job.operario`, SCRUM-57), y el mismo
@@ -1345,6 +1358,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } catch (err) {
         fin(false);
         falloDelCta(err);
+        if (claveDelCta) avisarSiNoSeVe(statusBox); // SCRUM-1762az · cobrar y emitir
         // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
         if (nextAct.kind === 'cobrar' && err && err.status === 409 && err.code === 'trabajo_cambiado') {
           if (page.parentNode === container) await renderJobDetailView(container, job.id, undefined, statusBox.textContent);
@@ -1371,6 +1385,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       if (ok) showToast(ok);
       refresh();
     } catch (e) {
+      if (preguntarSiTerminar(e, () => patchTrabajo({ ...cuerpo, aunqueFalten: true }, ok))) return; // SCRUM-2198af
       setStatus('error', mensajeDeFallo('No se pudo completar la acción', e));
     }
   };
@@ -1381,7 +1396,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     // es el mismo sin el emoji.
     terminarBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44 con-icono con-icono--hecho'; // SCRUM-962 (AB6), como «+ Añadir gasto»
     terminarBtn.textContent = 'Marcar terminado';
-    terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));
+    terminarBtn.addEventListener('click', deUnaVez(() => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado')));
     enCabecera('btnTerminar', terminarBtn);
   }
   // ── SCRUM-2010 B2 · «VOLVER A EN CURSO» ─────────────────────────────────────────────────────────
@@ -2674,7 +2689,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } catch (e) {
         fin(false);
         goM.disabled = false;
-        setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.'));
+        avisoEnVentana = ventanaDeConsolidar.get(job.id);
+        avisarSiNoSeVe(setStatus('error', mensajeParaPersona(e, 'No se pudo consolidar.'))); // SCRUM-1762az
       }
     });
     seguirEnMarcha('consolidar:' + job.id, goM, goM.textContent, () => overlay.remove()); // SCRUM-1762ao · cerrada y vuelta a abrir
@@ -2684,6 +2700,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     avisoAqui.className = 'alert';
     avisoAqui.style.display = 'none';
     avisoEnVentana = { ventana: overlay, caja: avisoAqui };
+    ventanaDeConsolidar.set(job.id, avisoEnVentana);
     card.append(avisoAqui, btnRow);
     overlay.appendChild(card);
     overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
@@ -3343,6 +3360,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
               fin(false);
               const msgs = { bizum_disabled: 'Los cobros por Bizum no están activados todavía.', charge_not_pending: 'Este cobro ya no está pendiente.' };
               setStatus('error', msgs[e?.data?.error] || 'No se pudo confirmar el Bizum.');
+              avisarSiNoSeVe(statusBox); // SCRUM-1762az
               bz.disabled = false; armed = false; bz.className = 'btn-secondary btn-sm job-toolbar-btn-44'; bz.textContent = '📲 Confirmar Bizum recibido';
             }
           });
@@ -4733,6 +4751,7 @@ function openFacturarParcialSheet(alb, ctx) {
       fin(false);
       err.textContent = mensajeParaPersona(e, 'No se pudo emitir la factura.');
       err.style.display = 'block';
+      avisarSiNoSeVe(err); // SCRUM-1762az · la hoja se cerró
       soltarEmitir();
     }
   });

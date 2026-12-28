@@ -1344,6 +1344,7 @@ function jobRow(j, container, equipo) {
       if (okMsg) showToast(okMsg);
       refresh();
     } catch (err) {
+      if (preguntarSiTerminar(err, () => patch({ ...body, aunqueFalten: true }, okMsg))) return; // SCRUM-2198af
       if (err?.data?.error === 'invalid_transition') showToast('Ese cambio de estado no está permitido.', 'error');
       else avisoDeFallo('No se pudo guardar', err);
     }
@@ -1704,7 +1705,7 @@ function jobRow(j, container, equipo) {
     menu.push(ics);
   }
   if (j.status === 'en_curso') {
-    opcion('✅ Marcar terminado', () => patch({ status: 'terminado' }, '✅ Trabajo terminado'));
+    opcion('✅ Marcar terminado', deUnaVez(() => patch({ status: 'terminado' }, '✅ Trabajo terminado')));
   }
   // Cerrar es el único acto IRREVERSIBLE de la FSM y su explicación no se esconde: se abre en el
   // modal ENTERA, con los textos de `CIERRE_TEXTOS` tal cual (regla 30). Cambia el sitio, no una

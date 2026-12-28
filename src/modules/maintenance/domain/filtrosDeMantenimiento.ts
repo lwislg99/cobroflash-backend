@@ -10,7 +10,7 @@ import { prisma } from '../../../core/db/prisma';
 import { diaNaturalEn } from '../../../core/zonaDelMerchant';
 import { sinTildes } from '../../../core/texto/sinTildes';
 import {
-  aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, revisionesParaFuera, SOLO_REVISIONES, VISITA_ABIERTA,
+  aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, revisionesParaFuera, SOLO_REVISIONES, lasQueSiguenAbiertas, VISITA_ABIERTA,
   zonaDeLaEmpresa,
 } from './agendaRevisiones';
 
@@ -152,12 +152,12 @@ async function quienVa(merchantId: number) {
   const [trabajos, equipo] = await Promise.all([
     prisma.job.findMany({
       where: { merchantId, maintenancePlanId: { not: null }, ...VISITA_ABIERTA }, orderBy: { id: 'asc' },
-      select: { maintenancePlanId: true, assignedUserId: true, assignees: { select: { teamMemberId: true } } },
+      select: { id: true, status: true, maintenancePlanId: true, assignedUserId: true, assignees: { select: { teamMemberId: true } } },
     }),
     prisma.teamMember.findMany({ where: { merchantId }, select: { id: true, name: true } }),
   ]);
   const nombre = new Map(equipo.map((t) => [t.id, t.name]));
-  return new Map(trabajos.map((t) => {
+  return new Map((await lasQueSiguenAbiertas(prisma, merchantId, trabajos)).map((t) => {
     // Un trabajo asignado solo por la columna, sin filas en la tabla, también lo tiene alguien (`leerAsignados`).
     const ids = new Set([t.assignedUserId ?? [], t.assignees.map((a) => a.teamMemberId).sort((a, b) => a - b)].flat());
     return [t.maintenancePlanId, [...ids].flatMap((id) => (nombre.has(id) ? { id, name: nombre.get(id) as string } : []))];

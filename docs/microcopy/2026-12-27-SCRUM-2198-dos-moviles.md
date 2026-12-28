@@ -75,3 +75,14 @@ estaba firmado (`estadoFirma.js`, SCRUM-356), y se lee de allí.
 
 La caja «El parte ya está firmado. Esto que escribiste no se ha guardado», sin cambios, enseña también lo dictado y el punto sin
 añadir. Sin texto nuevo: cada fila lleva el rótulo que ya tiene su casilla, «Cuéntalo con tu voz» y «Qué hay que hacer».
+
+## 10 · Los avisos de siempre en dos sitios más (2198aa)
+
+Sin texto nuevo. En `public/dashboard/js/parteFotos.js`, bajo las fotos del parte, cuando no se puede quitar una o guardar su texto y YaQu no dice por qué. Se
+lee de `parteDetailView.js`, donde ya sale para los demás cambios del parte.
+
+> No se ha podido guardar el cambio — vuelve a intentarlo
+
+Y en el tiempo a mano de un parte ya firmado sale la frase que manda el servidor (`parteTrabajo.ts`), la misma que ya sale al quitar una foto:
+
+> el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar

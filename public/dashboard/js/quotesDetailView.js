@@ -161,7 +161,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   duplicateBtn.className = 'btn-secondary btn-sm';
   duplicateBtn.innerHTML = '⎘ Duplicar';
   duplicateBtn.title = 'Crea un nuevo presupuesto con las mismas líneas';
-  duplicateBtn.addEventListener('click', () => duplicateQuote(id));
+  duplicateBtn.addEventListener('click', () => duplicateQuote(id, () => page.parentNode === container));
 
   const backBtn = document.createElement('button');
   backBtn.className = 'btn-secondary btn-sm';
@@ -1636,6 +1636,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
           setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
             ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
           irAlAviso(); // SCRUM-1215q · con un error del servidor
+          avisarSiNoSeVe(statusBox); // SCRUM-1762az
           // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
           if (res.status === 409 && ['version_superada', 'has_billing_plan'].includes(data.error)) {
             if (page.parentNode === container) await renderQuoteDetailView(container, quote.id, statusBox.textContent);
@@ -1650,6 +1651,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         fin(false);
         setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
         irAlAviso(); // SCRUM-1215q · sin red
+        avisarSiNoSeVe(statusBox); // SCRUM-1762az
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
@@ -1959,7 +1961,8 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
 }
 
 // ── Duplicar presupuesto ──────────────────────────────────────────────────
-async function duplicateQuote(quoteId) {
+// SCRUM-1762bd · `sigueEnLaFicha`: quien se ha ido mientras se leía el presupuesto se queda donde está. Aún no se ha creado nada.
+async function duplicateQuote(quoteId, sigueEnLaFicha) {
   var detail;
   try {
     detail = await apiRequest('/admin/quotes/' + quoteId);
@@ -1967,6 +1970,7 @@ async function duplicateQuote(quoteId) {
     showToast('No se pudo cargar el presupuesto para duplicar.', 'error');
     return;
   }
+  if (sigueEnLaFicha && !sigueEnLaFicha()) return;
   // SCRUM-1545f · el plan por tramos llega ya resuelto en `billingPlan` (fracción y etiqueta) y viaja
   // como lo guarda el borrador (`customStages`). El % se redondea sólo para quitar el ruido de la coma
   // flotante (0,07 × 100). Un tramo ilegible llega a 0: se deja en blanco y el editor pide el dato.

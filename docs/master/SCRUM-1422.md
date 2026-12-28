@@ -54,3 +54,59 @@ Con la firma ya subida y la lectura fallando había dos salidas sin texto nuevo:
 - El pad real con la ficha del parte: aquí el pad es fingido. El real lo mide `tests/scrum1420-el-pad-avisa-al-cerrarse.test.mjs`, solo.
 - Si el aviso llega mientras el técnico escribe en un campo de un parte que acaba de firmarse, la ficha se repinta y lo tecleado no guardado se pierde. El servidor ya no lo aceptaría (el parte está firmado), pero no lo he ejecutado.
 - Fuera: la ficha del parte no dice que hay una firma guardada en el móvil, ni pregunta antes de reemplazarla (lo que SCRUM-1353 hizo en el albarán). Pide texto: ticket aparte.
+
+## 28-dic-2026 · SCRUM-1422b · La prueba espera a que el pad se abra
+
+**Medido contra:** `origin/main` = `7161cb80b76fee4b9149d6bd4c4edbf5822b5144` · 2026-12-28T10:24:57Z
+A9: comprobación → `tests/scrum1422-el-parte-escucha-la-cola.test.mjs`
+
+La prueba fallaba a ratos con «el pad no se ha abierto». El toque en «Firmar» mira la cola del móvil antes de abrir el pad, y la prueba miraba a los
+20 ms fijos: con la máquina cargada el plazo vence antes que esa lectura. **Es de la prueba:** en 800 toques con carga, 7 no estaban abiertos a los
+20 ms, los 7 se abrieron en la vuelta siguiente y ninguno se quedó sin abrir.
+
+Ahora espera a que esté abierto, con un tope de 10 s, en los dos sitios que miraban a los 20 ms. Al volver la red espera además el aviso de la cola,
+que fallaba igual aunque menos; los 120 ms que siguen se quedan, porque comprueban que no se pide nada de más. Ningún aserto cambia.
+
+| Medida | Antes | Después |
+|---|---|---|
+| Con carga, 600 pasadas de cada una alternadas | 14 rojas (2,3 %) | 0 rojas |
+| Con un parón de 30 ms en cada vuelta del proceso | 10 rojas de 10 | 0 rojas de 40 |
+| Seis cambios que rompen la pantalla | caen los seis | caen los seis, en los mismos casos |
+
+**Pendiente, sin tocar:** la misma espera fija tras tocar «Firmar» está en `scrum1977` (20 ms), `scrum1426` (30 ms) y `scrum1351` (40 ms), y con carga
+fallan igual. `scrum307t5` también falla a ratos con carga, por otra espera que no se ha mirado.
+
+Mutaciones: ninguna → el fichero no declara catálogo; las seis de la tabla se pusieron a mano y se quitaron
+
+## 28-dic-2026 · SCRUM-1422c · Otras cuatro pruebas de la firma dejan de mirar el reloj
+
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T11:10:53Z
+A9: comprobación → `tests/scrum1351-viaje-firma-sin-red-albaran.test.mjs`
+A9: comprobación → `tests/scrum1426-parte-firma-guardada-en-el-movil.test.mjs`
+A9: comprobación → `tests/scrum1977-ver-el-parte-antes-de-firmar.test.mjs`
+A9: comprobación → `tests/scrum307t5-cola-de-firmas-con-plazo.test.mjs`
+
+Lo que 1422b dejó pendiente. `scrum1977`, `scrum1426` y `scrum1351` esperan ahora a lo que van a mirar, con tope de 10 s, y no a un tiempo fijo.
+`scrum1422` y las tres comparten `tests/_hasta-que.mjs`. Si el tope vence no lanza: cae el aserto de siempre con su mensaje. Ningún aserto cambia.
+
+**`scrum307t5` era de la prueba.** Recorta a 60 ms el plazo del almacén del móvil (en la app son 2 s) para fingir uno atascado, y ese plazo valía también
+cuando no lo estaba: con la máquina cargada una lectura normal vencía, y la pantalla contestaba bien «no contesta». Ahora los 60 ms valen solo
+mientras está atascado; el resto del tiempo son 10 s.
+
+| Prueba | Con carga, antes | Con carga, después | Con parones, antes | Con parones, después |
+|---|---|---|---|---|
+| `scrum1977` | 3 de 80 rojas | 0 de 80 | 2 casos de 3 | 0 |
+| `scrum1426` | 0 de 80 (2 de 80 en 1422b) | 0 de 80 | 4 casos de 12 | 0 |
+| `scrum1351` | 12 casos caídos en 20 pasadas | 0 en 20 | 20 casos de 36 | 0 |
+| `scrum307t5` | 0 de 80 (3 de 80 en 1422b) | 0 de 80 | 13 casos caídos en 20 pasadas | 1 en 40 |
+
+El que queda en `scrum307t5` es con parones artificiales: su plazo de 2 s para «no se queda colgado», que sí es un límite y no se toca.
+`scrum1351` pasa de 21,9 s a 7,6 s. A cambio, con la pantalla rota puede tardar más en decirlo (hasta 170 s), porque agota los topes.
+
+**Siguen fijas,** porque comprueban que algo NO pasa: en `scrum1977`, 20 ms tras cancelar; en `scrum1426`, 30 ms tras decir que no y 120 ms tras
+guardar; en `scrum1351`, 40 ms tras decir que no, 300 ms tras volver la red y 150 ms tras cerrar el pad, firmar con red o mandar la copia.
+
+Roturas a mano, 11 (siete para `scrum1351`, cuatro para `scrum1426`): en las 11 caen los mismos casos antes y después. Dos no las cazaba nadie y siguen
+sin cazarse: que el albarán se repinte cuando ya no está en pantalla (la prueba no lo ve) y que la caja de firma guardada salga repetida en el parte.
+
+Mutaciones: catálogo → `tests/scrum1977-ver-el-parte-antes-de-firmar.test.mjs` (3 de 3) y `tests/scrum307t5-cola-de-firmas-con-plazo.test.mjs` (15 de 15)

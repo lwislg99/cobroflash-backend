@@ -194,6 +194,11 @@
     quitadosVarios: 'También se han quitado {n} sitios.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25203)
   };
 
+  // Ficha: docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md. Delante va `TEXTOS.columna`, ya firmado: «Columna E «Última revisión»».
+  const DONDE = {
+    titulo: '«{titulo}»', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25310)
+  };
+
   // Los papeles del servidor (`ROLES` en leerInstalaciones.ts), en el orden en que se buscan. La prueba compara los dos.
   const ROLES = {
     ignorar: 'Dejar fuera', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
@@ -894,13 +899,18 @@
     function listaDeFilas(r) {
       const deQuien = new Map(); // las que no entran no traen datos: de quién son solo se sabe por aquí
       r.clientesNoEncontrados.forEach((c) => c.filas.forEach((n) => deQuien.set(n, c.cliente || c.nif)));
+      // La letra va siempre: dos columnas pueden llamarse igual. El título lo escribió la persona: es texto, nunca HTML.
+      const enQueColumnas = (de) => (de.columnas || []).map((i) => {
+        const c = r.columnas[i];
+        return poner(TEXTOS.columna, { letra: comun().letraColumna(i) }) + (c && c.cabecera ? ' ' + poner(DONDE.titulo, { titulo: c.cabecera }) : '');
+      });
       const filas = r.filas.filter((f) => f.motivo !== 'cabecera').map((f) => {
         const monton = montonDe(f);
         // Una fila que no entra dice por qué, y de sus dudas solo las que lo explican (el NIF que no vale).
-        const dice = [...(f.motivo ? [{ clave: 'm-' + f.motivo, texto: motivoDe(f.motivo), fuerte: monton === 'no_entra' }] : []),
+        const dice = [...(f.motivo ? [{ clave: 'm-' + f.motivo, texto: motivoDe(f.motivo), columnas: enQueColumnas(f), fuerte: monton === 'no_entra' }] : []),
           ...f.dudas.filter((d) => AVISOS[d.motivo] || NOTAS[d.motivo]).map((d) => ({
-            clave: 'd-' + d.motivo, texto: AVISOS[d.motivo] || NOTAS[d.motivo], valor: valorDe(d), fuerte: Boolean(AVISOS[d.motivo]) && monton === 'aviso',
-          }))].filter((x) => x.texto);
+            clave: 'd-' + d.motivo, texto: AVISOS[d.motivo] || NOTAS[d.motivo], valor: valorDe(d), columnas: enQueColumnas(d), fuerte: Boolean(AVISOS[d.motivo]) && monton === 'aviso',
+          }))].filter((x, i, todos) => x.texto && todos.findIndex((y) => igualQue(y) === igualQue(x)) === i); // «12; 12» en los detectores es una sola cosa que decir
         const c = f.crea;
         const nuevo = c && c.newSite;
         if (nuevo) dice.push({ clave: 's-nuevo', texto: SITIOS.enLaFila, valor: [...new Set([nuevo.name, nuevo.address, nuevo.postalCode, nuevo.city])].filter(Boolean).join(', ') });
@@ -1005,6 +1015,8 @@
       if (duda.motivo === 'sin_lista_de_esos_meses') return cada(Number(duda.valor)).toLowerCase();
       return /^\d{4}-\d{2}-\d{2}$/.test(duda.valor) ? enDia(duda.valor) : duda.valor;
     }
+    /** Dos avisos que se leerían igual. */
+    const igualQue = (x) => JSON.stringify([x.texto, x.valor || '', x.columnas]);
     function filaPintada({ f, monton, dice, quien, donde }) {
       const tr = createElement('tr', 'traer-fila traer-fila--' + monton);
       tr.dataset.fila = String(f.fila);
@@ -1020,6 +1032,7 @@
       celda('traer-td-mirar', ...dice.map((x) => {
         const p = createElement('span', 'traer-linea' + (x.fuerte ? ' traer-linea--' + monton : ''), x.texto + (x.valor ? ': ' : ''));
         if (x.valor) p.appendChild(createElement('span', 'traer-valor', x.valor));
+        (x.columnas || []).forEach((t) => p.append(' ', createElement('span', 'traer-en-columna', t)));
         return p;
       }));
       return tr;
@@ -1197,6 +1210,6 @@
   }
 
   // Para la prueba: los códigos que esta pantalla sabe decir, leídos de aquí.
-  traerInstalaciones.textos = { TEXTOS, NUEVOS, SITIOS, ROLES, MOTIVOS, AVISOS, NOTAS, SE_QUEDA, motivoDe };
+  traerInstalaciones.textos = { TEXTOS, NUEVOS, SITIOS, DONDE, ROLES, MOTIVOS, AVISOS, NOTAS, SE_QUEDA, motivoDe };
   window.traerInstalaciones = traerInstalaciones;
 })();

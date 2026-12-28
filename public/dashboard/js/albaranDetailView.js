@@ -495,6 +495,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   //
   // SCRUM-1762ak · y SE LLEVA A LA VISTA: la caja va encima de todo y los botones, más abajo. Con la ficha bajada, medido a
   // 390 y a 1280, ni un fallo se veía. `quieta` es para el «Procesando…» de antes de una pregunta, que sale junto al botón.
+  let enviando = false; // SCRUM-1762az · con un envío en marcha: si falla y esta ficha ya no está, el fallo se dice igual (`avisarSiNoSeVe`)
   const setStatus = (tipo, texto, { quieta = false } = {}) => {
     const enPantalla = enPantallaEste() || page;
     let box = enPantalla.querySelector('.alb-status');
@@ -509,6 +510,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     box.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
     box.setAttribute('aria-atomic', 'false');
     if (texto && !quieta && typeof box.scrollIntoView === 'function') box.scrollIntoView({ block: 'nearest' });
+    if (enviando && tipo === 'error') avisarSiNoSeVe(box);
   };
 
   let alb;
@@ -726,7 +728,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   const unEnvioCadaVez = async (boton, clic, envio) => {
     const soltar = typeof ocuparBoton === 'function' ? ocuparBoton(boton) : () => {};
     const acabar = tragarElRepetido(clic);
+    enviando = true;
     try { await envio(); } finally {
+      enviando = false;
       soltar();
       acabar();
       // El foco se quedaba en ninguna parte: la pregunta se va, o la ficha se repinta. Vuelve al mismo botón; si ya no está, al
@@ -1149,6 +1153,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         setStatus('info', TEXTO_PROCESANDO);
         try {
           const copia = await apiRequest(`/admin/albaranes/${alb.id}/duplicar`, { method: 'POST' });
+          // SCRUM-1762bd · si se ha ido a otra pantalla no se le mueve de allí: se le dice que está creado.
+          if (!enPantallaEste()) { showToast(COPY_DUPLICADO_CREADO); return; }
           // El aviso tiene que sobrevivir a la navegación: un `setStatus` aquí se pierde al
           // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
           if (window.appState) window.appState.avisoDuplicado = true;

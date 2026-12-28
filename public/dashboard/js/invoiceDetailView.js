@@ -863,14 +863,17 @@ async function fetchInvoiceDetail(id) {
       btnBizum.className = 'btn-secondary btn-sm';
       btnBizum.textContent = 'Cobrar por Bizum';
       let armed = false;
+      let antes; // SCRUM-1762bd · cómo estaba el botón antes de preguntar
+      const comoEstaba = () => { armed = false; [btnBizum.className, btnBizum.textContent] = antes; };
       btnBizum.addEventListener('click', async (ev) => {
         tragarClicRepetido(ev)(); // SCRUM-1762ao · un doble clic no contesta a la pregunta
         if (!armed) {
           armed = true;
+          antes = [btnBizum.className, btnBizum.textContent];
           btnBizum.className = 'btn-primary';
           btnBizum.textContent = `¿Has recibido ${amountTxt} de ${custName} en tu Bizum? Sí, confirmar`;
           setTimeout(() => { // desarmar a los 6s si no confirma
-            if (armed) { armed = false; btnBizum.className = 'btn-secondary btn-sm'; btnBizum.textContent = '📲 Confirmar Bizum recibido'; }
+            if (armed && !btnBizum.disabled) comoEstaba();
           }, 6000);
           return;
         }
@@ -897,10 +900,9 @@ async function fetchInvoiceDetail(id) {
         } catch (e) {
           fin(false);
           setStatus('error', mensajeParaPersona(e, 'No se pudo confirmar el Bizum.')); // SCRUM-1233r
+          avisarSiNoSeVe(statusBox); // SCRUM-1762az
           btnBizum.disabled = false;
-          armed = false;
-          btnBizum.className = 'btn-secondary btn-sm';
-          btnBizum.textContent = '📲 Confirmar Bizum recibido';
+          comoEstaba();
         }
       });
       seguirEnMarcha('bizum:' + invoice.chargeId, btnBizum, 'Confirmando…');
