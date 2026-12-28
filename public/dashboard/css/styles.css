@@ -5592,6 +5592,15 @@ textarea.parte-linea-desc {
   box-shadow: none;
 }
 .parte-a-mano-anadir:hover { background: var(--neutral-200); }
+/* SCRUM-2198ad · el día del tiempo a mano, y «Parar» junto al aviso de las firmas. Rectangulares; con el día, también los del mismo formulario. */
+.parte-a-mano-dia { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.parte-a-mano-dia select { flex: 1 1 auto; min-width: 0; max-width: 20rem; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--input-border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: 16px; }
+.parte-a-mano--dia .parte-a-mano-chip,
+.parte-a-mano--dia .parte-a-mano-anadir { border-radius: var(--r-md); }
+.parte-parar-para-firmar { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; box-shadow: none; }
+.parte-parar-para-firmar:hover { background: var(--bg); }
+.parte-parar-para-firmar:focus-visible,
+.parte-a-mano-dia select:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (prefers-reduced-motion: reduce) {
   .parte-tiempo-boton { transition: none; }
   .parte-tiempo-crono::before { animation: none; }
