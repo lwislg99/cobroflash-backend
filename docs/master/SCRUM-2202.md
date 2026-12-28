@@ -2,7 +2,7 @@
 
 **Puesto:** S1 · **Rama:** `scrum-2202-un-envio-cada-vez` · 28-dic-2026
 **Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:47:29Z
-A9: comprobación → `tests/scrum2202-un-envio-cada-vez.test.mjs` y `tests/scrum2202b-lo-que-se-compara.test.mjs`
+A9: comprobación → `tests/scrum2202b-lo-que-se-compara.test.mjs`
 Mutaciones: catálogo → `tests/scrum2202-un-envio-cada-vez.test.mjs` y `tests/scrum2202b-lo-que-se-compara.test.mjs`
 **Skill UI:** cargada (yaqu-premium-ui; en `public/` sólo cambia qué aviso, ya aprobado, enseña el alta; ni estilos ni componentes)
 

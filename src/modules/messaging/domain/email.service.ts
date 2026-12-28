@@ -326,13 +326,12 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
   // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
   const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
-  const rehaceElPdf = seHaTocadoLaMarcaDeFotos(quote.docFields);
   const pdfEnDisco = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
   // SCRUM-2202 · un envío cada vez. La llave del enlace y el PDF se preparan DENTRO: sólo lo hace el que manda.
   // Con adjunto y sin él son dos correos distintos.
   const envio = await unEnvioCadaVez<PresupuestoEnviado | Error>({
     merchantId: quote.merchantId, tipo: 'presupuesto_correo', documentoId: quote.id, destino: toEmail,
-    contenido: [sinCobro, presupuestos, rehaceElPdf || fs.existsSync(pdfEnDisco), await contenidoQueSeEnvia(prisma, quote)],
+    contenido: [sinCobro, presupuestos, seHaTocadoLaMarcaDeFotos(quote.docFields) || fs.existsSync(pdfEnDisco), await contenidoQueSeEnvia(prisma, quote)],
   }, async (empiezaASalir) => {
     // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
     // misma fuga (SCRUM-72/74/85/87/90).
@@ -354,7 +353,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
     // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
     let pdfBase64: string | null = null;
-    if (rehaceElPdf) {
+    if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
       try {
         pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
       } catch (e: any) {

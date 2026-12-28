@@ -15,26 +15,25 @@ import { posicionesAlPintar } from './_posiciones-del-pdf.mjs';
 import { tablaDeReservas } from './_reserva-de-envio.mjs';
 import { temporal } from './_temporal.mjs';
 
-const P = 'src/modules/quotes/domain/contenidoQueSeEnvia.ts';
-const A = 'src/modules/jobs/domain/contenidoDelAlbaran.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: P, de: 'direccionObra: (p) => resolverDireccionObra({\n    modo: p.direccionObra?.modo, personalizada: p.direccionObra?.personalizada ?? null, cliente: p.direccionObra?.cliente ?? null,\n  }),', a: 'direccionObra: (p) => p.direccionObra,', cae: 'enviar no cambia la clave' },
-  { fichero: P, de: '    DEL_ENLACE.map((campo) => quote[campo] ?? null),\n', a: '    quote.updatedAt,\n', cae: 'lo que no se ve no hace otro envío' },
-  { fichero: P, de: 'docFooterText: (p) => p.docFooterText,', a: 'docFooterText: () => null,', cae: 'todo lo que enseña el presupuesto' },
-  { fichero: P, de: 'whatsappPhone: true, logoUrl: true', a: "...({} as { whatsappPhone: true }), logoUrl: true", cae: 'todo lo que enseña el presupuesto' },
-  { fichero: P, de: "customBillingPlan: 'enlace'", a: "customBillingPlan: 'no_se_ve'", cae: 'lo que se ve al abrir el enlace' },
-  { fichero: A, de: 'notas: (f) => f.albaran.notas,', a: 'notas: () => null,', cae: 'todo lo que enseña el albarán firmado' },
-  { fichero: A, de: 'customer: (f) => f.cliente?.taxId,', a: 'customer: () => null,', cae: 'todo lo que enseña el albarán firmado' },
-  { fichero: A, de: 'evidencia: (f) => [', a: 'evidencia: (f) => [f.albaran.evidenciaFirma, ', cae: 'lo que no se ve no hace otro envío' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: 'direccionObra: (p) => resolverDireccionObra({\n    modo: p.direccionObra?.modo, personalizada: p.direccionObra?.personalizada ?? null, cliente: p.direccionObra?.cliente ?? null,\n  }),', a: 'direccionObra: (p) => p.direccionObra,', cae: 'enviar no cambia la clave' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: '    DEL_ENLACE.map((campo) => quote[campo] ?? null),\n', a: '    quote.updatedAt,\n', cae: 'lo que no se ve no hace otro envío' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: 'docFooterText: (p) => p.docFooterText,', a: 'docFooterText: () => null,', cae: 'todo lo que enseña el presupuesto' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: 'whatsappPhone: true, logoUrl: true', a: "...({} as { whatsappPhone: true }), logoUrl: true", cae: 'todo lo que enseña el presupuesto' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: "customBillingPlan: 'enlace'", a: "customBillingPlan: 'no_se_ve'", cae: 'lo que se ve al abrir el enlace' },
+  { fichero: 'src/modules/jobs/domain/contenidoDelAlbaran.ts', de: 'notas: (f) => f.albaran.notas,', a: 'notas: () => null,', cae: 'todo lo que enseña el albarán firmado' },
+  { fichero: 'src/modules/jobs/domain/contenidoDelAlbaran.ts', de: 'customer: (f) => f.cliente?.taxId,', a: 'customer: () => null,', cae: 'todo lo que enseña el albarán firmado' },
+  { fichero: 'src/modules/jobs/domain/contenidoDelAlbaran.ts', de: 'evidencia: (f) => [', a: 'evidencia: (f) => [f.albaran.evidenciaFirma, ', cae: 'lo que no se ve no hace otro envío' },
   { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: 'contenido: [albaran.version, albaran.numero, nombreCliente, businessName]', a: 'contenido: [albaran.version, albaran.numero, nombreCliente]', cae: 'todo lo que dice el mensaje' },
-  { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'rehaceElPdf || fs.existsSync(pdfEnDisco), await', a: 'await', cae: 'el correo que salió sin adjunto' },
-  { fichero: P, de: "internalNotes: 'no_se_ve'", a: "internalNotes: 'enlace'", cae: 'lo que pasa entre dos envíos' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'seHaTocadoLaMarcaDeFotos(quote.docFields) || fs.existsSync(pdfEnDisco), await', a: 'await', cae: 'el correo que salió sin adjunto' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: "internalNotes: 'no_se_ve'", a: "internalNotes: 'enlace'", cae: 'lo que pasa entre dos envíos' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "enviar(() => { como = 'sin_respuesta'; })", a: 'enviar(() => {})', cae: 'si algo falla cuando ya podía haber salido' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "let como: ComoAcabo = 'no_salio';", a: "let como: ComoAcabo = 'sin_respuesta';", cae: 'si falla la preparación, se puede repetir' },
 ];
 
 process.chdir(temporal('yaqu-2202b-'));
-process.env.RAILWAY_VOLUME_MOUNT_PATH = temporal('yaqu-2202b-vol-');
+const VOLUMEN = temporal('yaqu-2202b-vol-');
+process.env.RAILWAY_VOLUME_MOUNT_PATH = VOLUMEN;
 const requiere = createRequire(import.meta.url);
 const deDist = (r) => requiere.resolve(`../dist/${r}`);
 const { Prisma } = requiere('@prisma/client');
@@ -244,7 +243,8 @@ test('SCRUM-2202 · 🔴 lo que pasa entre dos envíos y el cliente no ve no man
 
 test('SCRUM-2202 · el correo que salió sin adjunto vuelve a salir cuando ya lo hay', callado(async () => {
   reiniciar();
-  const pdf = path.join(requiere('../dist/core/storage/dirs.js').invoicesDir, 'QUOTE-7.pdf');
+  const pdf = path.join(VOLUMEN, 'invoices', 'QUOTE-7.pdf');
+  assert.equal(path.dirname(pdf), requiere('../dist/core/storage/dirs.js').invoicesDir);
   fs.rmSync(pdf, { force: true });
   await VIAS.correo.manda();
   fs.writeFileSync(pdf, '%PDF-');
