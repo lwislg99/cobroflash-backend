@@ -28,7 +28,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (window.confirmaElServidor(respuesta)) las.vale = trazo;', a: '', cae: 'la segunda se corta' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (primeraVez && (', a: 'if ((', cae: 'pudo ser la segunda' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '!las.trazos.get(las.ultima) && [...las.trazos.values()].some(Boolean)', a: '!las.trazos.get(las.ultima)', cae: 'desde otro sitio' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'window.navigator.onLine === false', a: 'false', cae: 'con el recuadro ya cerrado' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'window.navigator && window.navigator.onLine === false', a: 'false', cae: 'con el recuadro ya cerrado' },
 ];
 
 const pausa = (ms = 25) => new Promise((r) => setTimeout(r, ms));

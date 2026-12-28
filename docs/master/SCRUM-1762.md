@@ -1713,3 +1713,37 @@ código, y no con «Atrás», la ventana sigue quedándose encima. «Presupuesto
 pantalla, y se quita tocando fuera. La confirmación de consolidar albaranes y la hoja de los filtros no entran: siguen como antes. No visto en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762bm-atras-cierra-la-ventana.test.mjs
+
+## 28-dic-2026 · SCRUM-1762ar · El parte firmado dice siempre lo que decía el día que se firmó
+
+**Medido contra:** `origin/main` = `1afce1020a8225f1cbe36ab4afe997677fc144ba` · 2026-12-28T18:50:02Z
+A9: comprobación → `tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs`
+
+El papel del parte leía en cada descarga la ficha del cliente y la de la empresa. Con cambiar un nombre, un NIF o la zona horaria, la copia de
+un parte ya firmado salía distinta, y con otro nombre de cliente la huella dejaba de cuadrar.
+
+**Permiso:** «sí, añade a la base de datos la copia de los datos con los que se firma cada parte, apúntala en la lista de datos personales, y
+súbelo con sus pruebas» (el fundador, 2026-12-28T16:17:05Z, uuid f0916737-0db6-4c3e-8ca2-6d91cc083992; Jira SCRUM-1656 c.25353).
+
+**Qué hace**
+- La primera firma, sea del cliente o del técnico, guarda una copia en `partes_trabajo.papel_congelado`, en la misma escritura que la huella:
+  nombre y NIF del cliente; nombre, NIF, dirección y teléfono de la empresa; y las dos zonas horarias (la de pintar y la de lo escrito a mano).
+- En las revisiones va junto a la copia de SCRUM-2198ai (aparatos y nº de autorización): la primera firma guarda las dos.
+- Con copia, mandan esos datos en el PDF (también el que va por WhatsApp), en la ficha del parte y en las dos listas de la oficina.
+- La segunda firma no la toca. Los partes firmados antes siguen leyendo las fichas: no se rellenan.
+- Nombre y NIF se leen juntos y son los de la huella: si la ficha cambia entre leer y firmar, no se mezclan dos clientes.
+
+La columna la crea `docs/sql/despliegue/0009-scrum-1762ar-papel-congelado.sql`, ya en `main` y aplicado en staging y en producción (lo dice quien coordina).
+
+**Lista de datos personales (scrum497):** pasa de 102 a 103. La lista solo veía columnas de texto y ésta es `Json`, así que se declara una a
+una en `JSON_CON_DATO_PERSONAL`. Queda SIN decidir si la copia se conserva o se tapa al dar de baja la empresa o suprimir al cliente.
+
+**Límites**
+- El logo no va en la copia: sale el de hoy, con el tamaño del día de la firma.
+- Si las dos primeras firmas llegan a la vez y la ficha cambia en medio, vale la última que escribe, con copia y huella del mismo cliente.
+- La factura que se hace desde el parte sigue usando la ficha del día. No se ha tocado.
+- No visto en yaqu.app.
+
+En `scrum2187` cambian tres mutaciones de su catálogo, no una comprobación. Con Postgres, aparte: `tests/scrum1762ar-postgres.test.mjs`.
+
+Mutaciones: catálogo → tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs
