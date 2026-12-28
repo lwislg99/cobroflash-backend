@@ -22,9 +22,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobsCierreTrabajo.js', de: 'if (enMarcha) return;', a: '', cae: '2198af ③ dos toques' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "terminarBtn.addEventListener('click', deUnaVez(() => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado')));", a: "terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));", cae: '2198af ③ dos toques' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "unirCon(' · ', job.instalacion.nombre, job.instalacion.sitio, job.instalacion.ubicacion)", a: 'job.instalacion.sitio', cae: '2198af ④ la ficha' },
-  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: '        if (!lista) {\n          const nuevo', a: '        if (!lista) return;\n        {\n          const nuevo', cae: '2198af ⑤ lo que se mete' },
-  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: '          campo.value = nuevo;\n', a: '', cae: '2198af ⑤ lo que se mete' },
-  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'const nuevo = hueco ? ', a: 'const nuevo = false ? ', cae: '2198af ⑤ lo que se mete' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: '        if (!lista) abrir(campo.value.slice(', a: '        if (!lista) return;\n        if (!lista) abrir(campo.value.slice(', cae: '2198af ⑤ lo que se mete' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'const [antes, despues] = hueco || [0, 0];', a: 'const [antes, despues] = [0, 0];', cae: '2198af ⑤ lo que se mete' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: '        hueco = null;\n', a: '', cae: '2198af ⑤ lo que se mete' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'if (campo.value !== loEscrito) campo.value = loEscrito;', a: 'campo.value = loEscrito;', cae: '2198af ⑤ lo que se mete' },
+  { fichero: 'public/dashboard/js/filtroDesplegable.js', de: 'if (seEscribe && document.activeElement === campo) campo.select();', a: '', cae: '2198af ⑤ lo que se mete' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '    decirElParoDondeSePulso(contenedor, parte); // SCRUM-2198af\n', a: '', cae: '2198af ⑥ parado desde' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!arriba) { aqui.remove(); return; }\n    aqui.textContent", a: "if (!arriba) return;\n    aqui.textContent", cae: '2198af ⑥ parado desde' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "    traerALaVista(aqui, 'nearest');\n", a: '', cae: '2198af ⑥ parado desde' },
@@ -126,7 +128,11 @@ test('2198af ⑤ lo que se mete en un filtro con la lista cerrada filtra: teclad
     Object.assign(campo, { selectionStart: de, selectionEnd: a });
     for (const f of campo._oyentes.beforeinput || []) f({});
     await p.escribir(campo, campo.value.slice(0, de) + nuevo + campo.value.slice(a)); const ops = p.opciones(); await p.pasarEspera(); return [campo.value, ops, p.ultima()]; };
-  await p.pulsar(campo); await p.escribir(campo, 'get'); await p.tecla(campo, 'Enter');
+  let seleccionado = 0;
+  campo.select = () => { seleccionado += 1; };
+  p.ctx.document.activeElement = campo;
+  await p.pulsar(campo); await p.escribir(campo, 'get'); seleccionado = 0; await p.tecla(campo, 'Enter');
+  assert.equal(seleccionado, 1, '🔴 cerrada, el resumen no queda seleccionado: lo siguiente se mezcla con él');
   assert.equal(campo.value, 'Contiene get', 'CONTROL: cerrada tras Intro');
   assert.deepEqual(p.opciones(), []);
   // Sin `keydown`, como lo manda un móvil: la letra cae al final del resumen.
@@ -141,6 +147,17 @@ test('2198af ⑤ lo que se mete en un filtro con la lista cerrada filtra: teclad
   // Borrar con la lista cerrada quita lo escrito.
   await p.tecla(campo, 'Escape');
   assert.equal((await tras('', campo.value.length - 1, campo.value.length))[2], '/revisiones/buscar?pagina=1');
+  // Sin `beforeinput` (hay formas de escribir que no lo avisan), lo nuevo es lo que hay en el campo.
+  await p.tecla(campo, 'Escape');
+  await p.escribir(campo, 'Getafe'); assert.deepEqual(p.opciones(), ['Getafe 3']); await p.pasarEspera();
+  // Lo escrito encima de todo no se vuelve a poner: cambiarlo a mitad corta la palabra que compone el teclado.
+  await p.tecla(campo, 'Escape');
+  let puesto = 'leg', cambios = 0;
+  Object.defineProperty(campo, 'value', { configurable: true, enumerable: true, get: () => puesto, set: (v) => { puesto = v; cambios += 1; } });
+  campo.disparar('input');
+  assert.deepEqual([puesto, cambios, p.opciones()], ['leg', 0, ['Leganés 2']]);
+  Object.defineProperty(campo, 'value', { configurable: true, enumerable: true, writable: true, value: puesto });
+  await p.escribir(campo, ''); await p.pasarEspera();
   // Con algo marcado, escribir busca otra que añadir y no quita lo marcado.
   await p.pulsar(p.opcion('Getafe')); await p.tecla(campo, 'Escape');
   assert.equal(campo.value, 'Getafe');

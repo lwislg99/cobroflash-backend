@@ -1401,3 +1401,43 @@ se dice. Con el movimiento reducido, sin animación.
 - 🟠 Si tras una respuesta perdida se cambia lo escrito, o se sale de la ficha y se vuelve a escribir, es otro tiempo.
 - 🟠 Sin cobertura no se guarda en el móvil: dice «No se ha podido guardar el cambio — vuelve a intentarlo» y lo escrito sigue en la pantalla.
 - 🟠 Con un tiempo olvidado de otro día, «Parar» lleva a la casilla de la hora de fin en vez de pararlo.
+
+## 2198af · Cinco arreglos del ensayo de mantenimientos
+
+**Puesto:** S4 · **Rama:** `scrum-2198af-arreglos-del-ensayo` · 28-dic-2026
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T10:51:45Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198af-servidor.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`, `tests/scrum2198af-panel.test.mjs` y, con base, `tests/scrum2198af-postgres.test.mjs`
+
+**A · Terminar una revisión a medias.** «Marcar terminado», en la ficha y en la lista, dice cuántos puntos faltan (o que falta la firma del técnico) y deja
+seguir. Lo cuenta el servidor en ese momento, con lo contestado en todos los partes del trabajo. La primera vez contesta 409 `revision_incompleta` y no toca
+nada; con `aunqueFalten: true` se termina. Terminar así no completa la revisión.
+
+- Un trabajo **terminado o cerrado** ya no es la visita abierta: la agenda no lo enseña y se puede crear otra.
+- «Volver a en curso» mira antes, con el mismo cerrojo que «Crear visita», si ya hay otra: 409 `visit_already_open`. Con dos personas a la vez queda una.
+- Dos toques seguidos son uno.
+
+**B · De qué instalación es.** La cabecera del trabajo dice nombre, sitio y ubicación. Solo con `MAINTENANCE_ENABLED`.
+
+**C · Filtros con la lista cerrada.** Lo escrito con el teclado del móvil, pegado o dictado abre la lista y filtra. Vale para los filtros de
+Mantenimientos en los que se escribe y para los de «Traer instalaciones», que son el mismo componente.
+
+**D · El PDF de un parte con lista.** Piezas, Mano de obra, Materiales y Fotos llevan siempre debajo su primera fila. Cada foto dice de qué punto y de qué
+detector es. Un pie largo ya no se parte entre dos hojas. El de un parte sin lista sale igual, byte a byte (`scrum2198k`).
+
+**E · «Parar» junto a las firmas, sin poder subirlo** (todas las empresas). La frase «Parado a las {hora}. Se subirá cuando vuelva la conexión.» sale también
+donde se ha tocado y se va cuando sube. La cola de firmas no cambia: deja firmar, sube primero el paro y después la firma.
+
+Medido en navegador a 390 y 1280: sin desborde; botones del aviso de 44 px a 390 y de 30 px a 1280, los de siempre en esos avisos; la frase del paro, a la vista.
+
+Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
+
+### Límites
+
+- 🟠 La visita nueva empieza la lista entera: no arrastra lo contestado en el trabajo que se terminó a medias.
+- 🟠 Si después se firma un parte viejo que ya estaba completo, la revisión se da por hecha aunque la visita nueva siga abierta.
+- 🟠 Desarchivar una visita puede dejar dos abiertas, como antes.
+- 🟠 Un «mal» sin decir qué falla cuenta como sin contestar, también en este aviso.
+- 🟠 Quien tenga abierto el panel de antes verá un error al terminar una revisión a medias hasta que recargue.
+- 🟠 Si el servidor rechaza el paro (400), el tiempo vuelve a correr, se dice, y la firma guardada espera hasta que se pare bien.
