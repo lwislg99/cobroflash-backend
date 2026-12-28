@@ -192,7 +192,7 @@ test('las fotos de un punto: solo las de ese parte, con su huella dentro de lo f
   const fila = await prisma.parteTrabajo.findUnique({ where: { id: p.id } });
   assert.equal(fila.checklist.respuestas[0].fotos[0].sha256, createHash('sha256').update(bytes).digest('hex'));
   const huella = (f) => computeParteContentHash({ ...f, cliente: 'Cliente', kilometros: null }, f.contenidoVersion);
-  assert.deepEqual([fila.contenidoVersion, fila.contenidoHash], [3, huella(fila)]);
+  assert.deepEqual([fila.contenidoVersion, fila.contenidoHash], [4, huella(fila)]);
   fila.checklist.respuestas[0].resultado = 'bien';
   assert.notEqual(huella(fila), fila.contenidoHash, '🔴 una respuesta firmada se puede cambiar sin que se note');
 }));

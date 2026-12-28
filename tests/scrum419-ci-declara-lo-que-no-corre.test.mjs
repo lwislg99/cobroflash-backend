@@ -325,6 +325,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198af-postgres.test.mjs': 1,
   // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
   'scrum2198g-revision-postgres.test.mjs': 5,
+  // SCRUM-2198ai: hasta cuándo se copia de las fichas y qué queda firmado; el JSON lo compara y lo reordena el motor, y las dos firmas a la vez las ordena él.
+  'scrum2198ai-postgres.test.mjs': 10,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
   'scrum2198p-postgres.test.mjs': 1,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
@@ -626,6 +628,11 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // Postgres. Sólo el desechable (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Lo autoriza la frase de Luis del
   // 27-dic-2026 20:50:43Z (docs/master/SCRUM-1986.md, 1986n). Los 12 en memoria corren siempre en scrum1986n-plazos-al-aceptar.
   'scrum1986n-plazos-al-aceptar-postgres.test.mjs': 4,
+  // SCRUM-2202f: el plazo que se está viendo y el que se factura, por sus rutas. Banco porque lo que mide es la espera entre
+  // dos peticiones del mismo plazo, que la hace Postgres. Sólo el desechable (LIBRO_PG_URL): crea y borra merchants y EMITE
+  // facturas. Lo autoriza la frase de Luis del 28-dic-2026 16:16:49Z (docs/master/SCRUM-2202.md, 2202f). Los 8 en memoria
+  // corren siempre en scrum2202f-solo-el-plazo-que-se-ve.
+  'scrum2202f-solo-el-plazo-que-se-ve-postgres.test.mjs': 3,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
