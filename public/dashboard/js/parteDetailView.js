@@ -109,6 +109,8 @@
     // `firmaRechazada` habla de una firma «que quedó pendiente», y aquí no había ninguna.
     // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24901.
     parteCambiadoAlFirmar: 'El parte ha cambiado mientras se firmaba. Revísalo y vuelve a firmar.',
+    // SCRUM-2198ae · lo que falta por subir es de la lista: eso SÍ va en lo que se firma. Ficha: docs/microcopy/2026-12-28-SCRUM-2198-firmar-sin-cobertura.md
+    listaSinGuardarAlFirmar: 'Hay cosas de la lista sin guardar en YaQu. Van en lo que se firma y subirán con la firma.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25302)
     // SCRUM-1986h · el servidor no emite porque el parte cambió mientras tanto (`parte_cambiado`).
     // APROBADO por el orquestador por delegación del fundador, docs/microcopy/2026-12-27-SCRUM-1986-parte-cambiado-al-emitir.md.
     parteCambiadoAlEmitir: 'El parte acaba de cambiar. Míralo de nuevo antes de continuar.',
@@ -3386,6 +3388,8 @@
     var documento = { tipo: cual.tipo, id: parte.id };
     // SCRUM-2198p · la de AHORA: con el pad abierto la lista puede subir sola al volver la red, y eso no se ha enseñado.
     var huellaDeLoQueSeEnsena = parte.huella;
+    // SCRUM-2198ae · y, si algo de la lista aún no ha subido, lo que se enseña de ella: va con la firma.
+    var listaDeLoQueSeEnsena = window.parteLista ? window.parteLista.sinSubirAlFirmar(parte) : null;
     abrirPad({
       documento: documento,
       title: esTecnico ? TEXTOS.firmarTecnico : TEXTOS.tituloFirma,
@@ -3413,6 +3417,7 @@
         datos: datosDelParteParaFirmar(parte),
         // SCRUM-307 · y si lo escrito en la ficha no está todo guardado, se dice ANTES de trazar.
         aviso: o.hayCambioSinGuardar === true ? TEXTOS.cambioSinGuardarAlFirmar : '',
+        ...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),
       },
       // SCRUM-1742 · el campo del TÉCNICO nace con su nombre cuando el parte nombra a UNO solo: es
       // quien usa la app y el documento ya lo dice («Técnicos»). Con dos o con ninguno no se sabe
@@ -3430,12 +3435,16 @@
         // SCRUM-307 (T2) · la huella de lo que se está enseñando. Un servidor de antes no la manda.
         if (typeof parte.huella === 'string') cuerpo.huella = parte.huella;
         if (cuerpo.huella) cuerpo.huella = huellaDeLoQueSeEnsena;
+        if (listaDeLoQueSeEnsena) cuerpo.lista = listaDeLoQueSeEnsena;
         // El error SUBE (SCRUM-404): el pad no cierra hasta que esto resuelve, así que un fallo
         // deja el trazo en pantalla y se reintenta sin pedirle al cliente que firme otra vez.
         var r;
         try {
           r = await firmar(parte.id, cuerpo, function () {
-            return pedir(cual.ruta(parte.id), { method: 'POST', body: JSON.stringify(cuerpo) });
+            var mandar = function () {
+              return pedir(cual.ruta(parte.id), { method: 'POST', body: JSON.stringify(cuerpo) });
+            };
+            return cuerpo.lista ? window.subirConSuLista(parte.id, cuerpo.lista, pedir, mandar) : mandar();
           }, cual.tipo);
         } catch (e) {
           throw new Error(mensajeDelAlbaran(e));
@@ -3465,7 +3474,7 @@
         // Se relanza el MISMO mensaje y NO se repinta: sin red, pedir el parte fallaría y taparía la
         // pantalla con «no se pudo cargar» detrás del pad.
         if (!r || r.estado !== window.FIRMA_A_SALVO) {
-          throw new Error(mensajeDelAlbaran(r && r.error, { encolada: !!(r && r.encolada) }));
+          throw new Error(mensajeDelAlbaran(r && r.error, { encolada: !!(r && r.encolada), quedaAlgoSinSubir: !!(parte.checklist && o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));
         }
         // Confirmada: se repinta con lo que dice el SERVIDOR.
         if (typeof o.alFirmar === 'function') { try { await o.alFirmar(); } catch (_e) {} }
@@ -4091,6 +4100,8 @@
   // SCRUM-1422 · una sola escucha de la cola viva para esta vista: cada pintado suelta la anterior.
   var dejarDeEscucharLaColaDelParte = null;
   var dejarDeEscucharLosParos = null; // SCRUM-307 (T4)
+  var dejarDeEscucharLosRechazos = null; // SCRUM-2198ae
+  function soltarLosRechazos() { if (dejarDeEscucharLosRechazos) dejarDeEscucharLosRechazos(); dejarDeEscucharLosRechazos = null; }
 
   /** ¿Hay un pad de firma en pantalla? Se mira el DOM, igual que en el albarán (SCRUM-1374). */
   function hayPadDeFirmaAbierto() {
@@ -4117,6 +4128,7 @@
     if (dejarDeReleer) dejarDeReleer();
     if (dejarDeSubirSolo) dejarDeSubirSolo();
     if (dejarDeEscucharLosParos) { dejarDeEscucharLosParos(); dejarDeEscucharLosParos = null; }
+    soltarLosRechazos();
 
     var parte;
     try {
@@ -5654,6 +5666,18 @@
       });
       dejarDeEscucharLaColaDelParte = dejar;
     }
+    // SCRUM-2198ae · y si YaQu la ha rechazado, la ficha lo dice sin esperar a que se vuelva a abrir.
+    if (seccionDeFirmas && parte.checklist && tiposQueEspera.length && typeof window.alRechazarseFirmas === 'function') {
+      soltarLosRechazos(); // dos repintados a la vez: solo escucha el último
+      dejarDeEscucharLosRechazos = window.alRechazarseFirmas(async function (rechazadas) {
+        if (!rechazadas.some(function (c) { return tiposQueEspera.indexOf(c.tipo) !== -1 && String(c.documentoId) === String(parte.id); })) return;
+        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
+        // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.
+        await enOrdenDelParte(parte, ponerseAlDia);
+        var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
+        if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
+      });
+    }
     // ═══════════════════════════════════════════════════════════════════════════════════
     // SCRUM-1426 · LO QUE ESTE MÓVIL SABE Y EL SERVIDOR TODAVÍA NO.
     //
@@ -5717,7 +5741,10 @@
       fotos: fotosDelParte,
       enOrden: function (fn) { return enOrdenDelParte(parte, fn); },
       alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); },
+      alCambiar: function () { ponerFirmasAlDia(); }, // SCRUM-2198ae · contestado sin cobertura, ya se puede firmar
       releer: function () { return repintarSiSePuedeLeer(null); },
+      // SCRUM-2198ae · `o` pasa de un repintado al siguiente: lo que no se guardó se dice hasta que se salga de la ficha.
+      visita: o,
     });
 
     var cuantosSinGuardar = function () {
@@ -5731,9 +5758,12 @@
         return !(a.parentNode && a.parentNode.hasAttribute && a.parentNode.hasAttribute('data-correccion-rechazada'));
       });
     };
+    /** Sin contar la lista de comprobación. */
+    var hayOtroCambioSinGuardar = function () {
+      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar || !!escrito.punto || !!contenedor.querySelector('[data-a-medias]') || !!contenedor.querySelector('[data-escrito-elegir]') || hayAvisoDeLineaPendiente();
+    };
     var hayCambioSinGuardar = function () {
-      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar || !!escrito.punto || !!contenedor.querySelector('[data-a-medias]') || !!contenedor.querySelector('[data-escrito-elegir]') || !!(laLista && laLista.haySinGuardar())
-        || hayAvisoDeLineaPendiente();
+      return hayOtroCambioSinGuardar() || !!(laLista && laLista.haySinGuardar());
     };
     /** SCRUM-2198r · solo, al volver la red y cada poco. No toca la casilla en la que se está escribiendo. */
     var subirLoEscrito = function () {
@@ -5835,6 +5865,7 @@
         var firmar = function () {
           firmarParte(parte, Object.assign({}, o, {
             hayCambioSinGuardar: hayCambioSinGuardar(),
+            soloFaltaLaLista: !!laLista && laLista.vaTodoEnLaFirma() && !hayOtroCambioSinGuardar(), // SCRUM-2198ae
             alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
             avisar: avisar,
             avisarDeLoQueCambio: avisarDeLoQueCambio,
@@ -5870,6 +5901,10 @@
     // SCRUM-307 (T5) · con los botones ya enganchados: si el almacén tarda, «Firma aquí» responde desde el principio.
     await pintarLoGuardadoAqui();
     await avisarDeUnRechazo(parte, avisar);
+    // SCRUM-2198ae · con una firma por repetir, lo que no se guardó de la lista se dice a su lado: arriba no se ve.
+    var porRepetir = contenedor.querySelector && contenedor.querySelector('[data-parte-firma-rechazada]');
+    var deLaLista = porRepetir && o.listaSinGuardar && contenedor.querySelector('[data-lista-aviso]');
+    if (deLaLista) porRepetir.parentNode.insertBefore(deLaLista, porRepetir);
     return true;
   }
 

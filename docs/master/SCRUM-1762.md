@@ -1488,3 +1488,98 @@ Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de 
 - No se ha mirado en un móvil real.
 
 Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bf · Una respuesta que llega tarde no te mueve de pantalla ni pinta encima de otra
+
+**Medido contra:** `origin/main` = `499ebb84dfff20681458e5645f6b861a8b7afc90` · 2026-12-28T13:54:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs`
+
+Con la red lenta, quien mandaba algo y se iba a otra pantalla acababa donde no había pedido, o con la ficha de antes pintada encima; y si fallaba, casi
+nunca se enteraba. Ahora se queda donde está y lee flotando el mismo aviso que ya tenía esa acción, haya salido bien o mal. Sin irse, todo igual.
+Una sola pregunta para las fichas, `sigueEnLaFicha` (`confirmarEnvio.js`): si en el hueco sigue la ficha de ESE documento. Vale también para quien se
+va y vuelve: la ficha se pone al día. Las ventanas y el parte comparan la dirección de cuando se pulsó.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 1280 antes y ahora, y a 390 ahora:
+
+| Se manda, se va a Clientes y contesta | Antes | Ahora |
+|---|---|---|
+| Presupuesto: WhatsApp, correo, crear o cancelar el recordatorio | la ficha encima | sigue en Clientes, con su aviso |
+| Presupuesto: eliminar · guardar el plan · crear revisión | a la lista · a la ficha · a la revisión | sigue en Clientes |
+| Trabajo: terminar, archivar, técnicos, nombre, dirección, tarea, emitir o editar un albarán | la ficha encima | sigue en Clientes |
+| Trabajo: eliminar · abrir o crear un parte · crear desde su ventana | a la lista · al parte · a la ficha | sigue en Clientes |
+| Trabajo: presupuesto desde un parte · «+ Nuevo albarán» | se abre encima | no se abre |
+| Presupuesto rápido de Inicio | a la ficha | sigue en Clientes |
+| El fallo | mudo, menos en el plan, los recordatorios, el parte y emitir un albarán | se lee flotando, una vez |
+
+Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el plan», y al volver a la ficha le espera el aviso entero junto al plan de ahora.
+Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
+Las peticiones son las mismas.
+
+**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
+o la revisión creados; y, si la respuesta no llega al eliminar o archivar, que no se sabe si se ha hecho. Archivar un presupuesto y el tipo de trabajo, que no
+movían pero se callaban, también dicen ahora cómo han acabado.
+
+**Con el foco de SCRUM-1762bg:** eliminar un trabajo, crear un parte desde su aviso y terminar, a 390 y a 1280. A quien se ha ido no se le mueve el foco, ni
+escribiendo en un buscador ni sin él; sin irse, vuelve donde dice 1762bg.
+
+**Sin tocar, con el mismo defecto o parecido:** lo que cobra, factura, acepta o aprueba, la ficha de la factura y borrar un cliente. La lista de trabajos se
+repinta encima tras sus acciones. En el presupuesto rápido, cerrar la ventana mientras se crea deja un borrador sin decirlo.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs
+## 28-dic-2026 · SCRUM-1762bk · Lo que escribes tras cerrar un aviso no pulsa botones
+
+**Medido contra:** `origin/main` = `39241bcfa38138e66ac0ab1ac5df23588df9099b` · 2026-12-28T14:10:24Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Fallo de 1762bg, visto en yaqu.app. Con el guardado lento, quien cerraba un aviso de Trabajos y se ponía a escribir perdía el campo al repintarse la
+pantalla, y el foco saltaba al «⋯». Desde ahí, cada espacio pulsaba: uno abría el menú y el siguiente elegía la primera opción.
+
+Ahora, si la persona lleva el foco a otro sitio o teclea, se deja de mirar y el foco ya no se mueve. Perderlo porque el repintado se lleva el botón
+no cuenta como moverse: el navegador avisa de dónde entra el foco, no de que un repintado se lo lleve.
+
+Medido en Chromium con el panel de yaqu.app, este fichero puesto encima y las respuestas de guardar inventadas (tardan 2 o 3 s), a 390 y a 1280:
+
+| En los dos anchos, igual | Antes | Ahora |
+|---|---|---|
+| Reagendar en la ficha y escribir «llamar antes de ir a la obra» en lo que hay que hacer | se abre sola «Reagendar» | no se pulsa nada |
+| Agendar en la lista y escribir en el filtro de Técnico | se abren el «⋯» o «Técnicos» | no se pulsa nada |
+| Guardar con el teclado y no tocar nada | vuelve al «⋯» | vuelve al «⋯» |
+| Otra ventana abierta mientras se repinta | el foco sigue en ella | el foco sigue en ella |
+| Las ocho ventanas: entrar, Tab, cuatro formas de cerrar, Intro y Espacio apretados | bien | igual |
+
+**Límites**
+- El repintado se sigue llevando el campo y corta lo que se escribía. Ya pasaba antes de 1762bg.
+- Perdido el campo, una «n» abre «Trabajo nuevo»: es el atajo del panel y también pasaba antes de 1762bg. No se ha tocado.
+- Quien recorre la pantalla con Tab mientras se repinta puede quedarse sin foco: ya no se le devuelve al «⋯».
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bj · La lista de Trabajos no se pinta encima, la pregunta de Bizum del trabajo dura entera y el rápido sin enviar lo dice
+
+**Medido contra:** `origin/main` = `db563c082fa17117291b1a8db7403e73e99345e4` · 2026-12-28T14:59:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs`
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Lista: agendar, reagendar, terminar, cerrar, guardar técnicos o cobrar el resto, y se va a Clientes | la lista se pinta encima | sigue en Clientes, con el aviso de siempre |
+| Lista: abrir «Técnicos», o terminar una revisión a medias, y se va | la ventana se abre encima | no se abre; en la de terminar lee «No se pudo guardar» |
+| Bizum en el trabajo, 6,5 s después de preguntar y aún enviando | vuelve a ofrecer «📲 Confirmar Bizum recibido» | «Confirmando…» |
+| Bizum en el trabajo: falla y se vuelve a preguntar | la segunda pregunta dura 2,3 s | 6 s |
+| Presupuesto rápido: se cierra la ventana mientras se crea | queda en borrador sin decirlo | lo dice |
+
+Sin irse, la lista se pone al día igual que antes. «Pasar a otro técnico» usa la misma recarga y está en la prueba, no en el navegador. Las peticiones son las mismas.
+Texto nuevo, uno: `docs/microcopy/2026-12-28-SCRUM-1762-rapido-sin-enviar.md`.
+
+**Sin tocar:** «Pasar a otro técnico» no dice nada al salir bien, ni antes ni ahora. Si la ventana del presupuesto rápido se cierra con la pregunta de envío ya puesta,
+también queda en borrador y no se dice.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bj-la-lista-no-se-pinta-encima.test.mjs
