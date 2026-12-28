@@ -167,7 +167,11 @@ function jobsModal(titulo, cuerpo, acciones, boton) {
   overlay.appendChild(tope(() => enfocar(paradas().pop())));
   overlay.appendChild(panel);
   overlay.appendChild(tope(() => enfocar(paradas()[0])));
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(); });
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) cerrar();
+    // SCRUM-1762bp · si este clic la ha cerrado, el segundo de un doble clic no pulsa lo que queda debajo.
+    if (cerrada && e.detail > 0 && typeof tragarClicRepetido === 'function') tragarClicRepetido(e)();
+  });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(overlay);
   enfocar(panel);

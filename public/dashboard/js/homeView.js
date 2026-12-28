@@ -1871,17 +1871,18 @@ async function submitQuickQuote() {
     const msg = (err && err.data && err.data.error === 'pending_approval')
       ? '📋 Enviado a un administrador para aprobación'
       : textoDelFalloQq(err, guardadoEnEsteIntento);
-    showQqAlert(msg);
+    showQqAlert(msg, msg === textoQqGuardadoEnvioIncierto());
     btn.disabled = false;
     btn.textContent = "Enviar por WhatsApp";
   }
 }
 
-function showQqAlert(msg) {
+function showQqAlert(msg, enDuda = false) {
   const el = document.getElementById("qq-alert");
   if (!el) { showToast(msg, 'error'); return; } // SCRUM-1762bf · la ventana se cerró con el envío en marcha
   el.textContent = msg;
   el.className = "alert error";
+  if (enDuda) avisoDeNoSeSabe(el); // SCRUM-2202h · no se sabe si salió: ámbar, no rojo
   el.style.display = "block";
 }
 
