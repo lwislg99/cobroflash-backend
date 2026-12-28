@@ -853,8 +853,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     return true;
   };
   const noSeSabeSiSalio = (d) => !!d && d.error === 'envio_sin_confirmar' && decirQueNoSeSabe(mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran));
-  // Se acabó el plazo sin respuesta. Sin red, o un 500 sin motivo, siguen con su texto (lo fija `scrum1233k`).
-  const seAcaboElPlazo = (e) => envioSinRespuestaClara(e) && !e.status && decirQueNoSeSabe(ENVIO_NO_SE_SABE.albaran);
+  // Sin respuesta (plazo o red), o un 5xx sin motivo: no se sabe si salió (SCRUM-2202g). Un rechazo claro no entra aquí.
+  const seAcaboElPlazo = (e) => envioSinRespuestaClara(e) && decirQueNoSeSabe(ENVIO_NO_SE_SABE.albaran);
 
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.

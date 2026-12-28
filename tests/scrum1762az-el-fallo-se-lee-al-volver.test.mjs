@@ -86,7 +86,7 @@ function preparar({ trabajo = {}, albaran = {}, leerAlbaran = null, contesta = m
     await espera(20);
   };
   /** Los avisos de error puestos en la pantalla que se está viendo. */
-  p.enPantalla = () => todos(ctx.document.body).filter((n) => /(^| )alert error( |$)/.test(String(n.className)) && n.style.display === 'block').map(texto);
+  p.enPantalla = (tono = 'error') => todos(ctx.document.body).filter((n) => new RegExp(`(^| )alert ${tono}( |$)`).test(String(n.className)) && n.style.display === 'block').map(texto);
   return p;
 }
 
@@ -219,10 +219,12 @@ test('SCRUM-1762az ⑥ · los seis envíos de la ficha del albarán: se sale, fa
     if (vuelve === 'al trabajo') await p.pintar('renderJobDetailView', 9);
     if (vuelve === 'al albarán') { await p.pintar('renderQuotesListView'); await p.pintar('renderAlbaranDetailView', 1); }
     await p.llega();
-    const salen = [...p.avisos.map(([que]) => que), ...p.enPantalla()];
+    // Un envío que cae con un 5xx sin motivo pudo salir, y va en ámbar. Lo decidió el fundador, 28-dic-2026 (SCRUM-2202g): «sí, que la ficha del albarán también diga que no sabe si el envío ha salido cuando el servidor falla sin explicarlo, cambia esas dos pruebas y súbelo».
+    const envio = /^enviar-/.test(ruta);
+    const salen = [...p.avisos.map(([que]) => que), ...p.enPantalla(), ...(envio ? p.enPantalla('warning') : [])];
     assert.equal(salen.length, 1, `🔴 ${accion}, ${vuelve}: salen ${salen.length} avisos`);
-    assert.match(salen[0], /^No se (ha podido completar la acción|pudo subir la foto)/);
-    if (vuelve === 'al trabajo') assert.equal(p.avisos[0]?.[1], 'error', `🔴 ${accion}: fuera del albarán tiene que salir flotando`);
+    assert.match(salen[0], envio ? /^Este envío todavía no está confirmado\. Espera unos minutos y vuelve a mirar\./ : /^No se (ha podido completar la acción|pudo subir la foto)/);
+    if (vuelve === 'al trabajo') assert.equal(p.avisos[0]?.[1], envio ? 'warn' : 'error', `🔴 ${accion}: fuera del albarán tiene que salir flotando`);
     if (vuelve === 'sin salir') assert.deepEqual(p.avisos, [], `🔴 ${accion}: sin salir, sale flotando`);
     assert.equal(p.mandado.length, 1, `🔴 ${accion}: se ha vuelto a mandar solo`);
   }
