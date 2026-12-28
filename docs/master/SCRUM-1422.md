@@ -54,3 +54,26 @@ Con la firma ya subida y la lectura fallando había dos salidas sin texto nuevo:
 - El pad real con la ficha del parte: aquí el pad es fingido. El real lo mide `tests/scrum1420-el-pad-avisa-al-cerrarse.test.mjs`, solo.
 - Si el aviso llega mientras el técnico escribe en un campo de un parte que acaba de firmarse, la ficha se repinta y lo tecleado no guardado se pierde. El servidor ya no lo aceptaría (el parte está firmado), pero no lo he ejecutado.
 - Fuera: la ficha del parte no dice que hay una firma guardada en el móvil, ni pregunta antes de reemplazarla (lo que SCRUM-1353 hizo en el albarán). Pide texto: ticket aparte.
+
+## 28-dic-2026 · SCRUM-1422b · La prueba espera a que el pad se abra
+
+**Medido contra:** `origin/main` = `7161cb80b76fee4b9149d6bd4c4edbf5822b5144` · 2026-12-28T10:24:57Z
+A9: comprobación → `tests/scrum1422-el-parte-escucha-la-cola.test.mjs`
+
+La prueba fallaba a ratos con «el pad no se ha abierto». El toque en «Firmar» mira la cola del móvil antes de abrir el pad, y la prueba miraba a los
+20 ms fijos: con la máquina cargada el plazo vence antes que esa lectura. **Es de la prueba:** en 800 toques con carga, 7 no estaban abiertos a los
+20 ms, los 7 se abrieron en la vuelta siguiente y ninguno se quedó sin abrir.
+
+Ahora espera a que esté abierto, con un tope de 10 s, en los dos sitios que miraban a los 20 ms. Al volver la red espera además el aviso de la cola,
+que fallaba igual aunque menos; los 120 ms que siguen se quedan, porque comprueban que no se pide nada de más. Ningún aserto cambia.
+
+| Medida | Antes | Después |
+|---|---|---|
+| Con carga, 600 pasadas de cada una alternadas | 14 rojas (2,3 %) | 0 rojas |
+| Con un parón de 30 ms en cada vuelta del proceso | 10 rojas de 10 | 0 rojas de 40 |
+| Seis cambios que rompen la pantalla | caen los seis | caen los seis, en los mismos casos |
+
+**Pendiente, sin tocar:** la misma espera fija tras tocar «Firmar» está en `scrum1977` (20 ms), `scrum1426` (30 ms) y `scrum1351` (40 ms), y con carga
+fallan igual. `scrum307t5` también falla a ratos con carga, por otra espera que no se ha mirado.
+
+Mutaciones: ninguna → el fichero no declara catálogo; las seis de la tabla se pusieron a mano y se quitaron
