@@ -7,7 +7,7 @@
 // transacción. Si el código deja de pedirlo, aquí se cruzan. Cada consulta cede el turno, como la de verdad.
 const ceder = () => new Promise((r) => setImmediate(r));
 
-function casa(fila, where) {
+export function casa(fila, where) {
   return Object.entries(where).every(([k, v]) => {
     if (k === 'OR') return v.some((w) => casa(fila, w));
     if (k === 'AND') return v.every((w) => casa(fila, w));

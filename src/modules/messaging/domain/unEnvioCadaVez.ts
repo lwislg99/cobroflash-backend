@@ -6,7 +6,8 @@
 // Es el modelo de `parteWhatsApp.service.ts` (SCRUM-1688) para los demás envíos: antes de mandar se
 // reserva una fila en `whatsapp_messages` bajo un cerrojo CORTO por negocio, y se habla con el
 // proveedor ya fuera de él. Según lo que conteste:
-//   · salió         → la reserva pasa a `sent`: la repetición contesta que salió y no manda nada.
+//   · salió         → la reserva pasa a `sent`: la repetición contesta que salió y no manda nada. Salvo que el
+//                     proveedor haya avisado después de que NO llegó: entonces deja de contar y se manda.
 //   · no salió      → pasa a `failed`: se puede volver a intentar en el momento.
 //   · no se sabe    → se queda en `queued`: la repetición dice que no está confirmado.
 //   · murió a medias → igual que «no se sabe», y a los dos minutos deja de contar.
@@ -23,6 +24,7 @@
 // envío, llaves del enlace): dos peticiones a la vez tendrían claves distintas y saldrían las dos.
 import crypto from 'crypto';
 import { prisma } from '../../../core/db/prisma';
+import { WA_TEMPLATES } from '../../../integrations/whatsappTemplates';
 
 /** 1748-1759 están cogidos. Uno por negocio: la reserva es corta y así dos envíos no reutilizan la misma fila. */
 const UN_ENVIO_LOCK_NS = 1760;
@@ -68,6 +70,35 @@ function claveDe(e: EnvioReservado): string {
 
 type Reserva = { id: number; merchantId: number; error: string; createdAt: Date };
 
+/** Cómo se reconoce la fila que deja cada WhatsApp. El de ventana lleva el nombre de la plantilla que ahorra. */
+const FILA_DEL_WHATSAPP = {
+  presupuesto_whatsapp: { relatedType: 'quote', templateName: WA_TEMPLATES.quoteDecision },
+  albaran_para_firmar: { relatedType: 'albaran', templateName: WA_TEMPLATES.albaranParaFirmar },
+  albaran_firmado: { relatedType: 'albaran', templateName: WA_TEMPLATES.albaranFirmado },
+} as const;
+
+/**
+ * El proveedor lo aceptó y DESPUÉS avisó de que no llegó. Se lee en la fila del envío, no en la reserva.
+ * Sólo vale un fallo con identificador del proveedor: sin él es un intento que no salió (el botón que se
+ * rechaza antes de la plantilla). Y si hay otra fila viva, alguien ya lo ha mandado: no cuenta como perdido.
+ */
+async function seSabeQueNoLlego(tx: Pick<typeof prisma, 'whatsAppMessage' | 'emailMessage'>, e: EnvioReservado, desde: Date): Promise<boolean> {
+  if (e.tipo === 'presupuesto_correo') {
+    const correos = await tx.emailMessage.findMany({
+      where: { merchantId: e.merchantId, relatedType: 'quote', relatedId: e.documentoId, toEmail: e.destino, createdAt: { gte: desde } },
+      select: { status: true, providerId: true },
+    });
+    const perdido = (estado: string) => estado === 'rebotado' || estado === 'fallo_envio';
+    return correos.some((c) => perdido(c.status) && c.providerId) && correos.every((c) => perdido(c.status));
+  }
+  const { relatedType, templateName } = FILA_DEL_WHATSAPP[e.tipo];
+  const filas = await tx.whatsAppMessage.findMany({
+    where: { merchantId: e.merchantId, relatedType, relatedId: e.documentoId, toPhone: e.destino, templateName, createdAt: { gte: desde } },
+    select: { status: true, waMessageId: true },
+  });
+  return filas.some((f) => f.status === 'failed' && f.waMessageId) && !filas.some((f) => f.status !== 'failed');
+}
+
 /** Reserva el envío, o devuelve la reserva que ya lo ocupa. LANZA si la base no contesta: entonces no se manda. */
 async function reservar(db: ClienteDeLaBase, e: EnvioReservado): Promise<Reserva & { mia: boolean }> {
   const { merchantId } = e;
@@ -78,13 +109,13 @@ async function reservar(db: ClienteDeLaBase, e: EnvioReservado): Promise<Reserva
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${UN_ENVIO_LOCK_NS}::int, ${merchantId}::int)`;
     const [otra] = await tx.whatsAppMessage.findMany({
       where: { merchantId, templateName: MARCA_DE_RESERVA, error, status: { not: 'failed' }, createdAt: { gt: caducaron } },
-      select: { id: true, createdAt: true },
+      select: { id: true, createdAt: true, status: true },
       take: 1,
     });
-    if (otra) return { mia: false, id: otra.id, merchantId, error, createdAt: otra.createdAt };
+    if (otra && !(otra.status === 'sent' && await seSabeQueNoLlego(tx, e, otra.createdAt))) return { mia: false, id: otra.id, merchantId, error, createdAt: otra.createdAt };
 
     const nueva = { status: 'queued', error, createdAt };
-    const [libre] = await tx.whatsAppMessage.findMany({
+    const [libre] = otra ? [otra] : await tx.whatsAppMessage.findMany({
       where: { merchantId, templateName: MARCA_DE_RESERVA, OR: [{ status: 'failed' }, { createdAt: { lte: caducaron } }] },
       select: { id: true },
       take: 1,

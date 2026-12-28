@@ -38,7 +38,7 @@ if (process.argv[2] === 'uno') {
     return { numero: 'ALB-1', diskPath };
   };
   requiere('axios').post = async () => {
-    if ((await proveedor()).ok) return { data: { id: `correo-${process.pid}` } };
+    if ((await proveedor()).ok) return { data: { id: `correo-${process.pid}-${Date.now()}` } };
     throw Object.assign(new Error('timeout'), { code: 'ECONNABORTED' });
   };
   dist('core/config/env.js').config.RESEND_API_KEY = 'laboratorio';
@@ -89,6 +89,24 @@ if (process.argv[2] === 'uno') {
       fallos += bien ? 0 : 1;
       console.log(`${bien ? 'bien' : 'MAL '} · ${que} · ${JSON.stringify(hay)}`);
     };
+    // Lo que deja escrito quien manda, con el estado que trae el aviso del proveedor.
+    const avisan = async (tipo, d, fallo) => {
+      n += 1;
+      if (tipo === 'correo') {
+        const suyos = { merchantId, relatedType: 'quote', relatedId: d.quote.id };
+        if (fallo) return prisma.emailMessage.updateMany({ where: suyos, data: { status: 'rebotado' } });
+        return prisma.emailMessage.create({ data: { ...suyos, kind: 'quote', toEmail: 'c@example.invalid', status: 'entregado', providerId: `otro-${merchantId}-${n}` } });
+      }
+      const [relatedType, relatedId, templateName] = {
+        presupuesto: ['quote', d.quote.id, 'quote_decision_es'],
+        para_firmar: ['albaran', d.albaran.id, 'albaran_para_firmar_es'],
+        firmado: ['albaran', d.albaran.id, 'albaran_firmado_es'],
+      }[tipo];
+      return prisma.whatsAppMessage.create({ data: {
+        merchantId, toPhone: '34000002202', type: 'template', relatedType, relatedId, templateName,
+        status: fallo ? 'failed' : 'delivered', waMessageId: `wamid.${merchantId}.${n}`,
+      } });
+    };
     const pasan = (ms) => prisma.$executeRaw`UPDATE whatsapp_messages SET created_at = created_at - ${ms}::int * interval '1 millisecond' WHERE merchant_id = ${merchantId}`;
     for (const tipo of ['presupuesto', 'correo', 'para_firmar', 'firmado']) {
       for (const cuantos of [2, 7]) {
@@ -100,6 +118,16 @@ if (process.argv[2] === 'uno') {
           mira(`${tipo}: pasados dos minutos`, await tanda(tipo, d, 1), { salieron: 1, r: 'ok' });
         }
       }
+      const f = await documentos(tipo);
+      await tanda(tipo, f, 1);
+      await avisan(tipo, f, true);
+      mira(`${tipo}: avisan de que no llegó, y 7 a la vez`, await tanda(tipo, f, 7), { salieron: 1, r: Array(7).fill('ok').join(' ') });
+      mira(`${tipo}: y repetir el reenvío`, await tanda(tipo, f, 1), { salieron: 0, r: 'ok' });
+      const g = await documentos(tipo);
+      await tanda(tipo, g, 1);
+      await avisan(tipo, g, true);
+      await avisan(tipo, g, false);
+      mira(`${tipo}: falló uno y ya había salido otro`, await tanda(tipo, g, 2), { salieron: 0, r: 'ok ok' });
       const s = await documentos(tipo);
       mira(`${tipo}: sin respuesta`, await tanda(tipo, s, 2, 'sin_respuesta'), { salieron: 1, r: 'no no' });
       const m = await documentos(tipo);
@@ -111,7 +139,7 @@ if (process.argv[2] === 'uno') {
     await tanda('presupuesto', d, 1);
     await prisma.quote.update({ where: { id: d.quote.id }, data: { total: '120' } });
     mira('presupuesto: precio editado', await tanda('presupuesto', d, 2), { salieron: 1, r: 'ok ok' });
-    const reservas = await prisma.whatsAppMessage.count({ where: { merchantId } });
+    const reservas = await prisma.whatsAppMessage.count({ where: { merchantId, templateName: 'reserva_de_envio' } });
     console.log(`reservas en la tabla al acabar: ${reservas}`);
   } finally {
     for (const t of ['whatsAppMessage', 'emailMessage', 'customerEvent', 'albaran', 'quote', 'job', 'customer']) await prisma[t].deleteMany({ where: { merchantId } });

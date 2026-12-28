@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { dobleDeLaBase, MERCHANT, CLIENTE } from './_envio-doblado.mjs';
-import { tablaDeReservas } from './_reserva-de-envio.mjs';
+import { casa, tablaDeReservas } from './_reserva-de-envio.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { temporal } from './_temporal.mjs';
 
@@ -23,6 +23,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "if (como === 'sin_respuesta') return;", a: '', cae: 'si no se sabe, no sale otro' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'where: { id, merchantId, error, createdAt },', a: 'where: { id, merchantId },', cae: 'el que acaba tarde no toca la reserva de otro' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "OR: [{ status: 'failed' }, { createdAt: { lte: caducaron } }]", a: "status: 'nunca'", cae: 'las reservas no se acumulan' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "if (otra && !(otra.status === 'sent' && await seSabeQueNoLlego(tx, e, otra.createdAt)))", a: 'if (otra)', cae: 'si el proveedor avisa de que no llegó, se puede reenviar' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: " && !filas.some((f) => f.status !== 'failed')", a: '', cae: 'si después salió otra fila, no se manda' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "f.status === 'failed' && f.waMessageId", a: "f.status === 'failed'", cae: 'un intento fallido anterior no es un aviso' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'toPhone: e.destino, templateName, createdAt: { gte: desde }', a: 'templateName', cae: 'el fallo de otro envío no cuenta' },
+  { fichero: 'src/modules/quotes/domain/revision.ts', de: 'return REVISION_HEREDA.map((campo) => quote[campo] ?? null);', a: 'return REVISION_HEREDA.slice(1).map((campo) => quote[campo] ?? null);', cae: 'cualquier campo del contenido que cambie, sale' },
   { fichero: 'src/modules/messaging/domain/whatsappLog.service.ts', de: "where: sinReservasDeEnvio({ merchantId, type: 'service', createdAt: { gte: monthStart } }),", a: "where: { merchantId, type: 'service', createdAt: { gte: monthStart } },", cae: 'nadie lee la reserva como un envío' },
   { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: "  if (comoAcaboElWhatsApp(result) === 'sin_respuesta') return sinConfirmar();\n", a: '', cae: 'el albarán sin respuesta no dice que ha fallado' },
   { fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts', de: '    if (enviado?.repetido) return res.json(sendSuccessBody()); // SCRUM-2202: ya salió, y su apunte ya está hecho\n', a: '', cae: 'el historial del cliente lo apunta una vez' },
@@ -42,14 +47,19 @@ const quote = () => ({
 });
 function reiniciar() {
   Object.assign(E, {
-    tabla: tablaDeReservas({ merchant: { findUnique: async () => ({ timezone: null }) } }), quote: quote(), eventos: [], salidas: [], tokens: [], contesta: () => ({ ok: true }), tarda: 20,
+    correos: [],
+    tabla: tablaDeReservas({
+      merchant: { findUnique: async () => ({ timezone: null }) },
+      emailMessage: { findMany: async ({ where }) => E.correos.filter((f) => casa(f, where)) },
+    }), quote: quote(), eventos: [], salidas: [], tokens: [], contesta: () => ({ ok: true }), tarda: 20,
     albaran: { id: 3, estado: 'emitido', jobId: 9, merchantId: MERCHANT, numero: 'ALB-2026-003', firmaToken: null, customerName: 'Cliente de prueba', version: 1 },
   });
 }
 reiniciar();
 
 const resto = dobleDeLaBase({
-  'quote.findUnique': () => structuredClone(E.quote),
+  // Con `select`, sólo devuelve lo pedido, como la base: un campo que la consulta no trae se nota.
+  'quote.findUnique': ({ select }) => structuredClone(select ? Object.fromEntries(Object.keys(select).map((k) => [k, E.quote[k]])) : E.quote),
   'quote.findFirst': () => structuredClone(E.quote),
   'quote.update': ({ data }) => Object.assign(E.quote, data),
   'merchant.findUnique': () => structuredClone(E.quote.merchant),
@@ -57,6 +67,7 @@ const resto = dobleDeLaBase({
   'job.findFirst': () => ({ id: 9, customerId: CLIENTE, titulo: 'Cambio de caldera' }),
   'albaran.findUnique': () => structuredClone(E.albaran),
   'albaran.update': ({ data }) => { E.tokens.push(data.firmaToken); return Object.assign(E.albaran, data); },
+  'emailMessage.create': ({ data }) => { E.correos.push({ createdAt: new Date(), ...data }); return { id: 1 }; },
   'customerEvent.create': ({ data }) => { E.eventos.push(data); return { id: 1 }; },
 });
 const base = new Proxy({}, { get: (_t, p) => (p in E.tabla && p !== 'filas' ? E.tabla[p] : resto[p]) });
@@ -89,6 +100,7 @@ const { sendAlbaranFirmadoWhatsApp, sendAlbaranParaFirmarWhatsApp } = requiere('
 const { sendQuoteEmail } = requiere('../dist/modules/messaging/domain/email.service.js');
 const { getWhatsAppMetrics, getDeliveryStatus, reservarPlantilla } = requiere('../dist/modules/messaging/domain/whatsappLog.service.js');
 const { unEnvioCadaVez } = requiere('../dist/modules/messaging/domain/unEnvioCadaVez.js');
+const { REVISION_HEREDA } = requiere('../dist/modules/quotes/domain/revision.js');
 const router = requiere('../dist/modules/system/app/routes/quotesAdmin.routes.js').default;
 
 const SIN_RESPUESTA = { ok: false, desenlace: 'sin_respuesta', code: 'ECONNABORTED', mensaje: 'timeout of 15000ms exceeded' };
@@ -119,6 +131,24 @@ const enLosCuatro = (fn) => callado(async () => {
 async function hasta(condicion, que) {
   for (let i = 0; i < 1000; i += 1) { if (condicion()) return; await new Promise((r) => setTimeout(r, 5)); }
   throw new Error(`CIEGO: no ha llegado a pasar «${que}»`);
+}
+/** La fila que deja quien manda (la del correo la escribe ya el envío), con el estado que diga el aviso del proveedor. */
+const FILAS_REALES = {
+  presupuesto: { relatedType: 'quote', relatedId: 7, templateName: 'quote_decision_es' },
+  paraFirmar: { relatedType: 'albaran', relatedId: 3, templateName: 'albaran_para_firmar_es' },
+  firmado: { relatedType: 'albaran', relatedId: 3, templateName: 'albaran_firmado_es' },
+};
+async function consta(nombre, fallo, otra = {}) {
+  if (nombre === 'correo') {
+    if (fallo && !E.correos.length) throw new Error('CIEGO: el correo no ha dejado fila');
+    if (fallo) Object.assign(E.correos.at(-1), { status: 'rebotado', ...otra });
+    else E.correos.push({ ...E.correos.at(-1), status: 'entregado', ...otra });
+    return;
+  }
+  await base.whatsAppMessage.create({ data: {
+    merchantId: MERCHANT, toPhone: '34000000001', type: 'template', waMessageId: `wamid.${E.tabla.filas.length}`,
+    ...FILAS_REALES[nombre], status: fallo ? 'failed' : 'delivered', ...otra,
+  } });
 }
 const pasan = (ms) => { for (const f of E.tabla.filas) f.createdAt = new Date(f.createdAt.getTime() - ms); };
 
@@ -177,6 +207,56 @@ test('SCRUM-2202 · si no se sabe, no sale otro hasta pasados dos minutos', enLo
   pasan(120_000);
   await manda();
   assert.equal(E.salidas.length, 2);
+}));
+
+test('SCRUM-2202 · si el proveedor avisa de que no llegó, se puede reenviar sin esperar, y sale uno', enLosCuatro(async ({ manda }, nombre) => {
+  await manda();
+  await consta(nombre, true);
+  const r = await Promise.all([manda(), manda(), manda()]);
+  assert.equal(E.salidas.length, 2, `🔴 ${nombre}: no llegó, y «Reenviar» ha mandado ${E.salidas.length - 1}`);
+  assert.ok(r.every((x) => x.ok), nombre);
+  await manda();
+  assert.equal(E.salidas.length, 2, `🔴 ${nombre}: el aviso del primero ha soltado también el segundo`);
+}));
+
+test('SCRUM-2202 · si después salió otra fila, no se manda aunque una fallara', enLosCuatro(async ({ manda }, nombre) => {
+  await manda();
+  await consta(nombre, true);
+  await consta(nombre, false); // p. ej. un rescate con la plantilla
+  assert.equal((await manda()).ok, true, nombre);
+  assert.equal(E.salidas.length, 1, `🔴 ${nombre}: ya había salido por otro lado y ha salido otro`);
+}));
+
+test('SCRUM-2202 · el fallo de otro envío no cuenta: otro número, otra plantilla, otro negocio o de antes', callado(async () => {
+  for (const otra of [{ toPhone: '34000000009' }, { templateName: 'quote_reminder_es' }, { merchantId: MERCHANT + 1 }, { createdAt: new Date(Date.now() - 600_000) }]) {
+    reiniciar();
+    await ENVIOS.presupuesto.manda();
+    await consta('presupuesto', true, otra);
+    await ENVIOS.presupuesto.manda();
+    assert.equal(E.salidas.length, 1, `🔴 ha contado un fallo ajeno: ${JSON.stringify(otra)}`);
+  }
+}));
+
+test('SCRUM-2202 · un intento fallido anterior no es un aviso de que no llegó', callado(async () => {
+  reiniciar();
+  await ENVIOS.presupuesto.manda();
+  await consta('presupuesto', true, { waMessageId: null }); // el botón se rechazó y salió la plantilla
+  await ENVIOS.presupuesto.manda();
+  assert.equal(E.salidas.length, 1);
+}));
+
+test('SCRUM-2202 · cualquier campo del contenido que cambie, sale: las dos consultas del presupuesto los traen todos', callado(async () => {
+  const otro = { total: '999.00', currency: 'USD', validUntil: new Date('2027-01-01'), lines: [{ description: 'x', quantity: 2, unitPrice: 1 }], docFields: { phone: false } };
+  assert.ok(REVISION_HEREDA.length >= 20, 'CIEGO: no encuentro la lista de campos');
+  for (const via of ['presupuesto', 'correo']) {
+    for (const campo of REVISION_HEREDA) {
+      reiniciar();
+      await ENVIOS[via].manda();
+      E.quote[campo] = otro[campo] ?? 'cambiado';
+      await ENVIOS[via].manda();
+      assert.equal(E.salidas.length, 2, `🔴 ${via}: cambiar «${campo}» pasa por el mismo envío`);
+    }
+  }
 }));
 
 test('SCRUM-2202 · el albarán sin respuesta no dice que ha fallado: usa la frase aprobada del parte', callado(async () => {

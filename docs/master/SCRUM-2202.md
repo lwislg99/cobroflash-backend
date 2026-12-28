@@ -16,6 +16,7 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 | Qué pasó con el primero | Qué contesta la repetición |
 |---|---|
 | Salió | Lo mismo que él, sin mandar ni apuntar otra vez |
+| Se aceptó y después el proveedor avisa de que no llegó | Deja de contar: «Reenviar» sale sin esperar |
 | No salió, y es seguro | Se puede volver a enviar en el momento |
 | No se sabe | «No está confirmado»; no manda otro |
 | El proceso murió | Igual que «no se sabe», hasta que pasan los dos minutos |
@@ -34,6 +35,7 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 |---|---|
 | Dos y siete a la vez, un envío | el test, y con procesos distintos `docs/master/evidencias/SCRUM-2202/procesos-a-la-vez.mjs` |
 | Dentro de dos minutos no sale; pasados, sí | «repetir antes de dos minutos…» |
+| Avisan de que no llegó: se reenvía, y sale uno | «si el proveedor avisa de que no llegó…», y con procesos distintos |
 | Documento cambiado o destino corregido: sale | «si el documento ha cambiado…», «a otro destino, sale» |
 | Ni tope, ni métricas, ni chip | «nadie lee la reserva como un envío» |
 | Sin respuesta no se dice que ha fallado | «el albarán sin respuesta…» |
@@ -48,5 +50,4 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 ## Límites
 
 - La prueba con Postgres se lanza a mano; no corre en el CI (pediría una línea en el inventario de `scrum419`).
-- La factura, el recordatorio de factura y el paso de ventana a plantilla son de otros carriles: siguen como estaban.
 - La fila de un proceso muerto queda en la tabla, sin que nadie la lea, hasta el siguiente envío de ese negocio.
