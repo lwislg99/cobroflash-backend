@@ -1272,6 +1272,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'mantenimientosView.js', // SCRUM-2198
   'margenCatalogo.js',
   'modalHeader.js',
+  'ventanaYAtras.js', // SCRUM-1762bm: «Atrás» cierra la ventana abierta
   'confirmarEnvio.js', // SCRUM-1907b (S2): la confirmación de envío; ANTES de las vistas que la llaman
   'nifEspanol.js',
   // SCRUM-867: aquí estaba `nuevaFacturaModal.js`. Se retiró del índice y del SHELL con su

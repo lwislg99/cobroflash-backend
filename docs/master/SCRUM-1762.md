@@ -1599,3 +1599,151 @@ Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. 
 **Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
 
 Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bo · Al agendar un trabajo se elige también al técnico
+
+**Medido contra:** `origin/main` = `f3e8b20c0b6881e43465b44b02eded0322008036` · 2026-12-28T17:29:11Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bo-tecnicos-al-agendar.test.mjs`
+
+Lo pide el primer usuario real. Debajo de «Fecha y hora», en «Agendar» y en «Reagendar», el jefe tiene «Técnicos», con los que ya van marcados y
+delante. Es opcional. Va todo en una sola petición, y los técnicos solo viajan si se ha cambiado a alguien: sin tocarlos, la petición es la de antes.
+El servidor no cambia, y agendar sigue sin avisar a nadie.
+
+Medido en Chromium con el panel, datos inventados y la red simulada, a 390, 320 y 1280, igual en los tres:
+
+| Caso | Qué pasa |
+|---|---|
+| Jefe con 1, 3 o 20 técnicos | se marcan con el dedo o el teclado; con 20 la lista se desplaza dentro y los botones se ven; al guardar, la fila enseña el nombre |
+| Operario | la ventana de siempre; no pide el equipo |
+| El equipo tarda | la fecha está lista desde el principio; al llegar los nombres no se mueven la fecha ni los botones, ni cambia el foco |
+| El equipo no llega | «No se pudo cargar el equipo», y se agenda igual |
+| Solo está el dueño | la ventana de siempre |
+
+La lista y la ficha ya leían el equipo al pintarse: la ventana usa ese y solo lo pide si no ha llegado. A quien está de baja no se le ofrece, salvo que ya fuera.
+Sin textos nuevos: los tres ya estaban en pantalla.
+
+**Límites**
+- Si el dueño está solo y abre la ventana antes de que se sepa, queda un hueco en blanco esa vez: quitarlo movería los botones bajo el dedo.
+- Si otra persona cambia los técnicos con la pantalla abierta y aquí también se cambian, gana lo último, como en «Técnicos».
+- No visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bo-tecnicos-al-agendar.test.mjs
+## 28-dic-2026 · SCRUM-1762bn · La ficha abierta dice que la firma no ha entrado
+
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:35:37Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bn-la-ficha-dice-que-la-firma-no-entro.test.mjs`
+
+Dos cosas que pasaban al volver la red con la ficha delante. Medido en navegador a 390 y a 1280, con lo que sirve yaqu.app y la red simulada:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Parte sin lista: YaQu rechaza la firma, del cliente o del técnico | sigue «guardada solo en este móvil» | «Vuelve a firmar el parte», a la vista |
+| Lo mismo mientras se escribe en la ficha | igual | se dice sin quitar la casilla ni el foco; al salir de ella, a la vista |
+| Lo mismo con el recuadro de firma abierto | al cerrarlo no dice nada | se dice al cerrarlo |
+| Albarán: YaQu rechaza la firma | no dice nada hasta volver a entrar | «Vuelve a firmar el albarán», a la vista |
+| La firma entra y la nota no: «Esto que escribiste no se ha guardado» | fuera de la vista: 1.039 px más arriba a 390, 417 a 1280 | a la vista, una vez; lo escrito sigue ahí |
+
+Lo que dice la ficha del parte según lo que conteste YaQu a la firma guardada:
+
+| Respuesta | La ficha abierta |
+|---|---|
+| 409 `parte_cambiado`, 400 de firma o de firmante, 413 | que se vuelva a firmar |
+| 409 `parte_vacio` | que un parte vacío no se firma, con el texto que ya había |
+| 409 `parte_locked`: ya firmado | la firma que hay en YaQu; no pide repetirla |
+| 404, 401, 403, 5xx, sin red | sigue «guardada en este móvil»: no se ha borrado y es verdad |
+
+Sin textos nuevos. No cambian el orden de subida, la huella, la cola ni el servidor.
+
+**Límites:** con un 404 (el parte ya no existe) la firma se queda en el móvil sin decir por qué, como antes. Al volver a entrar en un parte con la firma
+rechazada, a 390 el aviso sigue abajo, en «Firmas». Con `invalid_id` el albarán quita «guardada» y no dice nada, como ya hacía al entrar. No visto en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bn-la-ficha-dice-que-la-firma-no-entro.test.mjs
+## 28-dic-2026 · SCRUM-1762bl · El repintado no corta lo que se está escribiendo
+
+**Medido contra:** `origin/main` = `f3e8b20c0b6881e43465b44b02eded0322008036` · 2026-12-28T17:31:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bl-no-se-corta-lo-escrito.test.mjs`
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Ficha: se cambia la tarea y se sigue escribiendo en la dirección | se pierde el campo, no se guarda lo que se escribe después y la «n» abre «Trabajo nuevo» | se sigue escribiendo; al salir se guarda entera y la ficha se pone al día una vez |
+| Lista: se cambia un estado y se escribe en el filtro «Técnico» | igual | se sigue escribiendo; al salir, la lista se pone al día |
+| Ficha: se cobra con el foco en un campo | se repinta al momento | igual |
+| Lista: no llega la respuesta del cambio de estado | «No se pudo guardar», y la fila con el estado de antes | «No hemos podido confirmar si se ha hecho…», y la fila con el del servidor |
+| Ficha: se cambia el tipo de trabajo, se va y vuelve antes de la respuesta | queda marcado el viejo | el nuevo |
+| Presupuesto rápido: se cierra la ventana con la pregunta de envío puesta | queda en borrador sin decirlo | lo dice |
+
+El repintado que espera es uno, y se tira si la pantalla cambia. No adelanta al guardado del campo del que se sale, ni a la pulsación, la pregunta o el envío que venga detrás.
+Cobrar, facturar, marcar pagada y confirmar Bizum no esperan nunca. Las peticiones son las mismas, salvo que volver a escribir lo de antes en un campo recién guardado ahora también se guarda.
+Sin texto nuevo: dos usos más de textos aprobados, en `docs/microcopy/2026-12-28-SCRUM-1762-rapido-sin-enviar.md` y `docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`.
+
+**Límites:** no visto en yaqu.app ni en un iPhone. Si se cobra con un campo a medias, el repintado se lo lleva, como hasta hoy.
+
+Mutaciones: catálogo → tests/scrum1762bl-no-se-corta-lo-escrito.test.mjs
+## 28-dic-2026 · SCRUM-1762bm · «Atrás» con una ventana abierta cierra la ventana, y la pantalla se queda
+
+**Medido contra:** `origin/main` = `92d97f1834bce224f18e7c899f716dd15fbb51e7` · 2026-12-28T16:30:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bm-atras-cierra-la-ventana.test.mjs`
+
+Medido en yaqu.app con la cuenta de QA, solo lectura, con `history.back()`, a 390 y a 1280. «Ahora» es la misma página con estos ficheros puestos encima:
+
+| Qué hay abierto al dar «Atrás» | Antes | Ahora |
+|---|---|---|
+| Una ventana del panel sin nada escrito (trabajos, fichas, firma, editor, gastos, productos, proveedores, equipo, plantillas, solicitudes, presupuesto rápido) | cambia la pantalla de debajo y la ventana se queda encima de otra | se cierra y la pantalla se queda; el siguiente «Atrás» ya cambia de pantalla |
+| La misma, con algo escrito, elegido o un trazo de firma | igual: se queda encima de otra pantalla | no se mueve nada; se sale con ✕ o «Cancelar» |
+| Una ventana con un envío en marcha | no medido | se cierra si no había nada escrito; una sola petición, y el resultado se lee en la pantalla |
+| Menú «⋯» | se cierra y cambia la pantalla | igual (SCRUM-1762bc) |
+| Factura: anular | se queda encima de otra pantalla | igual: no se toca |
+| Ficha de cliente: editar y fusionar | se queda encima de otra pantalla | igual: no se toca |
+| Clientes: nuevo y editar | se cierra y se pierde lo escrito | igual: no se toca |
+| «Adelante» con una ventana abierta | cambia la pantalla de debajo | como «Atrás»: se cierra, o no se mueve si hay algo escrito |
+| Un enlace, una dirección escrita a mano o una pantalla que abre el propio panel, con la ventana abierta | va a donde pide, con la ventana encima | igual, en el momento |
+
+Una pieza, `ventanaYAtras.js`, para todas. No apila nada en el historial al abrir: deja que «Atrás» ocurra, lo deshace y el router no se
+entera. Solo cuenta moverse por el historial, y eso lo dice el navegador (`navigation`). El que no lo dice, sin esa función, prueba a volver: si no hay
+a dónde, pinta la pantalla pedida a los 0,6 s, y «Adelante» se queda como antes. Cierra con el botón de la propia ventana, así que el foco vuelve a donde volvía. Sin textos nuevos.
+
+**Límites:** recién abierto el panel, sin pantalla anterior, «Atrás» sale de YaQu con la ventana abierta, como antes. Si la pantalla cambia por
+código, y no con «Atrás», la ventana sigue quedándose encima. «Presupuesto generado» no tiene botón de cierre: con «Atrás» se queda, sobre su
+pantalla, y se quita tocando fuera. La confirmación de consolidar albaranes y la hoja de los filtros no entran: siguen como antes. No visto en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762bm-atras-cierra-la-ventana.test.mjs
+
+## 28-dic-2026 · SCRUM-1762ar · El parte firmado dice siempre lo que decía el día que se firmó
+
+**Medido contra:** `origin/main` = `1afce1020a8225f1cbe36ab4afe997677fc144ba` · 2026-12-28T18:50:02Z
+A9: comprobación → `tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs`
+
+El papel del parte leía en cada descarga la ficha del cliente y la de la empresa. Con cambiar un nombre, un NIF o la zona horaria, la copia de
+un parte ya firmado salía distinta, y con otro nombre de cliente la huella dejaba de cuadrar.
+
+**Permiso:** «sí, añade a la base de datos la copia de los datos con los que se firma cada parte, apúntala en la lista de datos personales, y
+súbelo con sus pruebas» (el fundador, 2026-12-28T16:17:05Z, uuid f0916737-0db6-4c3e-8ca2-6d91cc083992; Jira SCRUM-1656 c.25353).
+
+**Qué hace**
+- La primera firma, sea del cliente o del técnico, guarda una copia en `partes_trabajo.papel_congelado`, en la misma escritura que la huella:
+  nombre y NIF del cliente; nombre, NIF, dirección y teléfono de la empresa; y las dos zonas horarias (la de pintar y la de lo escrito a mano).
+- En las revisiones va junto a la copia de SCRUM-2198ai (aparatos y nº de autorización): la primera firma guarda las dos.
+- Con copia, mandan esos datos en el PDF (también el que va por WhatsApp), en la ficha del parte y en las dos listas de la oficina.
+- La segunda firma no la toca. Los partes firmados antes siguen leyendo las fichas: no se rellenan.
+- Nombre y NIF se leen juntos y son los de la huella: si la ficha cambia entre leer y firmar, no se mezclan dos clientes.
+
+La columna la crea `docs/sql/despliegue/0009-scrum-1762ar-papel-congelado.sql`, ya en `main` y aplicado en staging y en producción (lo dice quien coordina).
+
+**Lista de datos personales (scrum497):** pasa de 102 a 103. La lista solo veía columnas de texto y ésta es `Json`, así que se declara una a
+una en `JSON_CON_DATO_PERSONAL`. Queda SIN decidir si la copia se conserva o se tapa al dar de baja la empresa o suprimir al cliente.
+
+**Límites**
+- El logo no va en la copia: sale el de hoy, con el tamaño del día de la firma.
+- Si las dos primeras firmas llegan a la vez y la ficha cambia en medio, vale la última que escribe, con copia y huella del mismo cliente.
+- La factura que se hace desde el parte sigue usando la ficha del día. No se ha tocado.
+- No visto en yaqu.app.
+
+En `scrum2187` cambian tres mutaciones de su catálogo, no una comprobación. Con Postgres, aparte: `tests/scrum1762ar-postgres.test.mjs`.
+
+Mutaciones: catálogo → tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs

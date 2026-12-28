@@ -18,7 +18,7 @@ const JS = 'public/dashboard/js/';
 const TRIPA = /API \d|internal_error|Failed to fetch|version_superada/;
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'Error enviando por WhatsApp: ' + err.message",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "mensajeParaPersona(err, ENVIO_NO_SE_SABE.presupuestoWhatsApp)", a: "'Error enviando por WhatsApp: ' + err.message",
     cae: 'SCRUM-1233o · 🔴 ficha: sin red, WhatsApp, correo y decisión dicen su texto, no el del navegador' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Error al guardar la decisión: ' + mensajeParaPersona(err, 'inténtalo de nuevo')", a: "'Error al guardar la decisión: ' + err.message",
     cae: 'SCRUM-1233o · 🔴 ficha: sin red, WhatsApp, correo y decisión dicen su texto, no el del navegador' },
@@ -63,8 +63,8 @@ async function pulsarSinRed(estado, rotulo, despues) {
 
 test('SCRUM-1233o · 🔴 ficha: sin red, WhatsApp, correo y decisión dicen su texto, no el del navegador', async () => {
   for (const [estado, rotulo, despues, esperado] of [
-    ['draft', 'Enviar por WhatsApp', null, 'Error enviando por WhatsApp: inténtalo de nuevo'],
-    ['draft', 'Enviar por correo', null, 'Error enviando por correo: inténtalo de nuevo'],
+    ['draft', 'Enviar por WhatsApp', null, 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.'],
+    ['draft', 'Enviar por correo', null, 'No sabemos si el email ha salido. Pregúntale a tu cliente antes de volver a enviarlo.'],
     ['sent', 'Aceptar presupuesto', 'Confirmar', 'Error al guardar la decisión: inténtalo de nuevo'],
   ]) {
     const texto = await pulsarSinRed(estado, rotulo, despues);

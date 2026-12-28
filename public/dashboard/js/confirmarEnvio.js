@@ -56,19 +56,37 @@ const CONFIRMAR_EMISION_TEXTOS = Object.freeze({
 const COBRO_TEXTOS = Object.freeze({
   resto: 'Esto genera la factura de lo que queda por cobrar. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24320
   siguiente: 'Esto genera la factura del siguiente cobro. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24321
+  // SCRUM-2169b · las mismas dos, con el importe de la factura que va a salir.
+  restoConImporte: 'Esto genera la factura de lo que queda por cobrar, {importe}. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1656 comentario 25363)
+  siguienteConImporte: 'Esto genera la factura del siguiente cobro, de {importe}. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1656 comentario 25363)
 });
 
 /**
  * Qué factura va a crear «Cobrar el resto». El servidor factura SOLO el siguiente tramo: decir «lo
  * que queda por cobrar» es verdad cuando ese tramo es todo lo pendiente. Si no lo es, o la pantalla no puede
  * saberlo (falta un dato, otra moneda), se dice «el siguiente cobro», que es cierto siempre.
+ *
+ * SCRUM-2169b · y por cuánto. El importe es el de `siguienteCobro`: lo calcula el servidor como la factura, es el mismo que
+ * se manda al pulsar, y si ya no es ése no se factura (SCRUM-2202f). Sin él —o si no se sabe la moneda— la frase va sin importe:
+ * nunca se pone el de `remaining` ni el de `nextStage`, que pueden ser los de otra factura.
  */
 function antesDeCobrar(job) {
   const resta = job && job.remaining;
-  const tramo = job && job.nextStage;
+  const cobro = job && job.siguienteCobro;
+  const tramo = cobro ? { amount: cobro.importe, currency: monedaDelCobro(job) } : job && job.nextStage;
   const centimos = (x) => Math.round(Number(x && x.amount) * 100);
   const esTodoLoPendiente = !!resta && !!tramo && resta.currency === tramo.currency && centimos(resta) === centimos(tramo);
+  if (cobro && tramo.currency && centimos(tramo) > 0) {
+    const conImporte = esTodoLoPendiente ? COBRO_TEXTOS.restoConImporte : COBRO_TEXTOS.siguienteConImporte;
+    return conImporte.replace('{importe}', () => fmtMoneyEs(cobro.importe, tramo.currency));
+  }
   return esTodoLoPendiente ? COBRO_TEXTOS.resto : COBRO_TEXTOS.siguiente;
+}
+
+/** La moneda del trabajo, o `''` si no viene o si sus presupuestos no coinciden: `siguienteCobro` no la trae. */
+function monedaDelCobro(job) {
+  const vistas = [job.remaining, job.nextStage, job.quote].filter(Boolean).map((x) => x.currency);
+  return job.remaining && vistas.every((m) => m && m === vistas[0]) ? vistas[0] : '';
 }
 
 function textoLimpio(v) {
@@ -177,6 +195,7 @@ function ponerEnMarcha(clave) {
   return function fin(bien) {
     if (enviosEnMarcha.get(clave) !== pintados) return;
     enviosEnMarcha.delete(clave);
+    revisarLuego(); // SCRUM-1762bl
     pintados.forEach(function (acabar) { acabar(bien); });
   };
 }
@@ -198,6 +217,7 @@ function seguirEnMarcha(clave, boton, rotulo, alAcabarBien) {
  * el documento y no lo ve nadie. Entonces el MISMO texto sale en el aviso flotante, como en la lista de Trabajos. Con la caja puesta, nada más.
  */
 function avisarSiNoSeVe(caja) {
+  if (/\bwarning\b/.test(caja.className) && caja.textContent && caja.isConnected === false) { showToast(caja.textContent, 'warn'); return; } // SCRUM-2202b · el ámbar de «no se sabe»
   if (caja.isConnected === false && caja.textContent) showToast(caja.textContent, 'error');
 }
 
@@ -212,6 +232,47 @@ function sigueEnLaFicha(container, page) {
 /** SCRUM-1762bf · la respuesta no llegó y ya no se está en la ficha, que es la que se vuelve a leer sola. */
 function avisarQueNoSeSabe() {
   showToast('No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.', 'warn'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+}
+
+// SCRUM-1762bl · EL REPINTADO NO CORTA LO QUE SE ESTÁ ESCRIBIENDO. Con el foco en un campo de texto de la pantalla se espera a que salga de él
+// (de ese y del siguiente, si pasa a otro) y a que lo suyo se haya guardado. Es UNO: varios seguidos se quedan en el último, y si entretanto la
+// pantalla se ha ido o se ha vuelto a pintar, sobra. Los cobros y las facturas no pasan por aquí: repintan siempre al momento.
+let repintadoPendiente = null; // { container, hoja, repintar }
+let camposGuardando = 0;
+let conElDedoPuesto = false; // entre apretar y soltar: repintar ahí se llevaría el botón que se está pulsando
+
+function seEstaEscribiendo(container) {
+  const n = document.activeElement;
+  if (!n || n.readOnly || typeof container.contains !== 'function' || !container.contains(n)) return false;
+  return n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable === true
+    || (n.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color|image)$/.test(n.type));
+}
+const hayTextoSinGuardar = (container) => Boolean(container.querySelector && container.querySelector('[data-sin-guardar]'));
+
+function repintarAlSoltar(container, repintar) {
+  if (!seEstaEscribiendo(container) && !camposGuardando && !hayTextoSinGuardar(container)) { repintadoPendiente = null; return repintar(); }
+  repintadoPendiente = { container, hoja: container.children[0], repintar };
+  return undefined;
+}
+function revisarElPendiente() {
+  const p = repintadoPendiente;
+  if (!p) return;
+  if (p.container.children[0] !== p.hoja) { repintadoPendiente = null; return; }
+  // Al salir del campo se puede haber pulsado algo: su pregunta y su envío acaban antes.
+  if (conElDedoPuesto || enviosEnMarcha.size || p.container.querySelector('[data-confirmando-envio]')) return;
+  repintarAlSoltar(p.container, p.repintar);
+}
+function revisarLuego() { if (repintadoPendiente) setTimeout(revisarElPendiente, 0); }
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('pointerdown', function () { conElDedoPuesto = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(function (e) { document.addEventListener(e, function () { conElDedoPuesto = false; revisarLuego(); }, true); });
+  ['focusin', 'focusout', 'change', 'click'].forEach(function (e) { document.addEventListener(e, revisarLuego, true); });
+}
+
+/** SCRUM-1762bl · el guardado de un campo al salir de él: hasta que conteste no se repinta, o se vería el valor de antes. La petición es la misma. */
+async function guardandoElCampo(peticion) {
+  camposGuardando += 1;
+  try { return await peticion; } finally { camposGuardando -= 1; revisarLuego(); }
 }
 
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */

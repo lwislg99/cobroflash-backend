@@ -1397,7 +1397,7 @@
 - **Causa:** `ensureAlbaranPdf` (`src/modules/jobs/domain/albaran.service.ts`) servía el fichero guardado si existía, y nadie lo invalidaba al editar. Además se escribía sobre el fichero definitivo: otra petición podía leerlo a medias. Y si al firmar fallaba el PDF, quedaba en su sitio el de antes de firmar, que es el que adjunta el WhatsApp.
 - **Arreglo (SCRUM-1762ap):** solo se guarda el firmado, y aparece con su nombre cuando ya está entero. Sin firmar se hace en cada petición, en un fichero propio que se borra al servirlo. Falta verlo en yaqu.app.
 - **El firmado que se pierde en un despliegue** se rehacía con el logo, la dirección, el teléfono y la zona horaria de la empresa y el NIF del cliente de HOY. Arreglado en SCRUM-1762aq: se guarda en el volumen. Falta verlo en yaqu.app.
-- **Queda PENDIENTE:** el PDF del parte firmado, que se rehace en cada descarga con los datos de hoy.
+- **Queda PENDIENTE:** el PDF del parte firmado, que se rehace en cada descarga con los datos de hoy. *(28-dic-2026, SCRUM-1762ar: los partes que se firmen desde ahora guardan esos datos al firmar; el logo sigue siendo el de hoy.)*
 
 ### [x] SCRUM-1762aw (hallazgo) · Una foto o un tiempo podían entrar en un parte recién firmado
 - **Síntoma (MEDIDO el 27-dic-2026 con las rutas reales contra un Postgres desechable):** si la firma llegaba mientras se guardaba, se subía, cambiaba o quitaba una foto, y se apuntaba, empezaba, paraba, corregía o quitaba un tiempo, con el parte ya firmado. Las notas, las horas, los técnicos y la lista no lo sufrían, y el dictado no escribe nada.

@@ -2018,6 +2018,10 @@ model ParteTrabajo {
   // ⚠️ JSONB no conserva el orden de las claves: el canónico las escribe una a una, como con las líneas.
   checklist Json? @map("checklist")
 
+  // SCRUM-1762ar · LO QUE EL PAPEL TOMA DE OTRAS FICHAS, copiado con la PRIMERA firma: cliente (nombre y NIF), empresa
+  // (nombre, NIF, dirección y teléfono) y zona horaria. NULL = sin firmar, o firmado antes de esto: se leen las fichas.
+  papelCongelado Json? @map("papel_congelado")
+
   // SCRUM-685b · EL NÚMERO DEL PARTE ES ÚNICO DENTRO DE SU MERCHANT, Y LO DICE LA BASE.
   //
   // 🔴 Esto NO es una redundancia del código: es la única red que hay. `siguienteNumeroParte`

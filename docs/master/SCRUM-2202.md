@@ -104,3 +104,89 @@ Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/parte-y-llave-de
 - Los partes que ya constan como enviados por una constancia anterior, sin identificador, se quedan como están.
 
 Mutaciones: catálogo → tests/scrum2202c-parte-y-llave-del-albaran.test.mjs
+
+## 28-dic-2026 · SCRUM-2202f · Se factura el plazo que se está viendo
+
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:32:01Z
+**Rama:** `scrum-2202f-solo-el-plazo-que-se-ve`
+A9: comprobación → `tests/scrum2202f-solo-el-plazo-que-se-ve.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; en `public/` sólo cambia lo que se manda; ni textos, ni estilos, ni componentes)
+
+**Autorización:** Luis, en la ventana del orquestador, 2026-12-28T16:16:49.478Z, uuid `e32a2a50-fd59-4ec2-835a-270f179d6b92`:
+«sí, que YaQu solo facture el plazo que se está viendo, también desde el presupuesto, y súbelo con sus pruebas nuevas».
+
+La pantalla manda el plazo que enseña y el servidor lo compara con el que toca, con el cerrojo de serie tomado, después de recontar y
+antes de pedir número. Si es el mismo, factura; si no, contesta 409, no factura y no gasta número, y la pantalla se vuelve a leer.
+
+| Desde | Manda | Si el plazo ya es otro |
+|---|---|---|
+| La ficha del presupuesto (`POST /admin/quotes/:id/invoice`) | `{ tramo, importe }`, de `nextStage` | 409 `version_superada` |
+| La ficha del trabajo y la lista de trabajos (`POST /admin/jobs/:id/collect-rest`) | `{ quoteId, tramo, importe }`, de `siguienteCobro` | 409 `trabajo_cambiado` |
+
+- **`siguienteCobro`** es nuevo en la respuesta del trabajo: el plazo que facturaría «Cobrar el resto», elegido como lo elige la ruta, también
+  cuando es de un presupuesto adicional. Al operario le llega vacío.
+- **Por qué va también el importe:** cambiar los plazos no mueve la posición del que toca. El importe lo compara la misma función que lo puso en la pantalla.
+- **Sin decir el plazo** se factura el que toca, como hasta ahora: así siguen valiendo las pestañas abiertas de antes. Mal formado: 400 `invalid_tramo`.
+- No cambian el cálculo, el número, la huella ni el sellado. Sin cambio de esquema, sin textos nuevos y sin envíos nuevos.
+
+Con Postgres, dos y cuatro peticiones a la vez del mismo plazo: `tests/scrum2202f-solo-el-plazo-que-se-ve-postgres.test.mjs`, en el check obligatorio.
+
+**Límites**
+- Si sólo cambia el nombre del plazo y no su importe, se factura con el nombre nuevo.
+- Si ya no queda ningún plazo, la respuesta y su frase son las de siempre.
+- Fuera de aquí, porque no facturan un plazo: la factura entera a mano (`invoice-manual`), la factura del trabajo, la del parte y las del albarán.
+
+Mutaciones: catálogo → tests/scrum2202f-solo-el-plazo-que-se-ve.test.mjs
+
+## 28-dic-2026 · SCRUM-2202b · En la pantalla, «no se sabe» no es «ha fallado»
+
+**Puesto:** S5 · **Rama:** `scrum-2202b-no-se-sabe-no-es-fallo` · 28-dic-2026
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:14:27Z
+A9: comprobación → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; el ámbar es el `.alert.warning` y el aviso flotante `warn` que ya existen; ni un texto ni un estilo nuevo)
+
+Sin respuesta (red cortada o plazo vencido), o con un 5xx sin frase, no se sabe si el envío salió. Se lee la frase ya aprobada de ese
+documento, en ámbar y sin «Reintentar WhatsApp». El botón de siempre queda usable. Un no claro del servidor sigue en rojo, con su motivo.
+
+| Pantalla | El servidor dice que no se sabe | Sin respuesta a tiempo | Sin red, o 5xx sin frase |
+|---|---|---|---|
+| Albarán nuevo, «Entregar y enviar a firmar» | ya estaba | hecho | hecho |
+| Ficha del trabajo, «Enviar para firmar» | ámbar | hecho | hecho |
+| Ficha del albarán, los dos WhatsApp | ámbar, sin reintentar | hecho | sin red, hecho · 5xx sin frase, **pendiente** |
+| Hoja de revisar y enviar un presupuesto, WhatsApp y correo | ámbar | no tiene plazo | hecho |
+| Ficha del presupuesto, WhatsApp y correo | ámbar, sin reintentar | no tiene plazo | hecho |
+| Ficha del presupuesto, el correo de la barra | deja de decir «Email falló» | hecho | hecho |
+
+**Decidido por el fundador** el 2026-12-28T16:07:16.599Z, en la ventana del orquestador (mensaje 4f101859-54fa-40e7-860b-830c4ebd4d61): «sí, que
+YaQu diga que no sabe si el envío ha salido cuando se corta la red, cambia esas cuatro pruebas y súbelo». Las cuatro son `scrum1233o`,
+`scrum1233p`, `scrum1762bf` y `scrum1233k`, y cambian solo en los casos que envían. Que no se lea la tripa del sistema lo siguen exigiendo igual.
+
+**Pendiente: el 5xx sin frase en la ficha del albarán.** Sigue diciendo «No se ha podido completar la acción. Vuelve a intentarlo.» Lo exige
+`scrum1762az` ⑥, que no está entre esas cuatro.
+
+- **Quién lo decide:** `envioSinRespuestaClara` (`api.js`). Un 4xx, o cualquier respuesta con frase, no entra.
+- **En el presupuesto,** `whatsapp_send_failed` y `email_send_failed` son su «no se sabe» (`ENVIO_NO_SALIO`). En el albarán
+  `whatsapp_send_failed` es un no claro, y su «no se sabe» es `envio_sin_confirmar`.
+- **Si ya se ha salido de la ficha,** el aviso flotante también va en ámbar.
+- **Albarán para firmar desde su ficha, si sale:** «✓ Enviado al cliente para firmar.», el aviso que ya daba la ficha del trabajo. Solo con
+  `sent === true`. Firmado por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario 25344).
+- **La prueba se llama `scrum2202e`** porque `scrum2202b`, `c` y `d` ya eran de otras piezas.
+- **Fuera:** facturas y clientes. La barra compartida solo cambia si quien envía lo marca, y hoy lo marca el presupuesto.
+
+## 28-dic-2026 · SCRUM-2202g · La ficha del albarán tampoco lo sabe con un 5xx sin motivo
+
+**Puesto:** S5 · **Rama:** `scrum-2202g-albaran-tampoco-lo-sabe` · 28-dic-2026
+**Medido contra:** `origin/main` = `7129f1ac69a4a1e266ddf3fcebf60fd52ce928d4` · 2026-12-28T19:00:06Z
+A9: comprobación → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; ni un texto ni un estilo nuevo)
+
+**Decidido por el fundador** el 28-dic-2026, hacia las 18:58Z, en la ventana del orquestador: «sí, que la ficha del albarán también diga que no
+sabe si el envío ha salido cuando el servidor falla sin explicarlo, cambia esas dos pruebas y súbelo». Las dos son `scrum1762az` ⑥ y `scrum1233k`.
+
+Cierra lo que SCRUM-2202b dejó pendiente. Con un 5xx sin motivo, «Enviar para firmar» y «Enviar por WhatsApp» dicen «Este envío todavía no está
+confirmado. Espera unos minutos y vuelve a mirar.», en ámbar y sin «Reintentar WhatsApp».
+
+- **Un rechazo claro sigue en rojo:** un 4xx, cualquier respuesta con motivo, y el `whatsapp_send_failed` del albarán.
+- **Emitir, facturar, duplicar y subir una foto** siguen con su texto de siempre.

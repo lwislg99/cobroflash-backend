@@ -611,3 +611,43 @@ Medido: 54 casos (presupuesto, «3 opciones» y albarán; 320, 390, apaisado y 1
 Límites: Chromium emulado, no un móvil físico ni Safari. Si se sigue firmando tras girar, la imagen crece: la mayor medida, 1854×685 y 55 KB. Un cambio de tamaño del recuadro con el dedo puesto deja un hueco en ese trazo.
 
 Pruebas: 14 casos, 10 en rojo con el código de main, y 20 mutaciones. No cambia ninguna otra prueba. Permiso, escrito por Luis en la ventana del orquestador (2026-12-27T15:04:41Z, uuid 12d5c0fd-079e-422f-898c-93d5bdc7e24f, SCRUM-1656) y transmitido por el orquestador: «sí, sube el arreglo de la firma al girar el móvil en presupuestos y albaranes, y los porcentajes con decimales en la página del cliente».
+
+## 21 · T9 (cola) · Al volver la red, la cola insiste un poco, y nunca dos a la vez (28-dic-2026)
+
+**Medido contra:** `origin/main` = `db563c082fa17117291b1a8db7403e73e99345e4` · 2026-12-28T14:59:38Z
+**Skill UI:** cargada (`yaqu-premium-ui`). Ni marcado, ni estilos, ni textos nuevos.
+A9: comprobación → `tests/scrum307t9-la-cola-reintenta.test.mjs`
+Mutaciones: catálogo → `tests/scrum307t9-la-cola-reintenta.test.mjs`
+
+El navegador avisa de que hay red antes de que la haya. El vaciado de SCRUM-919 lo intentaba una vez, fallaba en milisegundos y la firma se quedaba en el móvil hasta el siguiente gesto. Medido en Chromium a 390, con el servidor y la base de verdad y la red cortada:
+
+| Firma de un parte guardada sin red, y vuelve | Antes | Ahora |
+|---|---|---|
+| Sube sola | 25 de 30 | 30 de 30, dos veces |
+| El navegador dice «hay red» y tarda 2 s en llegar | 0 de 10 | 10 de 10, a los 3 s |
+| No llega nunca | 1 envío | 4 envíos (al momento y a los 3, 13 y 43 s), y para |
+| Se abre YaQu con el servidor sin contestar y el navegador creyendo que hay red (no avisa nunca) | no sube: 0 de 2 en 50 s | 5 de 5, entre 0,5 y 4,1 s después de que conteste |
+| Dos pestañas abiertas: envíos de la misma firma | 2 (10 de 10) | 1 (20 de 20) |
+
+- **Solo se repite lo que falla por la red.** Si YaQu contesta (409, 400, 401, 404, 5xx), se trata como antes y no se repite. No contestar a tiempo, que la respuesta se corte a medias o que conteste un portal cautivo (una página que no se puede leer como respuesta) sí es la red. Vale también para el «Parar» del tiempo, que va delante de la firma.
+- **Vale al volver la red, al sacar el móvil del bolsillo y al abrir YaQu.** Al abrir se mira además en cuanto YaQu contesta a la sesión, también con «Reintentar». Otra señal empieza de nuevo y anula la espera anterior.
+- **Si mientras se espera se pierde la red o entra otra cuenta, no se insiste.** Al cerrar sesión, tampoco.
+- **Nunca dos vaciados a la vez, ni con dos pestañas.** Es un cerrojo del navegador: si se cierra la pestaña que lo tiene, se suelta. La otra espera y mira lo que quede. Pasado un minuto vacía igual: el móvil puede tener parada a la primera, y la firma no subiría. YaQu guarda una sola firma por hueco y a la repetida le contesta que ya la tiene, también si llegan a la vez, en las tres: albarán, cliente del parte y técnico (`tests/scrum1302k-dos-firmas-en-obra-a-la-vez.test.mjs` y `tests/scrum1302s-dos-firmas-del-parte-a-la-vez.test.mjs`). Como la otra ya no manda la firma, se entera de cómo ha ido por un aviso entre pestañas, y su ficha se pone al día (4 de 4). El aviso lleva cuándo se dio la firma que ha entrado, nunca el trazo: así no se dice que vale la anterior cuando vale la última.
+- **Si el navegador tiene cerrojos pero no da el que se le pide, se manda igual.** Lo que ya ha empezado no se repite.
+- **`app.js` nuevo con la cola de antes** (con mala cobertura cada fichero puede salir de la copia guardada): vacía como antes, sin insistir, y YaQu abre igual.
+- **Una firma que se está mandando desde el recuadro no la manda también el vaciado,** aunque el recuadro esté en otra pestaña. La del recuadro no espera a nadie.
+
+Lo que NO cambia: el servidor, la huella, lo que viaja ni los textos.
+
+**Con la ficha del parte abierta** (dos casos que pidió la revisión de SCRUM-2198ae, con prueba en su fichero):
+- Si se abre el recuadro de firma mientras la ficha se está poniendo al día, ya no se repinta debajo: se hace al cerrarlo. Si lo que falla es leer el parte, el rechazo de una firma se dice igual al cerrarlo.
+- Si las respuestas suben con otro parte delante, y está vacío, no se le activan las firmas. Ya era así; ahora lo vigila una prueba.
+
+**Límites**
+- Con respuestas de la lista sin subir, van delante de la firma en cada intento. Si la red se corta justo entre las dos, llegan hasta cuatro veces en vez de una: son las mismas y no cambian nada.
+- Con dos pestañas insisten las dos, por turnos: sin red de verdad son hasta 8 envíos fallidos, no 4.
+- Un navegador sin esos cerrojos (Safari anterior a 15.4) no reparte entre pestañas: como antes, el servidor guarda una sola firma. En una misma pestaña sí van de una en una.
+- Si se firma en el recuadro justo cuando el vaciado ya está mandando esa firma, sale otra vez, como antes.
+- Si no se puede leer si hay un «Parar» guardado, la firma del parte espera dos vaciados y sale al tercero. Con los reintentos eso puede llegar a los 13 s; antes, al minuto. El tiempo de ese parte podría quedarse corriendo. Hacen falta los dos fallos a la vez.
+- Con dos pestañas, la otra no se entera de lo que se firma en el recuadro de la primera, ni de si un «Parar» ha subido: lo ve al volver a abrir la ficha. Si intenta firmar lo mismo, YaQu le dice que ya está.
+- Pasados los 43 s, espera al siguiente gesto. Chromium emulado, no un móvil físico ni Safari.

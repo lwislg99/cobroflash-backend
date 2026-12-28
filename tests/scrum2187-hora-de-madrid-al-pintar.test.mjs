@@ -22,21 +22,21 @@ const ALBARAN = '../dist/modules/jobs/domain/albaran.service.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: '.then((zona) => firmasParaVer(found.parte, zona))',
+    de: '.then((zona) => firmasParaVer(found.parte, papelCongelado(found.parte)?.zonas.pintar ?? zona))',
     a: ".then(() => firmasParaVer(found.parte, 'UTC'))",
     cae: 'FICHA · España sin zona: firmas y envío a la hora de Madrid',
   },
   {
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: '  const zona = zonaAlPintar(merchant);\n  const cliente = ',
-    a: '  const zona = zonaDelMerchant(merchant);\n  const cliente = ',
+    de: '  const zona = papel?.zonas.pintar ?? zonaAlPintar(merchant);',
+    a: '  const zona = papel?.zonas.pintar ?? zonaDelMerchant(merchant);',
     cae: 'PDF DEL PARTE · España sin zona: fecha y firmas a la hora de Madrid',
   },
   {
     // Los tramos del PDF, con la zona de pintar: se guardaron con la otra y saldrían corridos.
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: 'tiempo = await tiempoDelParte(merchantId, parte.id, zonaDelMerchant(merchant));',
-    a: 'tiempo = await tiempoDelParte(merchantId, parte.id, zona);',
+    de: 'papel?.zonas ?? { aMano: zonaDelMerchant(merchant) });',
+    a: 'papel?.zonas ?? { aMano: zona });',
     cae: 'TRAMOS · un «09:00» escrito a mano sale «09:00» en la ficha y en el PDF',
   },
   {

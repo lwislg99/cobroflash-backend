@@ -243,6 +243,15 @@ function alSubirseUnParo(fn) {
   return () => { oyentesDeParos.delete(fn); };
 }
 
+/**
+ * SCRUM-307t9 · ¿se ha quedado algo sin subir POR LA RED en este vaciado? Es lo único que se vuelve a intentar solo. Si YaQu ha
+ * contestado (409, 400, 401, 5xx…), no. Un portal cautivo no es YaQu: contesta una página, que no se puede leer como respuesta
+ * (`SyntaxError`). Y si la red se corta con la respuesta a medias, tampoco (`TypeError`).
+ */
+let seCortoLaRed = false;
+const esDeLaRed = (e) => !!e && (e.sinRed === true || e.incierto === true || e.name === 'SyntaxError' || e.name === 'TypeError');
+function apuntarElCorte(si) { if (si) seCortoLaRed = true; }
+
 let subiendoParos = null;
 /** Sube los de esta cuenta. De uno en uno, y una sola pasada a la vez. No lanza nunca. */
 function subirParosPendientes() {
@@ -253,7 +262,7 @@ async function subirLosParos() {
   for (const paro of await losQueSeSabe()) {
     if (!paro.mio || paro.rechazado) continue;
     const r = await intentarElParo(paro, window.apiRequest);
-    if (r.como === 'pendiente') continue;
+    if (r.como === 'pendiente') { apuntarElCorte(!r.error || esDeLaRed(r.error)); continue; }
     // Uno que no vale se queda, marcado: la firma de ese parte sigue esperando y la ficha lo dice. Con el parte
     // ya firmado, o que ya no es suyo, no queda nada que arreglar.
     if (r.como === 'no_vale' && r.error.status === 400) {
@@ -370,8 +379,36 @@ function lasDe(clave) {
   return firmasMandadas.get(clave);
 }
 
+/**
+ * SCRUM-307t9 · un cerrojo del navegador, común a todas las pestañas. Si se cierra la pestaña que lo tiene, se suelta solo.
+ * Donde no los hay, se sigue como antes: el servidor guarda una sola firma y a la segunda le dice que ya la tiene.
+ */
+const losCerrojos = () => (window.navigator && window.navigator.locks) || null;
+
+/** Hace `hacer(tengoElCerrojo)` con el cerrojo pedido. Si el navegador no lo da, `sinCerrojo()`. Lo que ya ha empezado no se repite. */
+async function conCerrojo(nombre, opciones, hacer, sinCerrojo) {
+  const cerrojos = losCerrojos();
+  if (!cerrojos) return sinCerrojo();
+  let empezado = false;
+  try {
+    return await cerrojos.request(nombre, opciones, (mio) => { empezado = true; return hacer(mio); });
+  } catch (e) {
+    if (empezado) throw e;
+    return sinCerrojo();
+  }
+}
+
+/** Se manda con su cerrojo echado. La que se da en el recuadro no espera a nadie; el vaciado no manda una que ya se está mandando. */
+function mandarYApuntar(clave, trazo, mandar, alVaciar) {
+  const hacer = () => mandarSinCerrojo(clave, trazo, mandar);
+  return conCerrojo('yaqu-' + clave, { ifAvailable: true }, (mio) => {
+    if (!mio && alVaciar) throw Object.assign(new Error('se está mandando'), { sinRed: true });
+    return hacer();
+  }, hacer);
+}
+
 /** Manda una firma y apunta qué dijo el servidor. Devuelve, o lanza, lo mismo que `mandar`. */
-async function mandarYApuntar(clave, trazo, mandar) {
+async function mandarSinCerrojo(clave, trazo, mandar) {
   const las = lasDe(clave);
   const primeraVez = !las.trazos.has(trazo);
   // Si se corta, puede haber llegado. Con el móvil sin red no ha salido de aquí, y no cuenta como mandado.
@@ -416,12 +453,13 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
     throw e;
   }
 
-  lasDe(clave).ultima = cuerpo.signatureData; // SCRUM-307 (T7)
+  Object.assign(lasDe(clave), { ultima: cuerpo.signatureData, ultimaEn: null }); // SCRUM-307 (T7)
   // SCRUM-1191 · EL TOPE, ANTES DE ENCOLAR. `sinEspacio` sólo se marca con firmas YA pendientes:
   // el aviso aprobado dice «Conéctate para subir las que tienes pendientes», y con la cola vacía
   // (el disco lo llenó otra cosa) sería falso — entonces se encola como siempre.
   const sinEspacio = await noCabeOtraFirma(clave, cuerpo);
   const encoladaEn = Date.now();
+  lasDe(clave).ultimaEn = encoladaEn; // SCRUM-307t9
   const habiaCola = typeof window.huboColaAlgunaVez === 'function' && window.huboColaAlgunaVez();
   const encolado = sinEspacio ? null : await encolarFirma(documentoId, { ...cuerpo, encoladaEn }, tipo);
   // Sin contestar no se dice «guardada»: puede que entre, y puede que no.
@@ -644,6 +682,26 @@ function alConfirmarseFirmas(fn) {
   return () => { oyentesDeFirmasConfirmadas.delete(fn); };
 }
 
+/** SCRUM-307t9 · con dos pestañas solo una sube la firma. La otra se entera por aquí: antes lo sabía porque la mandaba también. */
+let lasOtrasPestanas = null;
+function oirALasOtrasPestanas(w) {
+  if (typeof w.BroadcastChannel !== 'function') return;
+  lasOtrasPestanas = new w.BroadcastChannel('yaqu-cola');
+  lasOtrasPestanas.onmessage = (e) => {
+    // Si la que ha entrado es la última que se dio aquí, es la que vale: sin esto se diría que vale la anterior.
+    for (const c of e.data.confirmadas) {
+      const las = lasDe(claveDeFirma(c.documentoId, c.tipo));
+      if (c.entro && c.entro === las.ultimaEn) las.vale = las.ultima;
+    }
+    avisarDeFirmasConfirmadas(e.data.confirmadas);
+    avisarDeRechazos(e.data.rechazadas);
+    if (typeof window.pintarFirmasPendientesEnHome === 'function') Promise.resolve(window.pintarFirmasPendientesEnHome()).catch(() => {});
+  };
+}
+function avisarDeRechazos(rechazadas) {
+  if (rechazadas.length) for (const fn of [...oyentesDeRechazos]) { try { fn(rechazadas); } catch (_e) { /* el de al lado sigue */ } }
+}
+
 /** Un oyente que lanza no tumba el drenado ni deja sin aviso a los demás. */
 function avisarDeFirmasConfirmadas(confirmadas) {
   if (!confirmadas.length) return;
@@ -691,7 +749,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   let subidas = 0;
   let yaEstaban = 0;
   const confirmadas = [];   // SCRUM-1373 · las que el servidor tiene y han salido de la cola
-  const confirmada = (firma) => confirmadas.push({ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId });
+  // `entro` · cuándo se dio la que YaQu acaba de guardar. Es para las otras pestañas: con «ya la tenía» no se sabe cuál es.
+  const confirmada = (firma, entro) => confirmadas.push({ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId, entro });
   const fallidas = [];
   const rechazadas = [];
   const sinEntrar = []; // SCRUM-2198ae · las mismas, para la pantalla que las esté enseñando
@@ -706,8 +765,9 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
     }
     // 🔴 UNA QUE FALLA NO BLOQUEA A LAS DEMÁS — pero tampoco se salta EN SILENCIO: cae en
     // `fallidas` con su motivo, para que quien mire pueda decir cuál y por qué.
-    const r = await window.esperarLoQueLaRed(mandarYApuntar(firma.claveIdempotencia, firma.signatureData, async () => subirFirma(firma)), plazo);
+    const r = await window.esperarLoQueLaRed(mandarYApuntar(firma.claveIdempotencia, firma.signatureData, async () => subirFirma(firma), !(opciones && opciones.sinEsperar)), plazo);
 
+    apuntarElCorte(r.error ? esDeLaRed(r.error) : !window.confirmaElServidor(r.valor)); // sin contestar a tiempo, tampoco confirma
     if (r.vencio) {
       fallidas.push({ clave: firma.claveIdempotencia, motivo: 'no respondió a tiempo' });
       continue;
@@ -755,7 +815,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
     resueltas += 1;
     cuandoConteste(quitada, () => avisarDeFirmasConfirmadas([{ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId }]));
     await olvidarElRechazo(firma.claveIdempotencia);
-    if (quitada && quitada.estado === window.GUARDADO) { subidas += 1; confirmada(firma); }
+    if (quitada && quitada.estado === window.GUARDADO) { subidas += 1; confirmada(firma, firma.encoladaEn); }
     else fallidas.push({ clave: firma.claveIdempotencia, motivo: 'subió y no se pudo sacar de la cola' });
   }
 
@@ -777,7 +837,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   const nadaQuePerder = quedan === 0 || Boolean(despues && despues.alFinal && resueltas === cola.firmas.length);
   if (teniaAlgo && nadaQuePerder && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
   avisarDeFirmasConfirmadas(confirmadas);
-  if (sinEntrar.length) for (const fn of [...oyentesDeRechazos]) { try { fn(sinEntrar); } catch (_e) { /* el de al lado sigue */ } }
+  avisarDeRechazos(sinEntrar);
+  if (lasOtrasPestanas && (confirmadas.length || sinEntrar.length)) lasOtrasPestanas.postMessage({ confirmadas, rechazadas: sinEntrar });
   return { estado: window.GUARDADO, subidas, yaEstaban, quedan, fallidas, rechazadas };
 }
 
@@ -798,6 +859,9 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
  * SCRUM-307 (T2) · `huella` es la del contenido que se vio al firmar un PARTE, tal cual la dio el
  * servidor. Una firma guardada antes no la lleva, y sube como siempre.
  *
+ * SCRUM-2198ab · la del técnico dice además cuánto hace que se firmó (`firmadaHaceMs`), nunca la hora del móvil: YaQu lo resta de
+ * SU reloj y lo usa solo para el día en que consta la revisión. Si la cuenta no sale (el reloj se movió), no se manda.
+ *
  * SCRUM-2198ae · `lista` solo la lleva la de un parte firmado con respuestas sin subir: ver `subirConSuLista`.
  */
 function subirFirmaDeLaCola(firma) {
@@ -805,6 +869,8 @@ function subirFirmaDeLaCola(firma) {
   for (const campo of ['firmadoPorNombre', 'firmadoPorCalidad', 'firmadoPorCalidadOtro', 'firmadoTecnicoNombre', 'huella']) {
     if (firma[campo] !== undefined) cuerpo[campo] = firma[campo];
   }
+  const hace = firma.tipo === 'parte-tecnico' && firma.encoladaEn > 0 ? Date.now() - firma.encoladaEn : null;
+  if (Number.isSafeInteger(hace) && hace >= 0) cuerpo.firmadaHaceMs = hace;
   // 🔴 A SU ENDPOINT, y el default importa: una firma encolada por una versión ANTERIOR a
   // SCRUM-652 no tiene `tipo`, y es de un albarán por construcción —era lo único que se podía
   // firmar—. Sin el default se quedaría sin ruta y sin subir, después de haber sobrevivido a la
@@ -858,14 +924,30 @@ function esperarDrenadosEnVuelo() {
 }
 
 function drenarAlAbrir() {
-  const p = drenarAlAbrirDeVerdad();
+  const antes = [...drenadosEnVuelo]; // SCRUM-307t9 · nunca dos a la vez: el segundo, detrás
+  const p = antes.length ? Promise.allSettled(antes).then(cuandoNoVacieOtraPestana) : cuandoNoVacieOtraPestana();
   drenadosEnVuelo.add(p);
   const soltar = () => { drenadosEnVuelo.delete(p); };
   p.then(soltar, soltar);
   return p;
 }
 
-async function drenarAlAbrirDeVerdad() {
+/**
+ * SCRUM-307t9 · si otra pestaña está vaciando la cola, se espera a que acabe y se mira lo que quede. Pasado un minuto se vacía igual:
+ * el móvil la puede tener parada, y la firma no subiría. Si las dos mandan la misma, YaQu guarda una y a la otra le dice que ya la tiene.
+ */
+const ESPERA_A_LA_OTRA_PESTANA_MS = 60000;
+function cuandoNoVacieOtraPestana() {
+  if (!losCerrojos()) return drenarAlAbrirDeVerdad();
+  const rendirse = new AbortController();
+  const reloj = setTimeout(() => rendirse.abort(), ESPERA_A_LA_OTRA_PESTANA_MS);
+  return conCerrojo('yaqu-cola', { signal: rendirse.signal }, () => { clearTimeout(reloj); return drenarAlAbrirDeVerdad(); },
+    () => { clearTimeout(reloj); return drenarAlAbrirDeVerdad(rendirse.signal.aborted); });
+}
+
+/** `sinEsperar` · también las que otra pestaña dice estar mandando. */
+async function drenarAlAbrirDeVerdad(sinEsperar) {
+  seCortoLaRed = false;
   // SCRUM-307 (T3) · leer las copias de los partes borra las caducadas. Aquí, para que se vayan al abrir YaQu
   // aunque nadie abra un parte. Nadie espera por ello.
   if (typeof window.leerCopiasDePartes === 'function') window.leerCopiasDePartes().catch(() => {});
@@ -873,7 +955,7 @@ async function drenarAlAbrirDeVerdad() {
   let r = null;
   try {
     await subirParosPendientes(); // SCRUM-307 (T4) · primero los paros: con el parte firmado ya no entran
-    r = await drenarFirmasPendientes(subirFirmaDeLaCola);
+    r = await drenarFirmasPendientes(subirFirmaDeLaCola, { sinEsperar });
   } catch (_e) {
     r = null;   // el drenado es best-effort; lo que NO puede es quedarse a medias sin decirlo
   }
@@ -907,14 +989,37 @@ function drenarSiNoSeEstaDrenando() {
   return vaciadoEnCurso;
 }
 
+/**
+ * SCRUM-307t9 · AL ABRIR Y AL VOLVER, SI FALLA POR LA RED SE INTENTA TRES VECES MÁS, Y YA.
+ *
+ * El navegador dice «hay red» antes de que la haya: la primera petición falla en milisegundos y la firma se quedaba en el móvil hasta
+ * el siguiente gesto. Medido en Chromium: 5 de 30 veces, y siempre si la red tarda 2 s. Y si al abrir ya cree que la hay, no avisa
+ * nunca. `primero` es el vaciado con el que se empieza. Si llega otra señal, manda la nueva. Si se pierde la red o entra otra cuenta mientras se espera, no se insiste.
+ */
+const REINTENTOS_DE_LA_COLA_MS = [3000, 10000, 30000];
+let vuelta = 0;
+async function insistirConLaCola(primero) {
+  const mia = ++vuelta;
+  const quien = window.cuentaDeEsteMovil();
+  for (const espera of [0, ...REINTENTOS_DE_LA_COLA_MS]) {
+    if (espera) {
+      await new Promise((r) => { const reloj = setTimeout(r, espera); if (reloj && reloj.unref) reloj.unref(); });
+      if (mia !== vuelta || window.navigator.onLine === false || window.cuentaDeEsteMovil() !== quien) return;
+    }
+    await (espera ? drenarSiNoSeEstaDrenando() : primero);
+    if (!seCortoLaRed) return;
+  }
+}
+
 /** Engancha el vaciado a `online` y a `visibilitychange` → visible. Una sola vez por ventana. */
 function activarDrenadoAlVolver(win, doc) {
   const w = win || window; const d = doc || document;
   if (!w || !d || typeof w.addEventListener !== 'function' || typeof d.addEventListener !== 'function') return false;
   if (w.__yaquDrenadoAlVolver) return false;
   w.__yaquDrenadoAlVolver = true;
-  w.addEventListener('online', () => { drenarSiNoSeEstaDrenando(); });
-  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'visible') drenarSiNoSeEstaDrenando(); });
+  oirALasOtrasPestanas(w); // SCRUM-307t9
+  w.addEventListener('online', () => { insistirConLaCola(drenarSiNoSeEstaDrenando()); });
+  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'visible') insistirConLaCola(drenarSiNoSeEstaDrenando()); });
   return true;
 }
 
@@ -927,6 +1032,7 @@ window.drenarAlAbrir = drenarAlAbrir;
 window.esperarDrenadosEnVuelo = esperarDrenadosEnVuelo;   // SCRUM-1354
 window.drenarSiNoSeEstaDrenando = drenarSiNoSeEstaDrenando;   // SCRUM-919
 window.activarDrenadoAlVolver = activarDrenadoAlVolver;
+window.insistirConLaCola = insistirConLaCola;   // SCRUM-307t9
 window.claveDeFirma = claveDeFirma;
 window.encolarFirma = encolarFirma;
 window.firmarConRedDeSeguridad = firmarConRedDeSeguridad;

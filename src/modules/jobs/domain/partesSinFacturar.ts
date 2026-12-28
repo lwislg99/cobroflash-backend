@@ -34,6 +34,8 @@ export interface ParteSinFacturar {
   customerId: number | null;
   obra: string | null;
   firmadoAt: Date | null;
+  /** SCRUM-1762ar · lo que se firmó (cliente y zona), si el parte lo lleva. */
+  papelCongelado?: unknown;
   /** Sin IVA: el mismo total que enseña el parte al abrirlo. */
   total: number;
 }
@@ -69,7 +71,7 @@ export async function partesSinFacturar(
 ): Promise<{ partes: ParteSinFacturar[]; conPresupuesto: number }> {
   const firmados = await db.parteTrabajo.findMany({
     where: { merchantId, estado: 'firmado', invoiceId: null }, // regla 2
-    select: { id: true, numero: true, jobId: true, customerId: true, obra: true, firmadoAt: true, lineas: true },
+    select: { id: true, numero: true, jobId: true, customerId: true, obra: true, firmadoAt: true, lineas: true, papelCongelado: true },
     orderBy: [{ firmadoAt: 'asc' }, { id: 'asc' }],
   });
   const conImporte = firmados.flatMap(({ lineas, ...p }) => {

@@ -1593,3 +1593,37 @@ gateados de `scrum419`. Ninguna deja de comprobar nada.
 - 🟠 Al borrar una instalación o un cliente, la pregunta de confirmación no nombra la cuota que se va con ellos.
 - 🟠 No queda apuntado quién cambió la cuota ni cuánto valía antes.
 - 🟠 Con «atrás» del navegador se sale sin preguntar por los cambios, como en el editor de listas.
+## 2198ab · El día en que consta una revisión firmada sin cobertura, y el logo del parte firmado por el técnico
+
+**Puesto:** S4 · **Rama:** `scrum-2198ab-dia-de-la-firma-y-logo` · 28-dic-2026
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:27:21Z
+**Autorización:** fundador, 2026-12-28T16:16:03.526Z, uuid `5844f8f4-5774-4690-bfa8-bc9a2e9d0a51`, trasladada por el orquestador: «sí, guarda y termina el
+trabajo del día de la firma y el logo del parte, cambia la prueba de los tres relojes para que el móvil diga hace cuánto se firmó, y súbelo con sus pruebas»
+A9: comprobación → `tests/scrum2198ab-dia-de-la-firma-y-logo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ab-dia-de-la-firma-y-logo.test.mjs`
+
+### Qué fecha se guarda
+
+- **La hora de la firma** es la del servidor al recibirla, como siempre. Es la que lleva el parte. La huella y el papel tampoco cambian.
+- **El día en que consta la revisión** (la revisión hecha, la «última revisión» y la próxima) es el día en que el técnico firmó. Antes era el de subida: una
+  revisión firmada sin cobertura el 31 y subida el 2 constaba el día 2, y la próxima se contaba desde ahí.
+- **De dónde sale.** Nadie escribe ni elige una fecha. Al subir una firma que esperaba en la cola, el móvil dice cuánto hace que se firmó (`firmadaHaceMs`) y
+  el servidor lo resta de su reloj. La hora del móvil no viaja, así que da igual que vaya adelantado o atrasado.
+- **El máximo son siete días**, y lo pone el servidor. Es el plazo en que un móvil puede vaciar por su cuenta lo guardado sin usar (SCRUM-359), así que una
+  espera mayor apunta a un reloj cambiado. Con más de siete días, en el futuro, sin sentido o sin mandar, consta el día en que llegó.
+- La firma del cliente, la del albarán y la que se hace con cobertura no mandan nada nuevo. Una versión anterior del móvil sigue como estaba.
+
+`tests/scrum359-tres-relojes.test.mjs` exigía que la hora de la cola no se usara al subir. Ahora exige que no viaje y que lo único que salga de ella sea esa resta.
+
+### El logo
+
+Con solo la firma del técnico, el PDF sale con el tamaño y la forma de logo que regían ese día, y ese tamaño ya cuenta como usado en el historial. Sin cambio
+de base: la fecha ya se guardaba. Con las dos firmas manda la del cliente, como hasta ahora.
+
+### Límites
+
+- 🟠 El servidor no puede comprobar lo que dice el móvil dentro de esos siete días: si el reloj se mueve menos que eso entre firmar y subir, el día sale corrido.
+- 🟠 No queda escrito en el parte que el día de la revisión salió de la cola. Se ve porque es anterior a la hora de la firma.
+- 🟠 Si una revisión se hizo en varias visitas, consta el día de la que la completa al subir, aunque otra se firmara después.
+- 🟠 Las revisiones que ya constan no se corrigen.
+- 🟠 Un tamaño de logo que ya se perdió del historial no se recupera.
