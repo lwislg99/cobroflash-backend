@@ -328,10 +328,8 @@ async function subirConSuLista(parteId, lista, pedir, mandarLaFirma) {
  * con su huella y sin las respuestas, y se sellaría menos de lo que se enseñó. Marcada no casa: `parte_cambiado`, y se firma otra vez.
  */
 const CON_LISTA = 'con-lista:';
-const huellaParaLaCola = (cuerpo) => (cuerpo && cuerpo.lista && cuerpo.huella ? { huella: CON_LISTA + cuerpo.huella } : {});
+const huellaParaLaCola = (cuerpo) => (cuerpo && cuerpo.lista ? { huella: CON_LISTA + cuerpo.huella } : {});
 const huellaDeLaCola = (huella) => (String(huella).startsWith(CON_LISTA) ? huella.slice(CON_LISTA.length) : huella);
-/** Lo que de la lista viaja con la firma: lo que hay que subir ya ha ido delante. */
-const listaDeLaFirma = (lista) => ({ antes: lista.antes, vista: lista.vista });
 
 /** SCRUM-307 (T5) · el almacén no contestó a tiempo: cuando conteste, y si fue bien, se hace lo que quedó pendiente. */
 function cuandoConteste(r, hacer) {
@@ -831,7 +829,7 @@ function subirFirmaDeLaCola(firma) {
     // equivocada es peor que no subirla. Se queda en la cola y se dice cuál.
     return Promise.reject(Object.assign(new Error(`tipo de documento desconocido: ${firma.tipo}`), { tipoDesconocido: true }));
   }
-  if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);
+  if (firma.lista) cuerpo.lista = firma.lista;
   if (firma.lista) cuerpo.huella = huellaDeLaCola(firma.huella);
   return subirConSuLista(firma.albaranId, firma.lista, window.apiRequest, () => window.apiRequest(base(firma.albaranId), {
     method: 'POST',
@@ -937,7 +935,6 @@ window.elServidorYaLaTiene = elServidorYaLaTiene;
 window.elServidorLaRechaza = elServidorLaRechaza;
 window.drenarFirmasPendientes = drenarFirmasPendientes;
 window.subirConSuLista = subirConSuLista;   // SCRUM-2198ae
-window.listaDeLaFirma = listaDeLaFirma;
 window.alRechazarseFirmas = alRechazarseFirmas;
 window.alConfirmarseFirmas = alConfirmarseFirmas;   // SCRUM-1373
 window.decirQueValeLaAnterior = decirQueValeLaAnterior;   // SCRUM-307 (T7)

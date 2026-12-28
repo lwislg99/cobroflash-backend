@@ -27,7 +27,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!e || e.code !== 'parte_locked') throw e;", a: '', cae: '⑤ la red se va' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!r || !r.checklist) throw", a: 'if (false) throw', cae: '⑤ la red se va' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'for (const fn of [...oyentesDeRechazos])', a: 'for (const fn of [])', cae: '⑥ otra persona contestó' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);', a: '', cae: '① unas guardadas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'if (firma.lista) cuerpo.lista = firma.lista;', a: '', cae: '① unas guardadas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (listaDeLoQueSeEnsena) cuerpo.lista = listaDeLoQueSeEnsena;', a: '', cae: '① unas guardadas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),', a: '', cae: '① unas guardadas' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));', a: 'false) }));', cae: '⑩ con otra cosa del parte' },
@@ -42,6 +42,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      soltarLosRechazos(); // dos repintados a la vez', a: '      // dos repintados a la vez', cae: '⑯ al repintar' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'await enOrdenDelParte(parte, ponerseAlDia);', a: 'await ponerseAlDia();', cae: '⑰ se rechaza mientras' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (aviso && deLaLista) aviso.parentNode', a: 'if (false) aviso.parentNode', cae: '⑬ una firma entra' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'r.puntoId, r.elementoId, r.resultado, r.nota, r.fotos', a: 'r.puntoId, r.elementoId, r.resultado, r.fotos', cae: '⑦ la oficina cambia la nota' },
+  { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'r.nota, r.fotos.map((f) => [f.id, f.sha256])]', a: 'r.nota]', cae: '⑦ la oficina cambia la foto' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '|| e.status === 400', a: '', cae: '⑥ una foto que ya no está' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: `=== String(parte.id); })) return;
+        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }`, a: '=== String(parte.id); })) return;', cae: '⑱ con el pad abierto' },
+  { fichero: 'public/dashboard/js/parteLista.js', de: '    copiarAlMovil(parteId, m);\n    if (!vista) {', a: '    if (!vista) {', cae: '④ se cierra YaQu' },
 ];
 
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -80,7 +86,7 @@ inyectarBase({
   $queryRaw: async () => [], 'job.updateMany': async () => ({ count: 0 }), // la revisión ya estaba completa: su fecha es de otras pruebas
   'customer.findFirst': async () => ({ id: 9, name: 'Cliente' }),
   'merchant.findUnique': async () => ({ id: MERCHANT, country: 'ES', timezone: 'Europe/Madrid', flags: {} }),
-  'attachment.findMany': async ({ where }) => (where.id ? where.id.in : [1, 2]).map((id) => ({ id, data: Buffer.from(`foto ${id}`) })),
+  'attachment.findMany': async ({ where }) => (where.id ? where.id.in : [1, 2]).filter((id) => !base.sinFoto || id !== base.sinFoto).map((id) => ({ id, data: Buffer.from(`foto ${id}`) })),
 }, [RUTAS]);
 const llave = createRequire(import.meta.url)('../dist/core/db/prisma.js');
 const doblada = llave.prisma;
@@ -240,6 +246,7 @@ test('2198ae ④ se cierra YaQu con la cola llena: al abrir, sin entrar en el pa
   await otra.vuelveLaRed();
   assert.deepEqual(dicho(), TODO);
   assert.ok(base.fila.firmadoAt);
+  assert.equal(m.movil.almacen.yaqu_parte_lista_7, undefined, 'ya no queda nada por subir: «Salir» no pregunta');
   // Y al abrirlo no dice que algo se quedó fuera, aunque la copia siguiera en el móvil.
   m.movil.almacen.yaqu_parte_lista_7 = JSON.stringify({ guardadoEn: Date.now(), cambios: { 'sirena/': { puntoId: 'sirena', elementoId: null, resultado: 'bien', nota: null, fotos: [], antes: null } } });
   const tercera = await abrir(Object.assign(m.movil, { cerrado: false }));
@@ -283,8 +290,38 @@ test('2198ae ⑥ otra persona contestó ese punto de otra forma: la firma no sub
   assert.equal(m.aviso(), null);
 });
 
+test('2198ae ⑥ una foto que ya no está: la firma no se queda dando vueltas, y se dice', async () => {
+  empezar();
+  const almacen = { yaqu_parte_lista_7: JSON.stringify({ guardadoEn: Date.now(), cambios: { 'red/': { puntoId: 'red', elementoId: null, resultado: 'bien', nota: null, fotos: [2], antes: null } } }) };
+  const m = await abrir({ almacen, alPedir: (u, o) => (o.method ? 'corta' : null) });
+  assert.match(await m.firmar('tecnico'), NO_HACE_FALTA);
+  base.sinFoto = 2; m.movil.alPedir = null;
+  try { await m.vuelveLaRed(); } finally { base.sinFoto = null; }
+  assert.deepEqual(salidas.filter((s) => s[0] === 'post'), []);
+  assert.ok(salidas.some((s) => s[0] === 'patch' && s[2] === 400), 'SUELO: YaQu no admite la foto');
+  sinSellar();
+  assert.equal(m.movil.cola.size, 0);
+  assert.equal(m.aviso(), m.T.firmaRechazada);
+});
+
+test('2198ae ⑱ con el pad abierto no se repinta debajo: el rechazo se dice al cerrarlo', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ notas: 'De la oficina' }) });
+  con(m.c, 'data-parte-firmar')[0].disparar('click'); await esperar();
+  assert.equal(m.pads.length, 2, 'SUELO: el pad del cliente está abierto');
+  const pad = m.b.mk('p'); pad.setAttribute('data-sp-aviso', '1'); m.b.ctx.document.body.appendChild(pad);
+  const ficha = con(m.c, 'data-parte-firmas')[0];
+  await m.vuelveLaRed();
+  assert.equal(m.movil.cola.size, 0);
+  assert.equal(con(m.c, 'data-parte-firmas')[0], ficha, '🔴 la ficha se ha repintado debajo de quien firma');
+  pad.remove(); m.pads.at(-1).onClose({ confirmada: false }); await esperar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
+});
+
 const CAMBIOS = {
   'otro punto': { checklist: { respuestas: [{ puntoId: 'red', elementoId: null, resultado: 'no_aplica', nota: null, fotos: [], antes: { resultado: 'bien', nota: null, fotos: [] } }] } },
+  'la nota de un punto': { checklist: { respuestas: [{ puntoId: 'red', elementoId: null, resultado: 'bien', nota: 'De la oficina', fotos: [], antes: { resultado: 'bien', nota: null, fotos: [] } }] } },
+  'la foto de un punto': { checklist: { respuestas: [{ puntoId: 'red', elementoId: null, resultado: 'bien', nota: null, fotos: [1], antes: { resultado: 'bien', nota: null, fotos: [] } }] } },
   'una pieza': { checklist: { respuestas: [], piezas: [{ elementoId: null, descripcion: 'Batería', cantidad: 1 }], piezasAntes: [] } },
   'las notas': { notas: 'De la oficina' },
   'las líneas': { lineas: [{ bloque: 'materiales', unds: 1, descripcion: 'Batería' }] },
@@ -299,6 +336,8 @@ async function laOficinaCambia(que) {
   assert.equal(m.aviso(), m.T.firmaRechazada);
 }
 test('2198ae ⑦ la oficina cambia otro punto mientras: 409 y no se firma', () => laOficinaCambia('otro punto'));
+test('2198ae ⑦ la oficina cambia la nota de un punto mientras: 409 y no se firma', () => laOficinaCambia('la nota de un punto'));
+test('2198ae ⑦ la oficina cambia la foto de un punto mientras: 409 y no se firma', () => laOficinaCambia('la foto de un punto'));
 test('2198ae ⑦ la oficina cambia una pieza mientras: 409 y no se firma', () => laOficinaCambia('una pieza'));
 test('2198ae ⑦ la oficina cambia las notas mientras: 409 y no se firma', () => laOficinaCambia('las notas'));
 test('2198ae ⑦ la oficina cambia las líneas mientras: 409 y no se firma', () => laOficinaCambia('las líneas'));

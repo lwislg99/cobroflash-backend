@@ -3442,8 +3442,7 @@
         try {
           r = await firmar(parte.id, cuerpo, function () {
             var mandar = function () {
-              var viaja = cuerpo.lista ? Object.assign({}, cuerpo, { lista: window.listaDeLaFirma(cuerpo.lista) }) : cuerpo;
-              return pedir(cual.ruta(parte.id), { method: 'POST', body: JSON.stringify(viaja) });
+              return pedir(cual.ruta(parte.id), { method: 'POST', body: JSON.stringify(cuerpo) });
             };
             return cuerpo.lista ? window.subirConSuLista(parte.id, cuerpo.lista, pedir, mandar) : mandar();
           }, cual.tipo);
@@ -5671,7 +5670,6 @@
     if (seccionDeFirmas && parte.checklist && tiposQueEspera.length && typeof window.alRechazarseFirmas === 'function') {
       soltarLosRechazos(); // dos repintados a la vez: solo escucha el último
       dejarDeEscucharLosRechazos = window.alRechazarseFirmas(async function (rechazadas) {
-        if (!sigueEnPantalla()) return;
         if (!rechazadas.some(function (c) { return tiposQueEspera.indexOf(c.tipo) !== -1 && String(c.documentoId) === String(parte.id); })) return;
         if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
         // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.

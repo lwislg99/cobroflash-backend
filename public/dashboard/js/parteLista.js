@@ -853,11 +853,10 @@
   // ── SCRUM-2198ae · FIRMAR CON RESPUESTAS QUE AÚN NO HAN SUBIDO ──────────────────────────────────
   // Se firma lo que se ve: lo de YaQu más lo de este móvil. Con la firma viajan la lista que había en YaQu, la que se
   // enseñó y lo que falta por subir, y el servidor solo la da por buena si lo que hay es justo lo que se enseñó.
-  // Sin `huella` (un servidor de antes) no hay con qué comprobarlo: cuenta solo lo guardado.
 
   /** Lo pendiente que puede ir en la firma, o `null`. */
   function porSubir(parte) {
-    if (!listaDe(parte) || typeof parte.huella !== 'string' || !(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) return null;
+    if (!listaDe(parte) || !(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) return null;
     var m = memoriaDe(parte.id);
     casar(listaDe(parte), m);
     return hayQueMandar(m) ? m : null;
