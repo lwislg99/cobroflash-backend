@@ -322,6 +322,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
       try {
         const res = await fetch(`/admin/quotes/${quoteId}/send-email`, { method: "POST" });
         const body = await res.json().catch(function() { return {}; });
+        if (envioSinRespuestaClara({ status: res.status, data: body }) || body.error === 'email_send_failed') throw { data: body, noSeSabe: true }; // SCRUM-2202b
         if (!res.ok) {
           const known = {
             customer_missing_email: "Este cliente no tiene email; añádelo en su ficha.",
@@ -340,6 +341,13 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
           throw errorParaPersona(body.message || "No se pudo enviar el email.");
         }
       } catch (err) {
+        if (err.noSeSabe || envioSinRespuestaClara(err)) { // SCRUM-2202b · puede haber salido
+          setAlert("warning", mensajeParaPersona(err, ENVIO_NO_SE_SABE.presupuestoCorreo));
+          copiarAvisoALaModal();
+          emailBtn.disabled = false;
+          emailBtn.textContent = "✉ Enviar por email";
+          return;
+        }
         setAlert("error", mensajeParaPersona(err, "Error enviando el email."));
         copiarAvisoALaModal();
         emailBtn.disabled = false;
@@ -370,6 +378,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
         if (!res.ok) {
           // A1.3: jamás JSON crudo — mapear los errores conocidos a copy humano
           const errData = await res.json().catch(() => null);
+          if (envioSinRespuestaClara({ status: res.status, data: errData })) throw { status: res.status, data: errData }; // SCRUM-2202b
           const known = {
             pending_approval: "📋 Enviado a un administrador para aprobación. Podrás mandarlo al cliente cuando lo apruebe.",
             customer_missing_phone: "Este cliente no tiene teléfono; añádelo para enviar por WhatsApp.",
@@ -385,14 +394,15 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
           setResult({ quote_id: quoteId, number: displayNum, status: "SENT", sent: true });
           markDone(sendBtn, "✓ Enviado por WhatsApp"); // la modal sigue abierta
         } else {
-          setAlert("error", body.message || "Presupuesto creado, pero no se pudo enviar por WhatsApp.");
+          setAlert(body.error === 'whatsapp_send_failed' ? "warning" : "error", body.message || "Presupuesto creado, pero no se pudo enviar por WhatsApp."); // SCRUM-2202b
           copiarAvisoALaModal();
           setResult({ quote_id: quoteId, number: displayNum, status: "DRAFT", sent: false });
           sendBtn.disabled = false;
           sendBtn.textContent = "Enviar por WhatsApp";
         }
       } catch (err) {
-        setAlert("error", mensajeParaPersona(err, "Error enviando por WhatsApp."));
+        const noSeSabe = envioSinRespuestaClara(err); // SCRUM-2202b
+        setAlert(noSeSabe ? "warning" : "error", noSeSabe ? ENVIO_NO_SE_SABE.presupuestoWhatsApp : mensajeParaPersona(err, "Error enviando por WhatsApp."));
         copiarAvisoALaModal();
         sendBtn.disabled = false;
         sendBtn.textContent = "Enviar por WhatsApp";

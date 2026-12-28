@@ -498,7 +498,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // SCRUM-1762ak · y SE LLEVA A LA VISTA: la caja va encima de todo y los botones, más abajo. Con la ficha bajada, medido a
   // 390 y a 1280, ni un fallo se veía. `quieta` es para el «Procesando…» de antes de una pregunta, que sale junto al botón.
   let enviando = false; // SCRUM-1762az · con un envío en marcha: si falla y esta ficha ya no está, el fallo se dice igual (`avisarSiNoSeVe`)
-  const setStatus = (tipo, texto, { quieta = false } = {}) => {
+  const setStatus = (tipo, texto, { quieta = false, noSeSabe = false } = {}) => {
     const enPantalla = enPantallaEste() || page;
     let box = enPantalla.querySelector('.alb-status');
     if (!box) {
@@ -507,6 +507,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       enPantalla.prepend(box);
     }
     box.className = 'alb-status alert ' + (tipo === 'error' ? 'error' : 'info');
+    if (noSeSabe) avisoDeNoSeSabe(box); // SCRUM-2202b
     box.textContent = texto || '';
     box.style.display = texto ? 'block' : 'none';
     box.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
@@ -797,7 +798,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // un fallo suele existir, pero la ficha que está en pantalla puede ser de antes del primer envío:
   // se RELEE. Sin token no se pinta nada — un enlace que no lleva a ningún sitio es peor que ninguno
   // (SCRUM-1233h). La barra es la compartida (`waFallbackBar`): sus textos, ninguno nuevo.
-  const ofrecerCopiarEnlaceDeFirma = async () => {
+  // SCRUM-2202b · `noSeSabe`: puede haber salido, así que se copia el enlace pero no se ofrece reintentar.
+  const ofrecerCopiarEnlaceDeFirma = async (noSeSabe = false) => {
     let token = null;
     try { token = (await apiRequest(`/admin/albaranes/${alb.id}`)).firmaToken || null; } catch { token = null; }
     if (!token || typeof waFallbackBar !== 'function') return;
@@ -806,7 +808,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     box.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
     const barra = waFallbackBar({
       link: location.origin + '/albaran/' + token,
-      onRetry: () => {
+      onRetry: noSeSabe ? null : () => {
         const b = (container.querySelector('.detail-page') || page).querySelector('[data-accion="btnEnviarFirmar"]');
         if (b) b.click();
       },
@@ -836,6 +838,15 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     });
   };
 
+  // SCRUM-2202b · si no se sabe si salió, se dice eso, en ámbar, y devuelve `true`. Un no claro lo dice cada botón como siempre.
+  const decirQueNoSeSabe = (texto) => {
+    setStatus('error', texto, { noSeSabe: true });
+    return true;
+  };
+  const noSeSabeSiSalio = (d) => !!d && d.error === 'envio_sin_confirmar' && decirQueNoSeSabe(mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran));
+  // Se acabó el plazo sin respuesta. Sin red, o un 500 sin motivo, siguen con su texto (lo fija `scrum1233k`).
+  const seAcaboElPlazo = (e) => !!e && !!e.incierto && decirQueNoSeSabe(ENVIO_NO_SE_SABE.albaran);
+
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
@@ -855,8 +866,10 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         setStatus('info', TEXTO_PROCESANDO);
         try {
           const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
+          if (noSeSabeSiSalio(d)) { await ofrecerCopiarEnlaceDeFirma(true); return; }
           if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
         } catch (e) {
+          if (seAcaboElPlazo(e)) { await ofrecerCopiarEnlaceDeFirma(true); return; }
           setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
           await ofrecerCopiarEnlaceDeFirma();
           return;
@@ -1091,8 +1104,10 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         let d;
         try {
           d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
+          if (noSeSabeSiSalio(d)) return;
           if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
         } catch (e) {
+          if (seAcaboElPlazo(e)) return;
           setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
           return;
         }

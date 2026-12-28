@@ -1070,6 +1070,30 @@ function waSendFailed(result) {
 }
 window.waSendFailed = waSendFailed;
 
+// SCRUM-2202b · CUANDO NO SE SABE SI SALIÓ, NO SE DICE QUE HA FALLADO. Las frases son las del servidor, ya aprobadas (el
+// presupuesto en `quotesAdmin.routes.ts`, el albarán en `unEnvioCadaVez.ts`): aquí hacen falta para cuando no llega respuesta.
+const ENVIO_NO_SE_SABE = {
+  presupuestoWhatsApp: 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
+  presupuestoCorreo: 'No sabemos si el email ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
+  albaran: 'Este envío todavía no está confirmado. Espera unos minutos y vuelve a mirar.',
+};
+window.ENVIO_NO_SE_SABE = ENVIO_NO_SE_SABE;
+
+/** Lo que LANZÓ un envío: sin respuesta (red cortada o plazo vencido) o un 5xx sin frase. Un 4xx, o lo que trae motivo, es un no claro. */
+function envioSinRespuestaClara(err) {
+  if (!err || mensajeParaPersona(err, '')) return false;
+  return !err.status || err.status >= 500;
+}
+window.envioSinRespuestaClara = envioSinRespuestaClara;
+
+/** El aviso de «no se sabe» va en el ámbar de la casa, no en rojo. Sigue anunciándose igual al lector de pantalla. */
+function avisoDeNoSeSabe(caja) {
+  if (!caja) return;
+  caja.classList.remove('error');
+  caja.classList.add('warning');
+}
+window.avisoDeNoSeSabe = avisoDeNoSeSabe;
+
 // Mismo criterio para el subobjeto anidado de collect-rest (`whatsapp:{sent,error,message}`
 // — la factura SÍ se creó, `ok` de la respuesta es siempre true; el envío es un efecto
 // secundario con su propio resultado).
@@ -1155,7 +1179,8 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
           showToast('✓ Enviado por email'); emailBtn.textContent = '✉️ Enviado';
         } catch (e) {
           const motivo = mensajeParaPersona(e, '');
-          showToast(motivo ? 'Email falló: ' + motivo : TEXTO_CORREO_NO_SALIO, 'error');
+          if (e && e.noSeSabe) showToast(e.noSeSabe, 'warn'); // SCRUM-2202b · lo marca quien envía
+          else showToast(motivo ? 'Email falló: ' + motivo : TEXTO_CORREO_NO_SALIO, 'error');
           emailBtn.disabled = false; emailBtn.textContent = '✉️ Enviar por email';
         }
       });

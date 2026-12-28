@@ -83,3 +83,31 @@ Sin cambio de esquema ni de textos.
 
 Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/la-llave-del-enlace.mjs`, 40 presupuestos, los dos con la llave guardada en los 40. Se lanza a mano.
 Mutaciones: catálogo → tests/scrum2202d-la-llave-del-enlace.test.mjs
+# SCRUM-2202b — En la pantalla, «no se sabe» no es «ha fallado»
+
+**Puesto:** S5 · **Rama:** `scrum-2202b-no-se-sabe-no-es-fallo` · 28-dic-2026
+**Medido contra:** `origin/main` = `beec5e2f14ade0fa6b99796cfc5dd97a983c821f` · 2026-12-28T15:04:00Z
+A9: comprobación → `tests/scrum2202c-no-se-sabe-no-es-fallo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202c-no-se-sabe-no-es-fallo.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; el ámbar es el `.alert.warning` y el aviso flotante `warn` que ya existen; ni un texto ni un estilo nuevo)
+
+Sin respuesta (red cortada o plazo vencido), o con un 5xx sin frase, no se sabe si el envío salió. Se lee la frase ya aprobada de ese
+documento, en ámbar y sin «Reintentar WhatsApp». El botón de siempre queda usable. Un no claro del servidor sigue en rojo, con su motivo.
+
+| Pantalla | El servidor dice que no se sabe | Sin respuesta a tiempo | Sin red, o 5xx sin frase |
+|---|---|---|---|
+| Albarán nuevo, «Entregar y enviar a firmar» | ya estaba | hecho | hecho |
+| Ficha del trabajo, «Enviar para firmar» | ámbar | hecho | hecho |
+| Ficha del albarán, los dos WhatsApp | ámbar, sin reintentar | hecho | **como estaba** |
+| Hoja de revisar y enviar un presupuesto, WhatsApp y correo | ámbar | no tiene plazo | hecho |
+| Ficha del presupuesto, WhatsApp y correo | ámbar, sin reintentar | no tiene plazo | **como estaba** |
+| Ficha del presupuesto, el correo de la barra | deja de decir «Email falló» | hecho | hecho |
+
+**Lo que sigue como estaba** lo fijan pruebas de antes, y cambiarlas no iba en este encargo: `scrum1233o` y `scrum1233p` en la ficha del
+presupuesto, y `scrum1233k` en la del albarán.
+
+- **Quién lo decide:** `envioSinRespuestaClara` (`api.js`). Un 4xx, o cualquier respuesta con frase, no entra.
+- **En el presupuesto,** `whatsapp_send_failed` y `email_send_failed` son su «no se sabe» (`ENVIO_NO_SALIO`). En el albarán
+  `whatsapp_send_failed` es un no claro, y su «no se sabe» es `envio_sin_confirmar`.
+- **Si ya se ha salido de la ficha,** el aviso flotante también va en ámbar.
+- **Fuera:** facturas y clientes. La barra compartida solo cambia si quien envía lo marca, y hoy lo marca el presupuesto.

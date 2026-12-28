@@ -1313,8 +1313,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             refresh();
           }
         } else if (nextAct.kind === 'firmar') {
-          const d = await apiRequest(`/admin/albaranes/${nextAct.albaranId}/enviar-para-firmar`, { method: 'POST' });
-          if (waSendFailed(d)) setStatus('error', d.message || 'No se pudo enviar por WhatsApp.');
+          const d = await apiRequest(`/admin/albaranes/${nextAct.albaranId}/enviar-para-firmar`, { method: 'POST' })
+            .catch((e) => { if (envioSinRespuestaClara(e)) return { sent: false, error: 'envio_sin_confirmar', message: ENVIO_NO_SE_SABE.albaran }; throw e; }); // SCRUM-2202b
+          if (d && d.error === 'envio_sin_confirmar') avisoDeNoSeSabe(setStatus('error', mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran)));
+          else if (waSendFailed(d)) setStatus('error', d.message || 'No se pudo enviar por WhatsApp.');
           else showToast('✓ Enviado al cliente para firmar.');
           cta.disabled = false; cta.textContent = orig; // el albarán sigue emitido: no se refresca
         } else if (nextAct.kind === 'emitir') {
@@ -3044,8 +3046,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         let envio = null;
         try {
           envio = await apiRequest(`/admin/albaranes/${creado.id}/enviar-para-firmar`, { method: 'POST' });
-        } catch (_) {
-          envio = null;
+        } catch (e) {
+          envio = envioSinRespuestaClara(e) ? { error: 'envio_sin_confirmar', message: ENVIO_NO_SE_SABE.albaran } : null; // SCRUM-2202b
         }
         // Condición de verdad de la firma (17327): el éxito SOLO con `sent === true`, que el servidor
         // pone únicamente cuando el envío salió (`sendSuccessBody`, `src/lib/sendOutcome.ts`).
