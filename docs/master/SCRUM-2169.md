@@ -90,3 +90,27 @@ y la pregunta enseña lo que hay en «Móvil». Vale para todas las preguntas qu
 
 Mutaciones: catálogo → `tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs`
 A9: comprobación → `tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs`
+
+---
+
+## SCRUM-2169b · La pregunta antes de cobrar dice el importe de la factura (28-dic-2026)
+
+**Medido contra:** `origin/main` = `43988f7ec54728ea28a24dc2e4a6d78fc475c3d5` · 2026-12-28T19:30:00Z, encima de `scrum-2202f-solo-el-plazo-que-se-ve` (`6897e69a4`)
+**Skill UI:** cargada (yaqu-premium-ui; en `public/` solo cambian dos frases)
+A9: comprobación → `tests/scrum2169b-la-pregunta-dice-el-importe.test.mjs`
+
+**Pedido por Luis**, en la ventana del orquestador, 2026-12-28: «sí, que la pregunta antes de cobrar diga el importe de la factura, cambia
+esa prueba y súbelo». Textos y firma: `docs/microcopy/2026-12-23-SCRUM-2169-preguntar-antes-de-enviar.md`.
+
+En un trabajo a medias de 1.210 €, el botón dice «Cobrar el resto (1.210,00 €)» y la factura sale por 605 €. La pregunta, en la lista y en la ficha
+del trabajo, dice ahora «Esto genera la factura del siguiente cobro, de 605,00 €. …»; en el último plazo, «… de lo que queda por cobrar, 605,00 €. …».
+
+- El importe es `siguienteCobro.importe` (SCRUM-2202f): lo calcula el servidor como la factura, y es el mismo que se manda al pulsar. Si al pulsar
+  ya no es ése, no se factura. La prueba lo compara con la factura que crea la ruta, con descuentos, dos tipos de IVA, plazos que no salen exactos y un adicional.
+- Sin ese dato, con importe cero, sin moneda o con presupuestos en monedas distintas, sale la frase de antes, sin cifra.
+- La ficha del presupuesto ya decía el importe de la factura (SCRUM-2163): no se toca. Al operario no le llega el dato ni ve el botón.
+- La prueba de SCRUM-2169 no ha hecho falta cambiarla: sus trabajos no traen `siguienteCobro` y comprueban la frase sin cifra.
+
+**Límites:** el rótulo del botón sigue diciendo todo lo que queda. La moneda no viene en `siguienteCobro`: se toma la del trabajo.
+
+Mutaciones: catálogo → tests/scrum2169b-la-pregunta-dice-el-importe.test.mjs

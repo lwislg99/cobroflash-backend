@@ -56,19 +56,37 @@ const CONFIRMAR_EMISION_TEXTOS = Object.freeze({
 const COBRO_TEXTOS = Object.freeze({
   resto: 'Esto genera la factura de lo que queda por cobrar. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24320
   siguiente: 'Esto genera la factura del siguiente cobro. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24321
+  // SCRUM-2169b · las mismas dos, con el importe de la factura que va a salir. Firma: docs/microcopy/2026-12-23-SCRUM-2169-preguntar-antes-de-enviar.md
+  restoConImporte: 'Esto genera la factura de lo que queda por cobrar, {importe}. Una factura generada no se puede editar ni borrar.',
+  siguienteConImporte: 'Esto genera la factura del siguiente cobro, de {importe}. Una factura generada no se puede editar ni borrar.',
 });
 
 /**
  * Qué factura va a crear «Cobrar el resto». El servidor factura SOLO el siguiente tramo: decir «lo
  * que queda por cobrar» es verdad cuando ese tramo es todo lo pendiente. Si no lo es, o la pantalla no puede
  * saberlo (falta un dato, otra moneda), se dice «el siguiente cobro», que es cierto siempre.
+ *
+ * SCRUM-2169b · y por cuánto. El importe es el de `siguienteCobro`: lo calcula el servidor como la factura, es el mismo que
+ * se manda al pulsar, y si ya no es ése no se factura (SCRUM-2202f). Sin él —o si no se sabe la moneda— la frase va sin importe:
+ * nunca se pone el de `remaining` ni el de `nextStage`, que pueden ser los de otra factura.
  */
 function antesDeCobrar(job) {
   const resta = job && job.remaining;
-  const tramo = job && job.nextStage;
+  const cobro = job && job.siguienteCobro;
+  const tramo = cobro ? { amount: cobro.importe, currency: monedaDelCobro(job) } : job && job.nextStage;
   const centimos = (x) => Math.round(Number(x && x.amount) * 100);
   const esTodoLoPendiente = !!resta && !!tramo && resta.currency === tramo.currency && centimos(resta) === centimos(tramo);
+  if (cobro && tramo.currency && centimos(tramo) > 0) {
+    const conImporte = esTodoLoPendiente ? COBRO_TEXTOS.restoConImporte : COBRO_TEXTOS.siguienteConImporte;
+    return conImporte.replace('{importe}', () => fmtMoneyEs(cobro.importe, tramo.currency));
+  }
   return esTodoLoPendiente ? COBRO_TEXTOS.resto : COBRO_TEXTOS.siguiente;
+}
+
+/** La moneda del trabajo, o `''` si no viene o si sus presupuestos no coinciden: `siguienteCobro` no la trae. */
+function monedaDelCobro(job) {
+  const vistas = [job.remaining, job.nextStage, job.quote].filter(Boolean).map((x) => x.currency);
+  return job.remaining && vistas.every((m) => m && m === vistas[0]) ? vistas[0] : '';
 }
 
 function textoLimpio(v) {
