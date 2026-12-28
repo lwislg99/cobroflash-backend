@@ -42,8 +42,8 @@
     apuntada: 'Revisión apuntada.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
     sinConexion: 'No hay conexión. No se ha apuntado.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
 
-    noSabemos: 'No sabemos si se ha apuntado.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25382)
-    pulsaOtraVez: 'Pulsa otra vez «Apuntar revisión»: no se apunta dos veces.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25382) y sigue a la de arriba
+    noSabemos: 'No sabemos si se ha apuntado. Pulsa otra vez «Apuntar revisión»: no se apunta dos veces.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25382)
+    noSabemosYSeCerro: 'No sabemos si se ha apuntado.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25382): solo la primera frase
 
     faltaComo: 'Di cómo se hizo.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
     faltaDia: 'Pon el día en que se hizo.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374)
@@ -219,8 +219,8 @@
       function alFallar(err) {
         if (err && err.handled) return;
         if (window.envioSinRespuestaClara(err)) { // pudo llegar: ni se dice que falló ni que se apuntó
-          if (!form.isConnected) { window.showToast(TEXTOS.noSabemos, 'warn'); return; } // sin botón a la vista, no se promete
-          decir(`${TEXTOS.noSabemos} ${TEXTOS.pulsaOtraVez}`);
+          if (!form.isConnected) { window.showToast(TEXTOS.noSabemosYSeCerro, 'warn'); return; } // sin botón a la vista, no se promete
+          decir(TEXTOS.noSabemos);
           aviso.classList.add('rfuera-error--no-se-sabe');
           return;
         }
