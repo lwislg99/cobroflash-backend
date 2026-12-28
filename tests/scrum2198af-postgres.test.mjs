@@ -18,6 +18,7 @@ export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: '  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${job.merchantId}::int)`;\n', a: '', cae: 'CONTRA POSTGRES' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "const vuelve = data.status === 'en_curso' && job.status === 'terminado' && job.maintenancePlanId != null;", a: 'const vuelve = false;', cae: 'CONTRA POSTGRES' },
   { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: 'true', cae: 'CONTRA POSTGRES' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'cerradas.filter((t) => ultima.get(t.maintenancePlanId) === t.id)', a: 'cerradas', cae: 'CONTRA POSTGRES' },
 ];
 
 const cargar = () => import('../dist/core/db/prisma.js');
@@ -86,6 +87,20 @@ test('CONTRA POSTGRES: terminada a medias se puede crear otra visita, y nunca qu
           if (c.status === 201) await prisma.job.update({ where: { id: c.cuerpo.jobId }, data: { archivedAt: new Date() } });
           else assert.equal((await poner(vieja, 'terminado', { aunqueFalten: true })).status, 200);
         }
+
+        // Se cierra la vieja cuando ya hay otra: la agenda, el buscador y la ficha enseñan la nueva, y al terminarla la vieja no vuelve a estorbar.
+        const otra = (await crear()).cuerpo.jobId;
+        assert.equal((await poner(vieja, 'cerrado')).status, 200);
+        const visto = async () => [
+          (await pedir('GET', '/maintenance/revisiones')).cuerpo.vencidas.revisiones[0].openVisit?.jobId ?? null,
+          ...(await pedir('GET', '/maintenance/revisiones/buscar')).cuerpo.revisiones.flatMap((x) => [x.openVisit?.jobId ?? null, x.technicians.map((t) => t.id).join()]),
+          (await pedir('GET', `/maintenance/instalaciones/${inst.id}`)).cuerpo.plans[0].openVisit?.jobId ?? null,
+        ];
+        assert.deepEqual(await visto(), [otra, otra, String(ana.id), otra], '🔴 enseña la vieja cerrada');
+        await poner(otra, 'en_curso');
+        assert.equal((await poner(otra, 'terminado', { aunqueFalten: true })).status, 200);
+        assert.deepEqual(await visto(), [null, null, '', null], '🔴 la vieja cerrada vuelve a salir');
+        assert.equal((await crear()).status, 201, '🔴 la vieja cerrada no deja crear otra');
       });
     } finally { await new Promise((ok) => srv.close(ok)); }
   });

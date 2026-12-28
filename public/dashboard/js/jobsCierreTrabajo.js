@@ -142,11 +142,11 @@ function textoAvisoSinFirmar(n) {
 // El servidor cuenta lo que falta en el momento de terminar y contesta 409 `revision_incompleta`. Aquí se dice y se
 // pregunta; se puede terminar igual. Textos en docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md.
 var TERMINAR_TEXTOS = {
-  faltaUno: 'Falta 1 punto de {total} por contestar', // [PENDIENTE microcopy oficial] SCRUM-2198af
-  faltanVarios: 'Faltan {n} puntos de {total} por contestar', // [PENDIENTE microcopy oficial] SCRUM-2198af
-  faltaLaFirma: 'Falta la firma del técnico', // [PENDIENTE microcopy oficial] SCRUM-2198af
-  explicacion: 'Si terminas el trabajo ahora, la revisión no contará como hecha: seguirá pendiente y habrá que crear otra visita.', // [PENDIENTE microcopy oficial] SCRUM-2198af
-  terminar: 'Terminar igualmente', // [PENDIENTE microcopy oficial] SCRUM-2198af
+  faltaUno: 'Falta 1 punto de {total} por contestar', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
+  faltanVarios: 'Faltan {n} puntos de {total} por contestar', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
+  faltaLaFirma: 'Falta la firma del técnico', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
+  explicacion: 'Si terminas el trabajo ahora, la revisión no contará como hecha: seguirá pendiente y habrá que crear otra visita.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
+  terminar: 'Terminar igualmente', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
 };
 /** Dos toques seguidos son uno: hasta que acaba el primero, el segundo no hace nada. */
 function deUnaVez(hacer) {

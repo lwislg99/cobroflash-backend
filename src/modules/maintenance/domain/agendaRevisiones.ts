@@ -55,10 +55,25 @@ export function planParaFuera({ nextDueAt, lastDoneOn, ...plan }: FilaDePlan, zo
   return { ...plan, lastDoneOn: ultima, nextDueOn, limitOn, pastLimit: limitOn !== null && nextDueOn > limitOn };
 }
 
-/** Sin completar y sin archivar. Falta mirar su estado: `sinTerminar`. */
+/** Sin completar y sin archivar. Falta mirar su estado: `lasQueSiguenAbiertas`. */
 export const VISITA_ABIERTA = { maintenanceCompletedOn: null, archivedAt: null } as const;
-/** SCRUM-2198af · a un trabajo terminado ya no va a ir nadie, aunque a su revisión le falten puntos. */
-export const sinTerminar = (t: { status: string }) => t.status !== 'terminado' && t.status !== 'cerrado';
+type Visita = { id: number; status: string; maintenancePlanId: number | null };
+/**
+ * SCRUM-2198af · De esas, las que cuentan como abiertas. A un trabajo terminado ya no va a ir nadie. Uno cerrado sí cuenta, pero solo si es el
+ * último de su revisión: si después se creó otro, manda ese, y al terminarlo el viejo no vuelve a estorbar. Las cerradas van delante, para que
+ * con una abierta de verdad gane ella.
+ */
+export async function lasQueSiguenAbiertas<T extends Visita>(db: Pick<typeof prisma, 'job'>, merchantId: number, visitas: T[]): Promise<T[]> {
+  const cerradas = visitas.filter((t) => t.status === 'cerrado');
+  const sinTerminar = visitas.filter((t) => t.status !== 'terminado' && t.status !== 'cerrado');
+  if (cerradas.length === 0) return sinTerminar;
+  const todas = await db.job.findMany({
+    where: { merchantId, maintenancePlanId: { in: cerradas.map((t) => t.maintenancePlanId as number) } },
+    orderBy: { id: 'asc' }, select: { id: true, maintenancePlanId: true },
+  });
+  const ultima = new Map(todas.map((t) => [t.maintenancePlanId, t.id]));
+  return [...cerradas.filter((t) => ultima.get(t.maintenancePlanId) === t.id), ...sinTerminar];
+}
 
 /**
  * La visita ABIERTA de cada plan: el trabajo de esa revisión al que todavía hay que ir. Terminarlo a medias, o archivarlo, deja
@@ -69,7 +84,7 @@ export async function visitasAbiertas(db: Pick<typeof prisma, 'job'>, merchantId
     where: { merchantId, maintenancePlanId: { in: planes }, ...VISITA_ABIERTA },
     orderBy: { id: 'asc' }, select: { id: true, status: true, maintenancePlanId: true, scheduledAt: true, maintenanceDueOn: true },
   });
-  return new Map(trabajos.filter(sinTerminar).map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
+  return new Map((await lasQueSiguenAbiertas(db, merchantId, trabajos)).map((t) => [t.maintenancePlanId, { jobId: t.id, scheduledAt: t.scheduledAt, dueOn: deFecha(t.maintenanceDueOn) }]));
 }
 
 /** Cada plan como sale en una lista: con su instalación y la visita que tenga abierta. Lo usan la agenda y el buscador. */

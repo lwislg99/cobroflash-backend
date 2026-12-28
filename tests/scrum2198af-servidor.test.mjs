@@ -27,8 +27,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: 'where: { merchantId: job.merchantId, jobId: job.id }', a: 'where: { jobId: job.id }', cae: '2198af A2' },
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: 'if (job.maintenancePlanId == null || job.maintenanceCompletedOn != null) return null;\n  if (!(await mantenimientosEncendidos(job.merchantId))) return null;', a: 'if (job.maintenancePlanId == null || job.maintenanceCompletedOn != null) return null;', cae: '2198af A3' },
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: 'if (job.maintenancePlanId == null || job.maintenanceCompletedOn != null) return null;\n  if (!(await', a: 'if (job.maintenancePlanId == null) return null;\n  if (!(await', cae: '2198af A3' },
-  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: "t.status !== 'cerrado'", cae: '2198af A4' },
-  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: "t.status !== 'terminado'", cae: '2198af A4' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: "t.status !== 'cerrado'", cae: '2198af A4 ·' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'cerradas.filter((t) => ultima.get(t.maintenancePlanId) === t.id)', a: 'cerradas', cae: '2198af A4b' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'return [...cerradas.filter((t) => ultima.get(t.maintenancePlanId) === t.id), ...sinTerminar];', a: 'return [...sinTerminar, ...cerradas.filter((t) => ultima.get(t.maintenancePlanId) === t.id)];', cae: '2198af A4b' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'where: { merchantId, maintenancePlanId: { in: cerradas.map(', a: 'where: { maintenancePlanId: { in: cerradas.map(', cae: '2198af A4b' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '(await lasQueSiguenAbiertas(prisma, merchantId, trabajos)).map(', a: 'trabajos.map(', cae: '2198af A4b' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "const vuelve = data.status === 'en_curso' && job.status === 'terminado' && job.maintenancePlanId != null;", a: 'const vuelve = false;', cae: '2198af A5' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: '        if (vuelve && (await hayOtraVisitaAbierta(tx, job))) return null;\n', a: '', cae: '2198af A5' },
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: 'return !!abierta && abierta.jobId !== job.id;', a: 'return !abierta;', cae: '2198af A5' },
@@ -62,6 +65,7 @@ doble['job.update'] = ({ where, data }) => Object.assign(T.job.find((j) => j.id 
 inyectarBase(doble);
 const trabajos = moduloDeDist('../dist/modules/jobs/app/routes/jobs.routes.js').default;
 const { visitasAbiertas } = moduloDeDist('../dist/modules/maintenance/domain/agendaRevisiones.js');
+const { buscarRevisiones } = moduloDeDist('../dist/modules/maintenance/domain/filtrosDeMantenimiento.js');
 const { prisma } = moduloDeDist('../dist/core/db/prisma.js');
 const { generatePartePdf } = moduloDeDist('../dist/modules/jobs/infra/partePdf.service.js');
 const express = requiere('express');
@@ -88,7 +92,7 @@ const LA_LISTA = listaDe('alarma_trimestral', 2, () => null);
 const TOTAL = LA_LISTA.casillas.length;
 /** Un parte con los puntos `de` a `hasta` contestados. */
 const parte = (id, de, hasta, mas = {}) => ({ id, merchantId: A, jobId: 5, firmadoTecnicoAt: null, checklist: listaDe('alarma_trimestral', 2, (_c, i) => (i >= de && i < hasta ? bien() : null)), ...mas });
-const trabajo = (id, mas = {}) => ({ id, merchantId: A, customerId: 1, equipmentId: INST, maintenancePlanId: PLAN, maintenanceDueOn: null, maintenanceCompletedOn: null, archivedAt: null, status: 'en_curso', scheduledAt: null, assignedUserId: null, operarioId: null, ...mas });
+const trabajo = (id, mas = {}) => ({ id, merchantId: A, customerId: 1, equipmentId: INST, maintenancePlanId: PLAN, maintenanceDueOn: null, maintenanceCompletedOn: null, archivedAt: null, status: 'en_curso', scheduledAt: null, assignedUserId: null, assignees: [], operarioId: null, ...mas });
 const terminar = (mas = {}, quien) => pedir('PATCH', 5, { status: 'terminado', ...mas }, quien);
 const falta = async (quien) => { const r = await terminar({}, quien); return r.status === 200 ? null : [r.status, r.cuerpo.error, r.cuerpo.faltan, r.cuerpo.total]; };
 
@@ -131,10 +135,32 @@ test('2198af A3 · no pregunta si la revisión ya está hecha, si el trabajo no 
   }
 });
 
-test('2198af A4 · un trabajo terminado o cerrado ya no es la visita abierta de su revisión; los demás sí', async () => {
+test('2198af A4 · un trabajo terminado ya no es la visita abierta de su revisión; los demás sí', async () => {
   const abierta = async (status) => { T.job[0].status = status; return (await visitasAbiertas(prisma, A, [PLAN])).get(PLAN)?.jobId ?? null; };
-  for (const s of ['pendiente_agendar', 'agendado', 'en_curso']) assert.equal(await abierta(s), 5, s);
-  for (const s of ['terminado', 'cerrado']) assert.equal(await abierta(s), null, `🔴 ${s}: no deja crear otra visita`);
+  // Uno cerrado sigue contando, como antes: `scrum2198h` H4 lo exige.
+  for (const s of ['pendiente_agendar', 'agendado', 'en_curso', 'cerrado']) assert.equal(await abierta(s), 5, s);
+  assert.equal(await abierta('terminado'), null, '🔴 no deja crear otra visita');
+});
+
+test('2198af A4b · la vieja cerrada no tapa a la nueva ni vuelve a estorbar cuando la nueva se termina', async () => {
+  // Lo que dicen la agenda y la ficha (`visitasAbiertas`), y quién va según el buscador.
+  const visto = async () => [
+    (await visitasAbiertas(prisma, A, [PLAN])).get(PLAN)?.jobId ?? null,
+    (await buscarRevisiones(A, new Date('2026-12-28T10:00:00Z'), { orden: 'vence', pagina: 1 })).revisiones.map((r) => r.technicians.map((t) => t.name).join())[0],
+  ];
+  Object.assign(T.maintenancePlan[0], { customerId: 1, title: 'Revisión', intervalMonths: 12, maxIntervalMonths: 14, active: true, lastDoneOn: null, nextDueAt: new Date('2027-01-10T11:00:00Z') });
+  T.teamMember = [{ id: 51, merchantId: A, name: 'Vieja' }, { id: 52, merchantId: A, name: 'Nueva' }];
+  T.job = [trabajo(5, { status: 'cerrado', assignedUserId: 51 }), trabajo(9, { merchantId: B, maintenancePlanId: PLAN })];
+  assert.deepEqual(await visto(), [5, 'Vieja'], 'sola, la cerrada cuenta; la de otra empresa no la quita');
+  T.job.push(trabajo(6, { status: 'agendado', assignedUserId: 52 }));
+  assert.deepEqual(await visto(), [6, 'Nueva'], '🔴 enseña la vieja');
+  for (const mas of [{ status: 'terminado' }, { status: 'terminado', archivedAt: new Date() }, { status: 'terminado', maintenanceCompletedOn: new Date() }]) {
+    Object.assign(T.job[2], { archivedAt: null, maintenanceCompletedOn: null }, mas);
+    assert.deepEqual(await visto(), [null, ''], `🔴 la vieja cerrada vuelve a estorbar: ${JSON.stringify(mas)}`);
+  }
+  // Se reabrió la vieja y se cerró la nueva: a la que hay que ir es la vieja.
+  Object.assign(T.job[0], { status: 'en_curso' }); Object.assign(T.job[2], { status: 'cerrado', maintenanceCompletedOn: null });
+  assert.deepEqual(await visto(), [5, 'Vieja']);
 });
 
 test('2198af A5 · una visita terminada vuelve a en curso, salvo que ya se haya creado otra', async () => {

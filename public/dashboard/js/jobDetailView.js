@@ -1007,7 +1007,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
   cita.style.display = cuandoCita ? '' : 'none';
   // SCRUM-2198af · dos alarmas del mismo cliente se veían iguales hasta abrir el parte. Solo llega con los mantenimientos encendidos.
   if (job.instalacion) {
-    instalacion.textContent = 'Instalación: ' + unirCon(' · ', job.instalacion.nombre, job.instalacion.sitio, job.instalacion.ubicacion); // [PENDIENTE microcopy oficial] SCRUM-2198af
+    instalacion.textContent = 'Instalación: ' + unirCon(' · ', job.instalacion.nombre, job.instalacion.sitio, job.instalacion.ubicacion); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
     instalacion.style.display = '';
   }
 

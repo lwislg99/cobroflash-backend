@@ -1414,7 +1414,8 @@ Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`, `tests/scrum219
 seguir. Lo cuenta el servidor en ese momento, con lo contestado en todos los partes del trabajo. La primera vez contesta 409 `revision_incompleta` y no toca
 nada; con `aunqueFalten: true` se termina. Terminar así no completa la revisión.
 
-- Un trabajo **terminado o cerrado** ya no es la visita abierta: la agenda no lo enseña y se puede crear otra.
+- Un trabajo **terminado** ya no es la visita abierta: la agenda no lo enseña y se puede crear otra. Uno **cerrado** sigue contando, como exige `scrum2198h` H4,
+  pero solo si es el último de su revisión: con otra creada después, la agenda, la ficha y el buscador enseñan esa, y al terminarla el viejo no vuelve a estorbar.
 - «Volver a en curso» mira antes, con el mismo cerrojo que «Crear visita», si ya hay otra: 409 `visit_already_open`. Con dos personas a la vez queda una.
 - Dos toques seguidos son uno.
 
@@ -1435,6 +1436,7 @@ Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
 
 ### Límites
 
+- 🟠 Si se cierra el trabajo a medias antes de crear la visita nueva, la revisión sigue sin dejar crear otra hasta archivarlo, como hoy. Está a decidir.
 - 🟠 La visita nueva empieza la lista entera: no arrastra lo contestado en el trabajo que se terminó a medias.
 - 🟠 Si después se firma un parte viejo que ya estaba completo, la revisión se da por hecha aunque la visita nueva siga abierta.
 - 🟠 Desarchivar una visita puede dejar dos abiertas, como antes.

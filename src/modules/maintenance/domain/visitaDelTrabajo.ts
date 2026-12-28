@@ -58,4 +58,4 @@ export async function hayOtraVisitaAbierta(tx: Prisma.TransactionClient, job: Tr
   return !!abierta && abierta.jobId !== job.id;
 }
 
-export const MSG_OTRA_VISITA_ABIERTA = 'esta revisión ya tiene otra visita creada.'; // [PENDIENTE microcopy oficial] SCRUM-2198af
+export const MSG_OTRA_VISITA_ABIERTA = 'esta revisión ya tiene otra visita creada.'; // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)

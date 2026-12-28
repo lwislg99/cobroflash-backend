@@ -26,7 +26,7 @@ export const LISTA_PDF_ROTULOS = {
   nota: 'Nota: ',
   fotos: 'Fotos: ',
   foto: 'Foto {n}',
-  puntoDeLaFoto: 'Punto: {punto}', // [PENDIENTE microcopy oficial] SCRUM-2198af
+  puntoDeLaFoto: 'Punto: {punto}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25303)
   fotoIlegible: 'Esta foto no se puede imprimir.',
   piezas: 'Piezas cambiadas',
   pagina: 'Página {n} de {total}',

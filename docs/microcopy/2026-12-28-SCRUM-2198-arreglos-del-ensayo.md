@@ -1,6 +1,8 @@
 # Terminar una revisión a medias, la instalación del trabajo y las fotos del PDF · SCRUM-2198af
 
-**Pendiente de firma.** Ocho textos. Todo sale solo en empresas con los mantenimientos encendidos.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25303.
+
+Ocho textos. Salen solo en empresas con los mantenimientos encendidos. Las alternativas no se eligieron.
 
 ## Aviso al pulsar «Marcar terminado»
 
