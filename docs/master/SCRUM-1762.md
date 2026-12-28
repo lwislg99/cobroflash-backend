@@ -1217,3 +1217,27 @@ byte. A 360, 390 y 430, también.
 principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
 
 Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
+
+## 28-dic-2026 · SCRUM-1762ba · El «⋯» ya no se cierra solo nada más abrirse
+
+**Medido contra:** `origin/main` = `82761f6586aeca8fcb59ad5480594b3967d29627` · 2026-12-28T08:16:10Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs`
+
+Al pulsar el «⋯», el botón baja 1 px y el navegador a veces lo compensa desplazando la página 1 px. El menú lo tomaba por un desplazamiento y
+se cerraba: se pulsaba y no se veía nada. Por eso `guard:lista-gastos` salía ciego a ratos. Ahora la página puede moverse hasta 2 px, en
+cualquier sentido, desde donde estaba al abrir. Con más se cierra como antes, y también al cambiar el tamaño de la ventana o al mover una caja
+con barra propia. En el móvil (hasta 640 px) no cambia nada: allí el menú no atiende al desplazamiento.
+
+Medido en Edge con el panel de verdad y ratón: Gastos, 1280×900, página recién abierta y bajada 136 px, 60 veces cada uno.
+
+| | Primer toque perdido | La página se movió sola |
+|---|---|---|
+| Antes | 4 de 60 | 4 |
+| Ahora | 0 de 60 | 20 |
+
+El menú sale pegado a su botón, igual que antes: a 5,33 px en casi todas y a 2 px en alguna, antes y ahora.
+
+**Límite:** en yaqu.app no se ha visto perder el toque, en unas 135 cargas. Está reproducido solo en el banco.
+
+Mutaciones: catálogo → tests/scrum1762ba-el-menu-no-se-cierra-solo.test.mjs
