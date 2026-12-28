@@ -319,6 +319,14 @@
     return fraseDelError(e) || 'No se pudo subir la foto.';
   }
 
+  /**
+   * SCRUM-2198aa · quitar una foto del parte o cambiar su texto, y que no llegue: sin frase del servidor, la general de los cambios del parte, que
+   * se LEE de allí como «Quitar».
+   */
+  function fraseDeNoGuardado(e) {
+    return fraseDelError(e) || (window.PARTE_TEXTOS || {}).noSeGuardoElCambio || '';
+  }
+
   /** data-URI de una foto de obra, reducida con `fotoParaGuardar` (SCRUM-2045: sin atajo «tal cual»). */
   function dataUriDe(file) {
     return window.fotoParaGuardar(file, 'obra');
@@ -385,7 +393,7 @@
             } catch (e) {
               // Lo que no se guardó NO se queda en pantalla como si se hubiera guardado.
               casilla.value = guardado;
-              decir(fraseDelError(e));
+              decir(fraseDeNoGuardado(e));
             }
           });
         }(casillas[i]));
@@ -402,15 +410,19 @@
             if (!window.confirm(TEXTOS_VISOR_FOTOS.confirmarQuitar)) return;
             boton.disabled = true;
             decir('');
+            var quitada = false;
             try {
               // La URL, entera y a la vista: la sonda de SCRUM-1185 no reconstruye `base` (un `var`).
               var quedan = await pedir('/admin/partes/' + parte.id + '/fotos/' + boton.getAttribute('data-parte-foto-quitar'), {
                 method: 'DELETE',
               });
+              quitada = true;
               pintarLista(listaDeFotos(quedan) || (await pedir(base)));
             } catch (e) {
               boton.disabled = false;
-              decir(e && e.code === 'foto_en_la_lista' ? TEXTOS_FOTO_EN_LA_LISTA.quitarAntes : fraseDelError(e));
+              // Ya no está (el intento de antes llegó y la respuesta no): se enseña lo que queda, y no hay nada que decir.
+              if (!quitada && e && e.code === 'not_found') { try { await repintar(); return; } catch (_e) { /* se dice abajo */ } }
+              decir(e && e.code === 'foto_en_la_lista' ? TEXTOS_FOTO_EN_LA_LISTA.quitarAntes : quitada ? fraseDelError(e) : fraseDeNoGuardado(e));
             }
           });
         }(botones[i]));

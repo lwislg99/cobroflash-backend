@@ -450,6 +450,8 @@
   var SUBIENDO = 0;
   var SE_QUEDARON_FUERA = 0; // lo que al fallar no queda en ningún sitio: una foto, un tiempo, un dato que YaQu rechaza
   var ESPERA_AL_SALIR_MS = 4000;
+  /** SCRUM-2198aa · lo que «Firma aquí» espera a saber si el tiempo corre en YaQu. Pasado esto decide lo que hay en el móvil: firmar no se queda esperando a la red. */
+  var ESPERA_ANTES_DE_FIRMAR_MS = 3000;
 
   function apuntarLoQueSube(promesa, seQuedaFuera) {
     SUBIENDO += 1;
@@ -545,6 +547,8 @@
   var LO_ESCRITO = {};
   /** Lo último que dejó o leyó ESTA pestaña. Lo demás que haya en el móvil es de otra, y no se borra. */
   var LO_MIO = {};
+  /** SCRUM-2198aa · y lo último dictado que dejó o leyó. */
+  var LO_DICTADO = {};
   function nadaEscrito() { return { campos: {}, corregidas: {}, nuevas: [], sabidas: [], punto: '', lineasTarde: false, sueltos: null }; }
   function hayAlgoEscrito(e) {
     return Object.keys(e.campos).length > 0 || Object.keys(e.corregidas).length > 0 || e.nuevas.length > 0 || !!e.punto || !!e.sueltos;
@@ -632,10 +636,11 @@
     try {
       var clave = cuenta + ':' + parteId;
       var mio = JSON.parse(LO_MIO[clave] || 'null') || nadaEscrito();
-      LO_MIO[clave] = JSON.stringify(e);
+      var loDeAhora = JSON.stringify(e);
       e = conLoDeOtraPestana(e, mio, leerLoEscrito(n, cuenta));
-      if (!hayAlgoEscrito(e)) { window.localStorage.removeItem(`yaqu_parte_escrito_${n}`); return true; }
+      if (!hayAlgoEscrito(e)) { window.localStorage.removeItem(`yaqu_parte_escrito_${n}`); LO_MIO[clave] = loDeAhora; return true; }
       window.localStorage.setItem(`yaqu_parte_escrito_${n}`, JSON.stringify(Object.assign({ cuenta: cuenta, guardadoEn: Date.now() }, e)));
+      LO_MIO[clave] = loDeAhora; // solo lo que ha quedado: si no cabe, no es que lo haya quitado otra pestaña
       return true;
     } catch (_e) { return false; }
   }
@@ -730,9 +735,40 @@
     var texto = suelto.dictado.trim() ? suelto.dictado : String(b.texto || '');
     var punto = suelto.punto.trim();
     if (punto === escrito.punto || puntosPropiosDe(parte).indexOf(punto) !== -1) punto = '';
-    if (texto.trim() || b.respuesta || punto) escrito.sueltos = { dictado: { texto: texto, respuesta: b.respuesta || null, correcciones: b.correcciones || null }, punto: punto };
+    if (texto.trim() || b.respuesta || punto) escrito.sueltos = { dictado: { texto: texto, respuesta: b.respuesta || null, correcciones: b.correcciones || null, mandado: texto === String(b.texto || '') && b.mandado || null }, punto: punto };
     // Las filas a medias no estaban en el móvil: solo se guardan las completas.
     filas.forEach(function (f) { if (!f.ultima && (f.unds || f.desc.trim())) escrito.nuevas.push({ bloque: f.bloque, unds: f.unds, desc: f.desc, dudosa: false, aMedias: false }); });
+  }
+  /**
+   * SCRUM-2198aa · de un parte que ya no se puede tocar: lo que esta pestaña tenía guardado en el móvil y ya no está, lo quitó otra («Quitar», o ya subió).
+   * No se vuelve a guardar ni a enseñar. Lo que ha cambiado aquí desde entonces, o no se llegó a guardar, se queda.
+   */
+  function olvidarLoQuitadoEnOtraPestana(parteId, e, suelto) {
+    var n = idDelBorrador(parteId);
+    var cuenta = cuentaDeAhora();
+    var clave = cuenta + ':' + parteId;
+    var igual = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    if (n === null || cuenta === null) return;
+    try { window.localStorage.getItem(`yaqu_parte_escrito_${n}`); } catch (_e) { return; } // no se puede mirar: no se sabe
+    var hay = leerLoEscrito(n, cuenta) || nadaEscrito();
+    var mio = JSON.parse(LO_MIO[clave] || 'null') || nadaEscrito();
+    ['campos', 'corregidas'].forEach(function (que) {
+      Object.keys(e[que]).forEach(function (k) { if (!hay[que][k] && igual(e[que][k], mio[que][k])) delete e[que][k]; });
+    });
+    var esta = function (filas, f) { return filas.some(function (x) { return igual([x.bloque, x.unds, x.desc], [f.bloque, f.unds, f.desc]); }); };
+    e.nuevas = e.nuevas.filter(function (f) { return esta(hay.nuevas, f) || !esta(mio.nuevas, f); });
+    if (e.punto && !hay.punto && e.punto === mio.punto) e.punto = '';
+    if (e.sueltos && !hay.sueltos && igual(e.sueltos, mio.sueltos)) e.sueltos = null;
+    if (suelto.dictado && !hay.sueltos && suelto.dictado === LO_DICTADO[clave] && !leerBorradorDelDictado(parteId)) suelto.dictado = '';
+  }
+  /**
+   * SCRUM-2198aa · ¿está ya en el parte todo lo dictado? Se sabe si se llegó a mandar entero («Añadir al parte» sin respuesta) y cada línea está en YaQu
+   * y no estaba al mandarla. Con cualquier duda, no: antes avisar de más que callar algo que se ha perdido.
+   */
+  function loDictadoYaEntro(dictado, parte) {
+    var m = dictado && dictado.mandado;
+    if (!m || !Array.isArray(m.lineas) || !m.lineas.length || !Array.isArray(m.sabidas)) return false;
+    return sinLasQueLlegaron(m.lineas.map(function (l) { return { bloque: l.bloque, unds: l.unds, desc: l.descripcion, dudosa: true }; }), parte, m.sabidas).length === 0;
   }
   /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. */
   function pintarLoQueNoSubio(contenedor, parte, escrito) {
@@ -752,7 +788,7 @@
     });
     if (escrito.punto && puntosPropiosDe(parte).indexOf(escrito.punto) === -1) filas.push([TEXTOS.queHayQueHacer, escrito.punto]);
     if (escrito.sueltos) {
-      var dictado = escrito.sueltos.dictado || {};
+      var dictado = loDictadoYaEntro(escrito.sueltos.dictado, parte) ? {} : escrito.sueltos.dictado || {};
       var corregido = dictado.correcciones || {};
       if (String(dictado.texto || '').trim()) filas.push([TEXTOS.dictado, dictado.texto]);
       if (Array.isArray(corregido.desc)) filas.push([TEXTOS.dictado, corregido.desc.map(function (d, i) { return lineaParaLeer({ unds: (corregido.unds || [])[i], descripcion: d }); }).join('; ')]);
@@ -2518,6 +2554,19 @@
     } catch (_e) { /* sin almacén, o no se entiende */ }
     return n;
   }
+  /** SCRUM-2198aa · las que llevan la cuenta en el nombre solo las abre su dueño: si no vuelve, caducan igual, al abrir cualquier parte. */
+  function tirarLasCaducadas() {
+    try {
+      var claves = [];
+      for (var i = 0; i < window.localStorage.length; i++) claves.push(String(window.localStorage.key(i)));
+      claves.filter(function (k) { return /^yaqu_parte_(dictado|lista)_\d+:/.test(k); }).forEach(function (k) {
+        try {
+          var g = JSON.parse(window.localStorage.getItem(k));
+          if (g && !(Number(g.guardadoEn) > Date.now() - VIDA_DEL_BORRADOR_MS)) window.localStorage.removeItem(k);
+        } catch (_e) { /* no se entiende: no se sabe de cuándo es */ }
+      });
+    } catch (_e) { /* sin almacén no hay nada que tirar */ }
+  }
   function leerBorradorDelDictado(parteId) {
     var n = sitioEnEsteMovil('yaqu_parte_dictado_', idDelBorrador(parteId));
     if (n === null) return null;
@@ -2528,6 +2577,7 @@
         window.localStorage.removeItem(`yaqu_parte_dictado_${n}`);
         return null;
       }
+      LO_DICTADO[cuentaDeAhora() + ':' + parteId] = b.texto;
       return b;
     } catch (e) {
       // Sin almacén (ventana privada, bloqueado): no hay nada que recuperar, y no se lanza.
@@ -2542,6 +2592,8 @@
     if (typeof window.sesionCerradaEnEsteMovil === 'function' && window.sesionCerradaEnEsteMovil()) return;
     try {
       var b = leerBorradorDelDictado(parteId) || {};
+      // SCRUM-2198aa · lo que se mandó era lo de antes: con otro texto u otra corrección, ya no dice nada de lo que hay.
+      if (cambios && !cambios.mandado && Object.keys(cambios).some(function (p) { return JSON.stringify(b[p]) !== JSON.stringify(cambios[p]); })) delete b.mandado;
       Object.keys(cambios || {}).forEach(function (p) { b[p] = cambios[p]; });
       if (!String(b.texto || '').trim() && !b.respuesta) {
         window.localStorage.removeItem(`yaqu_parte_dictado_${n}`);
@@ -2550,6 +2602,7 @@
       b.guardadoEn = Date.now();
       if (cuentaDeAhora() !== null) b.cuenta = cuentaDeAhora();
       window.localStorage.setItem(`yaqu_parte_dictado_${n}`, JSON.stringify(b));
+      LO_DICTADO[cuentaDeAhora() + ':' + parteId] = b.texto;
     } catch (e) {
       // Lleno o bloqueado: no se lanza. Lo dictado sigue en pantalla, como antes de SCRUM-1675.
     }
@@ -3458,6 +3511,8 @@
         }
         var yaHabia = (Array.isArray(parte.lineas) ? parte.lineas : []).map(lineaQueSeGuarda);
         var lista = yaHabia.concat(confirmadas.lineas);
+        // SCRUM-2198aa · por si la respuesta no vuelve. Solo si va entero: lo que se queda sin cantidad no ha entrado.
+        if (confirmadas.lineas.length && !confirmadas.sinCantidad) guardarBorradorDelDictado(parteId, { mandado: { lineas: confirmadas.lineas, sabidas: idsDeLasLineas(parte) } });
         var r = !confirmadas.lineas.length ? { lineas: parte.lineas || [] } : await pedir('/admin/partes/' + parteId, {
           method: 'PATCH',
           body: JSON.stringify({ lineas: lista }),
@@ -3696,8 +3751,9 @@
       if (e && e.data && e.data.tiempo) repintar(e.data.tiempo);
       if (e && (e.code === 'tramo_ya_corriendo' || e.code === 'tramo_no_corriendo')) return;
       if (e && e.code === 'tramo_pide_hora_de_fin') { pedirLaHora(); return; }
+      var suFrase = e && e.code === 'parte_locked' && e.data && e.data.message; // SCRUM-2198aa · firmado: repetirlo no va a servir
       avisarDelTiempo(contenedor, e && e.code === 'tramo_fin_antes_que_inicio'
-        ? TEXTOS.tramoFinAntesQueInicio : TEXTOS.noSeGuardoElCambio);
+        ? TEXTOS.tramoFinAntesQueInicio : suFrase || TEXTOS.noSeGuardoElCambio);
     };
     var pedirLaHora = function () {
       var fin = contenedor.querySelector('[data-tramo-fin]');
@@ -3862,6 +3918,7 @@
     var pedir = o.apiRequest || window.apiRequest;
     if (!contenedor || typeof pedir !== 'function') return false;
     pedir = apuntandoLoQueSube(pedir); // SCRUM-2198t
+    tirarLasCaducadas();
     if (dejarDeEscucharLaColaDelParte) { dejarDeEscucharLaColaDelParte(); dejarDeEscucharLaColaDelParte = null; }
     if (dejarDeReleer) dejarDeReleer();
     if (dejarDeSubirSolo) dejarDeSubirSolo();
@@ -3890,7 +3947,10 @@
     var porEscribir = filasPorEscribirDe(contenedor, parteId);
     var suelto = loSueltoDe(contenedor, parteId);
     var yaEscrito = loEscritoEn(parteId);
-    if (!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) guardarLoSuelto(parte, yaEscrito, suelto, porEscribir);
+    if (!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) {
+      olvidarLoQuitadoEnOtraPestana(parteId, yaEscrito, suelto);
+      guardarLoSuelto(parte, yaEscrito, suelto, porEscribir);
+    }
     else if (yaEscrito.sueltos) { // se puede volver a tocar: cada cosa, a su casilla
       if (yaEscrito.sueltos.dictado && !leerBorradorDelDictado(parteId)) guardarBorradorDelDictado(parteId, yaEscrito.sueltos.dictado);
       suelto.punto = suelto.punto || yaEscrito.sueltos.punto;
@@ -5508,10 +5568,25 @@
 
     var PREGUNTA_ANTES_DE_REEMPLAZAR = { cliente: TEXTOS.yaHayFirmaGuardadaCliente, tecnico: TEXTOS.yaHayFirmaGuardadaTecnico };
 
+    /**
+     * SCRUM-2198aa · el tiempo puede haberse puesto en marcha, o parado, desde otro móvil con esta ficha ya abierta. Se pregunta antes de
+     * decidir si se puede firmar. Sin cobertura, si no contesta o si tarda, se decide con lo que hay aquí, como siempre.
+     */
+    var releerElTiempo = async function () {
+      var elDeAntes = parte.tiempo;
+      if (navigator.onLine === false || typeof window.esperarLoQueLaRed !== 'function') return;
+      var r = await window.esperarLoQueLaRed(pedir('/admin/partes/' + parteId), ESPERA_ANTES_DE_FIRMAR_MS);
+      var enYaqu = r.valor && vistaDelTiempo(r.valor) ? r.valor.tiempo : null;
+      // Si mientras tanto se ha pulsado «Parar» aquí, lo de aquí es más nuevo.
+      if (!enYaqu || !sigueEnPantalla() || parte.tiempo !== elDeAntes) return;
+      if (JSON.stringify(enYaqu) !== JSON.stringify(parte.tiempoDeYaqu || elDeAntes)) repintarElTiempo(contenedor, parte, parteId, pedir, enYaqu);
+    };
+    var abriendoLaFirma = false;
+
     [['[data-parte-firmar]', 'cliente'], ['[data-parte-firmar-tecnico]', 'tecnico']].forEach(function (par) {
       var boton = contenedor.querySelector && contenedor.querySelector(par[0]);
       if (!boton || !boton.addEventListener) return;
-      boton.addEventListener('click', async function () {
+      var abrirLaFirma = async function () {
         // 🔴 SCRUM-307 (T1) · EL PAD ENSEÑA LO GUARDADO. Primero se reintenta lo que se quedó sin guardar
         // y se espera a lo que está de camino (el toque en «Firmar» es el que saca el cursor de la
         // casilla). Si con eso ha salido un aviso NUEVO, el pad no se le pone encima: se lee antes. Con
@@ -5527,18 +5602,27 @@
         }
         // SCRUM-307 (T2) · alguien más ha tocado el parte mientras se escribía aquí: se relee y se firma
         // lo que hay. Si no se puede releer se sigue: con la huella vieja, el servidor no firmará lo que no se vio.
+        var acabaDePreguntarse = parte.tiempoRecienLeido === true;
+        delete parte.tiempoRecienLeido;
         if (parte.hayQueReleer) {
           boton.disabled = true;
           var fresco = null;
           try { fresco = await pedir('/admin/partes/' + parteId); } catch (_e) { /* se sigue con lo que hay */ }
           boton.disabled = false;
           if (!sigueEnPantalla()) return;
+          acabaDePreguntarse = true;
           if (fresco) {
+            fresco.tiempoRecienLeido = true;
             await renderParteDetailView(contenedor, parteId, o, fresco);
             var otraVez = contenedor.querySelector(par[0]);
             if (otraVez) otraVez.click();
             return;
           }
+        }
+        if (!acabaDePreguntarse && vistaDelTiempo(parte) && lineasOCeguera(parte) && !parteVacio(parte)) {
+          boton.disabled = true;
+          try { await releerElTiempo(); } finally { boton.disabled = false; }
+          if (!sigueEnPantalla()) return;
         }
         // 🔴 SCRUM-1939 (diseño §2.5) · CON EL TIEMPO CORRIENDO NO SE FIRMA. Un papel firmado con un
         // cronómetro en marcha es un dato que sigue creciendo después de cerrado. Primero «Parar» (o
@@ -5565,10 +5649,16 @@
         // Firmar encima de una firma guardada la REEMPLAZA (la clave de la cola es por parte y
         // tipo). Se puede, pero no en silencio. Se pregunta EN EL CLIC y no al pintar: quien firma
         // sin red y cierra el pad sigue en esta pantalla, pintada cuando no había nada.
-        firmasGuardadasAqui().then(function (guardadas) {
+        await firmasGuardadasAqui().then(function (guardadas) {
           if (guardadas && guardadas[par[1]] && !window.confirm(PREGUNTA_ANTES_DE_REEMPLAZAR[par[1]])) return;
           firmar();
         });
+      };
+      // SCRUM-2198aa · hasta que el pad está delante, otro toque —en este botón o en el de la otra firma— no abre otro.
+      boton.addEventListener('click', async function () {
+        if (abriendoLaFirma || hayPadDeFirmaAbierto()) return;
+        abriendoLaFirma = true;
+        try { await abrirLaFirma(); } finally { abriendoLaFirma = false; }
       });
     });
 
