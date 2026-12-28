@@ -6,14 +6,17 @@ Salen flotando, y solo si al llegar la respuesta la persona ya no está en la pa
 
 ## 1 · Salió bien
 
-> «Trabajo eliminado.»
-> «Trabajo creado.»
-> «Parte creado.»
-> «Revisión creada.»
+> Trabajo eliminado.
+
+> Trabajo creado.
+
+> Parte creado.
+
+> Revisión creada.
 
 ## 2 · No llegó la respuesta al eliminar o archivar, un trabajo o un presupuesto
 
-> «No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.»
+> No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.
 
 ## Sin texto nuevo
 

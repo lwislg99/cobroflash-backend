@@ -1420,7 +1420,7 @@ Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el pla
 Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
 Las peticiones son las mismas.
 
-**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762bf-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
+**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
 o la revisión creados; y, si la respuesta no llega al eliminar o archivar, que no se sabe si se ha hecho. Archivar un presupuesto y el tipo de trabajo, que no
 movían pero se callaban, también dicen ahora cómo han acabado.
 

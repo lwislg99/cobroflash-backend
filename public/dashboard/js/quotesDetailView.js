@@ -335,10 +335,9 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       const r = await apiRequest(`/admin/quotes/${quote.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
       quote.archivedAt = archivar ? ((r && r.archivedAt) || new Date().toISOString()) : null;
       pintarArchivo();
-      const hecho = archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado;
-      avisarALaVista('success', hecho);
+      avisarALaVista('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
       // SCRUM-1762bf · esta ficha ya no está: se dice flotando, y si se ha vuelto a ella se pone al día.
-      if (page.isConnected === false) { showToast(hecho); if (sigueAqui()) renderQuoteDetailView(container, id); }
+      if (page.isConnected === false) { showToast(statusBox.textContent); if (sigueAqui()) renderQuoteDetailView(container, id); }
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): decir «no se pudo» podría ser falso. La
       // ficha se vuelve a leer del servidor, que es quien sabe si quedó archivado.
