@@ -209,6 +209,11 @@ function sigueEnLaFicha(container, page) {
   return [...container.children].some(function (n) { return n.dataset && n.dataset.ficha === page.dataset.ficha; });
 }
 
+/** SCRUM-1762bf · la respuesta no llegó y ya no se está en la ficha, que es la que se vuelve a leer sola. */
+function avisarQueNoSeSabe() {
+  showToast('No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.', 'warn'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+}
+
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
 function preguntarJuntoA(d) {
   const antes = textoLimpio(d.antes);

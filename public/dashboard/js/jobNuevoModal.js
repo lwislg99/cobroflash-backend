@@ -238,7 +238,8 @@ function abrirModalTrabajoNuevo(alCrear) {
       }),
     }).then(function (job) {
       cerrar();
-      if (typeof alCrear === 'function' && (window.location || {}).hash === desde) alCrear(job);
+      if ((window.location || {}).hash !== desde) showToast('Trabajo creado.'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+      else if (typeof alCrear === 'function') alCrear(job);
     }).catch(function () {
       btn.disabled = false;
       aviso('No se ha podido abrir el trabajo.');

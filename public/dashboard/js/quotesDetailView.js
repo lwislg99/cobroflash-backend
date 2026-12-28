@@ -335,14 +335,18 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       const r = await apiRequest(`/admin/quotes/${quote.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
       quote.archivedAt = archivar ? ((r && r.archivedAt) || new Date().toISOString()) : null;
       pintarArchivo();
-      avisarALaVista('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
+      const hecho = archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado;
+      avisarALaVista('success', hecho);
+      // SCRUM-1762bf · esta ficha ya no está: se dice flotando, y si se ha vuelto a ella se pone al día.
+      if (page.isConnected === false) { showToast(hecho); if (sigueAqui()) renderQuoteDetailView(container, id); }
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): decir «no se pudo» podría ser falso. La
       // ficha se vuelve a leer del servidor, que es quien sabe si quedó archivado.
-      if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
+      if (err && err.incierto) { if (sigueAqui()) renderQuoteDetailView(container, id); else avisarQueNoSeSabe(); return; }
       boton.disabled = false;
       // El 409 de archivar trae su motivo para una persona (T10); sin él, el texto de la pantalla.
       avisarALaVista('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));
+      avisarSiNoSeVe(statusBox); // SCRUM-1762bf
     }
   }
 
@@ -496,7 +500,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         else renderQuotesListView(container);
       } catch (err) {
         // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-        if (err && err.incierto) { if (sigueAqui()) renderQuoteDetailView(container, id); return; }
+        if (err && err.incierto) { if (sigueAqui()) renderQuoteDetailView(container, id); else avisarQueNoSeSabe(); return; }
         eliminando = false;
         confirmar.hidden = true;
         ajustarCaja();
@@ -1809,7 +1813,8 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       btnRevision.remove();
     } else if (btnRevision && window.cablearCrearRevision) {
       window.cablearCrearRevision(revBody, (creada) => {
-        if (creada && creada.id != null && window.renderAppView && sigueAqui()) { // SCRUM-1762bf
+        if (!sigueAqui()) showToast('Revisión creada.'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+        else if (creada && creada.id != null && window.renderAppView) {
           window.renderAppView('quotes-detail', { quoteId: creada.id });
         }
       });

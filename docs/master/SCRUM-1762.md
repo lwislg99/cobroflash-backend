@@ -1418,14 +1418,55 @@ Medido en navegador con el panel entero, datos inventados y la red simulada, a 1
 
 Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el plan», y al volver a la ficha le espera el aviso entero junto al plan de ahora.
 Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
-Las peticiones son las mismas y no hay textos nuevos.
+Las peticiones son las mismas.
 
-**Sin aviso todavía, porque no hay texto:** al irse, eliminar un trabajo y crear una revisión, un parte o un trabajo se quedan callados cuando salen bien;
-también una respuesta que no llega al eliminar o archivar.
+**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762bf-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
+o la revisión creados; y, si la respuesta no llega al eliminar o archivar, que no se sabe si se ha hecho. Archivar un presupuesto y el tipo de trabajo, que no
+movían pero se callaban, también dicen ahora cómo han acabado.
+
+**Con el foco de SCRUM-1762bg:** eliminar un trabajo, crear un parte desde su aviso y terminar, a 390 y a 1280. A quien se ha ido no se le mueve el foco, ni
+escribiendo en un buscador ni sin él; sin irse, vuelve donde dice 1762bg.
 
 **Sin tocar, con el mismo defecto o parecido:** lo que cobra, factura, acepta o aprueba, la ficha de la factura y borrar un cliente. La lista de trabajos se
-repinta encima tras sus acciones. Archivar un presupuesto y el tipo de operación del trabajo no mueven, pero su fallo es mudo.
+repinta encima tras sus acciones. En el presupuesto rápido, cerrar la ventana mientras se crea deja un borrador sin decirlo.
 
 **Límite:** no visto en yaqu.app ni en un iPhone.
 
 Mutaciones: catálogo → tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs
+## 28-dic-2026 · SCRUM-1762bg · El teclado entra en el aviso y no toca lo de detrás
+
+**Medido contra:** `origin/main` = `f51fc9c051577171d0538a0acf39af4f8fb69800` · 2026-12-28T12:53:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Las ventanas de Trabajos (`jobsModal`) se abrían sin llevarse el foco. Lo tenían ocho: Agendar, Reagendar, Cerrar trabajo, Eliminar, Parte nuevo,
+Terminar igualmente, Técnicos y Pasar a otro técnico.
+
+- **Al abrir**, el foco entra en la ventana, no en un botón ni en una casilla. Agendar y Reagendar siguen entrando en la fecha, como antes.
+- **Tab y Mayús+Tab** dan la vuelta dentro.
+- **Al cerrar**, por la vía que sea, vuelve al botón o al «⋯» que la abrió. Si la acción repinta la pantalla, al mismo botón de la misma fila; si
+  ya no está, al título de la pantalla. Se mira diez segundos y no se le quita el foco a nadie.
+- **Un Intro apretado** no pulsa dos veces un botón de la ventana, ni el botón al que vuelve el foco.
+
+No había una pieza común que usar: la hoja de cobro y la pregunta de facturar llevan la suya escrita dentro, y no se han tocado.
+
+Medido en Chromium con yaqu.app, los tres ficheros nuevos puestos encima y las respuestas de guardar inventadas, a 390 con toque y a 1280. En los
+dos anchos sale igual:
+
+| | Antes | Ahora |
+|---|---|---|
+| Al abrir, el foco está dentro | Agendar, Reagendar y Parte nuevo | las ocho |
+| De 9 Tab, los que caen fuera | de 2 a 9 | 0 |
+| Al cerrar con «Cancelar» o tocando fuera | se pierde en las ocho | vuelve a quien abrió |
+| Tras confirmar y repintar | se pierde (en Cerrar trabajo de la lista, el aviso sigue abierto) | al botón de su fila o al título |
+| Intro apretado sobre «Abrir parte» | crea el parte sin preguntar | sale el aviso y no se crea |
+| Intro apretado sobre «Marcar terminado», en la ficha | 13 peticiones y 13 avisos | 1 y 1 |
+| Intro apretado sobre «Cerrar trabajo», en el aviso de la lista | 13 peticiones | 1 |
+
+Peticiones y textos, los mismos.
+
+**Límites**
+- Al cerrar un trabajo desde la lista, el aviso se queda abierto después de cerrarlo (en la ficha no). Ya pasaba; no se ha tocado.
+- No se ha mirado en un iPhone ni con un lector de pantalla.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs

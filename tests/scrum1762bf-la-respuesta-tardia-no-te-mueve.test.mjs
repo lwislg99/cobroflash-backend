@@ -18,7 +18,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (sigueAqui()) await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`', a: 'await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (sigueAqui()) await renderQuoteDetailView(container, quote.id); // draft → sent', a: 'await renderQuoteDetailView(container, quote.id); // draft → sent', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "        if (!sigueAqui()) return; // SCRUM-1762bf\n", a: '', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'window.renderAppView && sigueAqui()) { // SCRUM-1762bf', a: 'window.renderAppView) { // SCRUM-1762bf', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (!sigueAqui()) showToast('Revisión creada.');", a: 'if (!sigueAqui()) ;', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (!sigueAqui()) showToast('Revisión creada.');", a: 'if (false) ;', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (page.isConnected === false) { showToast(hecho); if (sigueAqui()) renderQuoteDetailView(container, id); }', a: '', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'showToast(hecho); if (sigueAqui()) renderQuoteDetailView(container, id);', a: 'showToast(hecho);', cae: 'SCRUM-1762bf ④ · se va y vuelve antes de que conteste: la ficha a la que ha vuelto se pone al día' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));\n      avisarSiNoSeVe(statusBox); // SCRUM-1762bf\n", a: "TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));\n", cae: 'SCRUM-1762bf ② · se va y falla: se queda donde está y el fallo se le dice, una vez' },
+  { fichero: 'public/dashboard/js/confirmarEnvio.js', de: "showToast('No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.', 'warn');", a: '', cae: 'SCRUM-1762bf ⑫ · no llega la respuesta al eliminar o archivar: si se ha ido, se le dice que no se sabe; si no, la ficha se vuelve a leer' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: "decirFallo(mensajeDeFallo('No se pudo guardar el tipo de trabajo', e));", a: "setStatus('error', mensajeDeFallo('No se pudo guardar el tipo de trabajo', e));", cae: 'SCRUM-1762bf ② · se va y falla: se queda donde está y el fallo se le dice, una vez' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (sigueAqui() && window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });", a: "if (window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });", cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (!sigueAqui()) { showToast('No se pudo guardar el plan', 'error'); return; }", a: 'if (!sigueAqui()) return;', cae: 'SCRUM-1762bf ⑥ · el plan de cobro había cambiado y se ha ido: se le dice que no se guardó, y al volver sale el aviso entero' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "          if (!sigueAqui()) { showToast('No se pudo guardar el plan', 'error'); return; }\n", a: '', cae: 'SCRUM-1762bf ⑥ · el plan de cobro había cambiado y se ha ido: se le dice que no se guardó, y al volver sale el aviso entero' },
@@ -30,15 +36,16 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quoteRevisiones.js', de: "          if (typeof avisarSiNoSeVe === 'function') avisarSiNoSeVe(aviso); // SCRUM-1762bf\n", a: '', cae: 'SCRUM-1762bf ② · se va y falla: se queda donde está y el fallo se le dice, una vez' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: 'const refrescar = () => (sigueEnLaFicha(container, page) ? refresh() : undefined);', a: 'const refrescar = () => refresh();', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "const decirFallo = (texto) => avisarSiNoSeVe(setStatus('error', texto));", a: "const decirFallo = (texto) => setStatus('error', texto);", cae: 'SCRUM-1762bf ② · se va y falla: se queda donde está y el fallo se le dice, una vez' },
-  { fichero: 'public/dashboard/js/jobDetailView.js', de: "if (sigueEnLaFicha(container, page) && window.renderAppView) window.renderAppView('jobs');", a: "if (window.renderAppView) window.renderAppView('jobs');", cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: "if (!sigueEnLaFicha(container, page)) showToast('Trabajo eliminado.');", a: 'if (false) ;', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "  avisarSiNoSeVe(caja); // SCRUM-1762bf · la hoja se cerró con el guardado en marcha\n", a: '', cae: 'SCRUM-1762bf ② · se va y falla: se queda donde está y el fallo se le dice, una vez' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "      if (!sigueEnLaFicha(container, page)) return; // SCRUM-1762bf\n", a: '', cae: 'SCRUM-1762bf ⑦ · lo que solo lee antes de abrir otra pantalla: si se ha ido, no se abre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "      if (!sigueEnLaFicha(container, page)) return; // SCRUM-1762bf · aún no se ha creado nada\n", a: '', cae: 'SCRUM-1762bf ⑦ · lo que solo lee antes de abrir otra pantalla: si se ha ido, no se abre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "'Editar líneas', () => openAlbEditorSheet(alb, { cur, refresh: refrescar,", a: "'Editar líneas', () => openAlbEditorSheet(alb, { cur, refresh,", cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: 'if (sigueEnLaFicha(container, page)) if (preguntarSiTerminar(', a: 'if (preguntarSiTerminar(', cae: 'SCRUM-1762bf ⑩ · terminar una revisión a medias: la pregunta solo se abre si se sigue en la ficha; si no, se dice que no se ha hecho' },
-  { fichero: 'public/dashboard/js/jobDocsReparto.js', de: 'window.renderAppView && (window.location || {}).hash === desde', a: 'window.renderAppView', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/jobDocsReparto.js', de: "    if ((window.location || {}).hash !== desde) return false;\n", a: '', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
+  { fichero: 'public/dashboard/js/jobDocsReparto.js', de: "if (!abrirElParte(parte, desde)) showToast('Parte creado.');", a: 'abrirElParte(parte, desde);', cae: 'SCRUM-1762bf ① · se va y sale bien: se queda donde está, con el aviso de siempre' },
   { fichero: 'public/dashboard/js/jobDocsReparto.js', de: 'crearElParte = async (desde = alPulsar)', a: 'crearElParte = async (desde = (window.location || {}).hash)', cae: 'SCRUM-1762bf ⑪ · «Abrir parte» lee antes de crear: quien se va durante la lectura tampoco acaba en el parte' },
-  { fichero: 'public/dashboard/js/jobNuevoModal.js', de: ' && (window.location || {}).hash === desde) alCrear(job)', a: ') alCrear(job)', cae: 'SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se sigue en la pantalla' },
+  { fichero: 'public/dashboard/js/jobNuevoModal.js', de: "if ((window.location || {}).hash !== desde) showToast('Trabajo creado.');", a: 'if (false) ;', cae: 'SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se sigue en la pantalla' },
   { fichero: 'public/dashboard/js/jobNuevoModal.js', de: "      if (typeof avisarSiNoSeVe === 'function') avisarSiNoSeVe(alerta); // SCRUM-1762bf · la ventana se cerró\n", a: '', cae: 'SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se sigue en la pantalla' },
   { fichero: 'public/dashboard/js/homeView.js', de: 'window.renderAppView && window.location.hash === desde', a: 'window.renderAppView', cae: 'SCRUM-1762bf ⑨ · el presupuesto rápido se abre solo si se sigue en Inicio' },
   { fichero: 'public/dashboard/js/homeView.js', de: "if (!el) { showToast(msg, 'error'); return; }", a: 'if (!el) return;', cae: 'SCRUM-1762bf ⑨ · el presupuesto rápido se abre solo si se sigue en Inicio' },
@@ -86,6 +93,9 @@ function preparar({ quote = {}, job = {}, falla = false, parar = /^(?!GET)/ } = 
   Object.assign(ctx, { appState: {}, appModoEmision: 'fiscal', appUserRole: 'admin', renderAppView: (v, o) => p.idas.push([v, structuredClone(o)]), showToast: (t, tipo) => p.avisos.push([t, tipo]),
     confirm: () => true, confirmarEmision: async () => true });
   aceptarConfirmacionesDeEnvio(ctx);
+  // `falla: 'incierta'`: la respuesta no llega y vence el plazo, como lo marca `apiRequest`.
+  const pedir = ctx.apiRequest;
+  ctx.apiRequest = (u, o = {}) => pedir(u, o).catch((e) => { throw p.falla === 'incierta' && o.method && o.method !== 'GET' ? Object.assign(new Error('x'), { incierto: true }) : e; });
   p.ctx = ctx;
   p.nodos = () => [...menu, ...todos(ctx.document.body)];
   p.fichas = () => banco.montada.hijos.filter((n) => n.dataset && n.dataset.ficha);
@@ -113,12 +123,14 @@ const CASOS = {
   'enviar por WhatsApp': presupuesto({}, (p) => p.clic(/Enviar por WhatsApp$/), 'POST /admin/quotes/12/send-whatsapp', /^Presupuesto enviado por WhatsApp\.$/, /^No se pudo enviar/),
   'enviar por correo': presupuesto({}, (p) => p.clic(/Enviar por correo$/), 'POST /admin/quotes/12/send-email', /^Presupuesto enviado por correo\.$/, /^No se pudo enviar por correo/),
   'eliminar el presupuesto': presupuesto({}, async (p) => { await p.clic(/^Eliminar/); await p.clicEn('data-eliminar', 'si'); }, 'DELETE /admin/quotes/12', /^Presupuesto eliminado\.$/, /./, 'quotes-list'),
-  'crear una revisión': presupuesto({}, async (p) => { await p.clicEn('data-revision-crear'); await p.clicEn('data-revision-confirmar'); }, 'POST /admin/quotes/12/revisiones', null, /./, 'quotes-detail'),
+  'archivar el presupuesto': presupuesto({ status: 'sent' }, (p) => p.clic(/^Archivar/), 'POST /admin/quotes/12/archivar', /^Presupuesto archivado\.$/, /^No se pudo archivar el presupuesto/, 'queda'),
+  'crear una revisión': presupuesto({}, async (p) => { await p.clicEn('data-revision-crear'); await p.clicEn('data-revision-confirmar'); }, 'POST /admin/quotes/12/revisiones', /^Revisión creada\.$/, /./, 'quotes-detail'),
   'guardar el plan de cobro': presupuesto(CON_PLAN, (p) => p.clic(/^Guardar plan/), 'PATCH /admin/quotes/12/billing-plan', /^✓ Plan de cobro actualizado$/, /^No se pudo guardar el plan$/, 'quotes-detail'),
   'crear el recordatorio': presupuesto({ ...ACEPTADO, maintenance: { enabled: true, suggestion: { title: 'Caldera', matchedConcept: 'Caldera', intervalMonths: 12 } } }, (p) => p.tocar(p.nodos().find((n) => n.id === 'mant-create'), 'crear recordatorio'), 'POST /admin/maintenance', /^Recordatorio creado/, /^No se pudo crear el recordatorio\.$/),
   'cancelar el recordatorio': presupuesto({ ...ACEPTADO, maintenance: { enabled: true, plan: { id: 3, title: 'Caldera', intervalMonths: 12, nextDueAt: '2027-01-01T00:00:00Z' } } }, (p) => p.tocar(p.nodos().find((n) => n.id === 'mant-cancel'), 'cancelar recordatorio'), 'DELETE /admin/maintenance/3', /^Plan de mantenimiento cancelado$/, /^No se pudo cancelar/),
-  'eliminar el trabajo': trabajo({}, async (p) => { await p.clicEn('data-eliminar-trabajo', 'abrir'); await p.clicEn('data-eliminar-trabajo', 'confirmar'); }, 'DELETE /admin/jobs/9', null, ACCION, 'jobs'),
+  'eliminar el trabajo': trabajo({}, async (p) => { await p.clicEn('data-eliminar-trabajo', 'abrir'); await p.clicEn('data-eliminar-trabajo', 'confirmar'); }, 'DELETE /admin/jobs/9', /^Trabajo eliminado\.$/, ACCION, 'jobs'),
   'archivar el trabajo': trabajo({}, (p) => p.clicEn('data-archivo', 'archivar'), 'POST /admin/jobs/9/archivar', /./, /./),
+  'el tipo de trabajo': trabajo({}, (p) => p.clic(/^.{0,4}Una obra o reforma de varios días/), 'PATCH /admin/jobs/9', /^✓ Tipo de trabajo actualizado\.$/, /^No se pudo guardar el tipo de trabajo/, 'queda'),
   'terminar el trabajo': trabajo({}, (p) => p.clic(/^(Marcar (como )?)?[Tt]ermina/), 'PATCH /admin/jobs/9', /./, ACCION),
   'quién va al trabajo': trabajo({}, (p) => p.marcar(), 'PATCH /admin/jobs/9', null, /./),
   'el nombre del trabajo': trabajo({}, (p) => p.escribir('job-nombre', 'Otro'), 'PATCH /admin/jobs/9', null, /^No se pudo guardar el nombre del trabajo\.$/),
@@ -126,8 +138,10 @@ const CASOS = {
   'la dirección': trabajo({}, (p) => p.escribir('job-direccion', 'Calle 2'), 'PATCH /admin/jobs/9', null, /^No se pudo guardar la dirección de la obra\.$/),
   'emitir un albarán': trabajo({ albaranes: [ALBARAN] }, (p) => p.clic(/^Emitir albarán$/), 'POST /admin/albaranes/5/emitir', /^✓ Albarán emitido\.$/, ACCION),
   'editar un albarán': trabajo({ albaranes: [ALBARAN] }, async (p) => { await p.clic(/^Editar líneas$/); await p.clic(/^Guardar/); }, 'PATCH /admin/albaranes/5', /^✓ Albarán actualizado/, /./),
-  'abrir un parte': trabajo({}, (p) => p.clicEn('data-abrir-parte'), 'POST /admin/partes', null, /^No se ha podido abrir el parte/, 'parte-detail', 'warn'),
+  'abrir un parte': trabajo({}, (p) => p.clicEn('data-abrir-parte'), 'POST /admin/partes', /^Parte creado\.$/, /^No se ha podido abrir el parte/, 'parte-detail', 'warn'),
 };
+// Los que solo se dicen si ya se ha ido (SCRUM-1762 comentario 25321), o que sin irse salen en la propia ficha.
+const SOLO_FUERA = ['crear una revisión', 'eliminar el trabajo', 'abrir un parte', 'archivar el presupuesto'];
 
 async function mandar(cual, falla) {
   const c = CASOS[cual];
@@ -177,8 +191,9 @@ test('SCRUM-1762bf ③ · sin irse, todo igual: la ficha se repinta o se va dond
       assert.deepEqual(p.idas, [], `🔴 ${cual}: se va a otra pantalla`);
       assert.equal(p.fichas().length, 1);
       assert.ok(p.fichas()[0] !== antes, `🔴 ${cual}: la ficha ya no se pone al día`);
-    } else assert.deepEqual(p.idas.map(([v]) => v), [c.luego], `🔴 ${cual}: ya no va donde iba`);
-    assert.equal(p.avisos.length, c.bien ? 1 : 0, `🔴 ${cual}: avisos`);
+    } else if (c.luego === 'queda') assert.deepEqual([p.idas, p.fichas()[0] === antes], [[], true], `🔴 ${cual}: sin irse se mueve o se repinta`);
+    else assert.deepEqual(p.idas.map(([v]) => v), [c.luego], `🔴 ${cual}: ya no va donde iba`);
+    assert.equal(p.avisos.length, c.bien && !SOLO_FUERA.includes(cual) ? 1 : 0, `🔴 ${cual}: avisos`);
     const mal = await mandar(cual, true);
     await mal.p.llega();
     assert.deepEqual(mal.p.idas, []);
@@ -190,7 +205,7 @@ test('SCRUM-1762bf ③ · sin irse, todo igual: la ficha se repinta o se va dond
 });
 
 test('SCRUM-1762bf ④ · se va y vuelve antes de que conteste: la ficha a la que ha vuelto se pone al día', async () => {
-  for (const cual of ['enviar por WhatsApp', 'archivar el trabajo']) {
+  for (const cual of ['enviar por WhatsApp', 'archivar el trabajo', 'archivar el presupuesto']) {
     const { c, p } = await mandar(cual, false);
     await p.irse();
     await p.volver(c.vista, c.id, c.hash);
@@ -273,6 +288,20 @@ test('SCRUM-1762bf ⑪ · «Abrir parte» lee antes de crear: quien se va durant
   }
 });
 
+test('SCRUM-1762bf ⑫ · no llega la respuesta al eliminar o archivar: si se ha ido, se le dice que no se sabe; si no, la ficha se vuelve a leer', async () => {
+  for (const cual of ['eliminar el presupuesto', 'archivar el presupuesto', 'eliminar el trabajo', 'archivar el trabajo']) {
+    const { p } = await mandar(cual, 'incierta');
+    await p.irse();
+    await p.llega();
+    quieto(p, cual);
+    assert.deepEqual(p.avisos, [['No hemos podido confirmar si se ha hecho. Comprueba tu conexión y vuelve a mirarlo.', 'warn']], `🔴 ${cual}: se queda sin saberlo`);
+    const dentro = await mandar(cual, 'incierta');
+    await dentro.p.llega();
+    assert.deepEqual([dentro.p.idas, dentro.p.avisos], [[], []]);
+    assert.ok(dentro.p.fichas().length === 1 && dentro.p.fichas()[0] !== dentro.antes, `🔴 ${cual}: la ficha no se vuelve a leer`);
+  }
+});
+
 test('SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se sigue en la pantalla', async () => {
   for (const irse of [true, false]) for (const falla of [true, false]) {
     const p = preparar({ falla });
@@ -289,7 +318,7 @@ test('SCRUM-1762bf ⑧ · el trabajo creado desde su ventana se abre solo si se 
     if (irse) { await p.tocar(n('tn-cerrar'), 'cerrar'); p.ctx.location.hash = '#customers'; }
     await p.llega();
     assert.deepEqual(abiertos, irse || falla ? [] : [2], irse ? '🔴 se ha ido y se le lleva a la ficha' : '🔴 sin irse ya no se abre');
-    assert.deepEqual(p.avisos, irse && falla ? [['No se ha podido abrir el trabajo.', 'error']] : [], '🔴 el fallo no se le dice, o sale dos veces');
+    assert.deepEqual(p.avisos, !irse ? [] : falla ? [['No se ha podido abrir el trabajo.', 'error']] : [['Trabajo creado.', undefined]], '🔴 no se le dice cómo ha acabado, o sale dos veces');
   }
 });
 

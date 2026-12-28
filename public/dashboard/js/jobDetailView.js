@@ -1542,7 +1542,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       refrescar();
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-      if (err && err.incierto) { refrescar(); return; }
+      if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refresh(); else avisarQueNoSeSabe(); return; }
       archivando = false;
       boton.disabled = false;
       decirFallo(mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
@@ -1624,11 +1624,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         await apiRequest(`/admin/jobs/${job.id}`, { method: 'DELETE' });
         cerrarConfirmacion();
         // 204: a la lista de Trabajos, que se relee del servidor y ya no lo trae.
-        if (sigueEnLaFicha(container, page) && window.renderAppView) window.renderAppView('jobs');
+        if (!sigueEnLaFicha(container, page)) showToast('Trabajo eliminado.'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+        else if (window.renderAppView) window.renderAppView('jobs');
       } catch (err) {
         cerrarConfirmacion();
         // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-        if (err && err.incierto) { refrescar(); return; }
+        if (err && err.incierto) { if (sigueEnLaFicha(container, page)) refresh(); else avisarQueNoSeSabe(); return; }
         eliminando = false;
         const textoMotivo = mensajeParaPersona(err, '');
         if (err && err.status === 409 && err.code === 'trabajo_con_documentos' && textoMotivo) {
@@ -2043,7 +2044,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         tipoActual = prev;
         paintTipoCards();
         TIPO_CARDS.forEach((x) => tipoCardEls[x.value].setAttribute('aria-pressed', String(x.value === tipoActual)));
-        setStatus('error', mensajeDeFallo('No se pudo guardar el tipo de trabajo', e));
+        decirFallo(mensajeDeFallo('No se pudo guardar el tipo de trabajo', e));
       }
     });
     tipoCardEls[c.value] = card;
