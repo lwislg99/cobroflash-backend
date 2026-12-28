@@ -76,7 +76,8 @@ const resto = dobleDeLaBase({
   'customer.findFirst': () => structuredClone(E.quote.customer),
   'job.findFirst': () => ({ id: 9, customerId: CLIENTE, titulo: 'Cambio de caldera' }),
   'albaran.findUnique': () => structuredClone(E.albaran),
-  'albaran.update': ({ data }) => { E.tokens.push(data.firmaToken); return Object.assign(E.albaran, data); },
+  'albaran.update': ({ data }) => { if (data.firmaToken) E.tokens.push(data.firmaToken); return Object.assign(E.albaran, data); },
+  'albaran.updateMany': ({ data }) => { E.tokens.push(data.firmaToken); Object.assign(E.albaran, data); return { count: 1 }; }, // SCRUM-2202c
   'emailMessage.create': ({ data }) => { E.correos.push({ createdAt: new Date(), ...data }); return { id: 1 }; },
   'customerEvent.create': ({ data }) => { E.eventos.push(data); return { id: 1 }; },
 });
