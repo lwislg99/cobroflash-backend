@@ -491,6 +491,7 @@
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'btn-secondary btn-sm';
     cancelBtn.textContent = 'Cancelar';
+    cancelBtn.setAttribute('data-cierra-ventana', ''); // SCRUM-1762bm · «Atrás», sin trazo, la cierra por aquí
     btnRow.appendChild(cancelBtn);
 
     const okBtn = document.createElement('button');

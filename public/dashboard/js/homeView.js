@@ -1318,11 +1318,13 @@ function openQuickQuoteModal(prefill) {
 }
 
 let qqEscHandler = null;
+let qqSinEnviar = null; // SCRUM-1762bl · con la pregunta de envío puesta, qué decir si se cierra la ventana
 // SCRUM-1796 · el selector de prefijo del teléfono del cliente nuevo (lo monta `initCustomerAutocomplete`).
 let qqPrefijoTelefono = null;
 function closeQuickQuote() {
   const el = document.getElementById("qq-modal-backdrop");
   if (el) el.remove();
+  if (qqSinEnviar) { const decir = qqSinEnviar; qqSinEnviar = null; decir(); }
   if (qqEscHandler) { document.removeEventListener("keydown", qqEscHandler); qqEscHandler = null; }
 }
 
@@ -1687,6 +1689,10 @@ function avisarGuardadoSinTelefono(err, quote, desde) {
   return true;
 }
 
+function avisarQqSinEnviar() {
+  showToast('Tu presupuesto está guardado, pero no se ha enviado. Lo tienes en Presupuestos.', 'warn'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25329)
+}
+
 async function submitQuickQuote() {
   const alertEl = document.getElementById("qq-alert");
   const btn = document.getElementById("qq-send");
@@ -1806,7 +1812,7 @@ async function submitQuickQuote() {
 
     // SCRUM-1762bj · la ventana se cerró mientras se creaba: ya no hay dónde preguntar si se envía, así que no se envía, y se dice.
     if (btn.isConnected === false) {
-      showToast('Tu presupuesto está guardado, pero no se ha enviado. Lo tienes en Presupuestos.', 'warn'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25329)
+      avisarQqSinEnviar();
       return;
     }
 
@@ -1814,9 +1820,13 @@ async function submitQuickQuote() {
     // lo que sale hacia el cliente se confirma aquí, con su nombre y su teléfono, ANTES del POST de envío.
     // Cancelar (o no poder pintar la confirmación) = no se envía: el presupuesto queda en borrador y se
     // abre su ficha, como en el caso de aprobación de arriba, sin texto nuevo.
+    // SCRUM-1762bl · cerrar la ventana con la pregunta puesta es no enviar, y se dice. Si un intento anterior llegó a salir, no se sabe: se calla.
+    const creado = qqState.creado;
+    qqSinEnviar = creado.intentado ? null : avisarQqSinEnviar;
     const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
       que: 'presupuesto', canal: 'whatsapp', nombre: customerName, contacto: telefonoDelEnvio, junto: btn,
     });
+    qqSinEnviar = null;
     if (!confirmado) {
       closeQuickQuote();
       abrirElPresupuestoQq(quote, desde);
@@ -1825,6 +1835,7 @@ async function submitQuickQuote() {
 
     // 4. Enviar por WhatsApp
     let sendResult;
+    creado.intentado = true;
     try {
       sendResult = await apiRequest(`/admin/quotes/${quote.id}/send-whatsapp`, {
         method: "POST",
@@ -1914,7 +1925,7 @@ function openHomePrefsPanel() {
           </label>`).join('')}
       </div>
       <div class="home-prefs-botones">
-        <button id="hp-cancel" class="btn-ghost btn-sm">Cancelar</button>
+        <button id="hp-cancel" class="btn-ghost btn-sm" data-cierra-ventana>Cancelar</button>
         <button id="hp-save" class="btn-primary btn-sm">Guardar</button>
       </div>
     </div>`;

@@ -216,6 +216,7 @@ async function renderJobsView(container) {
     ? await cargarCompanerosParaPasar(() => apiRequest('/admin/jobs/companeros')) : [];
   if (window.appUserRole === 'admin') try {
     const r = await apiRequest('/admin/team');
+    recordarEquipoParaAgendar(r); // SCRUM-1762bo · «Agendar» lo trae puesto
     equipo = (Array.isArray(r) ? r : (r && r.miembros) || []).filter((m) => m && m.id != null);
   } catch { equipo = []; }
 
@@ -1344,7 +1345,12 @@ function jobRow(j, container, equipo) {
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: el dinero es admin-only (403)
 
   const laLista = pantallaDeAhora();
-  const refresh = () => { if (pantallaDeAhora() === laLista) renderJobsView(container); };
+  const repintarYa = (() => {
+    const refresh = () => { if (pantallaDeAhora() === laLista) renderJobsView(container); };
+    return refresh;
+  })();
+  // SCRUM-1762bl · se espera a que se deje de escribir en los filtros. El cobro no: usa `repintarYa`.
+  const refresh = () => repintarAlSoltar(container, repintarYa);
   // SCRUM-1762bi · `alGuardar` corre solo si ha salido bien, y antes de repintar la lista.
   const patch = async (body, okMsg, alGuardar) => {
     try {
@@ -1353,6 +1359,8 @@ function jobRow(j, container, equipo) {
       if (alGuardar) alGuardar();
       refresh();
     } catch (err) {
+      // SCRUM-1762bl · la respuesta no llegó: puede estar hecho. Se dice y se vuelve a leer del servidor.
+      if (err && err.incierto) { avisarQueNoSeSabe(); if (alGuardar) alGuardar(); if (pantallaDeAhora() === laLista) refresh(); return; }
       // SCRUM-1762bj · si se ha ido, la pregunta no se le abre encima: se le dice que no se ha guardado.
       if (pantallaDeAhora() === laLista) if (preguntarSiTerminar(err, () => patch({ ...body, aunqueFalten: true }, okMsg))) return; // SCRUM-2198af
       if (err?.data?.error === 'invalid_transition') showToast('Ese cambio de estado no está permitido.', 'error');
@@ -1636,6 +1644,7 @@ function jobRow(j, container, equipo) {
     cobrarBtn.textContent = `💰 Cobrar el resto (${fmtMoneyEs(j.remaining.amount, j.remaining.currency)})`;
     cobrarBtn.addEventListener('click', async (ev) => {
       const b = ev.currentTarget;
+      const refresh = repintarYa; // SCRUM-1762bl · un botón de cobro ya usado no se queda a la vista
       // SCRUM-2169 · crea una factura y manda un WhatsApp: se pregunta antes, como en la ficha del trabajo. Sin
       // confirmar (o sin la pieza cargada) no se crea ni se manda nada.
       const cli = j.customer || {};
