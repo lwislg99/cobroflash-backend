@@ -1443,7 +1443,6 @@ Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
 - 🟠 Un «mal» sin decir qué falla cuenta como sin contestar, también en este aviso.
 - 🟠 Quien tenga abierto el panel de antes verá un error al terminar una revisión a medias hasta que recargue.
 - 🟠 Si el servidor rechaza el paro (400), el tiempo vuelve a correr, se dice, y la firma guardada espera hasta que se pare bien.
-
 ## 2198ah · Traer instalaciones: cada aviso dice en qué columna está
 
 **Puesto:** S4 · **Rama:** `scrum-2198ah-aviso-con-su-columna` · 28-dic-2026
