@@ -329,6 +329,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198g-revision-postgres.test.mjs': 5,
   // SCRUM-2198ai: hasta cuándo se copia de las fichas y qué queda firmado; el JSON lo compara y lo reordena el motor, y las dos firmas a la vez las ordena él.
   'scrum2198ai-postgres.test.mjs': 10,
+  // SCRUM-2198am · la revisión de fuera: el mismo envío a la vez, «Crear visita» y una firma entre medias. Los cerrojos los pone el motor.
+  'scrum2198am-postgres.test.mjs': 4,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
   'scrum2198p-postgres.test.mjs': 1,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.

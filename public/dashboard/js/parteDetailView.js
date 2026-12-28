@@ -3178,7 +3178,11 @@
     var boton = contenedor.querySelector && contenedor.querySelector('[data-parte-whatsapp]');
     if (!boton) return;
     var aviso = contenedor.querySelector('[data-parte-whatsapp-aviso]');
-    var decir = function (texto) { aviso.textContent = texto; aviso.hidden = !texto; };
+    var decir = function (texto) { aviso.className = 'alert error'; aviso.textContent = texto; aviso.hidden = !texto; };
+    // SCRUM-2202h · no se sabe si salió: lo dice el servidor, o no ha dado motivo y se lee `envioSinConfirmar`. En ámbar, no en rojo.
+    var enDuda = function (data) {
+      return !!data && data.error === 'envio_sin_confirmar' || !window.mensajeParaPersona({ data: data }, '');
+    };
     var envio = parte.envioWhatsApp;
     boton.addEventListener('click', async function () {
       if (boton.disabled) return;
@@ -3191,10 +3195,11 @@
       boton.disabled = true;
       try {
         var d = await pedir('/admin/partes/' + parteId + '/enviar-whatsapp', { method: 'POST' });
-        if (window.waSendFailed(d)) { decir(window.mensajeParaPersona({ data: d }, TEXTOS.envioSinConfirmar)); boton.disabled = false; return; }
+        if (window.waSendFailed(d)) { decir(window.mensajeParaPersona({ data: d }, TEXTOS.envioSinConfirmar)); if (enDuda(d)) window.avisoDeNoSeSabe(aviso); boton.disabled = false; return; }
       } catch (e) {
         // SCRUM-1233n · sin frase del servidor (un 500, un corte) no se sabe si salió: no se dice que no.
         decir(window.mensajeParaPersona(e, TEXTOS.envioSinConfirmar));
+        if (enDuda(e && e.data)) window.avisoDeNoSeSabe(aviso);
         boton.disabled = false;
         return;
       }
