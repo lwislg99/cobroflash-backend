@@ -1330,6 +1330,7 @@ let companerosParaPasarEnLaLista = [];
 function jobRow(j, container, equipo) {
   const tr = document.createElement('tr');
   tr.className = 'jobs-fila';
+  tr.setAttribute('data-trabajo', j.id); // SCRUM-1762bg · para devolver el foco a esta fila cuando la lista se repinta
 
   const fecha = j.scheduledAt
     ? new Date(j.scheduledAt).toLocaleString('es-ES', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
