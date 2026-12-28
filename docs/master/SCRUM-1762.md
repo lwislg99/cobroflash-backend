@@ -1747,3 +1747,25 @@ una en `JSON_CON_DATO_PERSONAL`. Queda SIN decidir si la copia se conserva o se 
 En `scrum2187` cambian tres mutaciones de su catálogo, no una comprobación. Con Postgres, aparte: `tests/scrum1762ar-postgres.test.mjs`.
 
 Mutaciones: catálogo → tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bp · Lo escrito no se pierde si falla el guardado, y el doble clic en «Agendar» no abre otro trabajo
+
+**Medido contra:** `origin/main` = `0bb6c708a1e5c2f2ada1e64494c54fffdbe5a473` · 2026-12-28T20:04:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bp-lo-escrito-no-se-pierde.test.mjs`
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Ficha: falla el guardado de la dirección, el nombre o la tarea mientras se vuelve a escribir en ese campo | vuelve el valor viejo a mitad de tecleo y se guarda un trozo | sigue lo escrito, sale el aviso de siempre y al salir se guarda entero |
+| Ficha: falla la tarea mientras se escribe la dirección | se pierde el texto; al guardar la dirección, también el aviso | se quedan los dos; al volver a la tarea y salir, se reintenta |
+| Lista: doble clic en «Agendar» o en «Cancelar» de su ventana | el segundo abre el trabajo de debajo (con «Agendar», visto solo a 1280) | no hace nada; el clic siguiente responde |
+
+En las notas internas, lo que se escribía mientras se guardaban se daba por guardado y no se mandaba: ahora también se guarda al salir. Sin seguir escribiendo,
+un fallo deja el campo con el valor guardado, igual que antes (lo exige SCRUM-1895). Sin textos nuevos.
+
+**Límites:** mientras quede un campo sin guardar, la ficha no se vuelve a pintar por otros cambios que no sean cobrar o facturar; esos sí la pintan y se llevan lo escrito.
+Lo no guardado se pierde al salir de la ficha. No visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bp-lo-escrito-no-se-pierde.test.mjs
