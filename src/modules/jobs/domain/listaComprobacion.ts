@@ -6,7 +6,8 @@
 // visita. La segunda visita copia la lista de la primera, no la de la empresa: editarla entre medias no cambia una
 // revisión empezada. Qué vale como contestado lo decide `listasDeAlarmas.ts`; aquí no se repite.
 //
-// La lista entra en lo que se firma (`contenidoCanonicoParte`, versión 3).
+// La lista entra en lo que se firma (`contenidoCanonicoParte`): versión 4, con la marca, el modelo y el nº de serie de cada
+// aparato y el nº de autorización de la empresa (SCRUM-2198ai); versión 3 en los partes que se abrieron sin esos datos.
 import { createHash } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { isFlagEnabled } from '../../../core/flags';
@@ -22,13 +23,19 @@ import {
 import { PARTE_CONTENIDO_VERSION_ACTUAL } from './parteTrabajo';
 
 /** Lo que se copia de la instalación y de cada detector: si luego se borra, el parte sigue diciendo cuál era. */
-type EquipoCopiado = { id: number; nombre: string; ubicacion: string | null };
+type EquipoCopiado = {
+  id: number; nombre: string; ubicacion: string | null;
+  // SCRUM-2198ai · faltan en los partes abiertos antes, y ahí se quedan sin ellos. `null` = la ficha no lo dice.
+  marca?: string | null; modelo?: string | null; serie?: string | null;
+};
 
 /** La forma de `ParteTrabajo.checklist`. */
 export type ListaDelParte = ListaContestada & {
   lista: { id: number; nombre: string; version: number; norma: string | null; fechaNorma: string | null; items: PuntoDeLista[] };
   instalacion: EquipoCopiado | null;
   elementos: EquipoCopiado[];
+  /** SCRUM-2198ai · el nº de autorización de la empresa. Si la clave está, la copia lleva los datos de las fichas. */
+  autorizacion?: string | null;
   /** Lo que se contesta en esta visita: en la primera, todo; después, solo lo que quedó pendiente. */
   casillas: Casilla[];
 };
@@ -37,9 +44,12 @@ export type ListaDelParte = ListaContestada & {
 export const listaDelParte = (parte: { checklist?: unknown }): ListaDelParte | null =>
   (parte.checklist ?? null) as ListaDelParte | null;
 
-/** La versión con la que se sella ESTE parte: la 3 si lleva lista; si no, la de siempre. */
+/** SCRUM-2198ai · ¿la copia lleva los datos de las fichas? Los partes abiertos antes no, firmados o no: no se rellenan. */
+export const llevaLosDatosDeLasFichas = (parte: { checklist?: unknown }): boolean => listaDelParte(parte)?.autorizacion !== undefined;
+
+/** La versión con la que se sella ESTE parte: la dice su copia. 4 con los datos de las fichas; 3 con lista sin ellos; si no, la de siempre. */
 export const versionDeContenido = (parte: { checklist?: unknown }): number =>
-  (listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL);
+  llevaLosDatosDeLasFichas(parte) ? 4 : (listaDelParte(parte) ? 3 : PARTE_CONTENIDO_VERSION_ACTUAL);
 
 const misma = (a: Casilla, b: Casilla) => a.puntoId === b.puntoId && a.elementoId === b.elementoId;
 const idsDe = (equipos: readonly EquipoCopiado[]) => equipos.map((e) => e.id);
@@ -47,6 +57,55 @@ const idsDe = (equipos: readonly EquipoCopiado[]) => equipos.map((e) => e.id);
 /** ¿Está hecha la revisión ENTERA con lo contestado en estas visitas? */
 export const revisionCompleta = (l: ListaDelParte, visitas: readonly { checklist?: unknown }[]): boolean =>
   estaCompleta(l.lista.items, idsDe(l.elementos), visitas.flatMap((v) => listaDelParte(v)?.respuestas ?? []));
+
+type Lector = Pick<PrismaClient, 'parteTrabajo' | 'equipment' | 'merchant'>;
+type ParteConFicha = { id: number; merchantId: number; jobId: number | null; estado: string; checklist?: unknown };
+
+const FICHA = { brand: true, modelName: true, serialNumber: true } as const;
+const deSuFicha = (e: { brand: string | null; modelName: string | null; serialNumber: string | null }) => ({
+  marca: e.brand?.trim() || null, modelo: e.modelName?.trim() || null, serie: e.serialNumber?.trim() || null,
+});
+
+/**
+ * SCRUM-2198ai · EL PARTE CON LO QUE DICEN HOY LAS FICHAS: marca, modelo y nº de serie de cada aparato, y el nº de
+ * autorización. Solo mientras nadie lo ha firmado y es la única visita con lista; después, lo que se copió. No escribe
+ * nada: lo guarda la firma (`guardarLaFicha`). Un aparato que ya no está conserva lo copiado.
+ */
+export async function conLaFichaDeAhora<P extends ParteConFicha>(db: Lector, parte: P): Promise<P> {
+  const l = listaDelParte(parte);
+  if (!l || !llevaLosDatosDeLasFichas(parte) || parte.estado !== 'borrador') return parte;
+  const { merchantId, jobId } = parte;
+  const otras = jobId == null ? [] : await db.parteTrabajo.findMany({ where: { merchantId, jobId, id: { not: parte.id } }, select: { checklist: true } });
+  if (otras.some((o) => listaDelParte(o))) return parte;
+  const ids = idsDe([...(l.instalacion ? [l.instalacion] : []), ...l.elementos]);
+  const [empresa, fichas] = await Promise.all([
+    db.merchant.findUnique({ where: { id: merchantId }, select: { licenseNumber: true } }),
+    ids.length === 0 ? [] : db.equipment.findMany({ where: { merchantId, id: { in: ids } }, select: { id: true, ...FICHA } }),
+  ]);
+  const poner = (e: EquipoCopiado): EquipoCopiado => {
+    const ficha = fichas.find((f) => f.id === e.id);
+    return ficha ? { ...e, ...deSuFicha(ficha) } : e;
+  };
+  const checklist: ListaDelParte = {
+    ...l, instalacion: l.instalacion && poner(l.instalacion), elementos: l.elementos.map(poner), autorizacion: empresa?.licenseNumber?.trim() || null,
+  };
+  return { ...parte, checklist };
+}
+
+/**
+ * SCRUM-2198ai · deja escrito en el parte lo que se copió de las fichas (`ahora`), dentro de la transacción de quien llama.
+ * `false` si entre medias alguien firmó con otra cosa o guardó una respuesta: entonces no se ha escrito nada.
+ */
+export async function guardarLaFicha(tx: Prisma.TransactionClient, leido: ParteConFicha, ahora: ParteConFicha): Promise<boolean> {
+  if (leido.checklist === ahora.checklist || JSON.stringify(leido.checklist) === JSON.stringify(ahora.checklist)) return true;
+  const checklist = ahora.checklist as Prisma.InputJsonValue;
+  const suyo = { id: leido.id, merchantId: leido.merchantId };
+  const { count } = await tx.parteTrabajo.updateMany({
+    where: { ...suyo, estado: 'borrador', checklist: { equals: leido.checklist as Prisma.InputJsonValue } }, data: { checklist },
+  });
+  // Las dos firmas a la vez: la otra ya lo dejó escrito igual.
+  return count > 0 || (await tx.parteTrabajo.findFirst({ where: { ...suyo, checklist: { equals: checklist } }, select: { id: true } })) !== null;
+}
 
 /**
  * La lista con la que nace un parte de este trabajo, o `null` si no lleva: no es una revisión, ya está completa, su
@@ -58,16 +117,21 @@ export async function listaParaLaVisita(
   job: { id: number; maintenancePlanId: number | null; maintenanceCompletedOn: Date | null },
 ): Promise<ListaDelParte | null> {
   if (job.maintenancePlanId == null || job.maintenanceCompletedOn != null) return null;
-  const merchant = await tx.merchant.findUnique({ where: { id: merchantId }, select: { id: true, country: true, flags: true } });
+  const merchant = await tx.merchant.findUnique({ where: { id: merchantId }, select: { id: true, country: true, flags: true, licenseNumber: true } });
   if (!merchant || !isFlagEnabled('MAINTENANCE_ENABLED', { merchant })) return null;
 
   const visitas = await tx.parteTrabajo.findMany({
-    where: { merchantId, jobId: job.id }, orderBy: { id: 'asc' }, select: { checklist: true, firmadoTecnicoAt: true },
+    where: { merchantId, jobId: job.id }, orderBy: { id: 'asc' }, select: { id: true, merchantId: true, jobId: true, estado: true, checklist: true, firmadoTecnicoAt: true },
   });
   const primera = visitas.map(listaDelParte).find((l) => l !== null);
   if (primera) {
     const contestado = visitas.flatMap((v) => (v.firmadoTecnicoAt ? listaDelParte(v)?.respuestas ?? [] : []));
-    return { ...primera, casillas: sinContestar(primera.lista.items, idsDe(primera.elementos), contestado), respuestas: [], piezas: [] };
+    // SCRUM-2198ai · desde la segunda visita ya no se vuelve a copiar de las fichas: la primera, si está sin firmar, se queda
+    // con lo de hoy, y las dos dicen lo mismo. Si justo alguien la guarda o la firma, las dos se quedan con lo que tenía.
+    const abierta = visitas.find((v) => listaDelParte(v) === primera)!;
+    const alDia = await conLaFichaDeAhora(tx, abierta);
+    const copiada = await guardarLaFicha(tx, abierta, alDia) ? listaDelParte(alDia) as ListaDelParte : primera;
+    return { ...copiada, casillas: sinContestar(primera.lista.items, idsDe(primera.elementos), contestado), respuestas: [], piezas: [] };
   }
 
   const plan = await tx.maintenancePlan.findFirst({
@@ -79,9 +143,9 @@ export async function listaParaLaVisita(
   const equipos = plan.equipmentId === null ? [] : await tx.equipment.findMany({
     where: { merchantId, OR: [{ id: plan.equipmentId }, { parentId: plan.equipmentId }] },
     orderBy: { id: 'asc' },
-    select: { id: true, parentId: true, name: true, location: true },
+    select: { id: true, parentId: true, name: true, location: true, ...FICHA },
   });
-  const copiar = (e: (typeof equipos)[number]): EquipoCopiado => ({ id: e.id, nombre: e.name, ubicacion: e.location });
+  const copiar = (e: (typeof equipos)[number]): EquipoCopiado => ({ id: e.id, nombre: e.name, ubicacion: e.location, ...deSuFicha(e) });
   const instalacion = equipos.find((e) => e.id === plan.equipmentId);
   const lista: ListaDelParte = {
     lista: {
@@ -91,6 +155,7 @@ export async function listaParaLaVisita(
     },
     instalacion: instalacion ? copiar(instalacion) : null,
     elementos: equipos.filter((e) => e !== instalacion).map(copiar),
+    autorizacion: merchant.licenseNumber?.trim() || null,
     casillas: [], respuestas: [], piezas: [],
   };
   return { ...lista, casillas: sinContestar(lista.lista.items, idsDe(lista.elementos), []) };
