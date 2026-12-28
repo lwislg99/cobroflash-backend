@@ -30,6 +30,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** Espera a que se cumpla, no un tiempo fijo: con la máquina cargada la respuesta llega tarde. Pasado el tope sigue, y cae la comprobación. */
+const hasta = async (seCumple, tope = 5000) => {
+  const fin = Date.now() + tope;
+  const ya = () => { try { return !!seCumple(); } catch { return false; } }; // lo que mira aún no está pintado
+  while (!ya() && Date.now() < fin) await espera(5);
+};
 const resp = (status, j) => ({ ok: status < 400, status, headers: { get: () => 'application/json' }, json: async () => j, text: async () => JSON.stringify(j) });
 const FALLO_WA = { sent: false, error: 'whatsapp_send_failed', message: 'No se pudo enviar por WhatsApp.' };
 const FIRMADO = { estado: 'firmado', modoValoracion: 'SIN_VALORAR', quote: { id: 7, number: 12 } };
@@ -102,6 +108,7 @@ test('SCRUM-1762ak · el fallo se trae a la vista y se anuncia', async () => {
   await p.clic(p.accion('btnWhatsApp'), 100, 100);
   assert.deepEqual(p.traidos, [], '🔴 el «Procesando…» de antes de la pregunta se lleva la página lejos de ella');
   await p.clic(p.dato('data-confirmar-envio-enviar'));
+  await hasta(() => p.traidos.some(([, t]) => t !== 'Procesando…'));
   assert.deepEqual(p.traidos, [['status', 'Procesando…'], ['alert', 'No se pudo enviar por WhatsApp.']]);
 });
 
@@ -191,11 +198,12 @@ test('SCRUM-1762ak · el WhatsApp y la foto que salen bien lo dicen, después de
 test('SCRUM-1762ak · el foco vuelve al botón, también al repintarse', async () => {
   const mal = await abrir(FIRMADO, { contesta: resp(200, FALLO_WA) });
   await enviar(mal, 'btnWhatsApp');
+  await hasta(() => mal.foco() === mal.accion('btnWhatsApp'));
   assert.ok(mal.foco() === mal.accion('btnWhatsApp'), '🔴 tras el fallo el foco se queda en ninguna parte');
   const bien = await abrir({ estado: 'borrador' }, { contesta: resp(200, { ok: true }) });
   bien.alb.estado = 'emitido';
   await enviar(bien, 'btnEmitir', 'data-confirmar-emision-seguir');
-  await espera(30);
+  await hasta(() => bien.foco() === bien.accion('btnEnviarFirmar'));
   assert.ok(bien.foco() === bien.accion('btnEnviarFirmar'), '🔴 al repintarse el foco no llega a la barra nueva');
 });
 
