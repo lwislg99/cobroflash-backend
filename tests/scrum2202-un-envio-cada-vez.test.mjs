@@ -117,6 +117,10 @@ const enLosCuatro = (fn) => callado(async () => {
   }
   assert.equal(vistos, 4, '🔴 CIEGO: no se han recorrido los cuatro envíos');
 });
+async function hasta(condicion, que) {
+  for (let i = 0; i < 1000; i += 1) { if (condicion()) return; await new Promise((r) => setTimeout(r, 5)); }
+  throw new Error(`CIEGO: no ha llegado a pasar «${que}»`);
+}
 const pasan = (ms) => { for (const f of E.tabla.filas) f.createdAt = new Date(f.createdAt.getTime() - ms); };
 
 test('SCRUM-2202 · dos a la vez: sale uno y los dos contestan que salió', enLosCuatro(async ({ manda }, nombre) => {
@@ -191,8 +195,7 @@ test('SCRUM-2202 · el albarán sin respuesta no dice que ha fallado: usa la fra
 test('SCRUM-2202 · si el proceso muere a medias, a los dos minutos se puede volver a enviar', enLosCuatro(async ({ manda }, nombre) => {
   E.contesta = () => new Promise(() => {}); // nunca vuelve
   manda();
-  await new Promise((r) => setTimeout(r, 60));
-  assert.equal(E.salidas.length, 1, 'CIEGO: el primero no ha llegado a mandar');
+  await hasta(() => E.salidas.length === 1, 'el primero ha llegado a mandar');
   E.contesta = () => ({ ok: true });
   pasan(121_000);
   assert.equal((await manda()).ok, true, nombre);
@@ -223,7 +226,8 @@ test('SCRUM-2202 · el historial del cliente lo apunta una vez, por WhatsApp y p
       return r;
     };
     const r = await Promise.all([pedir(), pedir()]);
-    await new Promise((ok) => setImmediate(ok));
+    await hasta(() => E.eventos.length > 0, 'la línea del historial');
+    await new Promise((ok) => setTimeout(ok, 50)); // y sitio para una segunda, si la hubiera
     assert.deepEqual(r.map((x) => x.sent), [true, true], ruta);
     assert.deepEqual([E.salidas.length, E.eventos.length], [1, 1], `🔴 ${ruta}: envíos y líneas del historial`);
   }
@@ -256,7 +260,7 @@ test('SCRUM-2202 · el que acaba tarde no toca la reserva de otro', callado(asyn
   const envio = (documentoId) => ({ merchantId: MERCHANT, tipo: 'albaran_firmado', documentoId, destino: '34000000001', contenido: 1 });
   let acaba;
   const lento = unEnvioCadaVez(envio(1), () => new Promise((r) => { acaba = () => r({ como: 'no_salio', resultado: 'lento' }); }), base);
-  await new Promise((r) => setTimeout(r, 20));
+  await hasta(() => acaba, 'el lento está mandando');
   pasan(121_000);
   await unEnvioCadaVez(envio(2), async () => ({ como: 'salio', resultado: 'otro' }), base);
   acaba();
