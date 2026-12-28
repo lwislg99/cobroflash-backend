@@ -68,22 +68,23 @@ if (process.argv[2] === 'uno') {
   const merchantId = negocio.id;
   let fallos = 0;
   try {
-    const cliente = await prisma.customer.create({ data: { merchantId, name: 'Clienta', phone: '34000002202', email: 'c@example.invalid' } });
-    const trabajo = await prisma.job.create({ data: { merchantId, customerId: cliente.id, titulo: 'Caldera' } });
     let n = 0;
+    // Cada caso, con su cliente y su trabajo recién creados: así también se ve lo que el propio envío les escribe.
     const documentos = async (tipo) => {
       n += 1;
+      const cliente = await prisma.customer.create({ data: { merchantId, name: 'Clienta', phone: '34000002202', email: 'c@example.invalid' } });
+      const trabajo = await prisma.job.create({ data: { merchantId, customerId: cliente.id, titulo: 'Caldera' } });
       const quote = await prisma.quote.create({ data: { merchantId, customerId: cliente.id, quoteNumber: n, total: '100', currency: 'EUR', lines: [] } });
       const albaran = await prisma.albaran.create({ data: {
         merchantId, jobId: trabajo.id, numero: `ALB-${n}`, fecha: new Date(), lineas: [], estado: tipo === 'firmado' ? 'firmado' : 'emitido',
       } });
       return { quote, albaran };
     };
-    const tanda = async (tipo, d, cuantos, como = 'ok') => {
+    const tanda = async (tipo, d, cuantos, como = 'ok', desfase = 0) => {
       const carpeta = temporal('yaqu-2202-');
       const hora = Date.now() + 2_500 + cuantos * 500;
-      const r = await Promise.all(Array.from({ length: cuantos }, () => new Promise((ok) => {
-        const p = spawn(process.execPath, [YO, 'uno', tipo, d.quote.id, d.albaran.id, carpeta, hora, como].map(String), { env: process.env });
+      const r = await Promise.all(Array.from({ length: cuantos }, (_x, i) => new Promise((ok) => {
+        const p = spawn(process.execPath, [YO, 'uno', tipo, d.quote.id, d.albaran.id, carpeta, hora + i * desfase, como].map(String), { env: process.env });
         let fuera = '';
         p.stdout.on('data', (x) => { fuera += x; });
         p.stderr.on('data', (x) => process.stderr.write(x));
@@ -132,6 +133,9 @@ if (process.argv[2] === 'uno') {
           mira(`${tipo}: pasados dos minutos`, await tanda(tipo, d, 1), { salieron: 1, r: 'ok' });
         }
       }
+      for (const desfase of [0, 50, 100, 200, 400, 800, 1500, 3000]) {
+        mira(`${tipo}: el segundo, ${desfase} ms después`, await tanda(tipo, await documentos(tipo), 2, 'ok', desfase), { salieron: 1, r: 'ok ok' });
+      }
       const f = await documentos(tipo);
       await tanda(tipo, f, 1);
       await avisan(tipo, f, true);
@@ -148,6 +152,19 @@ if (process.argv[2] === 'uno') {
       mira(`${tipo}: el proceso muere mandando`, await tanda(tipo, m, 1, 'muere'), { salieron: 1, r: 'muerto' });
       await pasan(121_000);
       mira(`${tipo}: y luego se puede`, await tanda(tipo, m, 1), { salieron: 1, r: 'ok' });
+    }
+    const { portalUrlDelCliente } = dist('modules/system/customerAdmin.js');
+    const entretanto = {
+      'sale también por correo': (e) => tanda('correo', e, 1),
+      'se abre el portal del cliente desde el panel': (e) => portalUrlDelCliente(merchantId, e.quote.customerId),
+      'una nota en la ficha del cliente': (e) => prisma.customer.update({ where: { id: e.quote.customerId }, data: { notes: 'Llamar por la tarde' } }),
+      'una nota interna en el presupuesto': (e) => prisma.quote.update({ where: { id: e.quote.id }, data: { internalNotes: 'Ojo con el acceso' } }),
+    };
+    for (const [que, pasa] of Object.entries(entretanto)) {
+      const e = await documentos('presupuesto');
+      await tanda('presupuesto', e, 1);
+      await pasa(e);
+      mira(`presupuesto: entre dos envíos, ${que}`, await tanda('presupuesto', e, 1), { salieron: 0, r: 'ok' });
     }
     const d = await documentos('presupuesto');
     await tanda('presupuesto', d, 1);

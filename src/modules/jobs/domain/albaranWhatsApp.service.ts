@@ -15,6 +15,7 @@ import { sendWhatsAppTemplate, sendWhatsAppWindowFirst, uploadWhatsAppMedia } fr
 import { BASE_URL } from '../../../core/config/env'; // SCRUM-62
 import { buildAlbaranFirmado, buildAlbaranParaFirmar } from '../../../integrations/whatsappTemplates';
 import { ensureAlbaranPdf } from './albaran.service';
+import { ALBARAN_DEL_PAPEL, contenidoDelAlbaranFirmado, NEGOCIO_DEL_PAPEL, PRESUPUESTO_DEL_PAPEL, TRABAJO_DEL_PAPEL } from './contenidoDelAlbaran'; // SCRUM-2202
 import { soltarPdfDeUnSoloUso } from '../infra/albaranFirmadoGuardado'; // SCRUM-1762aq
 import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1650c
 import { SEND_FAILURE_MESSAGES, type SendFailureReason } from '../../../lib/sendOutcome';
@@ -80,7 +81,7 @@ function respuestaDe(envio: ResultadoDeUnEnvio<AlbaranFirmadoSendResult>): Albar
 export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<AlbaranFirmadoSendResult> {
   const albaran = await prisma.albaran.findUnique({
     where: { id: albaranId },
-    select: { id: true, estado: true, jobId: true, merchantId: true, customerName: true, version: true }, // SCRUM-1650c: el nombre congelado
+    select: ALBARAN_DEL_PAPEL, // SCRUM-1650c: con el nombre congelado
   });
   if (!albaran) return { ok: false, reason: 'not_found', message: 'Albarán no encontrado.', status: 404 };
   if (albaran.estado !== 'firmado') {
@@ -91,7 +92,7 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
   // Cliente vía el Trabajo, scopeado al merchant del albarán (regla 2, tenancy).
   const job = await prisma.job.findFirst({
     where: { id: albaran.jobId, merchantId: albaran.merchantId },
-    select: { id: true, customerId: true, titulo: true, quoteId: true },
+    select: TRABAJO_DEL_PAPEL,
   });
   if (!job) return { ok: false, reason: 'job_not_found', message: 'El trabajo del albarán no existe.', status: 404 };
   const customer = await prisma.customer.findFirst({
@@ -108,16 +109,23 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
   const corte = await corteDeEnvioACliente({ merchantId: albaran.merchantId, customerId: customer?.id ?? null });
   if (corte) return await envioCortado({ albaranId: albaran.id, merchantId: albaran.merchantId, customerId: customer?.id ?? null, to, motivo: corte, type: 'template' });
 
-  // Lo que el PDF firmado lee de la ficha del negocio, no del sello (`ensureAlbaranPdf`).
-  const delPapel = await prisma.merchant.findUnique({
-    where: { id: albaran.merchantId },
-    select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, whatsappPhone: true, timezone: true, country: true },
-  });
+  // SCRUM-2202 · lo que el PDF firmado lee además del albarán (`ensureAlbaranPdf`), para saber si es el mismo envío.
+  const [negocio, presupuesto] = await Promise.all([
+    prisma.merchant.findUnique({ where: { id: albaran.merchantId }, select: NEGOCIO_DEL_PAPEL }),
+    job.quoteId ? prisma.quote.findFirst({ where: { id: job.quoteId, merchantId: albaran.merchantId }, select: PRESUPUESTO_DEL_PAPEL }) : null,
+  ]);
+  const obra = (job.titulo || '').trim() || 'tu trabajo'; // {{3}} = Job.titulo (fallback no vacío: J7 rechaza var vacía)
+  // SCRUM-1650c · «Hola {{1}}» nombra al cliente que quedó ESCRITO en el albarán al emitirlo, no la
+  // ficha de hoy (regla de `clienteDelDocumento`: columnas a NULL = anterior al escritor → ficha).
+  // Sólo el NOMBRE: el número sigue saliendo de la ficha (`canalDeWhatsApp`, arriba). GO del
+  // fundador del 10-nov-2026 (docs/master/SCRUM-1650.md, tramo c).
+  const nombreDelDocumento = albaran.customerName != null || customer ? clienteDelDocumento(albaran, customer).name : '';
+  const nombreCliente = (nombreDelDocumento || '').trim() || 'cliente';
   // SCRUM-2202 · un envío cada vez: el automático tras firmar y el del botón son el MISMO envío.
   return respuestaDe(await unEnvioCadaVez<AlbaranFirmadoSendResult>({
     merchantId: albaran.merchantId, tipo: 'albaran_firmado', documentoId: albaran.id, destino: to,
-    contenido: [albaran.version, albaran.customerName, customer, job.titulo, job.quoteId, delPapel],
-  }, async () => {
+    contenido: [nombreCliente, obra, contenidoDelAlbaranFirmado({ albaran, job, negocio, cliente: customer, presupuesto })],
+  }, async (empiezaASalir) => {
     // PDF firmado → bytes → media_id. Con la 48 el PDF es auth-only, por eso media_id y no link.
     const pdf = await ensureAlbaranPdf(albaran.id);
     const { numero } = pdf;
@@ -130,19 +138,14 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
       return { como: 'no_salio', motivo: 'media_upload_failed', resultado: { ok: false, reason: 'media_upload_failed', message: SEND_FAILURE_MESSAGES.media_upload_failed, status: 200 } };
     }
 
-    const obra = (job.titulo || '').trim() || 'tu trabajo'; // {{3}} = Job.titulo (fallback no vacío: J7 rechaza var vacía)
-    // SCRUM-1650c · «Hola {{1}}» nombra al cliente que quedó ESCRITO en el albarán al emitirlo, no la
-    // ficha de hoy (regla de `clienteDelDocumento`: columnas a NULL = anterior al escritor → ficha).
-    // Sólo el NOMBRE: el número sigue saliendo de la ficha (`canalDeWhatsApp`, arriba). GO del
-    // fundador del 10-nov-2026 (docs/master/SCRUM-1650.md, tramo c).
-    const nombreDelDocumento = albaran.customerName != null || customer ? clienteDelDocumento(albaran, customer).name : '';
     const msg = buildAlbaranFirmado({
-      customerName: (nombreDelDocumento || '').trim() || 'cliente',
+      customerName: nombreCliente,
       albaranNumber: numero,
       obra,
       mediaId,
       filename: `${numero}.pdf`,
     });
+    empiezaASalir();
     const result: any = await sendWhatsAppTemplate({
       to,
       merchantId: albaran.merchantId,
@@ -192,23 +195,24 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
   const corte = await corteDeEnvioACliente({ merchantId: albaran.merchantId, customerId: customer?.id ?? null, merchant });
   if (corte) return await envioCortado({ albaranId: albaran.id, merchantId: albaran.merchantId, customerId: customer?.id ?? null, to, motivo: corte, type: 'service' });
 
+  const businessName = (merchant?.legalName || merchant?.name || '').trim() || 'Tu proveedor';
+  // SCRUM-1650c · el nombre del ALBARÁN (congelado al emitir), no el de la ficha de hoy: es el que
+  // saluda en la plantilla y en el texto de ventana, y el mismo que la página de firma propone
+  // firmar (SCRUM-1650b). Columnas a NULL = anterior al escritor → ficha. El número, de la ficha.
+  const nombreDelDocumento = albaran.customerName != null || customer ? clienteDelDocumento(albaran, customer).name : '';
+  const nombreCliente = (nombreDelDocumento || '').trim() || 'cliente';
   // SCRUM-2202 · un envío cada vez. El token se crea y se guarda DENTRO: si dos peticiones guardaran
   // cada una el suyo, el enlace que ya salió dejaría de abrir.
   return respuestaDe(await unEnvioCadaVez<AlbaranFirmadoSendResult>({
     merchantId: albaran.merchantId, tipo: 'albaran_para_firmar', documentoId: albaran.id, destino: to,
-    contenido: [albaran.version, albaran.numero, albaran.customerName, customer?.name, merchant?.legalName, merchant?.name],
-  }, async () => {
+    contenido: [albaran.version, albaran.numero, nombreCliente, businessName],
+  }, async (empiezaASalir) => {
     // Token OPACO (128 bits) perezoso: si ya existe se reutiliza (link estable). Marca de envío.
     const token = albaran.firmaToken || crypto.randomBytes(16).toString('hex');
     await prisma.albaran.update({ where: { id: albaran.id }, data: { firmaToken: token, enviadoParaFirmaAt: new Date() } });
 
-    const businessName = (merchant?.legalName || merchant?.name || '').trim() || 'Tu proveedor';
-    // SCRUM-1650c · el nombre del ALBARÁN (congelado al emitir), no el de la ficha de hoy: es el que
-    // saluda en la plantilla y en el texto de ventana, y el mismo que la página de firma propone
-    // firmar (SCRUM-1650b). Columnas a NULL = anterior al escritor → ficha. El número, de la ficha.
-    const nombreDelDocumento = albaran.customerName != null || customer ? clienteDelDocumento(albaran, customer).name : '';
     const msg = buildAlbaranParaFirmar({
-      customerName: (nombreDelDocumento || '').trim() || 'cliente',
+      customerName: nombreCliente,
       businessName,
       albaranNumber: albaran.numero,
       token,
@@ -230,7 +234,6 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
      * aprobada en Meta (cliente, empresa, número), sin añadir información que la plantilla no diga.
      */
     const enlaceFirma = `${BASE_URL}/albaran/${token}`;
-    const nombreCliente = (nombreDelDocumento || '').trim() || 'cliente'; // SCRUM-1650c
     const cuerpoVentana =
       `Hola ${nombreCliente} 👋
 ` +
@@ -238,6 +241,7 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
 ` +
       `📄 *Albarán ${albaran.numero}*`;
 
+    empiezaASalir();
     const result: any = await sendWhatsAppWindowFirst({
       to,
       merchantId: albaran.merchantId,

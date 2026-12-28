@@ -33,11 +33,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "motivo ?? ''", a: "''", cae: 'quien esperaba da el mismo motivo' },
   { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: '    await fotosQueLleva(db, quote),\n', a: '', cae: 'si cambian las fotos que lleva el papel, sale' },
   { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: "  if (!pideFotosEnElPdf(quote.docFields)) return null;\n", a: '', cae: 'las fotos que no van al papel no cuentan' },
-  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: '    paramsDePresupuestoParaPdf({ quote, merchant: quote.merchant, customer: quote.customer, fotos: [] }),\n', a: '', cae: 'si cambia lo que el papel dice de la empresa o del cliente, sale' },
-  { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: 'job.quoteId, delPapel]', a: 'job.quoteId]', cae: 'si cambia lo que el papel dice de la empresa o del cliente, sale' },
-  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "'ENETUNREACH', ", a: '', cae: 'el correo que no llegó a la red' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: '    (Object.keys(DEL_PAPEL) as (keyof Papel)[]).map((dato) => DEL_PAPEL[dato](papel) ?? null),\n', a: '', cae: 'si cambia lo que el papel dice de la empresa o del cliente, sale' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "'ENETUNREACH: connect'", a: "'ENETUNREACH'", cae: 'el correo que no llegó a la red' },
   { fichero: 'src/modules/messaging/domain/email.service.ts', de: "'EAI_AGAIN', ", a: '', cae: 'el correo que no llegó a la red' },
-  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: 'REVISION_HEREDA.map(', a: 'REVISION_HEREDA.slice(1).map(', cae: 'cualquier campo del contenido que cambie, sale' },
   { fichero: 'src/modules/messaging/domain/whatsappLog.service.ts', de: "where: sinReservasDeEnvio({ merchantId, type: 'service', createdAt: { gte: monthStart } }),", a: "where: { merchantId, type: 'service', createdAt: { gte: monthStart } },", cae: 'nadie lee la reserva como un envío' },
   { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: "  if (comoAcaboElWhatsApp(result) === 'sin_respuesta') return sinConfirmar();\n", a: '', cae: 'el albarán sin respuesta no dice que ha fallado' },
   { fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts', de: '    if (enviado?.repetido) return res.json(sendSuccessBody()); // SCRUM-2202: ya salió, y su apunte ya está hecho\n', a: '', cae: 'el historial del cliente lo apunta una vez' },
@@ -111,7 +109,6 @@ const { sendAlbaranFirmadoWhatsApp, sendAlbaranParaFirmarWhatsApp } = requiere('
 const { sendQuoteEmail } = requiere('../dist/modules/messaging/domain/email.service.js');
 const { getWhatsAppMetrics, getDeliveryStatus, reservarPlantilla } = requiere('../dist/modules/messaging/domain/whatsappLog.service.js');
 const { unEnvioCadaVez } = requiere('../dist/modules/messaging/domain/unEnvioCadaVez.js');
-const { REVISION_HEREDA } = requiere('../dist/modules/quotes/domain/revision.js');
 const router = requiere('../dist/modules/system/app/routes/quotesAdmin.routes.js').default;
 
 const SIN_RESPUESTA = { ok: false, desenlace: 'sin_respuesta', code: 'ECONNABORTED', mensaje: 'timeout of 15000ms exceeded' };
@@ -259,20 +256,6 @@ test('SCRUM-2202 · un intento fallido anterior no es un aviso de que no llegó'
   assert.equal(E.salidas.length, 1);
 }));
 
-test('SCRUM-2202 · cualquier campo del contenido que cambie, sale: las dos consultas del presupuesto los traen todos', callado(async () => {
-  const otro = { total: '999.00', currency: 'USD', validUntil: new Date('2027-01-01'), lines: [{ description: 'x', quantity: 2, unitPrice: 1 }], docFields: { phone: false } };
-  assert.ok(REVISION_HEREDA.length >= 20, 'CIEGO: no encuentro la lista de campos');
-  for (const via of ['presupuesto', 'correo']) {
-    for (const campo of REVISION_HEREDA) {
-      reiniciar();
-      await ENVIOS[via].manda();
-      E.quote[campo] = otro[campo] ?? 'cambiado';
-      await ENVIOS[via].manda();
-      assert.equal(E.salidas.length, 2, `🔴 ${via}: cambiar «${campo}» pasa por el mismo envío`);
-    }
-  }
-}));
-
 test('SCRUM-2202 · volver al contenido de antes es otro envío: el cliente lee lo último', enLosCuatro(async ({ manda, cambia }, nombre) => {
   const antes = foto();
   await manda();
@@ -345,9 +328,11 @@ test('SCRUM-2202 · si cambia lo que el papel dice de la empresa o del cliente, 
     firma: () => { E.quote.signatureUrl = 'data:image/png;base64,AA'; },
   };
   for (const via of ['presupuesto', 'correo', 'firmado']) {
+    // En el albarán manda el nombre que quedó escrito al emitirlo; sin él, el de la ficha.
+    const antes = () => { ENVIOS[via].antes?.(); E.albaran.customerName = null; };
     for (const [que, cambia] of Object.entries({ ...cambios, ...(via === 'firmado' ? {} : soloPresupuesto) })) {
       reiniciar();
-      ENVIOS[via].antes?.();
+      antes();
       await ENVIOS[via].manda();
       cambia();
       await ENVIOS[via].manda();
@@ -370,11 +355,20 @@ test('SCRUM-2202 · con un fallo claro, quien esperaba da el mismo motivo y no m
 }));
 
 test('SCRUM-2202 · el correo que no llegó a la red se puede repetir en el momento', callado(async () => {
-  for (const code of ['EAI_AGAIN', 'ENETUNREACH', 'ENOTFOUND', 'ECONNREFUSED']) {
+  const veces = async (mensaje) => {
     reiniciar();
-    E.contesta = (n) => (n === 1 ? { ok: false, code, mensaje: 'sin red' } : { ok: true });
+    E.contesta = (n) => (n === 1 ? { ok: false, code: mensaje.split(' ')[1], mensaje } : { ok: true });
     await ENVIOS.correo.manda();
-    assert.equal((await ENVIOS.correo.manda()).ok, true, `🔴 ${code} deja el correo bloqueado`);
+    pasan(10_000);
+    await ENVIOS.correo.manda();
+    return E.salidas.length;
+  };
+  for (const m of ['getaddrinfo EAI_AGAIN api.example.invalid', 'getaddrinfo ENOTFOUND api.example.invalid', 'connect ECONNREFUSED 127.0.0.1:1', 'connect ENETUNREACH 127.0.0.1:1', 'connect EHOSTUNREACH 127.0.0.1:1']) {
+    assert.equal(await veces(m), 2, `🔴 «${m}» deja el correo bloqueado`);
+  }
+  // El mismo código con la conexión ya hecha no dice que no saliera.
+  for (const m of ['read ENETUNREACH 127.0.0.1:1', 'read EHOSTUNREACH 127.0.0.1:1', 'read ECONNRESET']) {
+    assert.equal(await veces(m), 1, `🔴 «${m}» no dice que no saliera, y ha salido otro`);
   }
 }));
 

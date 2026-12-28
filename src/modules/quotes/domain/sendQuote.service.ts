@@ -89,11 +89,12 @@ export async function sendQuoteWhatsAppToCustomer(
   const envio = await unEnvioCadaVez({
     merchantId: quote.merchantId, tipo: 'presupuesto_whatsapp', documentoId: quote.id, destino: to,
     contenido: [businessName, opciones.sinPlantilla === true, await contenidoQueSeEnvia(prisma, quote)],
-  }, async () => {
+  }, async (empiezaASalir) => {
     // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
     // misma fuga (SCRUM-72/74/85/87/90). Generado perezosamente aquí, en el primer
     // envío real del presupuesto.
     const decisionToken = await ensureQuoteDecisionToken(quote.id, prisma);
+    empiezaASalir();
     const resultado = await sendWhatsAppWindowFirst({
       to,
       merchantId: quote.merchantId, // J3: respeta waOptOut

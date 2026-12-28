@@ -2,8 +2,8 @@
 
 **Puesto:** S1 · **Rama:** `scrum-2202-un-envio-cada-vez` · 28-dic-2026
 **Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:47:29Z
-A9: comprobación → `tests/scrum2202-un-envio-cada-vez.test.mjs`
-Mutaciones: catálogo → `tests/scrum2202-un-envio-cada-vez.test.mjs`
+A9: comprobación → `tests/scrum2202-un-envio-cada-vez.test.mjs` y `tests/scrum2202b-lo-que-se-compara.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202-un-envio-cada-vez.test.mjs` y `tests/scrum2202b-lo-que-se-compara.test.mjs`
 **Skill UI:** cargada (yaqu-premium-ui; en `public/` sólo cambia qué aviso, ya aprobado, enseña el alta; ni estilos ni componentes)
 
 El mismo documento, al mismo destino y por la misma vía sale una vez cada dos minutos. Pasados, «Reenviar» vuelve a salir.
@@ -23,12 +23,14 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 | El proceso murió | Igual que «no se sabe», hasta que pasan los dos minutos |
 
 - **Sólo cuenta el último** de ese documento, a ese destino y por esa vía. Si después salió otro contenido, volver al de antes es otro envío.
-- **Contenido cambiado:** la clave lleva una huella de lo que se manda. En el presupuesto (`contenidoQueSeEnvia`), todo lo que imprime el
-  papel (`paramsDePresupuestoParaPdf`: empresa, logo, cliente, condiciones, firma y líneas), los campos que hereda una revisión y, si el
-  papel lleva fotos, cuáles y con qué texto. En el albarán, su `version`, los nombres y, en el firmado, los datos de la empresa y del
-  cliente que salen en el papel.
+- **Contenido cambiado:** la clave lleva una huella de lo que el cliente recibe, dato a dato y nunca una fila entera. En el presupuesto
+  (`contenidoQueSeEnvia`): lo que imprime el papel, las fotos que lleva y su texto, lo que se ve al abrir el enlace y, en el correo, si va con
+  adjunto. En el albarán firmado (`contenidoDelAlbaran`): lo que imprime su papel. En el de firmar: su `version`, el número y los nombres.
+- **Las listas no se quedan cortas en silencio:** no compilan si el papel gana un dato y aquí falta. Y `tests/scrum2202b-lo-que-se-compara.test.mjs`
+  cambia una a una todas las columnas, pinta el PDF y mira la clave.
 - **Un fallo claro lo cuentan igual los dos:** el motivo se guarda con la reserva, y quien esperaba contesta el mismo.
-- **Lo que no entra en la huella:** el estado, las fechas de envío y la llave del enlace, porque los cambia el propio envío.
+- **Lo que no entra en la huella:** lo que el cliente no ve. El estado, las fechas, las llaves de los enlaces, los contadores y las notas internas.
+- **Fallo después de empezar a mandar:** no se sabe si salió, así que no sale otro. Antes de empezar, se puede repetir en el momento.
 - **La reserva no es un envío.** Nace sin cliente, sin documento (`related_type` = `reserva`, con el negocio en `related_id`) y sin número, que es por donde buscan las listas, el chip de entrega,
   la ficha del cliente y el paquete de disputa. No es plantilla: no gasta tope ni entra en la tasa de entrega. Las métricas de ventana
   la apartan. No se borra ninguna: la que ya no cuenta se vuelve a usar, así que no se acumulan.
@@ -47,6 +49,7 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 | Volver al contenido de antes: sale | «volver al contenido de antes…», y con procesos distintos |
 | Fotos, logo, empresa, condiciones o firma cambiados: sale | «si cambian las fotos…», «si cambia lo que el papel dice…» |
 | Dos a la vez con un fallo claro: el mismo motivo | «con un fallo claro, quien esperaba…» |
+| Enviar, o lo que el cliente no ve, no cambia la clave | `scrum2202b`, y con procesos distintos (el segundo, de 0 a 3.000 ms después) |
 | Ni tope, ni métricas, ni chip | «nadie lee la reserva como un envío» |
 | Sin respuesta no se dice que ha fallado | «el albarán sin respuesta…», y en la pantalla `scrum993` («si no se sabe si salió…») |
 
@@ -59,5 +62,8 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 
 ## Límites
 
+- El paso de ventana a plantilla sigue como estaba: con la ventana abierta y el texto sin respuesta, puede salir además la plantilla.
+- Un WhatsApp que no llega a conectar cuenta como «no se sabe» y espera los dos minutos. En el correo sí se distingue.
+- Si el PDF con fotos no se puede rehacer, el correo sale sin él, y reenviarlo con el papel espera los dos minutos.
 - La prueba con Postgres se lanza a mano; no corre en el CI (pediría una línea en el inventario de `scrum419`).
 - La fila de un proceso muerto queda en la tabla, sin que nadie la lea, hasta el siguiente envío de ese negocio.

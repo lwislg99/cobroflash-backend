@@ -170,12 +170,12 @@ async function cerrar(db: ClienteDeLaBase, { id, merchantId, clave, createdAt }:
 /**
  * Manda con `enviar` si no hay ya un envío igual en los últimos dos minutos. Lo que haya que preparar
  * para el envío (llaves del enlace, PDF, marcas) va DENTRO de `enviar`: así sólo lo hace el que manda.
- * Si `enviar` lanza, se entiende que no llegó a salir: quien hable con un proveedor que lanza sin
- * haber dicho que no, que lo recoja y devuelva `sin_respuesta`.
+ * Justo antes de hablar con el proveedor, `enviar` avisa con `empiezaASalir`. Si lanza antes de avisar, no
+ * llegó a salir; si lanza después, no se sabe, aunque el fallo sea de otra cosa.
  */
 export async function unEnvioCadaVez<T>(
   envio: EnvioReservado,
-  enviar: () => Promise<{ como: ComoAcabo; resultado: T; motivo?: string }>,
+  enviar: (empiezaASalir: () => void) => Promise<{ como: ComoAcabo; resultado: T; motivo?: string }>,
   db: ClienteDeLaBase = prisma,
 ): Promise<ResultadoDeUnEnvio<T>> {
   const reserva = await reservar(db, envio);
@@ -183,7 +183,7 @@ export async function unEnvioCadaVez<T>(
   let como: ComoAcabo = 'no_salio';
   let motivo: string | undefined;
   try {
-    const hecho = await enviar();
+    const hecho = await enviar(() => { como = 'sin_respuesta'; });
     ({ como, motivo } = hecho);
     return { repetido: false, resultado: hecho.resultado };
   } finally {

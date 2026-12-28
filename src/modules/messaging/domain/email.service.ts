@@ -261,7 +261,11 @@ export type PresupuestoEnviado = {
   ok: true; repetido?: true; resend?: true; acuseId?: string | null; eml?: string; smtp?: boolean;
 };
 
-const NO_LLEGO_A_SALIR = ['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'EDNS', 'EAUTH', 'EENVELOPE'];
+const NO_LLEGO_A_SALIR = [
+  'ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EDNS', 'EAUTH', 'EENVELOPE',
+  // Éstos también pueden llegar con el correo ya mandado (`read …`): sólo valen si el fallo fue al conectar.
+  'ENETUNREACH: connect', 'EHOSTUNREACH: connect',
+];
 
 /**
  * SCRUM-2202 · ¿el fallo dice CLARAMENTE que no salió? Un «no» del proveedor (4xx, menos el 408, que es un
@@ -270,7 +274,7 @@ const NO_LLEGO_A_SALIR = ['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENETUNREACH', 'ENO
  */
 function comoFalloElCorreo(motivo: string | null): ComoAcabo {
   // `constanciaDeFallo` escribe «código: mensaje», o sólo el código.
-  const codigo = NO_LLEGO_A_SALIR.find((c) => motivo === c || motivo?.startsWith(`${c}: `));
+  const codigo = NO_LLEGO_A_SALIR.find((c) => motivo === c || motivo?.startsWith(`${c}: `) || motivo?.startsWith(`${c} `));
   if (!codigo || (codigo === 'ERR_BAD_REQUEST' && motivo?.includes('408'))) return 'sin_respuesta';
   return 'no_salio';
 }
@@ -322,11 +326,14 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
   // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
   const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
+  const rehaceElPdf = seHaTocadoLaMarcaDeFotos(quote.docFields);
+  const pdfEnDisco = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
   // SCRUM-2202 · un envío cada vez. La llave del enlace y el PDF se preparan DENTRO: sólo lo hace el que manda.
+  // Con adjunto y sin él son dos correos distintos.
   const envio = await unEnvioCadaVez<PresupuestoEnviado | Error>({
     merchantId: quote.merchantId, tipo: 'presupuesto_correo', documentoId: quote.id, destino: toEmail,
-    contenido: [sinCobro, presupuestos, await contenidoQueSeEnvia(prisma, quote)],
-  }, async () => {
+    contenido: [sinCobro, presupuestos, rehaceElPdf || fs.existsSync(pdfEnDisco), await contenidoQueSeEnvia(prisma, quote)],
+  }, async (empiezaASalir) => {
     // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
     // misma fuga (SCRUM-72/74/85/87/90).
     const decisionToken = await ensureQuoteDecisionToken(quoteId, prisma);
@@ -347,7 +354,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
     // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
     let pdfBase64: string | null = null;
-    if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
+    if (rehaceElPdf) {
       try {
         pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
       } catch (e: any) {
@@ -355,8 +362,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
       }
     } else {
       try {
-        const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
-        if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
+        if (fs.existsSync(pdfEnDisco)) pdfBase64 = fs.readFileSync(pdfEnDisco).toString('base64');
       } catch { /* sin adjunto */ }
     }
 
@@ -380,6 +386,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     // SCRUM-475 · emisor único, y el acuse sale hacia el llamador. Mismo motivo que en la factura
     // para usar `enviarPorResend`: debajo vive el respaldo propio del outbox de dev.
     if (config.RESEND_API_KEY) {
+      empiezaASalir();
       const r = await enviarPorResend({
         to: toEmail,
         subject,
@@ -419,6 +426,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     // 🔴 SCRUM-1299 · el SMTP deja fila en sus dos desenlaces, igual que en `sendInvoiceEmail`. El
     // outbox `.eml` queda fuera, por el mismo motivo.
     let mail: unknown;
+    empiezaASalir();
     try {
       mail = await transporter.sendMail({
         from: config.EMAIL_FROM,
