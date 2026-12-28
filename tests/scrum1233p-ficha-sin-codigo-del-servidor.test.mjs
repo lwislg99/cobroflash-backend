@@ -16,7 +16,7 @@ const CODIGO = 'codigo_interno_de_prueba';
 const FRASE = 'Frase del servidor para una persona.';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'))", a: "('No se pudo enviar: ' + (data.error || 'desconocido'))",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "avisarALaVista('error', ENVIO_NO_SE_SABE.presupuestoWhatsApp)", a: "avisarALaVista('error', 'No se pudo enviar: ' + (data.error || 'desconocido'))",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')", a: "'Error marcando como pagada: ' + (data.message || data.error || 'desconocido')",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
@@ -60,15 +60,16 @@ async function pulsar(estado, invoices, botones, cuerpoDeFallo) {
 }
 
 const CASOS = [
-  ['draft', [], ['Enviar por WhatsApp'], 'No se pudo enviar: '],
+  // Un envío con un 500 sin frase no se sabe si salió (SCRUM-2202e): lo que se lee sin frase va aparte.
+  ['draft', [], ['Enviar por WhatsApp'], 'No se pudo enviar: ', 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.'],
   ['accepted', [FACTURA], ['Marcar como pagada'], 'Error marcando como pagada: '],
   ['sent', [], ['Aceptar presupuesto', 'Confirmar'], 'No se pudo aceptar: '],
 ];
 
 test('SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor', async () => {
-  for (const [estado, facturas, botones, arranque] of CASOS) {
+  for (const [estado, facturas, botones, arranque, sinFrase = arranque + 'inténtalo de nuevo'] of CASOS) {
     const texto = await pulsar(estado, facturas, botones, { error: CODIGO });
-    assert.ok(texto.includes(arranque + 'inténtalo de nuevo'), `🔴 «${botones[0]}»: no se lee «${arranque}inténtalo de nuevo». Se lee: ${texto}`);
+    assert.ok(texto.includes(sinFrase), `🔴 «${botones[0]}»: no se lee «${sinFrase}». Se lee: ${texto}`);
     assert.ok(!texto.includes(CODIGO), `🔴 «${botones[0]}» enseña el código del servidor`);
   }
 });

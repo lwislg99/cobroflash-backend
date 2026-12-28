@@ -199,6 +199,7 @@ function seguirEnMarcha(clave, boton, rotulo, alAcabarBien) {
  * el documento y no lo ve nadie. Entonces el MISMO texto sale en el aviso flotante, como en la lista de Trabajos. Con la caja puesta, nada más.
  */
 function avisarSiNoSeVe(caja) {
+  if (/\bwarning\b/.test(caja.className) && caja.textContent && caja.isConnected === false) { showToast(caja.textContent, 'warn'); return; } // SCRUM-2202b · el ámbar de «no se sabe»
   if (caja.isConnected === false && caja.textContent) showToast(caja.textContent, 'error');
 }
 

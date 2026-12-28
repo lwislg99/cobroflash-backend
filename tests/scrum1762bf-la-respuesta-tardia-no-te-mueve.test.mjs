@@ -120,8 +120,8 @@ const trabajo = (job, pulsar, manda, bien, mal, luego = 'repinta', tono = 'error
 const ACCION = /^No se pudo completar la acción/;
 // `luego`: qué pasa al salir bien SIN irse. `bien`: el aviso flotante de siempre (null = no tiene, ni antes ni ahora).
 const CASOS = {
-  'enviar por WhatsApp': presupuesto({}, (p) => p.clic(/Enviar por WhatsApp$/), 'POST /admin/quotes/12/send-whatsapp', /^Presupuesto enviado por WhatsApp\.$/, /^No se pudo enviar/),
-  'enviar por correo': presupuesto({}, (p) => p.clic(/Enviar por correo$/), 'POST /admin/quotes/12/send-email', /^Presupuesto enviado por correo\.$/, /^No se pudo enviar por correo/),
+  'enviar por WhatsApp': presupuesto({}, (p) => p.clic(/Enviar por WhatsApp$/), 'POST /admin/quotes/12/send-whatsapp', /^Presupuesto enviado por WhatsApp\.$/, /^No sabemos si el WhatsApp ha salido\./, 'repinta', 'warn'),
+  'enviar por correo': presupuesto({}, (p) => p.clic(/Enviar por correo$/), 'POST /admin/quotes/12/send-email', /^Presupuesto enviado por correo\.$/, /^No sabemos si el email ha salido\./, 'repinta', 'warn'),
   'eliminar el presupuesto': presupuesto({}, async (p) => { await p.clic(/^Eliminar/); await p.clicEn('data-eliminar', 'si'); }, 'DELETE /admin/quotes/12', /^Presupuesto eliminado\.$/, /./, 'quotes-list'),
   'archivar el presupuesto': presupuesto({ status: 'sent' }, (p) => p.clic(/^Archivar/), 'POST /admin/quotes/12/archivar', /^Presupuesto archivado\.$/, /^No se pudo archivar el presupuesto/, 'queda'),
   'crear una revisión': presupuesto({}, async (p) => { await p.clicEn('data-revision-crear'); await p.clicEn('data-revision-confirmar'); }, 'POST /admin/quotes/12/revisiones', /^Revisión creada\.$/, /./, 'quotes-detail'),
