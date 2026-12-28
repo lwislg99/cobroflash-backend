@@ -317,12 +317,17 @@ async function abrirParteDelTrabajo(job, o) {
   const boton = o && o.boton;
   const avisarDelFallo = (o && o.avisarDelFallo) || (() => {});
   const cal = window.quoteCaducidad;
-  const abrirElParte = (parte) => {
+  // SCRUM-1762bf · `desde` es dónde se estaba al pulsar: si se ha ido a otra pantalla, no se le lleva al parte.
+  const alPulsar = (window.location || {}).hash;
+  const abrirElParte = (parte, desde = alPulsar) => {
+    if ((window.location || {}).hash !== desde) return false;
     if (window.renderAppView) window.renderAppView('parte-detail', { parteId: parte.id });
+    return true;
   };
-  const crearElParte = async () => abrirElParte(
-    await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }),
-  );
+  const crearElParte = async (desde = alPulsar) => {
+    const parte = await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) });
+    if (!abrirElParte(parte, desde)) showToast('Parte creado.'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+  };
   if (boton) boton.disabled = true;
   try {
     const [lista, merchant] = await Promise.all([apiRequest('/admin/partes'), apiRequest('/admin/merchant')]);
@@ -341,7 +346,7 @@ async function abrirParteDelTrabajo(job, o) {
     }
     if (pideAvisoDeVisitaNueva(suyos)) {
       // SCRUM-1751 · el último está FIRMADO y no hay borrador: crear es empezar OTRA visita.
-      avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFallo), boton);
+      avisarDeVisitaNueva(() => crearElParte((window.location || {}).hash).catch(avisarDelFallo), boton);
     } else {
       await crearElParte();
     }
