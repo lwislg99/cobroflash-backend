@@ -1457,3 +1457,68 @@ Cambia lo que exigía H4 de `scrum2198h`: con el trabajo cerrado, crear otra vis
 ficha y el buscador dejan de enseñar la vieja. La revisión sigue pendiente. Con la visita abierta, archivada o completada, H4 exige lo mismo que antes.
 
 Sustituye a la regla de 2198af («cerrado cuenta si es el último de su revisión») y quita su límite.
+## 2198ah · Traer instalaciones: cada aviso dice en qué columna está
+
+**Puesto:** S4 · **Rama:** `scrum-2198ah-aviso-con-su-columna` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:56:35Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+
+Con dos fechas mal en la misma fila salía dos veces «Fecha que no se entiende: 31/02/2025», sin decir de cuál hablaba. Le pasaba a todos los avisos y motivos.
+
+- Debajo de cada uno sale su columna, con la letra y el título que tiene en el Excel: «Columna C «Última revisión»». Si habla de dos, salen las dos.
+- La letra va siempre: dos columnas pueden llamarse igual. Sin título, sale solo la letra.
+- Lo que se leería igual en la misma fila sale una vez («12; 12» en los detectores).
+- El título es texto, nunca HTML. Uno larguísimo se corta a dos líneas en la pantalla; la letra va delante y no se corta.
+- «Sin revisión: no trae fecha» ya no señala la última revisión cuando sí la trae y es la que no vale.
+- **Contrato** de `/import/analizar` y `/import/ejecutar`: cada aviso, y cada fila que no entra, gana `columnas` (números, 0 es la primera) si está en alguna. No cambia nada más.
+- Texto nuevo: `docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md`.
+
+### Límites
+
+- 🟠 Siguen sin columna, porque no están en ninguna: «Ya está en YaQu», «Repetida en el archivo», «Se parece a una que ya tienes», «Sin nombre en el Excel: le ponemos este», y los
+  de cada cuánto o de la fecha si el Excel no trae esa columna.
+- 🟠 «Otra fila de esta instalación dice otra cosa» dice la columna, pero no cuál es la otra fila.
+- 🟠 Al terminar, las que no han entrado se cuentan por motivo, sin fila ni columna, como antes.
+
+## 2198ae · Firmar una revisión contestada sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198ae-firmar-sin-cobertura` · 28-dic-2026
+**Medido contra:** `origin/main` = `7161cb80b76fee4b9149d6bd4c4edbf5822b5144` · 2026-12-28T10:44:20Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+
+Con respuestas sin subir, la firma dada en la obra se rechazaba al volver la red, después de decir «No hace falta volver a firmar». Con
+todo sin subir, no dejaba firmar: «Este parte está vacío». Solo cambia en los partes con lista de comprobación.
+
+- **Se firma lo que se ve:** lo de YaQu más lo de la lista que sigue en el móvil. Lo cuentan igual «parte vacío» y el recuadro de firmar.
+- **Una sola entrada en la cola:** la firma lleva dentro las respuestas que faltan. Suben ellas y después la firma, también si YaQu se cierra entre
+  medias y aunque no se vuelva a abrir el parte. Repetirlas no cambia nada.
+- **Cómo sabe el servidor que es lo que se vio:** con la firma viajan su huella de siempre (la de antes de subir), la lista que había entonces y la que se
+  enseñó. Firma solo si lo que hay ahora es la que se enseñó y, poniendo la de entonces, el parte da esa huella. Si no, `parte_cambiado`. La huella y lo que
+  se sella no cambian; no hay columnas nuevas.
+- **Si otra persona contestó el mismo punto de otra forma**, o ya no está una foto, la firma no llega a mandarse: se rechaza, y la ficha abierta lo dice y
+  pide firmar otra vez sin esperar a que se vuelva a abrir.
+- **Lo que se cambia después de firmar** no entra en esa firma. Si una firma entra y la otra se rechaza a la vez, la ficha dice las dos cosas: lo de la lista que no
+  se guardó y que hay que firmar otra vez. Los dos avisos salen juntos, donde las firmas. Lo primero se queda hasta salir de la ficha.
+- **Si la lista está subiendo cuando se rechaza una firma**, la ficha espera a que acabe antes de releerse: si no, enseñaba sin contestar lo que acababa de entrar.
+- **Una pestaña abierta con el YaQu de antes** no conoce la lista de la firma. La huella guardada va marcada: si la manda esa pestaña, no casa y hay que
+  firmar otra vez, en vez de sellarse menos de lo que se enseñó. Sin lista, y en los albaranes, se guarda como siempre.
+- **Si las respuestas suben con la ficha cerrada**, la copia para abrirla sin red se pone al día.
+- **El recuadro** dice que lo de la lista va en la firma. Y «No hace falta volver a firmar» no sale si queda otra cosa del parte sin subir.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-firmar-sin-cobertura.md`.
+
+Medido en navegador, a 390 y 1280, con servidor y Postgres locales: técnico y cliente sin red, recarga sin red con la cola llena, YaQu cerrado y vuelto a
+abrir, y otra persona cambiando un punto y las notas.
+
+### Límites
+
+- 🟠 Las notas, las horas y las líneas sin subir siguen sin ir en la firma, como hasta ahora: el recuadro lo avisa. Lo que llega primero al volver la red, la
+  firma o el cambio, decide si hay que firmar otra vez. En dos casos medidos en un parte corriente entró la firma y el cambio se quedó fuera.
+- 🟠 Un cambio hecho en la lista después de firmar, si sube antes que la firma, hace que se rechace. Nunca se sella.
+- 🟠 Una firma guardada en el móvil con la versión anterior no lleva la lista: se rechaza como antes.
+- 🟠 Las mismas fotos de un punto en otro orden cuentan como un cambio: la firma se rechaza y hay que repetirla.
+- 🟠 Si suben las respuestas y su contestación se pierde, al abrir sin red la copia puede enseñarlas sin contestar hasta que vuelva la red.
+- 🟠 La fecha de la firma sigue siendo la del día en que sube.

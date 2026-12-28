@@ -126,6 +126,8 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
 
   const page = document.createElement('div');
   page.className = 'detail-page presupuesto-ficha'; // SCRUM-1559g: enganche de su regla de 44 px
+  page.dataset.ficha = 'presupuesto:' + id;
+  const sigueAqui = () => sigueEnLaFicha(container, page); // SCRUM-1762bf
   container.appendChild(page);
 
   // ── Cabecera ────────────────────────────────────────────────
@@ -161,7 +163,15 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   duplicateBtn.className = 'btn-secondary btn-sm';
   duplicateBtn.innerHTML = '⎘ Duplicar';
   duplicateBtn.title = 'Crea un nuevo presupuesto con las mismas líneas';
-  duplicateBtn.addEventListener('click', () => duplicateQuote(id));
+  duplicateBtn.addEventListener('click', async () => {
+    const soltar = ocuparBoton(duplicateBtn); // SCRUM-1762bh · mientras se lee, ocupado
+    const rotulo = duplicateBtn.innerHTML;
+    duplicateBtn.innerHTML = 'Cargando…';
+    try { await duplicateQuote(id, () => page.parentNode === container); } finally {
+      duplicateBtn.innerHTML = rotulo;
+      soltar();
+    }
+  });
 
   const backBtn = document.createElement('button');
   backBtn.className = 'btn-secondary btn-sm';
@@ -334,13 +344,16 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       quote.archivedAt = archivar ? ((r && r.archivedAt) || new Date().toISOString()) : null;
       pintarArchivo();
       avisarALaVista('success', archivar ? TEXTOS_ARCHIVO.archivado : TEXTOS_ARCHIVO.desarchivado);
+      // SCRUM-1762bf · esta ficha ya no está: se dice flotando, y si se ha vuelto a ella se pone al día.
+      if (page.isConnected === false) { showToast(statusBox.textContent); if (sigueAqui()) renderQuoteDetailView(container, id); }
     } catch (err) {
       // Un POST vencido es «no sé si llegó» (SCRUM-459): decir «no se pudo» podría ser falso. La
       // ficha se vuelve a leer del servidor, que es quien sabe si quedó archivado.
-      if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
+      if (err && err.incierto) { if (sigueAqui()) renderQuoteDetailView(container, id); else avisarQueNoSeSabe(); return; }
       boton.disabled = false;
       // El 409 de archivar trae su motivo para una persona (T10); sin él, el texto de la pantalla.
       avisarALaVista('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVO.errorArchivar : TEXTOS_ARCHIVO.errorDesarchivar));
+      avisarSiNoSeVe(statusBox); // SCRUM-1762bf
     }
   }
 
@@ -487,13 +500,14 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       try {
         await apiRequest(`/admin/quotes/${quote.id}`, { method: 'DELETE' });
         if (typeof showToast === 'function') showToast(TEXTOS_ELIMINAR.eliminado);
+        if (!sigueAqui()) return; // SCRUM-1762bf
         const viewTitle = document.getElementById('view-title');
         if (viewTitle) viewTitle.textContent = 'Presupuestos';
         if (window.renderAppView) window.renderAppView('quotes-list');
         else renderQuotesListView(container);
       } catch (err) {
         // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
-        if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
+        if (err && err.incierto) { if (sigueAqui()) renderQuoteDetailView(container, id); else avisarQueNoSeSabe(); return; }
         eliminando = false;
         confirmar.hidden = true;
         ajustarCaja();
@@ -505,11 +519,13 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
           // El presupuesto ya no es borrable (o ya no está): no se vuelve a ofrecer.
           quitarEliminar();
           avisarALaVista('error', motivo);
+          avisarSiNoSeVe(statusBox); // SCRUM-1762bf
         } else {
           siEliminar.disabled = false;
           noEliminar.disabled = false;
           eliminarBtn.disabled = false;
           avisarALaVista('error', mensajeParaPersona(err, TEXTOS_ELIMINAR.error));
+          avisarSiNoSeVe(statusBox); // SCRUM-1762bf
         }
       }
     });
@@ -754,7 +770,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
 
       // A15.1 (MANT-1, tras flag): recordatorio de mantenimiento — solo si el
       // server lo ofrece (flag ON + línea mantenible del gremio o plan ya creado).
-      const mantBlock = buildMaintenanceBlock(quote, container);
+      const mantBlock = buildMaintenanceBlock(quote, container, sigueAqui);
       if (mantBlock) summarySec.appendChild(mantBlock);
     }
 
@@ -799,7 +815,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
             invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
           };
-          avisarALaVista('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
+          avisarALaVista('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'))); avisarSiNoSeVe(statusBox); // SCRUM-1762bf
           if (data.error !== 'quote_has_newer_version') showWaFallback(quote, () => btnSend.click()); // A20.5 · SCRUM-1444m: la sustituida no se ofrece
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -808,10 +824,11 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         // P3-2/J5: Meta puede rechazar con 200 + sent:false + mensaje legible → reintentar.
         if (!waSendFailed(data)) {
           showToast('Presupuesto enviado por WhatsApp.'); // SCRUM-1762ai · en la caja se lo llevaba el repintado
-          await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`
+          if (sigueAqui()) await renderQuoteDetailView(container, quote.id); // el estado pasa a `sent`
         } else {
           setStatus('error', data.message || 'No se pudo enviar por WhatsApp — copia el enlace y mándaselo por SMS o llámale.');
           irAlAviso(); // SCRUM-1762ai · WhatsApp no salió
+          avisarSiNoSeVe(statusBox); // SCRUM-1762bf
           showWaFallback(quote, () => btnSend.click()); // A20.5 (incl. 131026: número sin WhatsApp)
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -819,6 +836,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       } catch (err) {
         setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         irAlAviso(); // SCRUM-1762ai · WhatsApp sin red
+        avisarSiNoSeVe(statusBox); // SCRUM-1762bf
         showWaFallback(quote, () => btnSend.click()); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
@@ -858,7 +876,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         // soft-fail (siempre 200 + sent:false).
         if (res.ok && !waSendFailed(data)) {
           showToast('Presupuesto enviado por correo.'); // SCRUM-1762ai · en la caja se lo llevaba el repintado
-          await renderQuoteDetailView(container, quote.id); // draft → sent
+          if (sigueAqui()) await renderQuoteDetailView(container, quote.id); // draft → sent
         } else {
           const map = {
             customer_missing_email: 'Este cliente no tiene email; añádelo para enviar por correo.',
@@ -867,12 +885,14 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
           };
           setStatus('error', data.message || map[data.error] || 'No se pudo enviar por correo — inténtalo de nuevo.');
           irAlAviso(); // SCRUM-1762ai · correo no salió
+          avisarSiNoSeVe(statusBox); // SCRUM-1762bf
           btnEmail.disabled = false;
           btnEmail.textContent = original;
         }
       } catch (err) {
         setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         irAlAviso(); // SCRUM-1762ai · correo sin red
+        avisarSiNoSeVe(statusBox); // SCRUM-1762bf
         btnEmail.disabled = false;
         btnEmail.textContent = original;
       }
@@ -1380,6 +1400,8 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         });
         if (cambiado) {
           planDeCobroCambiadoEn = quote.id;
+          // SCRUM-1762bf · si se ha ido, aquí se le dice que no se guardó; el aviso entero le espera en la ficha, junto al plan de ahora.
+          if (!sigueAqui()) { showToast('No se pudo guardar el plan', 'error'); return; }
           if (window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });
           return;
         }
@@ -1389,7 +1411,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
         // Inicio. Lo encontró el mecanismo del guard de vistas, no una mirada — es el segundo
         // huérfano con la misma `s` de menos, en otra pantalla. Se arregla aquí porque sin esto
         // el guard nace en rojo; es de otro carril y queda declarado en el informe.
-        if (window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });
+        if (sigueAqui() && window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });
       } catch (e) {
         // Un segundo `version_superada` (la ficha se sigue moviendo) no trae frase del servidor: sale la de aquí.
         showToast(mensajeParaPersona(e, 'No se pudo guardar el plan'), 'error');
@@ -1798,7 +1820,8 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       btnRevision.remove();
     } else if (btnRevision && window.cablearCrearRevision) {
       window.cablearCrearRevision(revBody, (creada) => {
-        if (creada && creada.id != null && window.renderAppView) {
+        if (!sigueAqui()) showToast('Revisión creada.'); // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-1762 comentario 25321)
+        else if (creada && creada.id != null && window.renderAppView) {
           window.renderAppView('quotes-detail', { quoteId: creada.id });
         }
       });
@@ -1961,7 +1984,8 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
 }
 
 // ── Duplicar presupuesto ──────────────────────────────────────────────────
-async function duplicateQuote(quoteId) {
+// SCRUM-1762bd · `sigueEnLaFicha`: quien se ha ido mientras se leía el presupuesto se queda donde está. Aún no se ha creado nada.
+async function duplicateQuote(quoteId, sigueEnLaFicha) {
   var detail;
   try {
     detail = await apiRequest('/admin/quotes/' + quoteId);
@@ -1969,6 +1993,7 @@ async function duplicateQuote(quoteId) {
     showToast('No se pudo cargar el presupuesto para duplicar.', 'error');
     return;
   }
+  if (sigueEnLaFicha && !sigueEnLaFicha()) return;
   // SCRUM-1545f · el plan por tramos llega ya resuelto en `billingPlan` (fracción y etiqueta) y viaja
   // como lo guarda el borrador (`customStages`). El % se redondea sólo para quitar el ruido de la coma
   // flotante (0,07 × 100). Un tramo ilegible llega a 0: se deja en blanco y el editor pide el dato.
@@ -2216,7 +2241,7 @@ function buildStatusTimeline(quote) {
 // El server solo manda `quote.maintenance` con el flag MAINTENANCE_ENABLED del
 // merchant encendido. Si hay plan → estado + Cancelar; si hay sugerencia →
 // toggle "Crear recordatorio" con intervalo prefijado EDITABLE (spec master).
-function buildMaintenanceBlock(quote, container) {
+function buildMaintenanceBlock(quote, container, sigueAqui) {
   const m = quote.maintenance;
   if (!m || !m.enabled || (!m.plan && !m.suggestion)) return null;
   const puede = window.appUserRole === 'admin'; // SCRUM-1762al · crearlo y cancelarlo, solo el administrador
@@ -2242,7 +2267,7 @@ function buildMaintenanceBlock(quote, container) {
       try {
         await apiRequest('/admin/maintenance/' + m.plan.id, { method: 'DELETE' });
         if (typeof showToast === 'function') showToast('Plan de mantenimiento cancelado');
-        await renderQuoteDetailView(container, quote.id);
+        if (sigueAqui()) await renderQuoteDetailView(container, quote.id);
       } catch (e) {
         btn.disabled = false;
         if (typeof showToast === 'function') showToast('No se pudo cancelar. Inténtalo de nuevo.', 'error');
@@ -2280,7 +2305,7 @@ function buildMaintenanceBlock(quote, container) {
         }),
       });
       if (typeof showToast === 'function') showToast('Recordatorio creado — te avisaremos cuando toque');
-      await renderQuoteDetailView(container, quote.id);
+      if (sigueAqui()) await renderQuoteDetailView(container, quote.id);
     } catch (e) {
       btn.disabled = false; btn.textContent = 'Crear recordatorio';
       if (typeof showToast === 'function') showToast('No se pudo crear el recordatorio.', 'error');

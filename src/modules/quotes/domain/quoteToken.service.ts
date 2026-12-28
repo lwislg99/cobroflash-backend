@@ -10,14 +10,23 @@ export async function ensureQuoteDecisionToken(
   quoteId: number,
   prisma: PrismaClient,
 ): Promise<string> {
-  const quote = await prisma.quote.findUnique({
+  const leer = () => prisma.quote.findUnique({
     where: { id: quoteId },
     select: { decisionToken: true },
   });
+  const quote = await leer();
   if (!quote) throw new Error('quote_not_found');
   if (quote.decisionToken) return quote.decisionToken;
 
+  // SCRUM-2202d · la condición va en la escritura, como en `ensurePortalToken`: una llave puesta no se cambia,
+  // y quien no la ha puesto devuelve la que quedó, que es la que abre.
   const token = crypto.randomBytes(16).toString('hex');
-  await prisma.quote.update({ where: { id: quoteId }, data: { decisionToken: token } });
-  return token;
+  const escrito = await prisma.quote.updateMany({
+    where: { id: quoteId, decisionToken: null },
+    data: { decisionToken: token },
+  });
+  if (escrito.count === 1) return token;
+  const puesta = (await leer())?.decisionToken;
+  if (!puesta) throw new Error('quote_not_found');
+  return puesta;
 }

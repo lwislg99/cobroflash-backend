@@ -30,6 +30,8 @@ function mensajeDeFalloAlFirmar(e, estado) {
   // SCRUM-919 · Aprobado por el orquestador por delegación del fundador (SCRUM-919 comentario 15799).
   // Sin red y con la firma YA guardada en el móvil (estado ①) se dice eso, para que no se vuelva a
   // firmar. Si no se pudo guardar, se queda el texto de antes, que es el que es verdad.
+  // SCRUM-2198ae · con algo más del parte sin subir, al llegar a YaQu el parte ya no será el que se firmó.
+  if (e && e.sinRed && estado && estado.encolada && estado.quedaAlgoSinSubir) return 'Sin conexión. La firma está guardada en este móvil. Hay un cambio del parte sin subir: puede que tengas que volver a firmar.'; // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25302)
   if (e && e.sinRed && estado && estado.encolada) return 'Sin conexión. La firma está guardada en este móvil y se enviará cuando vuelva la señal con YaQu abierto. No hace falta volver a firmar.';
   if (e && e.sinRed) return 'No se ha podido conectar. La firma sigue en pantalla: inténtalo otra vez cuando tengas señal.';
   const detalle = mensajeParaPersona(e, ''); // SCRUM-1233l
@@ -1153,6 +1155,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         setStatus('info', TEXTO_PROCESANDO);
         try {
           const copia = await apiRequest(`/admin/albaranes/${alb.id}/duplicar`, { method: 'POST' });
+          // SCRUM-1762bd · si se ha ido a otra pantalla no se le mueve de allí: se le dice que está creado.
+          if (!enPantallaEste()) { showToast(COPY_DUPLICADO_CREADO); return; }
           // El aviso tiene que sobrevivir a la navegación: un `setStatus` aquí se pierde al
           // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
           if (window.appState) window.appState.avisoDuplicado = true;
