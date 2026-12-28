@@ -1151,3 +1151,52 @@ Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, 
 | Trinquete de zona, `scrum2198i` | #4115 | la hora de la visita se pinta con la del aparato, no con la de la empresa | **sin tocar**: es de la pantalla |
 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+## 28-dic-2026 · SCRUM-1762aw · Con el parte firmado no entra ninguna foto ni tiempo
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:02:35Z
+A9: comprobación → `tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs`
+
+Las fotos y el tiempo van en otras tablas: mirar que el parte esté en borrador no impedía que lo firmaran antes de escribir. Ahora se escribe
+con el parte cogido, como ya hacía el tiempo con clave de envío (SCRUM-2198u): quien firma espera, y si ya se ha firmado no se escribe nada.
+
+Medido con las rutas reales contra un Postgres desechable:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Se firma mientras se sube, cambia o quita una foto, o se apunta, empieza, para, corrige o quita un tiempo | se escribía en el parte firmado | 409 `parte_locked` con su frase de siempre y nada escrito |
+| Tiempo con clave de envío, notas, horas, técnicos y lista | 409 | igual |
+| Dictado | no escribe en el parte | igual, sin tocar |
+| El cambio va delante y tarda | se firmaba sin esperarlo | la firma espera y entra después |
+| 60 partes con las dos firmas, los nueve cambios y facturar a la vez | 1 escrito tras la firma | ninguno; 60 firmas de cada, 60 facturas, 0 bloqueos mutuos, la petición más lenta 0,2 s |
+
+El parte se coge siempre lo primero y detrás va lo suyo; facturar y firmar no cogen fotos ni tiempos. No se toca ninguna ruta de emisión. Si otro
+tiene el parte cogido más de lo que espera la base, 503 `tiempo_agotado` sin escribir nada: el código que ya tenía el tiempo a mano.
+
+**En el móvil** no cambia nada: un paro sin cobertura que recibe el 409 se da por no válido, y se avisa si la ficha está abierta; con un 503 se vuelve a intentar.
+
+En cinco pruebas (`scrum1939`, `scrum2187`, `scrum2187d`, `scrum2198p`, `scrum307t4`) la base de mentira aprende a coger el parte; ninguna
+comprobación cambia. En `scrum1945` y `scrum2198u-postgres` se pone al día el texto de una mutación de su catálogo.
+
+**Límites**
+- Se puede firmar con un tiempo en marcha que la pantalla no conoce, por ejemplo empezado en otro móvil. Propuesta entregada, sin construir.
+- La prueba del repositorio es con la base de mentira; la de Postgres se hizo aparte y no está en la tanda. No probado en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762aw-la-firma-cierra-el-parte.test.mjs
+## 27-dic-2026 · SCRUM-1762ax · El segundo botón de facturar del presupuesto
+
+**Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T22:39:55Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs`
+
+La ficha del presupuesto tiene dos botones para la misma factura: el de «Siguiente paso» pulsa el de la sección Facturas. Con la factura
+enviándose, el de abajo decía «Generando…» y el de arriba seguía encendido, aunque no mandaba nada.
+
+Ahora los dos se ven bloqueados con «Generando…», también si se sale de la ficha y se vuelve, y los dos se sueltan si falla. Solo cambia lo
+que se ve: la petición, y cuándo sale, son las de antes. Sin textos nuevos. Medido en Chromium a 390 y 1280, con la red simulada.
+
+**El aviso de fallo al facturar, a 390, ya se veía** (SCRUM-1215q). Estaba apuntado como pendiente porque se midió con la página aún
+moviéndose hacia él; con la página quieta queda a la vista a 390 y a 1280. No se ha tocado.
+
+**No hecho:** no visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs

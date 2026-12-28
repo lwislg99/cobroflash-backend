@@ -50,6 +50,8 @@ const preparar = (checklist = LISTA(), extra = {}) => Object.assign(banco, {
 const p2025 = () => Object.assign(new Error('no casa'), { code: 'P2025' });
 inyectarBase({
   'parteTrabajo.findFirst': async () => { const foto = copia(banco.fila); const f = banco.trasLeer; banco.trasLeer = null; f?.(); return foto; },
+  // SCRUM-1762aw: las rutas del tiempo y las fotos cogen el parte antes de escribir.
+  'parteTrabajo.updateMany': async ({ where }) => ({ count: ['id', 'merchantId', 'estado'].every((k) => where[k] === banco.fila[k]) ? 1 : 0 }),
   'parteTrabajo.findMany': async () => [],
   'parteTrabajo.update': async ({ where, data }) => {
     if (['estado', 'invoiceId'].some((c) => c in where && where[c] !== banco.fila[c])) throw p2025();

@@ -692,6 +692,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
           if (gen && !gen.disabled) { gen.scrollIntoView({ block: 'center' }); gen.click(); }
           else if (gen) gen.scrollIntoView({ block: 'center' });
         });
+        seguirEnMarcha('factura-presupuesto:' + quote.id, btnCollect, 'Generando…'); // SCRUM-1762ax · la ficha se ha vuelto a pintar
         actions.appendChild(btnCollect);
       };
       // SCRUM-1762ah · quien no ve el cobro abre la pendiente con el mismo botón que la cobrada.
@@ -1614,6 +1615,8 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
       const original = btnInvoice.textContent;
       btnInvoice.textContent = 'Generando…';
       const fin = ponerEnMarcha('factura-presupuesto:' + quote.id);
+      const elDeArriba = page.querySelector('[data-accion="btnCobrar"]'); // SCRUM-1762ax · delega en éste: se ve igual de bloqueado
+      if (elDeArriba) seguirEnMarcha('factura-presupuesto:' + quote.id, elDeArriba, 'Generando…');
       try {
         const res = await fetch(`/admin/quotes/${quote.id}/${invoiceEndpoint}`, {
           method: 'POST',
