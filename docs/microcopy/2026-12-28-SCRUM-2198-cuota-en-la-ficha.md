@@ -1,6 +1,6 @@
 # La cuota de mantenimiento, en la ficha de una instalación
 
-**Estado:** APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378).
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25378.
 
 Se pinta en `public/dashboard/js/mantenimientosView.js`, en la ficha de una instalación, debajo de «Revisiones». Solo la ve el
 administrador, y solo con el interruptor de mantenimientos encendido en su empresa. Hoy está apagado. Guardar la cuota no hace ninguna factura.
