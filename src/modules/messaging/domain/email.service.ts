@@ -1,5 +1,6 @@
 // src/modules/messaging/domain/email.service.ts
 import nodemailer, { type Transporter } from 'nodemailer';
+import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
 import { PrismaClient } from '@prisma/client';
@@ -256,6 +257,15 @@ async function rehacerPdfDelPresupuesto(prisma: PrismaClient, q: { id: number; m
   return fs.readFileSync(pdf.outPath);
 }
 
+/**
+ * SCRUM-2202 · qué papel es, para saber si es el mismo envío. Sin la fecha de creación ni el identificador que
+ * sale de ella: volver a pintar el mismo papel no lo hace otro.
+ */
+function huellaDelPapel(pdf: Buffer): string {
+  const sinFecha = pdf.toString('latin1').replace(/\(D:\d{14}Z\)|\/ID \[[^\]]*\]/g, '');
+  return crypto.createHash('sha256').update(sinFecha, 'latin1').digest('hex');
+}
+
 /** Lo que contesta `sendQuoteEmail`. `repetido`: ya había salido uno igual y no se ha mandado otro (SCRUM-2202). */
 export type PresupuestoEnviado = {
   ok: true; repetido?: true; resend?: true; acuseId?: string | null; eml?: string; smtp?: boolean;
@@ -326,12 +336,15 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
   // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
   const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
-  const pdfEnDisco = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
-  // SCRUM-2202 · un envío cada vez. La llave del enlace y el PDF se preparan DENTRO: sólo lo hace el que manda.
-  // Con adjunto y sin él son dos correos distintos.
+  // SCRUM-2202 · un envío cada vez. La llave del enlace se prepara DENTRO: sólo lo hace el que manda.
+  // El papel guardado se lee aquí, una vez: el que se compara es el que se adjunta, y sin él es otro correo.
+  // Si se va a rehacer no se mira el guardado, que lo cambia el propio envío: lo que dirá ya va en `contenidoQueSeEnvia`.
+  let pdfGuardado: Buffer | null = null;
+  try { pdfGuardado = fs.readFileSync(path.join(invoicesDir, `QUOTE-${quote.id}.pdf`)); } catch { /* sin adjunto */ }
+  const papel = seHaTocadoLaMarcaDeFotos(quote.docFields) ? 'se rehace' : pdfGuardado && huellaDelPapel(pdfGuardado);
   const envio = await unEnvioCadaVez<PresupuestoEnviado | Error>({
     merchantId: quote.merchantId, tipo: 'presupuesto_correo', documentoId: quote.id, destino: toEmail,
-    contenido: [sinCobro, presupuestos, seHaTocadoLaMarcaDeFotos(quote.docFields) || fs.existsSync(pdfEnDisco), await contenidoQueSeEnvia(prisma, quote)],
+    contenido: [sinCobro, presupuestos, papel, await contenidoQueSeEnvia(prisma, quote)],
   }, async (empiezaASalir) => {
     // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
     // misma fuga (SCRUM-72/74/85/87/90).
@@ -360,9 +373,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
         console.error('[sendQuoteEmail] no se pudo rehacer el PDF; el correo va sin adjunto:', e?.message || e);
       }
     } else {
-      try {
-        if (fs.existsSync(pdfEnDisco)) pdfBase64 = fs.readFileSync(pdfEnDisco).toString('base64');
-      } catch { /* sin adjunto */ }
+      pdfBase64 = pdfGuardado?.toString('base64') ?? null;
     }
 
     const subject = `Tu presupuesto ${displayNum} de ${business}`;

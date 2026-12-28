@@ -25,7 +25,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/contenidoDelAlbaran.ts', de: 'customer: (f) => f.cliente?.taxId,', a: 'customer: () => null,', cae: 'todo lo que enseña el albarán firmado' },
   { fichero: 'src/modules/jobs/domain/contenidoDelAlbaran.ts', de: 'evidencia: (f) => [', a: 'evidencia: (f) => [f.albaran.evidenciaFirma, ', cae: 'lo que no se ve no hace otro envío' },
   { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: 'contenido: [albaran.version, albaran.numero, nombreCliente, businessName]', a: 'contenido: [albaran.version, albaran.numero, nombreCliente]', cae: 'todo lo que dice el mensaje' },
-  { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'seHaTocadoLaMarcaDeFotos(quote.docFields) || fs.existsSync(pdfEnDisco), await', a: 'await', cae: 'el correo que salió sin adjunto' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'papel, await', a: 'await', cae: 'el correo que salió sin adjunto' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: 'pdfGuardado && huellaDelPapel(pdfGuardado)', a: '!!pdfGuardado', cae: 'el correo con otro papel vuelve a salir' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "seHaTocadoLaMarcaDeFotos(quote.docFields) ? 'se rehace' : ", a: '', cae: 'el correo que rehace su papel sale una vez' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "const sinFecha = pdf.toString('latin1').replace(/\\(D:\\d{14}Z\\)|\\/ID \\[[^\\]]*\\]/g, '');", a: "const sinFecha = pdf.toString('latin1');", cae: 'volver a pintar el mismo papel no es otro correo' },
   { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: "internalNotes: 'no_se_ve'", a: "internalNotes: 'enlace'", cae: 'lo que pasa entre dos envíos' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "enviar(() => { como = 'sin_respuesta'; })", a: 'enviar(() => {})', cae: 'si algo falla cuando ya podía haber salido' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "let como: ComoAcabo = 'no_salio';", a: "let como: ComoAcabo = 'sin_respuesta';", cae: 'si falla la preparación, se puede repetir' },
@@ -120,7 +123,7 @@ const wa = requiere('../dist/integrations/whatsapp.js');
 wa.sendWhatsAppWindowFirst = (p) => apunta([p.to, p.windowText, p.windowCta, p.template]);
 wa.sendWhatsAppTemplate = (p) => apunta([p.to, p.components]);
 wa.uploadWhatsAppMedia = async () => (E.sinPreparar ? Promise.reject(new Error('no se ha podido preparar')) : 'media');
-requiere('axios').post = async (_u, c) => { const r = await apunta([c.to, c.subject, c.html]); if (!r.ok) throw r; return { data: { id: 'c1' } }; };
+requiere('axios').post = async (_u, c) => { E.adjunto = c.attachments?.[0]?.content; const r = await apunta([c.to, c.subject, c.html]); if (!r.ok) throw r; return { data: { id: 'c1' } }; };
 requiere('../dist/core/config/env.js').config.RESEND_API_KEY = 'laboratorio-2202';
 const servicio = requiere('../dist/modules/jobs/domain/albaran.service.js');
 const pintaAlbaran = servicio.ensureAlbaranPdf;
@@ -252,6 +255,51 @@ test('SCRUM-2202 · el correo que salió sin adjunto vuelve a salir cuando ya lo
   assert.equal(E.mensajes.length, 2, '🔴 el cliente se queda sin el papel');
   await VIAS.correo.manda();
   assert.equal(E.mensajes.length, 2, '🔴 el segundo ha salido dos veces');
+}));
+
+const otroSegundo = () => new Promise((r) => setTimeout(r, 1100)); // la fecha del PDF va en segundos
+const papelGuardado = () => fs.readFileSync(path.join(VOLUMEN, 'invoices', 'QUOTE-7.pdf'));
+
+test('SCRUM-2202 · 🔴 volver a pintar el mismo papel no es otro correo', callado(async () => {
+  reiniciar();
+  await papelDelPresupuesto();
+  const antes = papelGuardado();
+  await VIAS.correo.manda();
+  await otroSegundo();
+  await papelDelPresupuesto();
+  assert.ok(!papelGuardado().equals(antes), 'CIEGO: el fichero es idéntico, no se prueba nada');
+  await VIAS.correo.manda();
+  assert.equal(E.mensajes.length, 1);
+}));
+
+test('SCRUM-2202 · 🔴 el correo con otro papel vuelve a salir, con el papel nuevo, y una vez', callado(async () => {
+  for (const cambia of [{ address: 'C/ Nueva 9' }, { logoUrl: imagen(80) }]) {
+    reiniciar();
+    await papelDelPresupuesto();
+    escribe('merchant', { where: {}, data: cambia });
+    await VIAS.correo.manda();
+    await VIAS.correo.manda();
+    assert.equal(E.mensajes.length, 1, '🔴 dos seguidos han salido dos veces');
+    await papelDelPresupuesto();
+    await VIAS.correo.manda();
+    assert.equal(E.mensajes.length, 2, '🔴 el cliente se queda con el papel de antes');
+    assert.equal(E.adjunto, papelGuardado().toString('base64'), '🔴 no lleva el papel nuevo');
+    await VIAS.correo.manda();
+    assert.equal(E.mensajes.length, 2);
+  }
+}));
+
+test('SCRUM-2202 · 🔴 el correo que rehace su papel sale una vez', callado(async () => {
+  for (const fotos of [true, false]) {
+    reiniciar();
+    await papelDelPresupuesto();
+    escribe('quote', { where: {}, data: { docFields: { fotos, taxId: false } } });
+    const antes = papelGuardado();
+    await VIAS.correo.manda();
+    assert.ok(!papelGuardado().equals(antes), 'CIEGO: el envío no ha rehecho el papel');
+    await VIAS.correo.manda();
+    assert.equal(E.mensajes.length, 1);
+  }
 }));
 
 /** No está en el papel ni en el mensaje, y sí cuenta: se ve al abrir el enlace. */

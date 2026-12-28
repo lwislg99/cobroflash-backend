@@ -24,8 +24,8 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 
 - **Sólo cuenta el último** de ese documento, a ese destino y por esa vía. Si después salió otro contenido, volver al de antes es otro envío.
 - **Contenido cambiado:** la clave lleva una huella de lo que el cliente recibe, dato a dato y nunca una fila entera. En el presupuesto
-  (`contenidoQueSeEnvia`): lo que imprime el papel, las fotos que lleva y su texto, lo que se ve al abrir el enlace y, en el correo, si va con
-  adjunto. En el albarán firmado (`contenidoDelAlbaran`): lo que imprime su papel. En el de firmar: su `version`, el número y los nombres.
+  (`contenidoQueSeEnvia`): lo que imprime el papel, las fotos que lleva y su texto, lo que se ve al abrir el enlace y, en el correo, qué
+  papel lleva adjunto. En el albarán firmado (`contenidoDelAlbaran`): lo que imprime su papel. En el de firmar: su `version`, el número y los nombres.
 - **Las listas no se quedan cortas en silencio:** no compilan si el papel gana un dato y aquí falta. Y `tests/scrum2202b-lo-que-se-compara.test.mjs`
   cambia una a una todas las columnas, pinta el PDF y mira la clave.
 - **Un fallo claro lo cuentan igual los dos:** el motivo se guarda con la reserva, y quien esperaba contesta el mismo.
@@ -64,6 +64,9 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 
 - El paso de ventana a plantilla sigue como estaba: con la ventana abierta y el texto sin respuesta, puede salir además la plantilla.
 - Un WhatsApp que no llega a conectar cuenta como «no se sabe» y espera los dos minutos. En el correo sí se distingue.
-- Si el PDF con fotos no se puede rehacer, el correo sale sin él, y reenviarlo con el papel espera los dos minutos.
+- Si el PDF con fotos no se puede rehacer (por ejemplo, por un fallo de disco), el correo sale sin él y no se repite en esos dos minutos.
+  Si lo que falla es leer el PDF guardado, también sale sin él, y se puede reenviar en cuanto se lea.
+- Si entre dos envíos se edita la ficha del negocio, del cliente o de la obra, el documento puede volver a salir aunque su papel no cambie.
+- Un cambio de logo o de dirección no manda otro aviso de «para firmar» en esos dos minutos: el enlace ya enseña lo nuevo.
 - La prueba con Postgres se lanza a mano; no corre en el CI (pediría una línea en el inventario de `scrum419`).
 - La fila de un proceso muerto queda en la tabla, sin que nadie la lea, hasta el siguiente envío de ese negocio.
