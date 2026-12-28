@@ -1614,6 +1614,7 @@ súbelo con sus pruebas» (el fundador, 2026-12-28T16:17:05Z, uuid f0916737-0db6
 **Qué hace**
 - La primera firma, sea del cliente o del técnico, guarda una copia en `partes_trabajo.papel_congelado`, en la misma escritura que la huella:
   nombre y NIF del cliente; nombre, NIF, dirección y teléfono de la empresa; y las dos zonas horarias (la de pintar y la de lo escrito a mano).
+- En las revisiones va junto a la copia de SCRUM-2198ai (aparatos y nº de autorización): la primera firma guarda las dos.
 - Con copia, mandan esos datos en el PDF (también el que va por WhatsApp), en la ficha del parte y en las dos listas de la oficina.
 - La segunda firma no la toca. Los partes firmados antes siguen leyendo las fichas: no se rellenan.
 - Nombre y NIF se leen juntos y son los de la huella: si la ficha cambia entre leer y firmar, no se mezclan dos clientes.

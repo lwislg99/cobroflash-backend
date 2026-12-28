@@ -102,6 +102,7 @@ function poner(extra = {}) {
       { id: 1, inicio: new Date('2026-12-28T09:00:00Z'), fin: new Date('2026-12-28T10:15:00Z'), minutos: null, origen: 'manual', dia: null, createdAt: new Date('2026-12-28T12:00:00Z') },
       { id: 2, inicio: new Date('2026-12-28T11:00:00Z'), fin: new Date('2026-12-28T11:20:00Z'), minutos: null, origen: 'fichaje', dia: null, createdAt: new Date('2026-12-28T11:20:00Z') },
     ],
+    equipo: { id: 5, brand: 'Marca Uno', modelName: 'Modelo Uno', serialNumber: 'SERIE-1' },
     escrituras: [],
     trasLeerElCliente: null,
   });
@@ -132,6 +133,13 @@ inyectarBase({
   },
   'customer.findMany': ({ where, select }) => (delNegocio(where) ? [conSelect(banco.cliente, select)] : []),
   'parteTramo.findMany': () => banco.tramos,
+  // SCRUM-2198ai: la marca, el modelo y el nº de serie de la instalación, que se copian de su ficha al firmar.
+  'equipment.findMany': ({ where, select }) => (delNegocio(where) ? [conSelect(banco.equipo, select)] : []),
+  'parteTrabajo.updateMany': ({ where, data }) => {
+    if (!delNegocio(where) || JSON.stringify(where.checklist.equals) !== JSON.stringify(banco.parte.checklist)) return { count: 0 };
+    Object.assign(banco.parte, JSON.parse(JSON.stringify(data)));
+    return { count: 1 };
+  },
 }, [RUTAS]);
 
 const router = moduloDeDist(RUTAS).default;
@@ -245,4 +253,26 @@ test('SCRUM-1762ar · CONTROL · en borrador se leen las fichas, y sin cliente s
   await FIRMAR.cliente();
   assert.deepEqual(banco.parte.papelCongelado, { ...LA_COPIA, cliente: { nombre: null, nif: null } });
   assert.equal((await bien('get', '/:id')).clienteNombre, null);
+});
+
+test('SCRUM-1762ar · 🔴 en una revisión, la primera firma guarda las dos copias: la de los aparatos y la del papel', async () => {
+  poner({
+    jobId: null,
+    checklist: {
+      lista: { id: 1, nombre: 'Lista', version: 1, norma: null, fechaNorma: null, items: [] },
+      instalacion: { id: 5, nombre: 'Alarma', ubicacion: null, marca: null, modelo: null, serie: null },
+      elementos: [], casillas: [], respuestas: [], piezas: [], autorizacion: null,
+    },
+  });
+  banco.empresa.licenseNumber = 'AUT-1';
+  await FIRMAR.cliente();
+  const { checklist, papelCongelado, contenidoHash, contenidoVersion } = banco.parte;
+  assert.deepEqual([contenidoVersion, checklist.autorizacion, checklist.instalacion.marca, checklist.instalacion.serie], [4, 'AUT-1', 'Marca Uno', 'SERIE-1'], '🔴 falta la copia de los aparatos');
+  assert.deepEqual(papelCongelado, LA_COPIA, '🔴 falta la copia del papel');
+  const antes = await elPdf();
+  cambiarLasFichas();
+  banco.empresa.licenseNumber = 'AUT-2';
+  Object.assign(banco.equipo, { brand: 'Marca Dos', serialNumber: 'SERIE-2' });
+  assert.equal(await elPdf(), antes, '🔴 el papel de la revisión ha cambiado');
+  assert.equal((await bien('get', '/:id')).huella, contenidoHash, '🔴 la huella ya no cuadra');
 });
