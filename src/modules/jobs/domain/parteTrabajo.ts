@@ -216,8 +216,13 @@ interface ListaFirmada {
   casillas: { puntoId: string; elementoId: number | null }[];
   respuestas: { puntoId: string; elementoId: number | null; resultado: string | null; nota: string | null; fotos: { id: number; sha256: string }[] }[];
   piezas: { elementoId: number | null; descripcion: string; cantidad: number }[];
+  /** SCRUM-2198ai · el nº de autorización de la empresa. Si la clave está, se sella con la versión 4. */
+  autorizacion?: string | null;
 }
-interface EquipoFirmado { id: number; nombre: string; ubicacion: string | null }
+interface EquipoFirmado {
+  id: number; nombre: string; ubicacion: string | null;
+  marca?: string | null; modelo?: string | null; serie?: string | null; // SCRUM-2198ai · solo en la versión 4
+}
 
 /** Lo que hace falta para sellar un parte. Todo lo que está aquí, y nada más, entra en el hash. */
 export interface ParteContenidoParams {
@@ -247,7 +252,7 @@ export interface ParteContenidoParams {
   notas: string | null;
   firmadoPorNombre: string | null;
   firmadoPorCalidad: string | null;
-  /** SCRUM-2198g · la lista de comprobación de una revisión. Sin ella no hay versión 3. */
+  /** SCRUM-2198g · la lista de comprobación de una revisión. Sin ella no hay versión 3 ni 4. */
   checklist?: ListaFirmada | null;
 }
 
@@ -297,6 +302,61 @@ function listaCanonicaParte(c: ListaFirmada) {
 }
 
 /**
+ * SCRUM-2198ai · v:4 · la v:3 más la marca, el modelo y el nº de serie de cada aparato y el nº de autorización de la
+ * empresa. Escrita entera, con su lista y todo: la v:3 está cerrada y hay partes firmados con ella.
+ *
+ * 🔴 EL DNI DEL TÉCNICO NO ENTRA, a propósito. Las dos firmas comparten huella y la fija la primera: si firma antes el
+ * cliente, el DNI aún no existe, y la huella volvería a depender de quién firma primero (lo que quitó la v:2).
+ */
+function contenidoVersion4(params: ParteContenidoParams, version: number): unknown {
+  const c = params.checklist;
+  if (version !== 4 || !c || c.autorizacion === undefined) {
+    throw new Error(`parteTrabajo: los datos de las fichas y la versión 4 van juntos (${version}). No se adivina.`);
+  }
+  const equipo = (e: EquipoFirmado) => ({
+    id: e.id, nombre: e.nombre, ubicacion: e.ubicacion, marca: e.marca ?? null, modelo: e.modelo ?? null, serie: e.serie ?? null,
+  });
+  return {
+    v: 4,
+    numero: params.numero,
+    fecha: params.fecha instanceof Date ? params.fecha.toISOString() : String(params.fecha),
+    cliente: params.cliente ?? null,
+    obra: params.obra ?? null,
+    referencia: params.referencia ?? null,
+    entrada: params.entrada ?? null,
+    salida: params.salida ?? null,
+    desplazamientos: params.desplazamientos ?? null,
+    kilometros: params.kilometros ?? null,
+    tecnicos: Array.isArray(params.tecnicos) ? [...params.tecnicos] : [],
+    tipo: params.tipo ?? null,
+    lineas: lineasCanonicasParte(params.lineas),
+    notas: params.notas ?? null,
+    autorizacion: c.autorizacion,
+    checklist: {
+      lista: {
+        id: c.lista.id,
+        nombre: c.lista.nombre,
+        version: c.lista.version,
+        norma: c.lista.norma,
+        fechaNorma: c.lista.fechaNorma,
+        items: c.lista.items.map((p) => ({ id: p.id, seccion: p.seccion, texto: p.texto, ambito: p.ambito })),
+      },
+      instalacion: c.instalacion && equipo(c.instalacion),
+      elementos: c.elementos.map(equipo),
+      casillas: c.casillas.map((k) => ({ puntoId: k.puntoId, elementoId: k.elementoId })),
+      respuestas: c.respuestas.map((r) => ({
+        puntoId: r.puntoId,
+        elementoId: r.elementoId,
+        resultado: r.resultado,
+        nota: r.nota,
+        fotos: r.fotos.map((f) => ({ id: f.id, sha256: f.sha256 })),
+      })),
+      piezas: c.piezas.map((p) => ({ elementoId: p.elementoId, descripcion: p.descripcion, cantidad: p.cantidad })),
+    },
+  };
+}
+
+/**
  * El objeto canónico del parte, ESCRITO ENTERO. Ver el aviso de la cabecera antes de tocarlo.
  *
  * ⚠️ **Sin rama por defecto, y LANZA ante una versión desconocida.** Es la lección de SCRUM-438:
@@ -304,6 +364,7 @@ function listaCanonicaParte(c: ListaFirmada) {
  * adivinado en un documento firmado coincide por accidente hasta el día que no.
  */
 function contenidoCanonicoParte(params: ParteContenidoParams, version: number): unknown {
+  if (version === 4 || params.checklist?.autorizacion !== undefined) return contenidoVersion4(params, version); // SCRUM-2198ai
   // SCRUM-2198g · con otra versión la lista se quedaría fuera de la huella sin que nadie se enterara.
   if (params.checklist && version !== 3) throw new Error(`parteTrabajo: un parte con lista no se sella con la versión ${version}.`);
   const fecha = params.fecha instanceof Date ? params.fecha.toISOString() : String(params.fecha);
