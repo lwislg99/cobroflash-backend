@@ -196,67 +196,67 @@
 
   // Ficha: docs/microcopy/2026-12-28-SCRUM-2198-cuota-en-la-ficha.md. «Quitar», «Cargar la de ahora», «Guardado.» y los «Cada {n} meses» son los de arriba.
   const CUOTA = {
-    titulo: 'Cuota', // [PENDIENTE microcopy oficial]
-    vacia: 'Esta instalación aún no tiene cuota. Apunta qué cobras por el mantenimiento y cada cuánto.', // [PENDIENTE microcopy oficial]
-    anadir: '+ Añadir cuota', // [PENDIENTE microcopy oficial]
-    cambiar: 'Cambiar cuota', // [PENDIENTE microcopy oficial]
-    quitarla: 'Quitar cuota', // [PENDIENTE microcopy oficial]
-    quitada: 'Cuota quitada.', // [PENDIENTE microcopy oficial]
-    seguroQuitar: '¿Quitar la cuota de esta instalación?', // [PENDIENTE microcopy oficial]
-    conPeriodos: 'Esta cuota ya tiene periodos facturados o cerrados y no se puede quitar. Si ya no se cobra, pon hasta cuándo.', // [PENDIENTE microcopy oficial]
-    errorCargar: 'No se ha podido cargar la cuota.', // [PENDIENTE microcopy oficial]
-    sinEfecto: 'Guardar la cuota no hace ninguna factura ni avisa a nadie.', // [PENDIENTE microcopy oficial]
+    titulo: 'Cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    vacia: 'Esta instalación aún no tiene cuota. Apunta qué cobras por el mantenimiento y cada cuánto.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    anadir: '+ Añadir cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    cambiar: 'Cambiar cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    quitarla: 'Quitar cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    quitada: 'Cuota quitada.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    seguroQuitar: '¿Quitar la cuota de esta instalación?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    conPeriodos: 'Esta cuota ya tiene periodos facturados o cerrados y no se puede quitar. Si ya no se cobra, pon hasta cuándo.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    errorCargar: 'No se ha podido cargar la cuota.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    sinEfecto: 'Guardar la cuota no hace ninguna factura ni avisa a nadie.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
 
-    concepto: 'Concepto', // [PENDIENTE microcopy oficial]
-    ejemplo: 'Mantenimiento', // [PENDIENTE microcopy oficial]
-    habituales: ['Conexión con la central', 'Mantenimiento', 'Ampliación por tarjeta de datos'], // [PENDIENTE microcopy oficial]
-    sinFechas: 'Escribe los conceptos sin fechas. YaQu las pondrá en cada factura.', // [PENDIENTE microcopy oficial]
-    cantidad: 'Cantidad', // [PENDIENTE microcopy oficial]
-    precio: 'Precio sin IVA', // [PENDIENTE microcopy oficial]
-    iva: 'IVA %', // [PENDIENTE microcopy oficial]
-    importe: 'Importe', // [PENDIENTE microcopy oficial]
-    conceptoN: 'Concepto {n}', // [PENDIENTE microcopy oficial]
-    quitarConcepto: 'Quitar el concepto {n}', // [PENDIENTE microcopy oficial]
-    anadirConcepto: '+ Añadir concepto', // [PENDIENTE microcopy oficial]
-    porUnidad: '{cantidad} × {precio} · IVA {iva} %', // [PENDIENTE microcopy oficial]
+    concepto: 'Concepto', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    ejemplo: 'Mantenimiento', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    habituales: ['Conexión con la central', 'Mantenimiento', 'Ampliación por tarjeta de datos'], // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    sinFechas: 'Escribe los conceptos sin fechas. YaQu las pondrá en cada factura.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    cantidad: 'Cantidad', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    precio: 'Precio sin IVA', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    iva: 'IVA %', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    importe: 'Importe', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    conceptoN: 'Concepto {n}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    quitarConcepto: 'Quitar el concepto {n}', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    anadirConcepto: '+ Añadir concepto', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    porUnidad: '{cantidad} × {precio} · IVA {iva} %', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
 
-    sinIva: 'Sin IVA', // [PENDIENTE microcopy oficial]
-    ivaDe: 'IVA {iva} %', // [PENDIENTE microcopy oficial]
-    total: 'Total', // [PENDIENTE microcopy oficial]
-    totalMes: 'Total cada mes', // [PENDIENTE microcopy oficial]
-    totalMeses: 'Total cada {n} meses', // [PENDIENTE microcopy oficial]
+    sinIva: 'Sin IVA', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    ivaDe: 'IVA {iva} %', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    total: 'Total', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    totalMes: 'Total cada mes', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    totalMeses: 'Total cada {n} meses', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
 
-    cadaCuanto: 'Cada cuánto se cobra', // [PENDIENTE microcopy oficial]
-    desde: 'Desde cuándo se cobra', // [PENDIENTE microcopy oficial]
-    siguiente: 'Desde cuándo hay que cobrar el siguiente periodo', // [PENDIENTE microcopy oficial]
-    hasta: 'Hasta cuándo (si se da de baja)', // [PENDIENTE microcopy oficial]
-    hastaCuando: 'Hasta cuándo', // [PENDIENTE microcopy oficial]
-    cuando: 'Cuándo se factura', // [PENDIENTE microcopy oficial]
-    alEmpezar: 'Al empezar el periodo', // [PENDIENTE microcopy oficial]
-    unaSemanaAntes: 'Aparece para facturar una semana antes.', // [PENDIENTE microcopy oficial]
-    alAcabar: 'Al acabar el periodo', // [PENDIENTE microcopy oficial]
-    trasRevision: 'Después de la revisión', // [PENDIENTE microcopy oficial]
-    bateria: 'Batería', // [PENDIENTE microcopy oficial]
-    bateriaDentro: 'Va incluida en la cuota', // [PENDIENTE microcopy oficial]
-    bateriaAparte: 'Se cobra aparte', // [PENDIENTE microcopy oficial]
-    sinDecir: 'Sin decir', // [PENDIENTE microcopy oficial]
-    elige: 'Elige', // [PENDIENTE microcopy oficial]
-    faltaDesde: 'Falta decir desde cuándo se cobra. Sin esa fecha no se sabe qué toca facturar.', // [PENDIENTE microcopy oficial]
+    cadaCuanto: 'Cada cuánto se cobra', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    desde: 'Desde cuándo se cobra', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    siguiente: 'Desde cuándo hay que cobrar el siguiente periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    hasta: 'Hasta cuándo (si se da de baja)', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    hastaCuando: 'Hasta cuándo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    cuando: 'Cuándo se factura', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    alEmpezar: 'Al empezar el periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    unaSemanaAntes: 'Aparece para facturar una semana antes.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    alAcabar: 'Al acabar el periodo', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    trasRevision: 'Después de la revisión', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    bateria: 'Batería', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    bateriaDentro: 'Va incluida en la cuota', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    bateriaAparte: 'Se cobra aparte', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    sinDecir: 'Sin decir', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    elige: 'Elige', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    faltaDesde: 'Falta decir desde cuándo se cobra. Sin esa fecha no se sabe qué toca facturar.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
 
-    faltaConcepto: 'Escribe el concepto.', // [PENDIENTE microcopy oficial]
-    malaCantidad: 'La cantidad tiene que ser mayor que cero, con dos decimales como mucho.', // [PENDIENTE microcopy oficial]
-    malPrecio: 'Escribe el precio sin IVA, con cuatro decimales como mucho. Si no cobras nada, pon 0.', // [PENDIENTE microcopy oficial]
-    malIva: 'Elige el IVA.', // [PENDIENTE microcopy oficial]
-    sinConceptos: 'La cuota necesita al menos un concepto.', // [PENDIENTE microcopy oficial]
-    demasiados: 'Una cuota puede tener 50 conceptos como mucho.', // [PENDIENTE microcopy oficial]
-    faltaCada: 'Elige cada cuánto se cobra.', // [PENDIENTE microcopy oficial]
-    faltaCuando: 'Elige cuándo se factura.', // [PENDIENTE microcopy oficial]
-    malDia: 'Esa fecha no vale. Mírala otra vez.', // [PENDIENTE microcopy oficial]
-    hastaAntes: 'La fecha de «hasta cuándo» no puede ser anterior a la de «desde cuándo».', // [PENDIENTE microcopy oficial]
-    totalAlto: 'El total es demasiado alto. Revisa las cantidades y los precios.', // [PENDIENTE microcopy oficial]
-    cambiadaPorOtro: 'Alguien ha cambiado esta cuota mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la cuota como está ahora.', // [PENDIENTE microcopy oficial]
-    cambiadaAntesDeQuitar: 'Alguien ha cambiado esta cuota. Mírala como está ahora antes de quitarla.', // [PENDIENTE microcopy oficial]
-    salirSinGuardar: '¿Salir sin guardar los cambios de la cuota?', // [PENDIENTE microcopy oficial]
+    faltaConcepto: 'Escribe el concepto.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    malaCantidad: 'La cantidad tiene que ser mayor que cero, con dos decimales como mucho.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    malPrecio: 'Escribe el precio sin IVA, con cuatro decimales como mucho. Si no cobras nada, pon 0.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    malIva: 'Elige el IVA.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    sinConceptos: 'La cuota necesita al menos un concepto.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    demasiados: 'Una cuota puede tener 50 conceptos como mucho.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    faltaCada: 'Elige cada cuánto se cobra.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    faltaCuando: 'Elige cuándo se factura.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    malDia: 'Esa fecha no vale. Mírala otra vez.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    hastaAntes: 'La fecha de «hasta cuándo» no puede ser anterior a la de «desde cuándo».', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    totalAlto: 'El total es demasiado alto. Revisa las cantidades y los precios.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    cambiadaPorOtro: 'Alguien ha cambiado esta cuota mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la cuota como está ahora.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    cambiadaAntesDeQuitar: 'Alguien ha cambiado esta cuota. Mírala como está ahora antes de quitarla.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    salirSinGuardar: '¿Salir sin guardar los cambios de la cuota?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
   };
 
   const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`
