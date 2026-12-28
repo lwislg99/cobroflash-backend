@@ -1751,8 +1751,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
     lineaTarea.cuerpo.appendChild(campoTarea);
     lineaTarea.cuerpo.appendChild(ayudaTarea);
     campoTarea.addEventListener('blur', async () => {
+      if (campoTarea.value.trim() === tarea) return; // nada que guardar
       const nueva = campoTarea.value.trim();
-      if (nueva === tarea) return; // nada que guardar
       try {
         await guardandoElCampo(apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ queHayQueHacer: campoTarea.value }) }));
         tarea = nueva; // SCRUM-1762bl · el campo puede seguir a la vista: lo siguiente se compara con lo guardado
