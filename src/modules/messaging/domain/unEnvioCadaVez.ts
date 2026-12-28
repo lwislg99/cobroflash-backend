@@ -85,7 +85,7 @@ const FILA_DEL_WHATSAPP = {
 async function seSabeQueNoLlego(tx: Pick<typeof prisma, 'whatsAppMessage' | 'emailMessage'>, e: EnvioReservado, desde: Date): Promise<boolean> {
   if (e.tipo === 'presupuesto_correo') {
     const correos = await tx.emailMessage.findMany({
-      where: { merchantId: e.merchantId, relatedType: 'quote', relatedId: e.documentoId, toEmail: e.destino, createdAt: { gte: desde } },
+      where: { merchantId: e.merchantId, relatedType: 'quote', relatedId: e.documentoId, toEmail: e.destino, createdAt: { gt: desde } },
       select: { status: true, providerId: true },
     });
     const perdido = (estado: string) => estado === 'rebotado' || estado === 'fallo_envio';
@@ -93,7 +93,7 @@ async function seSabeQueNoLlego(tx: Pick<typeof prisma, 'whatsAppMessage' | 'ema
   }
   const { relatedType, templateName } = FILA_DEL_WHATSAPP[e.tipo];
   const filas = await tx.whatsAppMessage.findMany({
-    where: { merchantId: e.merchantId, relatedType, relatedId: e.documentoId, toPhone: e.destino, templateName, createdAt: { gte: desde } },
+    where: { merchantId: e.merchantId, relatedType, relatedId: e.documentoId, toPhone: e.destino, templateName, createdAt: { gt: desde } },
     select: { status: true, waMessageId: true },
   });
   return filas.some((f) => f.status === 'failed' && f.waMessageId) && !filas.some((f) => f.status !== 'failed');
