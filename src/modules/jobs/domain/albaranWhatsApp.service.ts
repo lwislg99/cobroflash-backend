@@ -159,6 +159,19 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
 }
 
 /**
+ * Token OPACO (128 bits) perezoso. SCRUM-2202c · la condición va en la escritura, como en `ensureQuoteDecisionToken`:
+ * una llave puesta no se cambia, y quien no la ha puesto devuelve la que quedó, que es la que abre.
+ */
+async function ponerLlaveDeFirma(id: number, merchantId: number): Promise<string> {
+  const token = crypto.randomBytes(16).toString('hex');
+  const escrito = await prisma.albaran.updateMany({ where: { id, merchantId, firmaToken: null }, data: { firmaToken: token } });
+  if (escrito.count === 1) return token;
+  const puesta = await prisma.albaran.findFirst({ where: { id, merchantId }, select: { firmaToken: true } });
+  if (!puesta?.firmaToken) throw new Error('albaran_not_found');
+  return puesta.firmaToken;
+}
+
+/**
  * SCRUM-49 — envío MANUAL del link "para firmar" a distancia (plantilla albaran_para_firmar_es
  * con botón URL → /albaran/{{token}}). Solo desde 'emitido'. Genera el token opaco perezosamente
  * (patrón ensurePortalToken) y marca `enviadoParaFirmaAt`. Guards completos vía sendWhatsAppTemplate
@@ -207,9 +220,8 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
     merchantId: albaran.merchantId, tipo: 'albaran_para_firmar', documentoId: albaran.id, destino: to,
     contenido: [albaran.version, albaran.numero, nombreCliente, businessName],
   }, async (empiezaASalir) => {
-    // Token OPACO (128 bits) perezoso: si ya existe se reutiliza (link estable). Marca de envío.
-    const token = albaran.firmaToken || crypto.randomBytes(16).toString('hex');
-    await prisma.albaran.update({ where: { id: albaran.id }, data: { firmaToken: token, enviadoParaFirmaAt: new Date() } });
+    const token = albaran.firmaToken || await ponerLlaveDeFirma(albaran.id, albaran.merchantId);
+    await prisma.albaran.update({ where: { id: albaran.id }, data: { enviadoParaFirmaAt: new Date() } }); // marca de envío
 
     const msg = buildAlbaranParaFirmar({
       customerName: nombreCliente,

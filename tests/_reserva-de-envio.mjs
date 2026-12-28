@@ -18,6 +18,7 @@ export function casa(fila, where) {
       if (op === 'not') return x === null ? fila[k] != null : fila[k] != null && fila[k] !== x;
       if (fila[k] == null) return false;
       if (op === 'in') return x.includes(fila[k]);
+      if (op === 'notIn') return !x.includes(fila[k]);
       if (op === 'gt') return fila[k] > x;
       if (op === 'gte') return fila[k] >= x;
       if (op === 'lte') return fila[k] <= x;
@@ -52,6 +53,12 @@ export function tablaDeReservas(ademas = {}) {
       await ceder();
       const suyas = filas.filter((f) => casa(f, where));
       suyas.forEach((f) => Object.assign(f, data));
+      return { count: suyas.length };
+    },
+    deleteMany: async ({ where }) => {
+      await ceder();
+      const suyas = filas.filter((f) => casa(f, where));
+      suyas.forEach((f) => filas.splice(filas.indexOf(f), 1));
       return { count: suyas.length };
     },
   };
