@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createRequire } from 'node:module';
-import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
+import { inyectarBase, moduloDeDist, dobleDeLaBase } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const requiere = createRequire(import.meta.url);
@@ -255,7 +255,7 @@ test('SCRUM-2198am F9 · no sale en «Actividad reciente» del cliente, que la v
 
 test('SCRUM-2198am F10 · un parte firmado antes y subido después no lleva el plan hacia atrás', async () => {
   const { firmarYCompletarRevision } = moduloDeDist('../dist/modules/jobs/domain/job.service.js');
-  const { prisma } = moduloDeDist('../dist/core/db/prisma.js');
+  const base = dobleDeLaBase(doble); // en memoria: no hay base a la que conectarse
   const lista = {
     lista: { id: 21, nombre: 'Anual', version: 1, norma: null, fechaNorma: null, items: [{ id: 'red', seccion: 'Alimentación', texto: 'Llega corriente', ambito: 'instalacion' }] },
     instalacion: { id: INST, nombre: 'Central', ubicacion: null }, elementos: [], casillas: [{ puntoId: 'red', elementoId: null }],
@@ -264,7 +264,7 @@ test('SCRUM-2198am F10 · un parte firmado antes y subido después no lleva el p
   T.job.push(trabajo({ status: 'terminado' }));
   T.parteTrabajo.push({ id: 1, merchantId: A, jobId: 700, firmadoTecnicoAt: new Date(), checklist: lista });
   await apuntar();
-  const firmar = (firmadoEl) => prisma.$transaction((tx) => firmarYCompletarRevision(tx, { merchantId: A, jobId: 700, lista, firmadoEl: new Date(firmadoEl), zona: 'Europe/Madrid' }, async () => null));
+  const firmar = (firmadoEl) => base.$transaction((tx) => firmarYCompletarRevision(tx, { merchantId: A, jobId: 700, lista, firmadoEl: new Date(firmadoEl), zona: 'Europe/Madrid' }, async () => null));
   await firmar('2026-12-08T10:00:00Z');
   assert.equal(T.job[0].maintenanceCompletedOn.toISOString().slice(0, 10), '2026-12-08', 'su día consta en su trabajo');
   assert.equal(fechas()[0], '2026-12-10', '🔴 la última revisión ha ido hacia atrás');
