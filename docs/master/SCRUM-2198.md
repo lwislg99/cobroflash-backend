@@ -1343,7 +1343,6 @@ aserto en un segundo. Ninguna comprobación cambia.
   Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
-
 ## 2198ac · «Añadir al parte» no añade dos veces
 
 **Puesto:** S4 · **Rama:** `scrum-2198ac-anadir-al-parte-una-vez` · 28-dic-2026
@@ -1377,7 +1376,7 @@ salió y se entró, o se repintó la ficha), porque la propuesta seguía ahí y 
 ## 2198ad · Tiempo de otro día en el parte, y «Parar» a la vista
 
 **Puesto:** S4 · **Rama:** `scrum-2198ad-tiempo-de-otro-dia` · 28-dic-2026
-**Medido contra:** `origin/main` = `41aa1ab4e658d503af06dbb557b3e2ec3f285a87` · 2026-12-28T09:24:27Z
+**Medido contra:** `origin/main` = `f46fda86ffddd07a0df5a7ae763d23229d2319da` · 2026-12-28T09:40:23Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198ad-tiempo-de-otro-dia.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198ad-tiempo-de-otro-dia.test.mjs`

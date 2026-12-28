@@ -7767,6 +7767,10 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-head-acciones > .btn-primary[data-accion="cta"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .presupuesto-ficha .btn-primary { overflow-wrap: anywhere; }
 }
+/* SCRUM-1762az · «¿Has recibido … en tu Bizum? Sí, confirmar» se salía por la derecha y no se leía el final. Parte en líneas dentro de su caja, en
+   la factura (al preguntar es la única primaria sin `btn-sm`) y en la fila de la factura del trabajo. */
+.detail-page--factura .detail-next .btn-primary:not(.btn-sm),
+.jobdet-inv-actions > .btn-primary { max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 
 /* ══ S2 · SCRUM-1768b · LA FICHA POR PESTAÑAS Y EL DINERO ARRIBA ═════════════════════════════════════════
    Vuelta 2 del formato (c.22113). Las pestañas son las secciones que ya existían (jobDetailView.js,
