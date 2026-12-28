@@ -1630,3 +1630,28 @@ desde la anterior. Todo detrás de `MAINTENANCE_ENABLED`, solo para el administr
 - 🟠 El historial no dice quién hizo las firmadas en YaQu: lo dice su trabajo.
 - 🟠 La última revisión que trajo un Excel no es una fila del historial: solo consta su fecha.
 - 🟠 Una instalación traída de un Excel con una revisión apuntada ya no se quita al deshacer esa importación, aunque la revisión se deshaga después.
+
+## 2198ao · Apuntar una revisión hecha a distancia o en papel (mitad pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198ao-revision-de-fuera-en-pantalla` · 28-dic-2026
+**Medido contra:** `origin/scrum-2198am-revision-de-fuera` = `b645383e413642696d1283fbd8ffb198b68374ca` · 2026-12-28T19:34:39Z
+A9: comprobación → `tests/scrum2198ao-revision-de-fuera-pantalla.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ao-revision-de-fuera-pantalla.test.mjs`
+
+Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFuera.js`. `mantenimientosView.js` solo la llama. Todo detrás de `MAINTENANCE_ENABLED`.
+
+- **«Ya está hecha»**, junto a «Crear visita», en «Lo que vence» y en la ficha. Con visita puesta no sale; en pausa, solo en la ficha. En el móvil, desde la lista, sube en una hoja.
+- **«Revisiones hechas»**, plegada bajo cada revisión de la ficha. Se pide al abrirla. Lo apuntado a mano dice que no lleva firma y no enlaza a ningún documento.
+- **No se apunta dos veces:** la clave del envío nace al abrir el formulario y no cambia al reintentar.
+- **«No se ha apuntado» solo se dice si no salió del aparato.** Con la red caída a medias no se sabe, y se lee el error de siempre, que manda volver a intentarlo.
+- **Tras apuntarla desde la lista**, la lista se vuelve a pedir: con la fecha nueva va en otro sitio, o fuera del filtro.
+- **La hoja del móvil ya no se queda encima de otra pantalla.** Cuelga del `body`, y con «atrás» seguía ahí. Le pasaba ya a «Crear visita»; arreglado en las dos.
+- **Botones de la ficha a radio 8**, también los que ya había: con los nuevos al lado se veían dos formas.
+- **Textos:** APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374), en `docs/microcopy/2026-12-28-SCRUM-2198-revision-de-fuera.md`.
+
+### Límites
+
+- 🟠 Sin cobertura no se guarda para luego: se queda escrito en el formulario mientras siga abierto.
+- 🟠 Si se pierde la respuesta, el texto no dice que pudo apuntarse. Falta uno firmado para eso.
+- 🟠 Salir con el formulario a medio escribir no avisa, como en «Crear visita».
+- 🟠 En la lista, a 1280, cada fila sin visita es más alta: lleva dos botones.
