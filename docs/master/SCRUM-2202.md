@@ -83,12 +83,33 @@ Sin cambio de esquema ni de textos.
 
 Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/la-llave-del-enlace.mjs`, 40 presupuestos, los dos con la llave guardada en los 40. Se lanza a mano.
 Mutaciones: catálogo → tests/scrum2202d-la-llave-del-enlace.test.mjs
-# SCRUM-2202b — En la pantalla, «no se sabe» no es «ha fallado»
+## 28-dic-2026 · SCRUM-2202c · El parte se puede reenviar si no llegó, y la llave de firma del albarán se pone una vez
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:59:46Z
+**Rama:** `scrum-2202c-parte-y-llave-del-albaran`
+A9: comprobación → `tests/scrum2202c-parte-y-llave-del-albaran.test.mjs`
+
+- **Parte:** si el proveedor avisa de que no llegó, deja de constar como enviado y se puede reenviar a ese teléfono, también cuando el aviso
+  entra mientras se cierra el envío. Cuando la fila del envío no se ha podido escribir, la constancia lleva el identificador del mensaje, para
+  que el aviso la encuentre. Si llegó, no sale otro.
+- **Llave de firma del albarán:** la condición va dentro de la escritura, como en el presupuesto. Todos los enlaces enviados llevan la llave
+  guardada, y una que ya existe no se toca.
+- Sin envíos ni reintentos automáticos nuevos, sin cambio de esquema y sin textos nuevos.
+
+Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/parte-y-llave-del-albaran.mjs`. Se lanza a mano.
+
+**Límites**
+- Un aviso que llega antes de que haya constancia con el identificador del mensaje no se puede apuntar: el parte sigue constando como enviado.
+- Los partes que ya constan como enviados por una constancia anterior, sin identificador, se quedan como están.
+
+Mutaciones: catálogo → tests/scrum2202c-parte-y-llave-del-albaran.test.mjs
+
+## 28-dic-2026 · SCRUM-2202b · En la pantalla, «no se sabe» no es «ha fallado»
 
 **Puesto:** S5 · **Rama:** `scrum-2202b-no-se-sabe-no-es-fallo` · 28-dic-2026
-**Medido contra:** `origin/main` = `beec5e2f14ade0fa6b99796cfc5dd97a983c821f` · 2026-12-28T15:04:00Z
-A9: comprobación → `tests/scrum2202c-no-se-sabe-no-es-fallo.test.mjs`
-Mutaciones: catálogo → `tests/scrum2202c-no-se-sabe-no-es-fallo.test.mjs`
+**Medido contra:** `origin/main` = `92d97f1834bce224f18e7c899f716dd15fbb51e7` · 2026-12-28T15:22:32Z
+A9: comprobación → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202e-no-se-sabe-no-es-fallo.test.mjs`
 **Skill UI:** cargada (yaqu-premium-ui; el ámbar es el `.alert.warning` y el aviso flotante `warn` que ya existen; ni un texto ni un estilo nuevo)
 
 Sin respuesta (red cortada o plazo vencido), o con un 5xx sin frase, no se sabe si el envío salió. Se lee la frase ya aprobada de ese
@@ -110,25 +131,7 @@ presupuesto, y `scrum1233k` en la del albarán.
 - **En el presupuesto,** `whatsapp_send_failed` y `email_send_failed` son su «no se sabe» (`ENVIO_NO_SALIO`). En el albarán
   `whatsapp_send_failed` es un no claro, y su «no se sabe» es `envio_sin_confirmar`.
 - **Si ya se ha salido de la ficha,** el aviso flotante también va en ámbar.
+- **Albarán para firmar desde su ficha, si sale:** «✓ Enviado al cliente para firmar.», el aviso que ya daba la ficha del trabajo. Solo con
+  `sent === true`. Firmado por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario NNNNN).
+- **La prueba se llama `scrum2202e`** porque `scrum2202b`, `c` y `d` ya eran de otras piezas.
 - **Fuera:** facturas y clientes. La barra compartida solo cambia si quien envía lo marca, y hoy lo marca el presupuesto.
-
-## 28-dic-2026 · SCRUM-2202c · El parte se puede reenviar si no llegó, y la llave de firma del albarán se pone una vez
-
-**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:59:46Z
-**Rama:** `scrum-2202c-parte-y-llave-del-albaran`
-A9: comprobación → `tests/scrum2202c-parte-y-llave-del-albaran.test.mjs`
-
-- **Parte:** si el proveedor avisa de que no llegó, deja de constar como enviado y se puede reenviar a ese teléfono, también cuando el aviso
-  entra mientras se cierra el envío. Cuando la fila del envío no se ha podido escribir, la constancia lleva el identificador del mensaje, para
-  que el aviso la encuentre. Si llegó, no sale otro.
-- **Llave de firma del albarán:** la condición va dentro de la escritura, como en el presupuesto. Todos los enlaces enviados llevan la llave
-  guardada, y una que ya existe no se toca.
-- Sin envíos ni reintentos automáticos nuevos, sin cambio de esquema y sin textos nuevos.
-
-Con Postgres y dos procesos: `docs/master/evidencias/SCRUM-2202/parte-y-llave-del-albaran.mjs`. Se lanza a mano.
-
-**Límites**
-- Un aviso que llega antes de que haya constancia con el identificador del mensaje no se puede apuntar: el parte sigue constando como enviado.
-- Los partes que ya constan como enviados por una constancia anterior, sin identificador, se quedan como están.
-
-Mutaciones: catálogo → tests/scrum2202c-parte-y-llave-del-albaran.test.mjs

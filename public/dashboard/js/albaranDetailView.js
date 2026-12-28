@@ -252,6 +252,8 @@ const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 // SCRUM-1762ak · lo que salió bien, en el aviso flotante: la caja de la ficha se la lleva el repintado. Con la ficha igual que antes, sin
 // esto no se sabía si había salido. APROBADOS por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-1762 comentario 25201).
 const TEXTO_ALBARAN_ENVIADO = 'Albarán enviado por WhatsApp.'; // APROBADO · SCRUM-1762 comentario 25201
+// SCRUM-2202e · el de la ficha del trabajo para este mismo envío. APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2202 comentario NNNNN).
+const TEXTO_ENVIADO_PARA_FIRMAR = '✓ Enviado al cliente para firmar.';
 const TEXTO_FOTO_ANADIDA = 'Foto añadida.'; // APROBADO · SCRUM-1762 comentario 25201
 
 // SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
@@ -864,8 +866,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       if (!await confirmarA('albaranAFirmar', ev.currentTarget)) return;
       await unEnvioCadaVez(boton, ultimoClic, async () => {
         setStatus('info', TEXTO_PROCESANDO);
+        let d;
         try {
-          const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
+          d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
           if (noSeSabeSiSalio(d)) { await ofrecerCopiarEnlaceDeFirma(true); return; }
           if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
         } catch (e) {
@@ -877,6 +880,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // SCRUM-379 · el WhatsApp YA SALIÓ. Repetir esto manda un segundo aviso al cliente y quema
         // una de sus tres plazas diarias de J6, así que el silencio de antes no era gratis.
         await refrescar();
+        if (d?.sent === true) showToast(TEXTO_ENVIADO_PARA_FIRMAR); // SCRUM-2202e · solo si el servidor dice que salió
       });
     }),
     // ⚠️ LOS DOS PUENTES QUE QUEDAN, y son un CONTRATO con la fila del Trabajo.
