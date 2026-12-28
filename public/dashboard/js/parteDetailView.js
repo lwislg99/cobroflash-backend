@@ -5675,8 +5675,6 @@
         // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.
         await enOrdenDelParte(parte, ponerseAlDia);
         var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
-        var deLaLista = contenedor.querySelector('[data-lista-aviso]');
-        if (aviso && deLaLista) aviso.parentNode.insertBefore(deLaLista, aviso); // juntos: la lista queda fuera de la pantalla
         if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
       });
     }
@@ -5903,6 +5901,10 @@
     // SCRUM-307 (T5) · con los botones ya enganchados: si el almacén tarda, «Firma aquí» responde desde el principio.
     await pintarLoGuardadoAqui();
     await avisarDeUnRechazo(parte, avisar);
+    // SCRUM-2198ae · con una firma por repetir, lo que no se guardó de la lista se dice a su lado: arriba no se ve.
+    var porRepetir = contenedor.querySelector && contenedor.querySelector('[data-parte-firma-rechazada]');
+    var deLaLista = porRepetir && o.listaSinGuardar && contenedor.querySelector('[data-lista-aviso]');
+    if (deLaLista) porRepetir.parentNode.insertBefore(deLaLista, porRepetir);
     return true;
   }
 

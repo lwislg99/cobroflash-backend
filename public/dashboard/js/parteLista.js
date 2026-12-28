@@ -481,7 +481,8 @@
       delete MEMORIA[parte.id];
       // SCRUM-2198ae · la copia se borra aquí, y la ficha se repinta más veces: si una firma entra y la otra no, dos seguidas.
       if (perdido && o.visita) o.visita.listaSinGuardar = true;
-      if (perdido || (o.visita && o.visita.listaSinGuardar)) avisar(TEXTOS_LISTA.yaFirmado);
+      perdido = perdido || !!(o.visita && o.visita.listaSinGuardar);
+      if (perdido) avisar(TEXTOS_LISTA.yaFirmado);
       return null;
     }
 

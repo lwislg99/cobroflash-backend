@@ -41,7 +41,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '    soltarLosRechazos();\n\n    var parte;', a: '\n    var parte;', cae: '⑯ al repintar' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      soltarLosRechazos(); // dos repintados a la vez', a: '      // dos repintados a la vez', cae: '⑯ al repintar' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'await enOrdenDelParte(parte, ponerseAlDia);', a: 'await ponerseAlDia();', cae: '⑰ se rechaza mientras' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (aviso && deLaLista) aviso.parentNode', a: 'if (false) aviso.parentNode', cae: '⑬ una firma entra' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (deLaLista) porRepetir.parentNode', a: 'if (false) porRepetir.parentNode', cae: '⑬ una firma entra' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'r.puntoId, r.elementoId, r.resultado, r.nota, r.fotos', a: 'r.puntoId, r.elementoId, r.resultado, r.fotos', cae: '⑦ la oficina cambia la nota' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'r.nota, r.fotos.map((f) => [f.id, f.sha256])]', a: 'r.nota]', cae: '⑦ la oficina cambia la foto' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '|| e.status === 400', a: '', cae: '⑥ una foto que ya no está' },
