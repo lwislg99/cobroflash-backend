@@ -1479,3 +1479,96 @@ Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. 
 **Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
 
 Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
+## 28-dic-2026 · SCRUM-1762bi · Al cerrar un trabajo desde la lista, el aviso se quita
+
+**Medido contra:** `origin/main` = `6a0a74a59542fee25095883fb9ff5d5d4b49aa06` · 2026-12-28T13:25:49Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+El aviso «Cerrar trabajo» de la lista se quedaba abierto encima del trabajo ya cerrado, con su botón vivo. Ahora se quita cuando el servidor dice
+que sí. Si falla, se queda, el fallo se lee y el botón vuelve a servir.
+
+Medido en Chromium con yaqu.app, los ficheros nuevos encima y las respuestas de guardar inventadas. A 390 con toque y a 1280 sale igual:
+
+| En la lista | Antes | Ahora |
+|---|---|---|
+| Sale bien | el aviso se queda | se quita, y se lee «Trabajo cerrado» |
+| Falla el servidor o no hay red | se queda, se lee el fallo y el botón sirve | igual |
+| Red lenta (2,5 s) y se toca dos veces | 2 peticiones y el aviso se queda | 1 petición; el aviso sigue hasta la respuesta y se quita |
+
+**Las otras ventanas:** ninguna se queda abierta al salir bien. Petición y textos, los mismos.
+
+**Límites**
+- En la ficha, el aviso se quita antes de enviar, así que si falla hay que volver a abrirlo. Es lo que ya hacía y no se ha tocado.
+- No se ha mirado en un móvil real.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
+## 28-dic-2026 · SCRUM-1762bf · Una respuesta que llega tarde no te mueve de pantalla ni pinta encima de otra
+
+**Medido contra:** `origin/main` = `499ebb84dfff20681458e5645f6b861a8b7afc90` · 2026-12-28T13:54:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs`
+
+Con la red lenta, quien mandaba algo y se iba a otra pantalla acababa donde no había pedido, o con la ficha de antes pintada encima; y si fallaba, casi
+nunca se enteraba. Ahora se queda donde está y lee flotando el mismo aviso que ya tenía esa acción, haya salido bien o mal. Sin irse, todo igual.
+Una sola pregunta para las fichas, `sigueEnLaFicha` (`confirmarEnvio.js`): si en el hueco sigue la ficha de ESE documento. Vale también para quien se
+va y vuelve: la ficha se pone al día. Las ventanas y el parte comparan la dirección de cuando se pulsó.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada, a 1280 antes y ahora, y a 390 ahora:
+
+| Se manda, se va a Clientes y contesta | Antes | Ahora |
+|---|---|---|
+| Presupuesto: WhatsApp, correo, crear o cancelar el recordatorio | la ficha encima | sigue en Clientes, con su aviso |
+| Presupuesto: eliminar · guardar el plan · crear revisión | a la lista · a la ficha · a la revisión | sigue en Clientes |
+| Trabajo: terminar, archivar, técnicos, nombre, dirección, tarea, emitir o editar un albarán | la ficha encima | sigue en Clientes |
+| Trabajo: eliminar · abrir o crear un parte · crear desde su ventana | a la lista · al parte · a la ficha | sigue en Clientes |
+| Trabajo: presupuesto desde un parte · «+ Nuevo albarán» | se abre encima | no se abre |
+| Presupuesto rápido de Inicio | a la ficha | sigue en Clientes |
+| El fallo | mudo, menos en el plan, los recordatorios, el parte y emitir un albarán | se lee flotando, una vez |
+
+Si el plan de cobro había cambiado y se ha ido, lee «No se pudo guardar el plan», y al volver a la ficha le espera el aviso entero junto al plan de ahora.
+Al terminar una revisión a medias, la pregunta solo se abre si se sigue en la ficha; si no, lee que no se ha hecho.
+Las peticiones son las mismas.
+
+**Textos nuevos**, solo para quien ya se ha ido (`docs/microcopy/2026-12-28-SCRUM-1762-si-ya-te-has-ido.md`): que el trabajo se ha eliminado o creado, y el parte
+o la revisión creados; y, si la respuesta no llega al eliminar o archivar, que no se sabe si se ha hecho. Archivar un presupuesto y el tipo de trabajo, que no
+movían pero se callaban, también dicen ahora cómo han acabado.
+
+**Con el foco de SCRUM-1762bg:** eliminar un trabajo, crear un parte desde su aviso y terminar, a 390 y a 1280. A quien se ha ido no se le mueve el foco, ni
+escribiendo en un buscador ni sin él; sin irse, vuelve donde dice 1762bg.
+
+**Sin tocar, con el mismo defecto o parecido:** lo que cobra, factura, acepta o aprueba, la ficha de la factura y borrar un cliente. La lista de trabajos se
+repinta encima tras sus acciones. En el presupuesto rápido, cerrar la ventana mientras se crea deja un borrador sin decirlo.
+
+**Límite:** no visto en yaqu.app ni en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bf-la-respuesta-tardia-no-te-mueve.test.mjs
+## 28-dic-2026 · SCRUM-1762bk · Lo que escribes tras cerrar un aviso no pulsa botones
+
+**Medido contra:** `origin/main` = `39241bcfa38138e66ac0ab1ac5df23588df9099b` · 2026-12-28T14:10:24Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Fallo de 1762bg, visto en yaqu.app. Con el guardado lento, quien cerraba un aviso de Trabajos y se ponía a escribir perdía el campo al repintarse la
+pantalla, y el foco saltaba al «⋯». Desde ahí, cada espacio pulsaba: uno abría el menú y el siguiente elegía la primera opción.
+
+Ahora, si la persona lleva el foco a otro sitio o teclea, se deja de mirar y el foco ya no se mueve. Perderlo porque el repintado se lleva el botón
+no cuenta como moverse: el navegador avisa de dónde entra el foco, no de que un repintado se lo lleve.
+
+Medido en Chromium con el panel de yaqu.app, este fichero puesto encima y las respuestas de guardar inventadas (tardan 2 o 3 s), a 390 y a 1280:
+
+| En los dos anchos, igual | Antes | Ahora |
+|---|---|---|
+| Reagendar en la ficha y escribir «llamar antes de ir a la obra» en lo que hay que hacer | se abre sola «Reagendar» | no se pulsa nada |
+| Agendar en la lista y escribir en el filtro de Técnico | se abren el «⋯» o «Técnicos» | no se pulsa nada |
+| Guardar con el teclado y no tocar nada | vuelve al «⋯» | vuelve al «⋯» |
+| Otra ventana abierta mientras se repinta | el foco sigue en ella | el foco sigue en ella |
+| Las ocho ventanas: entrar, Tab, cuatro formas de cerrar, Intro y Espacio apretados | bien | igual |
+
+**Límites**
+- El repintado se sigue llevando el campo y corta lo que se escribía. Ya pasaba antes de 1762bg.
+- Perdido el campo, una «n» abre «Trabajo nuevo»: es el atajo del panel y también pasaba antes de 1762bg. No se ha tocado.
+- Quien recorre la pantalla con Tab mientras se repinta puede quedarse sin foco: ya no se le devuelve al «⋯».
+- No se ha mirado en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs

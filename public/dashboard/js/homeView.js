@@ -1652,6 +1652,13 @@ function textoDelFalloQq(err, guardado) {
   return mensajeParaPersona(err, textoQqGuardadoEnvioIncierto());
 }
 
+/** SCRUM-1762bf · abre el presupuesto recién hecho, si se sigue donde se pulsó (`desde`): a quien se ha ido a otra pantalla no se le mueve. */
+function abrirElPresupuestoQq(quote, desde) {
+  setTimeout(() => {
+    if (window.renderAppView && window.location.hash === desde) renderAppView("quotes-detail", { quoteId: quote.id });
+  }, 400);
+}
+
 /**
  * SCRUM-1198 · SIN TELÉFONO NO ES UN ERROR QUE REINTENTAR. El presupuesto ya está guardado y volver
  * a pulsar «Enviar» daría el mismo no: el modal se quedaba abierto, con el botón encendido y
@@ -1668,7 +1675,7 @@ function textoDelFalloQq(err, guardado) {
  *
  * @returns {boolean} `true` si era uno de los dos y ya se ha avisado.
  */
-function avisarGuardadoSinTelefono(err, quote) {
+function avisarGuardadoSinTelefono(err, quote, desde) {
   const aviso = !err ? null
     : err.code === 'customer_missing_phone' ? avisoQqGuardadoSinTelefono()
     : err.code === 'invalid_phone_format' ? avisoQqGuardadoTelefonoNoValido()
@@ -1676,9 +1683,7 @@ function avisarGuardadoSinTelefono(err, quote) {
   if (!aviso) return false;
   closeQuickQuote();
   showToast(aviso, true);
-  setTimeout(() => {
-    if (window.renderAppView) renderAppView("quotes-detail", { quoteId: quote.id });
-  }, 400);
+  abrirElPresupuestoQq(quote, desde);
   return true;
 }
 
@@ -1738,6 +1743,7 @@ async function submitQuickQuote() {
   // recuerda el del intento anterior: si la persona cambia una línea y el alta nueva falla, seguiría
   // lleno con el viejo y se diría «hemos guardado» de otro presupuesto.
   let guardadoEnEsteIntento = false;
+  const desde = window.location.hash; // SCRUM-1762bf
 
   try {
     // 1. Si es cliente nuevo, crearlo primero
@@ -1794,9 +1800,7 @@ async function submitQuickQuote() {
     if (quote.status === 'pending_approval') {
       closeQuickQuote();
       showToast('📋 Enviado a un administrador para aprobación');
-      setTimeout(() => {
-        if (window.renderAppView) renderAppView("quotes-detail", { quoteId: quote.id });
-      }, 400);
+      abrirElPresupuestoQq(quote, desde);
       return;
     }
 
@@ -1809,9 +1813,7 @@ async function submitQuickQuote() {
     });
     if (!confirmado) {
       closeQuickQuote();
-      setTimeout(() => {
-        if (window.renderAppView) renderAppView("quotes-detail", { quoteId: quote.id });
-      }, 400);
+      abrirElPresupuestoQq(quote, desde);
       return;
     }
 
@@ -1822,7 +1824,7 @@ async function submitQuickQuote() {
         method: "POST",
       });
     } catch (err) {
-      if (!avisarGuardadoSinTelefono(err, quote)) throw err; // SCRUM-1198 y 1443: sin teléfono, o no válido
+      if (!avisarGuardadoSinTelefono(err, quote, desde)) throw err; // SCRUM-1198 y 1443: sin teléfono, o no válido
       return;
     }
 
@@ -1844,10 +1846,7 @@ async function submitQuickQuote() {
 
     // P2-2: en vez de volver a Home con un aviso discreto, abrimos el DETALLE del
     // presupuesto recién enviado (muestra estado SENT + timeline) como feedback claro.
-    setTimeout(() => {
-      if (window.renderAppView) renderAppView("quotes-detail", { quoteId: quote.id });
-      else renderAppView("home");
-    }, 400);
+    abrirElPresupuestoQq(quote, desde);
 
   } catch (err) {
     // A1.3: red de seguridad — si el 409 de aprobación llegara por otro camino,
@@ -1863,7 +1862,7 @@ async function submitQuickQuote() {
 
 function showQqAlert(msg) {
   const el = document.getElementById("qq-alert");
-  if (!el) return;
+  if (!el) { showToast(msg, 'error'); return; } // SCRUM-1762bf · la ventana se cerró con el envío en marcha
   el.textContent = msg;
   el.className = "alert error";
   el.style.display = "block";

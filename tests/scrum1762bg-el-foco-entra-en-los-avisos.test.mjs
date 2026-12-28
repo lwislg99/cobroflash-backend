@@ -24,16 +24,31 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobAgendar.js', de: "  document.addEventListener('keydown', tragarIntroApretado, true);\n", a: '', cae: 'SCRUM-1762bg ④ · un Intro apretado no pulsa dos veces, ni dentro ni al volver; uno nuevo sí' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: "  if (e.repeat && e.key === 'Enter') { e.prev", a: "  if (e.key === 'Enter') { e.prev", cae: 'SCRUM-1762bg ④ · un Intro apretado no pulsa dos veces, ni dentro ni al volver; uno nuevo sí' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: "  document.removeEventListener('keydown', tragarIntroApretado, true);\n", a: '', cae: 'SCRUM-1762bg ④ · un Intro apretado no pulsa dos veces, ni dentro ni al volver; uno nuevo sí' },
-  { fichero: 'public/dashboard/js/jobAgendar.js', de: '    if (otraVez) enfocar(otraVez);\n    else if', a: '    if', cae: 'SCRUM-1762bg ⑤ · si la pantalla se repinta, el foco va al botón nuevo de la misma fila, y si no está, al título' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: '    if (otraVez) { puesto = otraVez; enfocar(otraVez); }\n    else if', a: '    if', cae: 'SCRUM-1762bg ⑤ · si la pantalla se repinta, el foco va al botón nuevo de la misma fila, y si no está, al título' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: 'const zona = fila ?', a: 'const zona = false ?', cae: 'SCRUM-1762bg ⑤ · si la pantalla se repinta, el foco va al botón nuevo de la misma fila, y si no está, al título' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: 'if (nadieTieneElFoco()) enfocarElTitulo(); }, 400)', a: '}, 400)', cae: 'SCRUM-1762bg ⑤ · si la pantalla se repinta, el foco va al botón nuevo de la misma fila, y si no está, al título' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: 'if (destino) enfocar(destino); else enfocarElTitulo();', a: 'enfocar(destino);', cae: 'SCRUM-1762bg ⑤ · si la pantalla se repinta, el foco va al botón nuevo de la misma fila, y si no está, al título' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: '    if (window.location.hash !== suPantalla) return null;\n', a: '', cae: 'SCRUM-1762bg ⑤ · si la pantalla se repinta, el foco va al botón nuevo de la misma fila, y si no está, al título' },
-  { fichero: 'public/dashboard/js/jobAgendar.js', de: '    if (!nadieTieneElFoco() && !enElTitulo) return;\n', a: '', cae: 'SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar' },
-  { fichero: 'public/dashboard/js/jobAgendar.js', de: '  const fin = setTimeout(parar, 10000);', a: '  const fin = 0;', cae: 'SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: '    if (!nadieTieneElFoco() && !enElTitulo) return;\n', a: '', cae: 'SCRUM-1762bk ⑩ · con el navegador en segundo plano, que no avisa del foco, tampoco se le quita a nadie, y a los diez segundos se deja de mirar' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: '  const fin = setTimeout(parar, 10000);', a: '  const fin = 0;', cae: 'SCRUM-1762bk ⑩ · con el navegador en segundo plano, que no avisa del foco, tampoco se le quita a nadie, y a los diez segundos se deja de mirar' },
   { fichero: 'public/dashboard/js/jobAgendar.js', de: "  document.addEventListener('pointerdown', parar, true);\n", a: '', cae: 'SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar' },
-  { fichero: 'public/dashboard/js/jobAgendar.js', de: '  if (dejarDeVigilarElFoco) dejarDeVigilarElFoco();\n', a: '', cae: 'SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: '  if (dejarDeVigilarElFoco) dejarDeVigilarElFoco();\n', a: '', cae: 'SCRUM-1762bk ⑩ · con el navegador en segundo plano, que no avisa del foco, tampoco se le quita a nadie, y a los diez segundos se deja de mirar' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: "  window.addEventListener('focusin', seLoLleva, true);\n", a: '', cae: 'SCRUM-1762bk ⑧ · quien se pone a escribir en otro sitio no acaba pulsando el botón, aunque el repintado se lleve su campo' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: "  window.addEventListener('keydown', teclea, true);\n", a: '', cae: 'SCRUM-1762bk ⑧ · quien se pone a escribir en otro sitio no acaba pulsando el botón, aunque el repintado se lleve su campo' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: "    window.removeEventListener('focusin', seLoLleva, true);\n", a: '', cae: 'SCRUM-1762bk ⑧ · quien se pone a escribir en otro sitio no acaba pulsando el botón, aunque el repintado se lleve su campo' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: "    window.removeEventListener('keydown', teclea, true);\n", a: '', cae: 'SCRUM-1762bk ⑧ · quien se pone a escribir en otro sitio no acaba pulsando el botón, aunque el repintado se lleve su campo' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: 'e.key.length === 1 && !e.repeat', a: 'e.key.length === 1', cae: 'SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: 'e.key && e.key.length === 1 && !e.repeat', a: '!e.repeat', cae: 'SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: 'e.key && e.key.length === 1', a: 'e.key.length === 1', cae: 'SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: 'e.target !== puesto && ', a: '', cae: 'SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: "e.target !== puesto && e.target.id !== 'view-title'", a: 'e.target !== puesto', cae: 'SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido' },
+  { fichero: 'public/dashboard/js/jobAgendar.js', de: '{ puesto = otraVez; enfocar(otraVez); }', a: 'enfocar(otraVez);', cae: 'SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido' },
   { fichero: 'public/dashboard/js/jobsView.js', de: "  tr.setAttribute('data-trabajo', j.id);", a: '  ', cae: 'SCRUM-1762bg ⑦ · cada fila de la lista dice de qué trabajo es' },
+  // SCRUM-1762bi
+  { fichero: 'public/dashboard/js/jobsView.js', de: 'patch(body, okMsg, () => cerrarAviso())', a: 'patch(body, okMsg)', cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: '      if (alGuardar) alGuardar();\n', a: '', cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: '(body, okMsg) => patch(body, okMsg, () => cerrarAviso())', a: '(body, okMsg) => { cerrarAviso(); return patch(body, okMsg); }', cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
+  { fichero: 'public/dashboard/js/jobsView.js', de: "    await patch({ status: 'cerrado' }", a: "    patch({ status: 'cerrado' }", cae: 'SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez' },
 ];
 
 /** Una pantalla con su título, dos filas con «⋯», un botón suelto, los relojes en la mano y un documento que sabe dónde está el foco. */
@@ -55,6 +70,12 @@ function pantalla() {
   doc.addEventListener = (tipo, fn) => { if (!oyen.some((o) => o.tipo === tipo && o.fn === fn)) oyen.push({ tipo, fn }); };
   doc.removeEventListener = (tipo, fn) => { const i = oyen.findIndex((o) => o.tipo === tipo && o.fn === fn); if (i >= 0) oyen.splice(i, 1); };
 
+  // Lo que se escucha en la ventana del navegador, aparte: es lo que nota que la persona se ha movido o teclea.
+  const enVentana = [];
+  ctx.addEventListener = (tipo, fn) => { enVentana.push({ tipo, fn }); };
+  ctx.removeEventListener = (tipo, fn) => { const i = enVentana.findIndex((o) => o.tipo === tipo && o.fn === fn); if (i >= 0) enVentana.splice(i, 1); };
+  const avisaALaVentana = (tipo, e) => { for (const o of enVentana.filter((x) => x.tipo === tipo)) o.fn(e); };
+
   let foco = doc.body;
   const enElDoc = (n) => { for (let x = n; x; x = x.parentNode) if (x === doc.body) return true; return false; };
   Object.defineProperty(doc, 'activeElement', { configurable: true, get: () => (enElDoc(foco) && !foco.disabled ? foco : doc.body) });
@@ -67,7 +88,7 @@ function pantalla() {
     n.querySelectorAll = (sel) => { const orden = todos(n); return busca(sel).sort((a, b) => orden.indexOf(a) - orden.indexOf(b)); };
     n.getClientRects = () => (enElDoc(n) ? [1] : []);
     Object.defineProperty(n, 'isConnected', { get: () => enElDoc(n) });
-    n.focus = () => { if (!enElDoc(n) || n.disabled || !enfocable(n)) return; foco = n; for (const f of [...((n._oyentes || {}).focus || [])]) f({ type: 'focus', target: n }); };
+    n.focus = () => { if (!enElDoc(n) || n.disabled || !enfocable(n)) return; foco = n; if (!p.deFondo) avisaALaVentana('focusin', { type: 'focusin', target: n }); for (const f of [...((n._oyentes || {}).focus || [])]) f({ type: 'focus', target: n }); };
     return n;
   };
   const pon = (etiqueta, texto, padre, atributos = {}) => {
@@ -97,10 +118,12 @@ function pantalla() {
     },
     foco: () => doc.activeElement,
     ventana: () => doc.body.children.find((n) => n.className === 'modal-overlay') || null,
+    enVentana: () => enVentana.map((o) => o.tipo).sort().join(),
     escuchan: () => oyen.map((o) => o.tipo).sort().join(),
     tecla(key, mas = {}) {
       let parado = false;
       const e = { type: 'keydown', key, target: doc.activeElement, repeat: false, evitado: false, preventDefault() { e.evitado = true; }, stopPropagation() { parado = true; }, ...mas };
+      avisaALaVentana('keydown', e);
       for (const o of oyen.filter((x) => x.tipo === 'keydown')) { if (parado) break; o.fn(e); }
       return e;
     },
@@ -269,9 +292,120 @@ test('SCRUM-1762bg ⑥ · el foco no se le quita a nadie, y se deja de mirar', (
   assert.equal(r.vigias.size, 0, '🔴 con otra ventana abierta, la anterior sigue pudiendo sacar el foco');
 });
 
+/** Se abre desde el «⋯» del trabajo 2, se confirma y se vuelve a él; la pantalla aún no se ha repintado. */
+function guardando() {
+  const p = pantalla();
+  p.filas[2].focus();
+  p.abre();
+  p.confirmar.click();
+  assert.equal(p.foco(), p.filas[2], '🔴 CIEGO: al cerrar no vuelve al «⋯»');
+  assert.equal(p.enVentana(), 'focusin,keydown', '🔴 CIEGO: nadie nota si la persona se mueve');
+  return p;
+}
+
+test('SCRUM-1762bk ⑧ · quien se pone a escribir en otro sitio no acaba pulsando el botón, aunque el repintado se lleve su campo', () => {
+  const p = guardando();
+  const campo = p.doc.createElement('input');
+  p.zona.appendChild(campo);
+  campo.focus();
+  assert.equal(p.vigias.size, 0, '🔴 se ha ido a un campo y se sigue mirando');
+  assert.equal(p.enVentana(), '', '🔴 se queda alguien escuchando en la ventana');
+  p.pinta([1, 2]); // el repintado se lleva el campo
+  p.pasa(400);
+  assert.equal(p.foco(), p.doc.body, '🔴 el foco salta al «⋯» y lo que se sigue escribiendo lo pulsa');
+
+  const t = guardando();
+  t.tecla('a');
+  t.pinta([1, 2]);
+  t.pasa(400);
+  assert.equal(t.foco(), t.doc.body, '🔴 está tecleando y el foco salta al «⋯»');
+  assert.equal(t.enVentana(), '');
+});
+
+test('SCRUM-1762bk ⑨ · lo que ponen la ventana y el repintado no cuenta como que la persona se ha movido', () => {
+  const p = guardando();
+  p.tecla(' ', { repeat: true }); // el Espacio con el que se cerró, aún apretado
+  p.tecla('Shift');
+  p.tecla(undefined); // el autorrelleno del navegador manda teclas sin nombre
+  p.pinta([1, 2]);
+  assert.equal(p.foco(), p.filas[2], '🔴 nadie ha movido el foco y no vuelve al «⋯»');
+  p.pinta([2, 1]);
+  assert.equal(p.foco(), p.filas[2], '🔴 al segundo repintado ya no vuelve');
+  p.pinta([1]);
+  p.pasa(400);
+  assert.equal(p.foco(), p.titulo, '🔴 su fila ya no está y el foco no va al título');
+  p.pinta([1, 2]);
+  assert.equal(p.foco(), p.filas[2], '🔴 que el foco esté en el título, puesto por la app, cuenta como que la persona se ha movido');
+  p.filas[2].focus(); // volver a la ventana del navegador repite el aviso en el mismo botón
+  p.pinta([2]);
+  assert.equal(p.foco(), p.filas[2], '🔴 volver a la pestaña cuenta como moverse');
+});
+
+test('SCRUM-1762bk ⑩ · con el navegador en segundo plano, que no avisa del foco, tampoco se le quita a nadie, y a los diez segundos se deja de mirar', () => {
+  const p = guardando();
+  const buscador = p.doc.createElement('input');
+  p.doc.body.appendChild(buscador);
+  p.deFondo = true;
+  buscador.focus();
+  assert.equal(p.vigias.size, 1, '🔴 CIEGO: el banco sí ha avisado');
+  p.pinta([1, 2]);
+  assert.equal(p.foco(), buscador, '🔴 se le quita el foco a otro sitio');
+  p.pasa(10000);
+  assert.equal(p.vigias.size, 0, '🔴 a los diez segundos sigue mirando');
+  assert.equal(p.enVentana(), '', '🔴 a los diez segundos queda alguien escuchando');
+
+  const r = guardando();
+  r.deFondo = true;
+  r.abre();
+  assert.equal(r.vigias.size, 0, '🔴 con otra ventana abierta, la anterior sigue pudiendo sacar el foco');
+});
+
 test('SCRUM-1762bg ⑦ · cada fila de la lista dice de qué trabajo es', () => {
   const { ctx } = cargarDashboard(RAIZ);
   ctx.appUserRole = 'admin';
   const fila = ctx.jobRow({ id: 134, status: 'en_curso', customer: { name: 'Inventado' }, asignados: [] }, ctx.document.createElement('div'), []);
   assert.equal(fila.getAttribute('data-trabajo'), '134', '🔴 la fila no dice de qué trabajo es: al repintarse, el foco no la encuentra');
+});
+
+test('SCRUM-1762bi · al cerrar un trabajo desde la lista el aviso se quita; si falla se queda, y con la red lenta se manda una vez', async () => {
+  const { ctx } = cargarDashboard(RAIZ);
+  ctx.appUserRole = 'admin';
+  ctx.setTimeout = () => 0;
+  const doc = ctx.document;
+  const peticiones = [];
+  const avisos = [];
+  let contesta = null;
+  ctx.apiRequest = (ruta, o) => new Promise((bien, mal) => { peticiones.push(`${o.method} ${ruta} ${o.body}`); contesta = { bien, mal }; });
+  ctx.showToast = (t) => avisos.push(t);
+  let repintadas = 0;
+  ctx.renderJobsView = () => { repintadas += 1; };
+  let opciones = [];
+  ctx.overflowMenu = (els) => { opciones = els; return doc.createElement('button'); };
+  ctx.jobRow({ id: 134, status: 'terminado', customer: { name: 'Inventado' }, asignados: [] }, doc.createElement('div'), []);
+  opciones.find((b) => b && b.textContent === 'Cerrar trabajo').click();
+  const ventana = () => doc.body.children.find((n) => n.className === 'modal-overlay') || null;
+  const boton = todos(ventana()).find((n) => n.tagName === 'BUTTON' && n.textContent !== 'Cancelar');
+  const espera = () => new Promise((r) => { setImmediate(r); });
+  const UNA = 'PATCH /admin/jobs/134 {"status":"cerrado"}';
+
+  boton.click();
+  await espera();
+  boton.click();
+  await espera();
+  assert.deepEqual(peticiones, [UNA], '🔴 con la red lenta, el segundo toque lo manda otra vez');
+  assert.ok(ventana(), '🔴 el aviso se quita antes de saber si se ha cerrado');
+  contesta.mal(new Error('internal_error'));
+  await espera();
+  assert.ok(ventana(), '🔴 ha fallado y el aviso se ha ido: no se puede volver a intentar');
+  assert.equal(avisos.length, 1, '🔴 el fallo no se dice');
+  assert.equal(repintadas, 0);
+
+  boton.click();
+  await espera();
+  assert.deepEqual(peticiones, [UNA, UNA], '🔴 después de un fallo, el botón no responde');
+  contesta.bien({});
+  await espera();
+  assert.equal(ventana(), null, '🔴 el trabajo está cerrado y el aviso sigue encima, con su botón para cerrarlo otra vez');
+  assert.equal(avisos[1], '🔒 Trabajo cerrado');
+  assert.equal(repintadas, 1, '🔴 la lista no se repinta');
 });
