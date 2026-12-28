@@ -820,7 +820,12 @@ async function initApp() {
   //
   // Va DESPUÉS del render y SIN `await`: pintar el dashboard no puede esperar a la red. El aviso
   // se repinta solo cuando el drenado termina — `drenarAlAbrir` se encarga, y no lanza nunca.
-  if (typeof window.drenarAlAbrir === 'function') window.drenarAlAbrir();
+  // SCRUM-307t9 · si falla por la red, insiste un poco: el navegador puede creer que la hay, y entonces no avisa nunca.
+  // Se mira que esté: con mala cobertura este fichero puede ser el nuevo y el de la cola, la copia de antes.
+  if (typeof window.drenarAlAbrir === 'function') {
+    const vaciado = window.drenarAlAbrir();
+    if (typeof window.insistirConLaCola === 'function') window.insistirConLaCola(vaciado);
+  }
   // SCRUM-919 · y también al volver la red y al volver a primer plano, sin recargar.
   if (typeof window.activarDrenadoAlVolver === 'function') window.activarDrenadoAlVolver(window, document);
 
@@ -933,6 +938,7 @@ async function esperarAlServidor(error) {
   // La precarga de albaranes falló con el mismo corte y su aviso seguiría en el Inicio: se pide otra vez (GET).
   precargaUltimoIntento = 0;
   precargarSiTocaAhora();
+  if (typeof window.insistirConLaCola === 'function') window.insistirConLaCola(window.drenarSiNoSeEstaDrenando()); // SCRUM-307t9 · y las firmas guardadas
   return me;
 }
 

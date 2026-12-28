@@ -45,9 +45,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'r.puntoId, r.elementoId, r.resultado, r.nota, r.fotos', a: 'r.puntoId, r.elementoId, r.resultado, r.fotos', cae: '⑦ la oficina cambia la nota' },
   { fichero: 'src/modules/jobs/domain/listaComprobacion.ts', de: 'r.nota, r.fotos.map((f) => [f.id, f.sha256])]', a: 'r.nota]', cae: '⑦ la oficina cambia la foto' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '|| e.status === 400', a: '', cae: '⑥ una foto que ya no está' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: `=== String(parte.id); })) return;
-        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }`, a: '=== String(parte.id); })) return;', cae: '⑱ con el pad abierto' },
   { fichero: 'public/dashboard/js/parteLista.js', de: '    copiarAlMovil(parteId, m);\n    if (!vista) {', a: '    if (!vista) {', cae: '④ se cierra YaQu' },
+  // SCRUM-307t9
+  { fichero: 'public/dashboard/js/parteLista.js', de: 'if (vista && !vista.sigueEnPantalla()) vista = null;', a: '', cae: '⑲ las respuestas suben con otro parte' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: `        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
+        if (sigueEnPantalla())`, a: '        if (sigueEnPantalla())', cae: '⑳ el pad se abre mientras' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (hayPadDeFirmaAbierto()) subioConElPadAbierto = true; // y se vuelve', a: '// y se vuelve', cae: '㉑ el pad se abre mientras se lee' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: `        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
+        // Detrás`, a: '        // Detrás', cae: '㉒ con el pad ya abierto' },
 ];
 
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -520,4 +525,69 @@ test('2198ae ⑯ al repintar se deja de escuchar: solo oye la ficha que se ve', 
   Object.assign(base.fila, { firmadoAt: new Date().toISOString(), firmadoTecnicoAt: new Date().toISOString(), estado: 'firmado' });
   await m.pintar();
   assert.equal(m.escuchan.size, 0, 'con las dos firmas no hay nada que oír');
+});
+
+// SCRUM-307t9 · dos casos que pidió la segunda revisión de SCRUM-2198ae.
+test('2198ae ⑲ las respuestas suben con otro parte delante, vacío: no se le activan las firmas, y el primero queda contestado', async () => {
+  const { m } = await contestadoAMedias('cliente');
+  // Otro parte sin nada apuntado, en el mismo sitio de la pantalla: lo pinta `renderParte`.
+  m.b.ctx.renderParte(m.c, { ...copia(base.fila), id: 8, checklist: undefined, lineas: [], puedeEditarContenido: { ok: true, motivo: null }, puedeEditarPrecios: { ok: true, motivo: null } });
+  const enEspera = () => con(m.c, 'data-parte-firma-en-espera').length;
+  const habia = enEspera();
+  assert.ok(habia > 0, 'SUELO: las firmas del otro parte están en espera');
+  m.movil.alPedir = (u) => (/firmar/.test(u) ? 'corta' : null);
+  await m.vuelveLaRed();
+  assert.deepEqual(dicho(), TODO); sinSellar();
+  assert.equal(enEspera(), habia, '🔴 un parte vacío ha pasado a poder firmarse');
+  m.movil.sinRed = true;
+  await m.pintar();
+  assert.equal(con(m.c, 'data-lista-faltan')[0].textContent, m.b.ctx.PARTE_LISTA_TEXTOS.todoContestado);
+});
+
+test('2198ae ⑳ el pad se abre mientras se espera a leer el parte: no se repinta debajo, y el rechazo se dice al cerrarlo', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ notas: 'De la oficina' }) });
+  const ficha = con(m.c, 'data-parte-firmas')[0];
+  let soltar;
+  let leyendo = false;
+  m.movil.antesDeEntregar = (o) => (o.method || leyendo ? null : new Promise((r) => { leyendo = true; soltar = r; }));
+  await m.vuelveLaRed();
+  assert.ok(leyendo, 'SUELO: la ficha está releyendo el parte');
+  const pad = m.b.mk('p'); pad.setAttribute('data-sp-aviso', '1'); m.b.ctx.document.body.appendChild(pad);
+  soltar(); await esperar();
+  assert.equal(con(m.c, 'data-parte-firmas')[0], ficha, '🔴 la ficha se ha repintado debajo de quien firma');
+  pad.remove(); m.pads.at(-1).onClose({ confirmada: false }); await esperar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
+});
+
+// SCRUM-307t9 · si lo que falla es leer el parte, el rechazo se dice igual al cerrar el recuadro.
+test('2198ae ㉑ el pad se abre mientras se lee el parte y esa lectura falla: el rechazo se dice al cerrarlo', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ notas: 'De la oficina' }) });
+  const cortar = []; // la ficha puede leerlo más de una vez: se cortan todas
+  m.movil.antesDeEntregar = (o) => (o.method ? null : new Promise((_r, no) => { cortar.push(() => no(sinRed())); }));
+  await m.vuelveLaRed();
+  assert.ok(cortar.length, 'SUELO: la ficha está releyendo el parte');
+  const pad = m.b.mk('p'); pad.setAttribute('data-sp-aviso', '1'); m.b.ctx.document.body.appendChild(pad);
+  m.movil.antesDeEntregar = (o) => (o.method ? null : Promise.reject(sinRed()));
+  for (const c of cortar) c();
+  await esperar();
+  m.movil.antesDeEntregar = null;
+  assert.equal(m.aviso(), null, 'SUELO: con el recuadro abierto no se dice nada');
+  pad.remove(); m.pads.at(-1).onClose({ confirmada: false }); await esperar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
+});
+
+test('2198ae ㉒ con el pad ya abierto no se lee debajo: se lee al cerrarlo, y el rechazo se dice', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ notas: 'De la oficina' }) });
+  const pad = m.b.mk('p'); pad.setAttribute('data-sp-aviso', '1'); m.b.ctx.document.body.appendChild(pad);
+  const cortar = []; // lo que se lea con el recuadro abierto no llega, y falla ya cerrado
+  m.movil.antesDeEntregar = (o) => (o.method ? null : new Promise((_r, no) => { cortar.push(() => no(sinRed())); }));
+  await m.vuelveLaRed();
+  m.movil.antesDeEntregar = null;
+  pad.remove(); m.pads.at(-1).onClose({ confirmada: false });
+  for (const c of cortar) c();
+  await esperar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
 });
