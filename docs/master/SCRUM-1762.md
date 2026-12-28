@@ -1265,6 +1265,41 @@ Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, 
 Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
 Mutaciones: catálogo → tests/scrum1403-el-tecnico-y-las-otras-puertas.test.mjs
 
+## 28-dic-2026 · SCRUM-1762az · La pregunta de Bizum, entera, y el fallo que se lee al volver
+
+**Medido contra:** `origin/main` = `a1792bf9a874ed4331a36b83b90204d0298099b3` · 2026-12-28T09:04:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs`
+
+**La pregunta.** «¿Has recibido … en tu Bizum? Sí, confirmar» no partía en líneas y no se leía el final. Solo estilos, a todos los anchos. Medido
+en Edge con un nombre de 62 letras y 45.678,90 €: borde derecho del botón, y alto.
+
+| Ancho | Factura, antes | Factura, ahora | Trabajo, antes | Trabajo, ahora |
+|---|---|---|---|---|
+| 360 | 970 | 331 · 88 px | 843 | 331 · 76 px |
+| 390 | 970 | 361 · 88 px | 843 | 361 · 61 px |
+| 430 | 970 | 401 · 70 px | 843 | 401 · 61 px |
+| 1001 | 1234 | 956 · 52 px | 1107 | 600 · 76 px |
+| 1280 | 1234 | 919 · 52 px | 1107 | 879 · 46 px |
+| 1440 | 1234 | 1055 · 52 px | 1107 | 991 · 46 px |
+
+Con un nombre corto, a 1280 y 1440 queda igual que antes, porque ya cabía. También cabe con uno de 64 letras sin espacios. Sin preguntar, ni un elemento de las dos pantallas cambia de sitio.
+
+**El fallo.** Si se sale con el envío en marcha, se vuelve y falla, el aviso se pintaba en la pantalla de antes, que ya no está. Ahora el mismo
+texto sale en el aviso flotante, como en la lista de Trabajos: cobrar el resto, emitir desde la ficha del trabajo, facturar lo entregado, la
+factura del presupuesto y los dos Bizum. El de «Consolidar» sale dentro de su ventana si se ha vuelto a abrir, y flotando si no. Sin salir, donde
+siempre y solo ahí. Medido con la respuesta parada, con error del servidor y sin red: una petición, un aviso y a la vista a 360, 390, 430 y 1280.
+
+En la ficha del albarán pasaba lo mismo si se volvía por otra pantalla: ahora se lee al emitir, enviar a firmar, facturar con el presupuesto,
+enviar por WhatsApp, subir una foto y duplicar. Si solo falla la carga de la ficha y ya se ha salido, no se dice nada, como antes.
+
+Las peticiones no cambian, nada se repite solo y no hay textos nuevos.
+
+**Límites**
+- «Facturar con el presupuesto» desde el albarán está en la prueba, no medido en navegador.
+- No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762az-el-fallo-se-lee-al-volver.test.mjs
 ## 28-dic-2026 · SCRUM-1762bb · Cerrar el «⋯» tocando fuera ya no pulsa lo que hay debajo
 
 **Medido contra:** `origin/main` = `41aa1ab4e658d503af06dbb557b3e2ec3f285a87` · 2026-12-28T09:31:43Z

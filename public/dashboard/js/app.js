@@ -36,7 +36,7 @@ async function initApp() {
   enviarEntornoDeLaApp();
 
   window.appMerchantId = me.merchantId;
-  window.appUserRole   = me.userRole || 'admin';
+  window.appUserRole   = me.userRole || 'admin'; window.appMantenimientosEncendidos = me.maintenanceEnabled === true; // SCRUM-2198ad: también para el técnico
   window.appUserName   = me.name || ''; window.appZonaDelNegocio = me.zonaDelNegocio || null; // SCRUM-2197: con qué día se cuenta «Para hoy»
   window.appTeamMemberId = me.teamMemberId ?? null; // SCRUM-1075: descarte del aviso de trimestre, por usuario
   window.appTecnicosPuedenPasar = me.tecnicosPuedenPasarTrabajos !== false; // SCRUM-2008: el interruptor del jefe

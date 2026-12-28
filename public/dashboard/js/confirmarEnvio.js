@@ -193,6 +193,14 @@ function seguirEnMarcha(clave, boton, rotulo, alAcabarBien) {
   });
 }
 
+/**
+ * SCRUM-1762az · Y SI FALLA, QUE SE LEA. El aviso se pinta en la pantalla que mandó el envío; si se ha salido de ella, esa caja ya no está en
+ * el documento y no lo ve nadie. Entonces el MISMO texto sale en el aviso flotante, como en la lista de Trabajos. Con la caja puesta, nada más.
+ */
+function avisarSiNoSeVe(caja) {
+  if (caja.isConnected === false && caja.textContent) showToast(caja.textContent, 'error');
+}
+
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
 function preguntarJuntoA(d) {
   const antes = textoLimpio(d.antes);
