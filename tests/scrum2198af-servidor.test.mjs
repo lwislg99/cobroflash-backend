@@ -29,6 +29,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: 'if (job.maintenancePlanId == null || job.maintenanceCompletedOn != null) return null;\n  if (!(await', a: 'if (job.maintenancePlanId == null) return null;\n  if (!(await', cae: '2198af A3' },
   { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: "t.status !== 'cerrado'", cae: '2198af A4 ·' },
   { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: "t.status !== 'terminado'", cae: '2198af A4 ·' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'trabajos.filter(sigueAbierta).map(', a: 'trabajos.map(', cae: '2198af A4 ·' },
+  { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: 'where: { merchantId, maintenancePlanId: { in: planes }, ...VISITA_ABIERTA }', a: 'where: { maintenancePlanId: { in: planes }, ...VISITA_ABIERTA }', cae: '2198af A4b' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'trabajos.filter(sigueAbierta).map(', a: 'trabajos.map(', cae: '2198af A4b' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "const vuelve = data.status === 'en_curso' && job.status === 'terminado' && job.maintenancePlanId != null;", a: 'const vuelve = false;', cae: '2198af A5' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: '        if (vuelve && (await hayOtraVisitaAbierta(tx, job))) return null;\n', a: '', cae: '2198af A5' },

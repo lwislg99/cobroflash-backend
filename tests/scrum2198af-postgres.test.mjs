@@ -18,6 +18,7 @@ export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/maintenance/domain/visitaDelTrabajo.ts', de: '  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${job.merchantId}::int)`;\n', a: '', cae: 'CONTRA POSTGRES' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "const vuelve = data.status === 'en_curso' && job.status === 'terminado' && job.maintenancePlanId != null;", a: 'const vuelve = false;', cae: 'CONTRA POSTGRES' },
   { fichero: 'src/modules/maintenance/domain/agendaRevisiones.ts', de: "t.status !== 'terminado' && t.status !== 'cerrado'", a: 'true', cae: 'CONTRA POSTGRES' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'trabajos.filter(sigueAbierta).map(', a: 'trabajos.map(', cae: 'CONTRA POSTGRES' },
 ];
 
 const cargar = () => import('../dist/core/db/prisma.js');
