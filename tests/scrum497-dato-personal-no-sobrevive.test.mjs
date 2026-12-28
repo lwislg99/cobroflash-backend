@@ -167,6 +167,7 @@ const SIN_DECIDIR = Object.freeze({
   'parteTrabajo.firmadoTecnicoNombre': 'el nombre del TÉCNICO que firma el parte: misma pregunta que teamMember.name',
   'albaran.signatureUrl': 'la firma MANUSCRITA del cliente (data-URI): ¿la conserva la prueba de entrega o se borra con la baja?',
   'parteTrabajo.firmadoTecnicoDni': 'SCRUM-2198u: el DNI del TÉCNICO copiado en un parte de revisión al firmarlo. ¿Se tapa como teamMember.identityDoc o se conserva con el parte firmado? No entra en su huella',
+  'parteTrabajo.papelCongelado': 'SCRUM-1762ar: nombre y NIF del cliente y datos del profesional, copiados al firmar: ¿se conservan con el parte firmado, como `firmadoPorNombre`, o se redactan con la baja o al suprimir al cliente? Sólo el nombre del cliente entra en el sello',
   'parteTrabajo.signatureUrl': 'la firma MANUSCRITA del cliente en el parte: misma pregunta que albaran.signatureUrl',
   'parteTrabajo.signatureTecnicoUrl': 'la firma MANUSCRITA del técnico: misma pregunta que albaran.signatureUrl y teamMember.name',
   'quote.signatureUrl': 'la firma MANUSCRITA del cliente al aceptar, dentro de un presupuesto que puede estar sellado (regla 29)',
@@ -352,8 +353,13 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
   // pruebas que vigilan la base y el borrado de empresas», y decía del DNI: «En los partes ya firmados está sin decidir: antes de
   // encender Mantenimientos para una empresa de verdad te preguntaré eso». Su frase: 27-dic-2026 15:03:31.547Z,
   // uuid 5c580a4e-4398-4dc5-9e99-10f2e224bf8e. Este número apunta la pregunta; NO la contesta.
-  assert.equal(reparto.sinDecidir.length, 102,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 102 (` +
+  // 103 · SCRUM-1762ar: «sí, añade a la base de datos la copia de los datos con los que se firma cada parte, apúntala en la
+  // lista de datos personales, y súbelo con sus pruebas» (el fundador, 28-dic-2026 16:17:05Z, uuid
+  // f0916737-0db6-4c3e-8ca2-6d91cc083992; Jira SCRUM-1656 c.25353). También apunta la pregunta y NO la contesta.
+  assert.equal(reparto.sinDecidir.length, 103,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 103 (` +
+    'SCRUM-1762ar sumó, el 28-dic-2026 y sobre 102, `parteTrabajo.papelCongelado`, la copia de lo que se firmó (es `Json`: `JSON_CON_DATO_PERSONAL`): ' +
+    'columna nueva, SIN decidir —decide el fundador—; ' +
     'SCRUM-2198u sumó, el 27-dic-2026 y sobre 101, `parteTrabajo.firmadoTecnicoDni`, el DNI del técnico copiado al firmar una revisión: ' +
     'columna nueva, SIN decidir —decide el fundador, antes de encender Mantenimientos para una empresa de verdad—; ' +
     'SCRUM-2167 restó, el 23-dic-2026 y sobre 104, `teamMember.name`, `teamMember.email` y `merchant.slug`, que ya se tapan; ' +

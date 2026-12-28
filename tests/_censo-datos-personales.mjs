@@ -105,6 +105,12 @@ export function camposPersonalesDelSchema(schemaText) {
 }
 
 /**
+ * SCRUM-1762ar · las `Json` que SÍ se cuentan, una a una: se sabe que llevan dentro datos de una persona. Las demás siguen
+ * fuera (ver abajo). Quitar una de aquí baja el trinquete de scrum497.
+ */
+export const JSON_CON_DATO_PERSONAL = Object.freeze(['parteTrabajo.papelCongelado']);
+
+/**
  * 🔴 SCRUM-1547 · TODAS las columnas de TEXTO del esquema (`String` o `String?`), de TODOS los modelos.
  *
  * Es la población del trinquete de clasificación total: el vocabulario y los núcleos de arriba sólo
@@ -115,7 +121,7 @@ export function camposPersonalesDelSchema(schemaText) {
  * Es el único lector del esquema de este fichero: `camposPersonalesDelSchema` filtra sobre él, para
  * que las dos poblaciones no puedan leer el esquema de dos formas distintas.
  * ⚠️ Fuera, dicho: las columnas `Json` (30 el 12-nov-2026) y las `String[]` (0 ese día). Son un
- * segundo paso que decidió el fundador (SCRUM-1547 c.21607), no un olvido.
+ * segundo paso que decidió el fundador (SCRUM-1547 c.21607), no un olvido. Salvo las de `JSON_CON_DATO_PERSONAL`.
  */
 export function columnasDeTexto(schemaText) {
   const out = [];
@@ -127,7 +133,9 @@ export function columnasDeTexto(schemaText) {
     if (/^\s*\}/.test(linea)) { modelo = null; continue; }
     // Solo columnas de TEXTO: `String` o `String?`. Un Boolean que se llame `notifyEmailOnPaid` no
     // es el correo de nadie, y un `Json` de qué se envió es el hecho, no la persona.
-    const campo = /^\s*(\w+)\s+String(\?)?(\s|$)/.exec(linea);
+    const json = /^\s*(\w+)\s+Json\??(\s|$)/.exec(linea);
+    const campo = json && JSON_CON_DATO_PERSONAL.includes(`${enCamel(modelo)}.${json[1]}`)
+      ? json : /^\s*(\w+)\s+String(\?)?(\s|$)/.exec(linea);
     if (!campo) continue;
     out.push({ modelo: enCamel(modelo), campo: campo[1], clave: `${enCamel(modelo)}.${campo[1]}` });
   }
