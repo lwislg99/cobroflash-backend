@@ -161,7 +161,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   duplicateBtn.className = 'btn-secondary btn-sm';
   duplicateBtn.innerHTML = '⎘ Duplicar';
   duplicateBtn.title = 'Crea un nuevo presupuesto con las mismas líneas';
-  duplicateBtn.addEventListener('click', () => duplicateQuote(id));
+  duplicateBtn.addEventListener('click', () => duplicateQuote(id, () => page.parentNode === container));
 
   const backBtn = document.createElement('button');
   backBtn.className = 'btn-secondary btn-sm';
@@ -1961,7 +1961,8 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
 }
 
 // ── Duplicar presupuesto ──────────────────────────────────────────────────
-async function duplicateQuote(quoteId) {
+// SCRUM-1762bd · `sigueEnLaFicha`: quien se ha ido mientras se leía el presupuesto se queda donde está. Aún no se ha creado nada.
+async function duplicateQuote(quoteId, sigueEnLaFicha) {
   var detail;
   try {
     detail = await apiRequest('/admin/quotes/' + quoteId);
@@ -1969,6 +1970,7 @@ async function duplicateQuote(quoteId) {
     showToast('No se pudo cargar el presupuesto para duplicar.', 'error');
     return;
   }
+  if (sigueEnLaFicha && !sigueEnLaFicha()) return;
   // SCRUM-1545f · el plan por tramos llega ya resuelto en `billingPlan` (fracción y etiqueta) y viaja
   // como lo guarda el borrador (`customStages`). El % se redondea sólo para quitar el ruido de la coma
   // flotante (0,07 × 100). Un tramo ilegible llega a 0: se deja en blanco y el editor pide el dato.
