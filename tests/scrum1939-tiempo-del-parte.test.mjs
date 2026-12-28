@@ -122,6 +122,8 @@ const reiniciar = (estado = 'borrador', jobId = null) => {
 const apunta = (metodo) => (args) => { banco.llamadas.push({ metodo, args }); return undefined; };
 inyectarBase({
   'parteTrabajo.findFirst': ({ where }) => (where.id === banco.parte.id && where.merchantId === banco.parte.merchantId ? { ...banco.parte } : null),
+  // SCRUM-1762aw: las rutas del tiempo y las fotos cogen el parte antes de escribir.
+  'parteTrabajo.updateMany': ({ where }) => ({ count: ['id', 'merchantId', 'estado'].every((k) => where[k] === banco.parte[k]) ? 1 : 0 }),
   'parteTrabajo.findMany': [],
   'job.findFirst': () => banco.job,
   'merchant.findUnique': () => ({ timezone: 'Europe/Madrid' }),

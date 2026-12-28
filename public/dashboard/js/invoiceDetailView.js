@@ -863,7 +863,8 @@ async function fetchInvoiceDetail(id) {
       btnBizum.className = 'btn-secondary btn-sm';
       btnBizum.textContent = 'Cobrar por Bizum';
       let armed = false;
-      btnBizum.addEventListener('click', async () => {
+      btnBizum.addEventListener('click', async (ev) => {
+        tragarClicRepetido(ev)(); // SCRUM-1762ao · un doble clic no contesta a la pregunta
         if (!armed) {
           armed = true;
           btnBizum.className = 'btn-primary';
@@ -875,9 +876,11 @@ async function fetchInvoiceDetail(id) {
         }
         btnBizum.disabled = true;
         btnBizum.textContent = 'Confirmando…';
+        const fin = ponerEnMarcha('bizum:' + invoice.chargeId);
         try {
           const r = await fetch(`/admin/charges/${invoice.chargeId}/confirm-bizum`, { method: 'POST' });
           const d = await r.json().catch(() => ({}));
+          fin(r.ok);
           if (!r.ok) {
             const msgs = {
               bizum_disabled: 'Los cobros por Bizum no están activados todavía.',
@@ -892,6 +895,7 @@ async function fetchInvoiceDetail(id) {
           if (avisoEnvio.mostrar) showToast(avisoEnvio.texto, 'warn');
           if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
         } catch (e) {
+          fin(false);
           setStatus('error', mensajeParaPersona(e, 'No se pudo confirmar el Bizum.')); // SCRUM-1233r
           btnBizum.disabled = false;
           armed = false;
@@ -899,6 +903,7 @@ async function fetchInvoiceDetail(id) {
           btnBizum.textContent = '📲 Confirmar Bizum recibido';
         }
       });
+      seguirEnMarcha('bizum:' + invoice.chargeId, btnBizum, 'Confirmando…');
       ubicarAccion(btnBizum, 'btnBizum');
     }
 
