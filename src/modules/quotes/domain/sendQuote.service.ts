@@ -12,7 +12,8 @@ import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { BASE_URL } from '../../../core/config/env';
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
-import { contenidoQueSeEnvia, numeroQueImprimeElPapel } from './revision'; // SCRUM-1444h
+import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444h
+import { contenidoQueSeEnvia } from './contenidoQueSeEnvia'; // SCRUM-2202
 import { estaSustituido, rechazoDelEnvioSustituido, type ERROR_VERSION_NO_VIGENTE } from './versionMasReciente'; // SCRUM-1444m
 import { metaDeEntrega } from './entregaPorEnlace'; // SCRUM-1297
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
@@ -87,7 +88,7 @@ export async function sendQuoteWhatsAppToCustomer(
   // SCRUM-2202 · un envío cada vez. La llave del enlace se crea DENTRO: sólo la hace el que manda.
   const envio = await unEnvioCadaVez({
     merchantId: quote.merchantId, tipo: 'presupuesto_whatsapp', documentoId: quote.id, destino: to,
-    contenido: [displayNum, businessName, quote.customer.name, opciones.sinPlantilla === true, contenidoQueSeEnvia(quote)],
+    contenido: [businessName, opciones.sinPlantilla === true, await contenidoQueSeEnvia(prisma, quote)],
   }, async () => {
     // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
     // misma fuga (SCRUM-72/74/85/87/90). Generado perezosamente aquí, en el primer
@@ -126,14 +127,11 @@ export async function sendQuoteWhatsAppToCustomer(
       sinPlantilla: opciones.sinPlantilla === true, // SCRUM-195
       log: { customerId: quote.customerId, relatedType: 'quote', relatedId: quote.id }, // WA-0b
     });
-    return { como: comoAcaboElWhatsApp(resultado), resultado };
+    return { como: comoAcaboElWhatsApp(resultado), resultado, motivo: resultado.reason };
   });
-  if (envio.repetido) {
-    // Ya hay uno igual: si salió, se contesta lo mismo que contestó él, y su apunte ya está hecho.
-    if (envio.elPrimero === 'salio') return { ok: true, sent: true, to, quoteId: quote.id };
-    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: 'envio_repetido' };
-  }
-  const result = envio.resultado;
+  // Ya hay uno igual: si salió, se contesta lo mismo que contestó él, y su apunte ya está hecho.
+  if (envio.repetido && envio.elPrimero === 'salio') return { ok: true, sent: true, to, quoteId: quote.id };
+  const result = envio.repetido ? { ok: false, reason: envio.motivo, error: 'envio_repetido' } : envio.resultado;
 
   if (!result.ok) {
     const reason = (result as { reason?: string }).reason;

@@ -17,17 +17,27 @@ import { temporal } from './_temporal.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'await tx.$executeRaw`SELECT pg_advisory_xact_lock(${UN_ENVIO_LOCK_NS}::int, ${merchantId}::int)`;', a: '', cae: 'siete a la vez: sale uno' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'const VENTANA_MS = 2 * 60 * 1000;', a: 'const VENTANA_MS = 60 * 60 * 1000;', cae: 'pasados dos minutos vuelve a salir' },
-  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'JSON.stringify([e.destino, e.contenido])', a: 'JSON.stringify([e.destino])', cae: 'si el documento ha cambiado, sale' },
-  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'JSON.stringify([e.destino, e.contenido])', a: 'JSON.stringify([e.contenido])', cae: 'a otro destino, sale' },
-  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "data: { status: como === 'salio' ? 'sent' : 'failed' },", a: "data: { status: 'sent' },", cae: 'si no salió, se puede repetir en el momento' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'const clave = deEste + huella(e.contenido);', a: 'const clave = deEste;', cae: 'si el documento ha cambiado, sale' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: '${huella(e.destino)}:`', a: '`', cae: 'a otro destino, sale' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "data: como === 'salio' ? { status: 'sent' } :", a: "data: como ? { status: 'sent' } :", cae: 'si no salió, se puede repetir en el momento' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "if (como === 'sin_respuesta') return;", a: '', cae: 'si no se sabe, no sale otro' },
-  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'where: { id, merchantId, error, createdAt },', a: 'where: { id, merchantId },', cae: 'el que acaba tarde no toca la reserva de otro' },
-  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "OR: [{ status: 'failed' }, { createdAt: { lte: caducaron } }]", a: "status: 'nunca'", cae: 'las reservas no se acumulan' },
-  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "if (otra && !(otra.status === 'sent' && await seSabeQueNoLlego(tx, e, otra.createdAt)))", a: 'if (otra)', cae: 'si el proveedor avisa de que no llegó, se puede reenviar' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'where: { id, merchantId, error: clave, createdAt },', a: 'where: { id, merchantId },', cae: 'el que acaba tarde no toca la reserva de otro' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'filas.find((f) => f.createdAt <= caducaron)', a: 'filas.find(() => false)', cae: 'las reservas no se acumulan' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: " && !(ultima.status === 'sent' && await seSabeQueNoLlego(tx, e, ultima.createdAt))", a: '', cae: 'si el proveedor avisa de que no llegó, se puede reenviar' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: " && !filas.some((f) => f.status !== 'failed')", a: '', cae: 'si después salió otra fila, no se manda' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "f.status === 'failed' && f.waMessageId", a: "f.status === 'failed'", cae: 'un intento fallido anterior no es un aviso' },
   { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'toPhone: e.destino, templateName, createdAt: { gt: desde }', a: 'templateName', cae: 'el fallo de otro envío no cuenta' },
-  { fichero: 'src/modules/quotes/domain/revision.ts', de: 'return REVISION_HEREDA.map((campo) => quote[campo] ?? null);', a: 'return REVISION_HEREDA.slice(1).map((campo) => quote[campo] ?? null);', cae: 'cualquier campo del contenido que cambie, sale' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'y.createdAt.getTime() - x.createdAt.getTime()', a: 'x.createdAt.getTime() - y.createdAt.getTime()', cae: 'volver al contenido de antes es otro envío' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: '(ultima?.createdAt.getTime() ?? 0) + 1', a: '0', cae: 'en el mismo milisegundo, la última es la última' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "relatedType: DE_QUIEN_ES_LA_RESERVA, relatedId: merchantId, templateName: MARCA_DE_RESERVA },\n      select", a: "templateName: MARCA_DE_RESERVA },\n      select", cae: 'la reserva se busca por un índice' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "motivo ?? ''", a: "''", cae: 'quien esperaba da el mismo motivo' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: '    await fotosQueLleva(db, quote),\n', a: '', cae: 'si cambian las fotos que lleva el papel, sale' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: "  if (!pideFotosEnElPdf(quote.docFields)) return null;\n", a: '', cae: 'las fotos que no van al papel no cuentan' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: '    paramsDePresupuestoParaPdf({ quote, merchant: quote.merchant, customer: quote.customer, fotos: [] }),\n', a: '', cae: 'si cambia lo que el papel dice de la empresa o del cliente, sale' },
+  { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: 'job.quoteId, delPapel]', a: 'job.quoteId]', cae: 'si cambia lo que el papel dice de la empresa o del cliente, sale' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "'ENETUNREACH', ", a: '', cae: 'el correo que no llegó a la red' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "'EAI_AGAIN', ", a: '', cae: 'el correo que no llegó a la red' },
+  { fichero: 'src/modules/quotes/domain/contenidoQueSeEnvia.ts', de: 'REVISION_HEREDA.map(', a: 'REVISION_HEREDA.slice(1).map(', cae: 'cualquier campo del contenido que cambie, sale' },
   { fichero: 'src/modules/messaging/domain/whatsappLog.service.ts', de: "where: sinReservasDeEnvio({ merchantId, type: 'service', createdAt: { gte: monthStart } }),", a: "where: { merchantId, type: 'service', createdAt: { gte: monthStart } },", cae: 'nadie lee la reserva como un envío' },
   { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: "  if (comoAcaboElWhatsApp(result) === 'sin_respuesta') return sinConfirmar();\n", a: '', cae: 'el albarán sin respuesta no dice que ha fallado' },
   { fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts', de: '    if (enviado?.repetido) return res.json(sendSuccessBody()); // SCRUM-2202: ya salió, y su apunte ya está hecho\n', a: '', cae: 'el historial del cliente lo apunta una vez' },
@@ -51,7 +61,7 @@ function reiniciar() {
     tabla: tablaDeReservas({
       merchant: { findUnique: async () => ({ timezone: null }) },
       emailMessage: { findMany: async ({ where }) => E.correos.filter((f) => casa(f, where)) },
-    }), quote: quote(), eventos: [], salidas: [], tokens: [], contesta: () => ({ ok: true }), tarda: 20,
+    }), quote: quote(), fotos: [], consultas: [], eventos: [], salidas: [], tokens: [], contesta: () => ({ ok: true }), tarda: 20,
     albaran: { id: 3, estado: 'emitido', jobId: 9, merchantId: MERCHANT, numero: 'ALB-2026-003', firmaToken: null, customerName: 'Cliente de prueba', version: 1 },
   });
 }
@@ -62,6 +72,7 @@ const resto = dobleDeLaBase({
   'quote.findUnique': ({ select }) => structuredClone(select ? Object.fromEntries(Object.keys(select).map((k) => [k, E.quote[k]])) : E.quote),
   'quote.findFirst': () => structuredClone(E.quote),
   'quote.update': ({ data }) => Object.assign(E.quote, data),
+  'attachment.findMany': ({ where }) => { if (where.entityId !== 7 || where.merchantId !== MERCHANT) throw new Error('fotos de otro'); return structuredClone(E.fotos); },
   'merchant.findUnique': () => structuredClone(E.quote.merchant),
   'customer.findFirst': () => structuredClone(E.quote.customer),
   'job.findFirst': () => ({ id: 9, customerId: CLIENTE, titulo: 'Cambio de caldera' }),
@@ -150,6 +161,9 @@ async function consta(nombre, fallo, otra = {}) {
     ...FILAS_REALES[nombre], status: fallo ? 'failed' : 'delivered', ...otra,
   } });
 }
+/** Lo que cambia y lo que vuelve a estar como estaba. */
+const foto = () => structuredClone([E.quote, E.albaran]);
+const comoEstaba = ([q, a]) => { Object.assign(E.quote, q); Object.assign(E.albaran, a); };
 const pasan = (ms) => { for (const f of E.tabla.filas) f.createdAt = new Date(f.createdAt.getTime() - ms); };
 
 test('SCRUM-2202 · dos a la vez: sale uno y los dos contestan que salió', enLosCuatro(async ({ manda }, nombre) => {
@@ -259,6 +273,120 @@ test('SCRUM-2202 · cualquier campo del contenido que cambie, sale: las dos cons
   }
 }));
 
+test('SCRUM-2202 · volver al contenido de antes es otro envío: el cliente lee lo último', enLosCuatro(async ({ manda, cambia }, nombre) => {
+  const antes = foto();
+  await manda();
+  cambia();
+  await manda();
+  comoEstaba(antes);
+  await manda();
+  assert.equal(E.salidas.length, 3, `🔴 ${nombre}: dice «enviado» y el cliente se queda con lo de en medio`);
+  await manda();
+  assert.equal(E.salidas.length, 3, `🔴 ${nombre}: el tercero ha salido dos veces`);
+}));
+
+test('SCRUM-2202 · el que seguía en marcha cuando salió otro contenido no vuelve a contar al acabar', enLosCuatro(async ({ manda, cambia }, nombre) => {
+  const antes = foto();
+  let acaba;
+  E.contesta = (n) => (n === 1 ? new Promise((r) => { acaba = () => r({ ok: true }); }) : { ok: true });
+  const lento = manda();
+  await hasta(() => acaba, 'el primero está mandando');
+  cambia();
+  await manda();
+  acaba();
+  await lento;
+  comoEstaba(antes);
+  await manda();
+  assert.equal(E.salidas.length, 3, `🔴 ${nombre}: el primero ha vuelto a contar`);
+}));
+
+test('SCRUM-2202 · en el mismo milisegundo, la última es la última', callado(async () => {
+  reiniciar();
+  const ahora = Date.now;
+  const fijo = ahora();
+  Date.now = () => fijo;
+  let salen = 0;
+  try {
+    for (const contenido of ['a', 'b', 'a', 'b']) {
+      await unEnvioCadaVez({ merchantId: MERCHANT, tipo: 'albaran_firmado', documentoId: 1, destino: 'x', contenido },
+        async () => { salen += 1; return { como: 'salio', resultado: 1 }; }, base);
+    }
+  } finally { Date.now = ahora; }
+  assert.equal(salen, 4);
+}));
+
+test('SCRUM-2202 · si cambian las fotos que lleva el papel, sale; las fotos que no van al papel no cuentan', callado(async () => {
+  for (const via of ['presupuesto', 'correo']) {
+    reiniciar();
+    E.fotos = [{ id: 1, texto: 'antes' }];
+    await ENVIOS[via].manda();
+    E.fotos.push({ id: 2, texto: null });
+    await ENVIOS[via].manda();
+    assert.equal(E.salidas.length, 1, `🔴 ${via}: ha salido otro por una foto que el papel no lleva`);
+    E.quote.docFields = { fotos: true };
+    await ENVIOS[via].manda();
+    E.fotos.push({ id: 3, texto: null });
+    await ENVIOS[via].manda();
+    assert.equal(E.salidas.length, 3, `🔴 ${via}: la foto nueva no ha salido`);
+    E.fotos[0].texto = 'después';
+    await ENVIOS[via].manda();
+    assert.equal(E.salidas.length, 4, `🔴 ${via}: el texto nuevo de la foto no ha salido`);
+  }
+}));
+
+test('SCRUM-2202 · si cambia lo que el papel dice de la empresa o del cliente, sale', callado(async () => {
+  const cambios = {
+    dirección: () => { E.quote.merchant.address = 'C/ Nueva 1'; }, NIF: () => { E.quote.merchant.taxId = 'B00000000'; },
+    logo: () => { E.quote.merchant.logoUrl = '/logo-2.png'; }, teléfono: () => { E.quote.merchant.whatsappPhone = '34000000009'; },
+    'NIF del cliente': () => { E.quote.customer.taxId = '00000000T'; }, 'razón social del cliente': () => { E.quote.customer.legalName = 'Cliente, S.L.'; },
+  };
+  const soloPresupuesto = {
+    condiciones: () => { E.quote.merchant.clausulasPresupuesto = [{ id: 'g1', titulo: 'Garantía', texto: 'Dos años' }]; },
+    firma: () => { E.quote.signatureUrl = 'data:image/png;base64,AA'; },
+  };
+  for (const via of ['presupuesto', 'correo', 'firmado']) {
+    for (const [que, cambia] of Object.entries({ ...cambios, ...(via === 'firmado' ? {} : soloPresupuesto) })) {
+      reiniciar();
+      ENVIOS[via].antes?.();
+      await ENVIOS[via].manda();
+      cambia();
+      await ENVIOS[via].manda();
+      assert.equal(E.salidas.length, 2, `🔴 ${via}: cambiar «${que}» pasa por el mismo envío`);
+    }
+  }
+}));
+
+test('SCRUM-2202 · con un fallo claro, quien esperaba da el mismo motivo y no manda', callado(async () => {
+  for (const reason of ['daily_cap', 'customer_daily_cap', 'wa_opt_out']) {
+    for (const via of ['presupuesto', 'paraFirmar', 'firmado']) {
+      reiniciar();
+      ENVIOS[via].antes?.();
+      E.contesta = () => ({ ok: false, reason });
+      const [a, b] = await Promise.all([ENVIOS[via].manda(), ENVIOS[via].manda()]);
+      assert.deepEqual([a.reason, b.reason, b.message], [reason, reason, a.message], `🔴 ${via}`);
+      assert.equal(E.salidas.length, 1, via);
+    }
+  }
+}));
+
+test('SCRUM-2202 · el correo que no llegó a la red se puede repetir en el momento', callado(async () => {
+  for (const code of ['EAI_AGAIN', 'ENETUNREACH', 'ENOTFOUND', 'ECONNREFUSED']) {
+    reiniciar();
+    E.contesta = (n) => (n === 1 ? { ok: false, code, mensaje: 'sin red' } : { ok: true });
+    await ENVIOS.correo.manda();
+    assert.equal((await ENVIOS.correo.manda()).ok, true, `🔴 ${code} deja el correo bloqueado`);
+  }
+}));
+
+test('SCRUM-2202 · la reserva se busca por un índice que ya existe', callado(async () => {
+  reiniciar();
+  const { findMany } = E.tabla.whatsAppMessage;
+  E.tabla.whatsAppMessage.findMany = (a) => { E.consultas.push(a.where); return findMany(a); };
+  await ENVIOS.presupuesto.manda();
+  assert.ok(E.consultas.length >= 1, 'CIEGO: no he visto ninguna consulta');
+  for (const w of E.consultas) assert.ok(w.relatedType && w.relatedId, `🔴 recorre la tabla: ${JSON.stringify(w)}`);
+}));
+
 test('SCRUM-2202 · el albarán sin respuesta no dice que ha fallado: usa la frase aprobada del parte', callado(async () => {
   const frase = 'Este envío todavía no está confirmado. Espera unos minutos y vuelve a mirar.';
   for (const tipo of ['paraFirmar', 'firmado']) {
@@ -317,7 +445,7 @@ test('SCRUM-2202 · nadie lee la reserva como un envío: ni métricas, ni tope, 
   await sendQuoteWhatsAppToCustomer(7, MERCHANT);
   assert.equal(E.tabla.filas.length, 1, 'CIEGO: no hay reserva que mirar');
   const [f] = E.tabla.filas;
-  assert.deepEqual([f.customerId, f.relatedType, f.relatedId, f.toPhone, f.waMessageId], [undefined, undefined, undefined, undefined, undefined]);
+  assert.deepEqual([f.customerId, f.relatedType, f.toPhone, f.waMessageId], [undefined, 'reserva', undefined, undefined]);
   const m = await getWhatsAppMetrics(MERCHANT);
   assert.deepEqual([m.channel.windowToday, m.channel.windowMonth, m.channel.templateToday, m.month.total, m.fairUse.used], [0, 0, 0, 0, 0]);
   assert.equal(await getDeliveryStatus(MERCHANT, 'quote', 7), null);

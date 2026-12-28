@@ -67,7 +67,7 @@ function respuestaDe(envio: ResultadoDeUnEnvio<AlbaranFirmadoSendResult>): Albar
   if (!envio.repetido) return envio.resultado;
   if (envio.elPrimero === 'salio') return { ok: true };
   if (envio.elPrimero === 'sin_respuesta') return sinConfirmar();
-  return respuestaDelEnvio(null);
+  return respuestaDelEnvio({ reason: envio.motivo });
 }
 
 /**
@@ -91,12 +91,12 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
   // Cliente vía el Trabajo, scopeado al merchant del albarán (regla 2, tenancy).
   const job = await prisma.job.findFirst({
     where: { id: albaran.jobId, merchantId: albaran.merchantId },
-    select: { id: true, customerId: true, titulo: true },
+    select: { id: true, customerId: true, titulo: true, quoteId: true },
   });
   if (!job) return { ok: false, reason: 'job_not_found', message: 'El trabajo del albarán no existe.', status: 404 };
   const customer = await prisma.customer.findFirst({
     where: { id: job.customerId, merchantId: albaran.merchantId },
-    select: { id: true, name: true, phone: true, mobile: true }, // SCRUM-590 (CONT-19): sin mobile el envío se iría al fijo
+    select: { id: true, name: true, phone: true, mobile: true, legalName: true, taxId: true }, // SCRUM-590 (CONT-19): sin mobile el envío se iría al fijo
   });
   const to = canalDeWhatsApp(customer);
   // SCRUM-126: "customer_missing_phone" (no "sin_telefono") — mismo código que usan
@@ -108,10 +108,15 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
   const corte = await corteDeEnvioACliente({ merchantId: albaran.merchantId, customerId: customer?.id ?? null });
   if (corte) return await envioCortado({ albaranId: albaran.id, merchantId: albaran.merchantId, customerId: customer?.id ?? null, to, motivo: corte, type: 'template' });
 
+  // Lo que el PDF firmado lee de la ficha del negocio, no del sello (`ensureAlbaranPdf`).
+  const delPapel = await prisma.merchant.findUnique({
+    where: { id: albaran.merchantId },
+    select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, logoTamano: true, logoTamanoHistorial: true, whatsappPhone: true, timezone: true, country: true },
+  });
   // SCRUM-2202 · un envío cada vez: el automático tras firmar y el del botón son el MISMO envío.
   return respuestaDe(await unEnvioCadaVez<AlbaranFirmadoSendResult>({
     merchantId: albaran.merchantId, tipo: 'albaran_firmado', documentoId: albaran.id, destino: to,
-    contenido: [albaran.version, albaran.customerName, customer?.name, job.titulo],
+    contenido: [albaran.version, albaran.customerName, customer, job.titulo, job.quoteId, delPapel],
   }, async () => {
     // PDF firmado → bytes → media_id. Con la 48 el PDF es auth-only, por eso media_id y no link.
     const pdf = await ensureAlbaranPdf(albaran.id);
@@ -122,7 +127,7 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
     if (!mediaId) {
       // SCRUM-126: 200, no 502 — no se pudo preparar el adjunto, pero es "el envío no
       // salió" desde la perspectiva del merchant, igual que un opt-out o un tope.
-      return { como: 'no_salio', resultado: { ok: false, reason: 'media_upload_failed', message: SEND_FAILURE_MESSAGES.media_upload_failed, status: 200 } };
+      return { como: 'no_salio', motivo: 'media_upload_failed', resultado: { ok: false, reason: 'media_upload_failed', message: SEND_FAILURE_MESSAGES.media_upload_failed, status: 200 } };
     }
 
     const obra = (job.titulo || '').trim() || 'tu trabajo'; // {{3}} = Job.titulo (fallback no vacío: J7 rechaza var vacía)
@@ -146,7 +151,7 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
       components: msg.components,
       log: { customerId: customer?.id ?? null, relatedType: 'albaran', relatedId: albaran.id },
     });
-    return { como: comoAcaboElWhatsApp(result), resultado: respuestaDelEnvio(result) };
+    return { como: comoAcaboElWhatsApp(result), motivo: result?.reason, resultado: respuestaDelEnvio(result) };
   }));
 }
 
@@ -245,6 +250,6 @@ ${enlaceFirma}`,
       template: { templateName: msg.templateName, languageCode: msg.languageCode, components: msg.components },
       log: { customerId: customer?.id ?? null, relatedType: 'albaran', relatedId: albaran.id },
     });
-    return { como: comoAcaboElWhatsApp(result), resultado: respuestaDelEnvio(result) };
+    return { como: comoAcaboElWhatsApp(result), motivo: result?.reason, resultado: respuestaDelEnvio(result) };
   }));
 }

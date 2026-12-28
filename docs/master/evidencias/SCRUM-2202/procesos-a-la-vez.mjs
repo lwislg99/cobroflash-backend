@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { temporal } from '../../../../tests/_temporal.mjs';
@@ -23,6 +24,13 @@ const { prisma } = dist('core/db/prisma.js');
 if (process.argv[2] === 'uno') {
   const [, , , tipo, quoteId, albaranId, carpeta, hora, como] = process.argv;
   console.error = console.log = console.warn = () => {};
+  // Por si un doble no agarra: de aquí no sale ninguna conexión que no sea a esta máquina.
+  const conecta = net.Socket.prototype.connect;
+  net.Socket.prototype.connect = function soloAqui(...a) {
+    const { host } = Array.isArray(a[0]) ? a[0][0] : a[0];
+    if (host && !['127.0.0.1', 'localhost'].includes(host)) throw new Error('red cortada');
+    return conecta.apply(this, a);
+  };
   const proveedor = async () => {
     fs.writeFileSync(path.join(carpeta, `${process.pid}`), '');
     await new Promise((r) => setTimeout(r, 400));
@@ -82,6 +90,12 @@ if (process.argv[2] === 'uno') {
         p.on('close', () => ok(fuera || 'muerto'));
       })));
       const salieron = fs.readdirSync(carpeta).length;
+      if (salieron > 1) {
+        // Si alguna vez salen dos, aquí está con qué clave y a qué hora reservó cada uno.
+        const select = { id: true, status: true, error: true, createdAt: true, updatedAt: true };
+        console.log(tipo, d.quote.id, d.albaran.id, await prisma.whatsAppMessage.findMany({ where: { merchantId, templateName: 'reserva_de_envio' }, select }));
+        console.log(await prisma.emailMessage.findMany({ where: { merchantId, relatedId: d.quote.id } }));
+      }
       return { salieron, r: r.sort().join(' ') };
     };
     const mira = (que, hay, espera) => {
@@ -139,6 +153,8 @@ if (process.argv[2] === 'uno') {
     await tanda('presupuesto', d, 1);
     await prisma.quote.update({ where: { id: d.quote.id }, data: { total: '120' } });
     mira('presupuesto: precio editado', await tanda('presupuesto', d, 2), { salieron: 1, r: 'ok ok' });
+    await prisma.quote.update({ where: { id: d.quote.id }, data: { total: '100' } });
+    mira('presupuesto: y vuelta al precio de antes, 7 a la vez', await tanda('presupuesto', d, 7), { salieron: 1, r: Array(7).fill('ok').join(' ') });
     const reservas = await prisma.whatsAppMessage.count({ where: { merchantId, templateName: 'reserva_de_envio' } });
     console.log(`reservas en la tabla al acabar: ${reservas}`);
   } finally {

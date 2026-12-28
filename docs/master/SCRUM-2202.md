@@ -21,12 +21,18 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 | No se sabe | «No está confirmado»; no manda otro |
 | El proceso murió | Igual que «no se sabe», hasta que pasan los dos minutos |
 
-- **Contenido cambiado:** la clave lleva una huella del contenido. En el presupuesto, los campos que hereda una revisión
-  (`REVISION_HEREDA`), el número y los nombres; en el albarán, su `version`, el número y los nombres. Si algo cambia, sale.
+- **Sólo cuenta el último** de ese documento, a ese destino y por esa vía. Si después salió otro contenido, volver al de antes es otro envío.
+- **Contenido cambiado:** la clave lleva una huella de lo que se manda. En el presupuesto (`contenidoQueSeEnvia`), todo lo que imprime el
+  papel (`paramsDePresupuestoParaPdf`: empresa, logo, cliente, condiciones, firma y líneas), los campos que hereda una revisión y, si el
+  papel lleva fotos, cuáles y con qué texto. En el albarán, su `version`, los nombres y, en el firmado, los datos de la empresa y del
+  cliente que salen en el papel.
+- **Un fallo claro lo cuentan igual los dos:** el motivo se guarda con la reserva, y quien esperaba contesta el mismo.
 - **Lo que no entra en la huella:** el estado, las fechas de envío y la llave del enlace, porque los cambia el propio envío.
-- **La reserva no es un envío.** Nace sin cliente, sin documento y sin número, que es por donde buscan las listas, el chip de entrega,
+- **La reserva no es un envío.** Nace sin cliente, sin documento (`related_type` = `reserva`, con el negocio en `related_id`) y sin número, que es por donde buscan las listas, el chip de entrega,
   la ficha del cliente y el paquete de disputa. No es plantilla: no gasta tope ni entra en la tasa de entrega. Las métricas de ventana
   la apartan. No se borra ninguna: la que ya no cuenta se vuelve a usar, así que no se acumulan.
+- **Se buscan por el índice que ya existía** `(related_type, related_id)`. Con un millón de filas, la consulta tarda 0,03 ms, y 60 envíos a la
+  vez del mismo negocio salen todos.
 - **Sin cambio de esquema** y sin ningún envío ni reintento automático nuevo.
 
 ## Aceptación → dónde se ve
@@ -37,8 +43,11 @@ negocio (espacio 1760), y habla con el proveedor ya fuera de él. Es el modelo d
 | Dentro de dos minutos no sale; pasados, sí | «repetir antes de dos minutos…» |
 | Avisan de que no llegó: se reenvía, y sale uno | «si el proveedor avisa de que no llegó…», y con procesos distintos |
 | Documento cambiado o destino corregido: sale | «si el documento ha cambiado…», «a otro destino, sale» |
+| Volver al contenido de antes: sale | «volver al contenido de antes…», y con procesos distintos |
+| Fotos, logo, empresa, condiciones o firma cambiados: sale | «si cambian las fotos…», «si cambia lo que el papel dice…» |
+| Dos a la vez con un fallo claro: el mismo motivo | «con un fallo claro, quien esperaba…» |
 | Ni tope, ni métricas, ni chip | «nadie lee la reserva como un envío» |
-| Sin respuesta no se dice que ha fallado | «el albarán sin respuesta…» |
+| Sin respuesta no se dice que ha fallado | «el albarán sin respuesta…», y en la pantalla `scrum993` («si no se sabe si salió…») |
 
 ## Decisiones
 

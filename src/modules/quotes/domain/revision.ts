@@ -359,15 +359,6 @@ export const REVISION_HEREDA = [
 ] as const;
 
 /**
- * SCRUM-2202 · el contenido del presupuesto tal como está en la fila: los mismos campos que hereda una
- * revisión. Con él se sabe si lo que se va a enviar es lo que ya se envió o ha cambiado. No lleva el
- * estado, ni las fechas, ni la llave del enlace: cambian por enviarlo.
- */
-export function contenidoQueSeEnvia(quote: Record<string, unknown>): unknown[] {
-  return REVISION_HEREDA.map((campo) => quote[campo] ?? null);
-}
-
-/**
  * Los que NO se heredan, con su motivo. Todos son lo MISMO: pertenecen a la versión anterior y a
  * ninguna otra. Heredar cualquiera de éstos es la forma silenciosa de reescribir lo firmado.
  */

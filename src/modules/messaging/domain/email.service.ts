@@ -20,7 +20,8 @@ import { CLASES_DE_CORREO, registrarEnvio } from './registroDeEnvios';
 import { constanciaDeEnvio, constanciaDeFallo } from './constanciaCorreo';
 import { portalUrlDelCliente } from '../../system/customerAdmin'; // SCRUM-967b
 import { getLocale } from '../../../core/i18n/locales';
-import { contenidoQueSeEnvia, numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
+import { contenidoQueSeEnvia } from '../../quotes/domain/contenidoQueSeEnvia'; // SCRUM-2202
+import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
 import { fotosParaElPdf, seHaTocadoLaMarcaDeFotos } from '../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { paramsDePresupuestoParaPdf } from '../../quotes/domain/presupuestoParaPdf';
 import { corteDeEnvioACliente, type MerchantDeLaPuerta } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
@@ -260,7 +261,7 @@ export type PresupuestoEnviado = {
   ok: true; repetido?: true; resend?: true; acuseId?: string | null; eml?: string; smtp?: boolean;
 };
 
-const NO_LLEGO_A_SALIR = new Set(['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENOTFOUND', 'EDNS', 'EAUTH', 'EENVELOPE']);
+const NO_LLEGO_A_SALIR = new Set(['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'EDNS', 'EAUTH', 'EENVELOPE']);
 
 /**
  * SCRUM-2202 · ¿el fallo dice CLARAMENTE que no salió? Un «no» del proveedor (4xx, menos el 408, que es un
@@ -284,9 +285,9 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const quote = await prisma.quote.findUnique({
     where: { id: quoteId },
     include: {
-      // SCRUM-1915: `flags` para la puerta de envíos. SCRUM-2102b: `id`, `email` y `llevaLibrosPorSii`, para el modo.
-      merchant: { select: { id: true, email: true, name: true, legalName: true, country: true, flags: true, llevaLibrosPorSii: true } },
-      customer: { select: { name: true, email: true } },
+      // SCRUM-2202 · enteros: todo lo que imprime el papel cuenta para saber si es el mismo envío.
+      merchant: true,
+      customer: true,
     },
   });
   if (!quote) throw new Error('quote_not_found');
@@ -317,10 +318,13 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   // también por correo, y salía con el mismo `419.87 EUR` — y en el sitio más visible del mensaje
   // (26 px, negrita, centrado). Arreglar sólo WhatsApp habría movido la divergencia de canal.
   const total = formatMoneyEs(quote.total, quote.currency);
+  const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
+  // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
+  const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
   // SCRUM-2202 · un envío cada vez. La llave del enlace y el PDF se preparan DENTRO: sólo lo hace el que manda.
   const envio = await unEnvioCadaVez<PresupuestoEnviado | Error>({
     merchantId: quote.merchantId, tipo: 'presupuesto_correo', documentoId: quote.id, destino: toEmail,
-    contenido: [displayNum, business, quote.customer?.name, contenidoQueSeEnvia(quote)],
+    contenido: [sinCobro, presupuestos, await contenidoQueSeEnvia(prisma, quote)],
   }, async () => {
     // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
     // misma fuga (SCRUM-72/74/85/87/90).
@@ -333,9 +337,6 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
     const portalUrl = quote.customerId
       ? await portalUrlDelCliente(quote.merchantId, quote.customerId).catch(() => null)
       : null;
-    const presupuestos = getLocale(quote.merchant?.country).quotePlural.toLowerCase();
-    // SCRUM-2102b · negocio que no factura ni cobra por YaQu (modo `receipt`): el correo no nombra pagos ni cobro.
-    const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';
 
     // PDF adjunto solo si sigue en disco. SCRUM-72: la ruta se deriva de la constante
     // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
