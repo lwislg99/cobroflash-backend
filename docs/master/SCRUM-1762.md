@@ -1602,7 +1602,7 @@ Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
 
 ## 28-dic-2026 · SCRUM-1762ar · El parte firmado dice siempre lo que decía el día que se firmó
 
-**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:39:08Z
+**Medido contra:** `origin/main` = `3d077a8ab9e654a6dacce5843e80455a10c958c6` · 2026-12-28T16:58:38Z
 A9: comprobación → `tests/scrum1762ar-el-parte-firmado-no-cambia.test.mjs`
 
 El papel del parte leía en cada descarga la ficha del cliente y la de la empresa. Con cambiar un nombre, un NIF o la zona horaria, la copia de
@@ -1618,7 +1618,7 @@ súbelo con sus pruebas» (el fundador, 2026-12-28T16:17:05Z, uuid f0916737-0db6
 - La segunda firma no la toca. Los partes firmados antes siguen leyendo las fichas: no se rellenan.
 - Nombre y NIF se leen juntos y son los de la huella: si la ficha cambia entre leer y firmar, no se mezclan dos clientes.
 
-La columna la crea `docs/sql/despliegue/0009-scrum-1762ar-papel-congelado.sql`, que va en su propia rama y **tiene que estar aplicada antes**.
+La columna la crea `docs/sql/despliegue/0009-scrum-1762ar-papel-congelado.sql`, ya en `main` y aplicado en staging y en producción (lo dice quien coordina).
 
 **Lista de datos personales (scrum497):** pasa de 102 a 103. La lista solo veía columnas de texto y ésta es `Json`, así que se declara una a
 una en `JSON_CON_DATO_PERSONAL`. Queda SIN decidir si la copia se conserva o se tapa al dar de baja la empresa o suprimir al cliente.
