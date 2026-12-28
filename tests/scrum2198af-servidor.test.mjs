@@ -188,8 +188,18 @@ const TITULOS = ['Piezas cambiadas', 'Mano de obra', 'Materiales', 'Fotos'];
 test('2198af D1 · ningún título se queda solo al pie ni pierde su primera fila, y los pies de foto no se salen de la hoja', async () => {
   const alPie = new Set();
   for (let n = 0; n <= 45; n += 1) {
-    const lista = listaDe('alarma_anual', n, (c, i) => ({ resultado: 'bien', fotos: i < 7 ? [{ id: 1 + i }] : [] }), { piezas: [{ elementoId: null, descripcion: 'Batería '.repeat(1 + (n % 40)).trim(), cantidad: 1 }] });
-    const hs = await hojas({ lista, fotos: Array.from({ length: 7 }, (_, i) => foto(1 + i)), lineas: ['mano_obra', 'materiales'].map((bloque) => ({ bloque, unds: 1, descripcion: 'Cambio de batería '.repeat(1 + ((n * 7) % 30)).trim() })) });
+    const lista = listaDe('alarma_anual', n, (c, i) => ({ resultado: 'bien', fotos: i < 13 ? [{ id: 1 + i }] : [] }), { piezas: [{ elementoId: null, descripcion: 'Batería '.repeat(1 + (n % 40)).trim(), cantidad: 1 }] });
+    const hs = await hojas({ lista, fotos: Array.from({ length: 13 }, (_, i) => foto(1 + i, i % 3 ? null : 'Así estaba al llegar, antes de tocar nada')), lineas: ['mano_obra', 'materiales'].map((bloque) => ({ bloque, unds: 1, descripcion: 'Cambio de batería '.repeat(1 + ((n * 7) % 30)).trim() })) });
+    // El pie de cada foto, entero y en su hoja: pdfkit pasa a la siguiente lo que no cabe.
+    const pies = lista.casillas.slice(0, 13).map((c, i) => {
+      const e = lista.elementos.find((x) => x.id === c.elementoId);
+      const hoja = hs.find((h) => h.some((x) => x.t.startsWith(`Foto ${i + 1} ·`)));
+      const suyo = hoja.findIndex((x) => x.t.startsWith(`Foto ${i + 1} ·`));
+      const debajo = hoja.slice(suyo + 1).filter((x) => x.x === hoja[suyo].x).map((x) => x.t).join(' ');
+      const dice = `Punto: ${[lista.lista.items.find((x) => x.id === c.puntoId).texto, e?.nombre, e?.ubicacion].filter(Boolean).join(' · ')}`;
+      return debajo.includes(dice) ? null : `Foto ${i + 1}: «${debajo.slice(0, 80)}» y no «${dice}»`;
+    });
+    assert.deepEqual(pies.filter(Boolean), [], `🔴 con ${n} detectores el pie de una foto se parte entre dos hojas`);
     let vistos = 0;
     hs.forEach((h, k) => {
       const cuerpo = h.filter((e) => !/^(Página \d|Parte PT)/.test(e.t));
