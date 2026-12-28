@@ -1298,20 +1298,6 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
 - 🟠 De la lista de comprobación, al firmar otro, se dice que lo último no se ha guardado, pero no qué era. Como en main.
 - 🟠 Con lo de otra cuenta guardado y sin saber aún quién ha entrado, lo dictado no se copia al móvil.
 
-## 27-dic-2026 · SCRUM-1762ay · La mutación del tope de detectores, sin tirar el meta-guard
-
-**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T00:34:56Z
-A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
-
-La mutación que quitaba el tope de 15.000 detectores hacía comparar la respuesta entera, con miles de filas, contra un error de una línea: no acababa
-y se llevaba por delante su parte del meta-guard, con todo lo que esa parte juzgaba después. Ahora la mutación cambia el tope a 14.000 y cae por el mismo
-aserto en un segundo. Ninguna comprobación cambia.
-
-- 🟠 Pendiente: si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
-- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`), como el resto del panel.
-  Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
-
-Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
 ## 2198aa · Firmar con el tiempo corriendo en otro móvil
 
 **Puesto:** S4 · **Rama:** `scrum-2198aa-firmar-sin-tiempo-corriendo` · 28-dic-2026
@@ -1342,3 +1328,18 @@ pasó a la caja de un parte firmado sí se borra si otra cuenta abre ese parte, 
 - 🟠 Si lo dictado llevaba solo tiempo, sin líneas, no se sabe si entró, y la caja lo dice.
 - 🟠 Con la respuesta de «Añadir al parte» perdida y el parte sin firmar, volver a pulsarlo añade las líneas otra vez. Ya pasaba.
 - 🟠 Un texto de foto que no se guarda vuelve al de antes (SCRUM-1938): se dice, pero hay que escribirlo otra vez.
+
+## 27-dic-2026 · SCRUM-1762ay · La mutación del tope de detectores, sin tirar el meta-guard
+
+**Medido contra:** `origin/main` = `e3201c6df01f444a325d9ff05e0e692b33409307` · 2026-12-28T08:46:36Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+La mutación que quitaba el tope de 15.000 detectores hacía comparar la respuesta entera, con miles de filas, contra un error de una línea: no acababa
+y se llevaba por delante su parte del meta-guard, con todo lo que esa parte juzgaba después. Ahora la mutación cambia el tope a 14.000 y cae por el mismo
+aserto en un segundo. Ninguna comprobación cambia.
+
+- 🟠 Pendiente: si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
+- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`), como el resto del panel.
+  Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs

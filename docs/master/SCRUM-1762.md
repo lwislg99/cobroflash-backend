@@ -1186,29 +1186,6 @@ moviéndose hacia él; con la página quieta queda a la vista a 390 y a 1280. No
 
 Mutaciones: catálogo → tests/scrum1762ax-el-segundo-boton-de-facturar.test.mjs
 
-## 27-dic-2026 · SCRUM-1762ay · Los avisos en rojo de main
-
-**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T00:34:56Z
-A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
-
-Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, verdes en los que terminaron. De los que solo avisan:
-
-| Aviso | Rojo desde | Causa | Estado |
-|---|---|---|---|
-| Meta-guard, una de sus siete partes muere y el veredicto sale ciego | #4094 (la prueba entró con #4090) | una mutación de `scrum2198m` compara miles de filas y no acaba | arreglado aquí |
-| Meta-guard, `scrum2198p` muda | #4107 a #4113 | su mutación ⑨ se había quedado sin efecto | ya lo arregló SCRUM-2198r |
-| Meta-guard, `scrum1403` muda | #4124 | SCRUM-1762am añade a la ficha del cliente otra llamada a la misma pregunta, y el recuento «al menos dos» ya no nota que falte la de las cifras | arreglado aquí: la ruta pregunta una vez y usa la respuesta en los dos sitios. Contesta lo mismo; la prueba no se toca |
-| Trinquete de zona, `scrum2198i` | #4115 | la hora de la visita se pinta con la del aparato, no con la de la empresa | arreglado en la prueba, que mide en Madrid. La pantalla no cambia: ver pendientes |
-
-**Pendiente, no hecho**
-- Las horas de todo el panel según la zona de la empresa. Hoy las citas se pintan y se escriben con la del aparato: `mantenimientosView.js`,
-  `jobDetailView.js`. Entre Madrid y Canarias es una hora; el día solo cambia cerca de medianoche o con el aparato en otro país.
-- `scripts/_marca-de-arbol.mjs`, `instalarRedDeSeguridad`: si paran el meta-guard, devuelve los ficheros y revienta con «salir is not a function»,
-  porque quien la llama le pasa `undefined`. Sale 1, que se lee como «muda», en vez de 3. Arreglarlo cambia ese código, y por eso queda apuntado.
-- `scrum2198m`: si alguien quitara el tope de detectores, la prueba se quedaría comparando en vez de decirlo. Hay que cambiar ese aserto.
-
-Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
-Mutaciones: catálogo → tests/scrum1403-el-tecnico-y-las-otras-puertas.test.mjs
 ## 27-dic-2026 · SCRUM-1762av · La cabecera del trabajo salta de fila antes que tapar el título
 
 **Medido contra:** `origin/main` = `0e4e75a5a1183ab7d62099dee4a172a6b7003e87` · 2026-12-27T23:25:52Z
@@ -1240,3 +1217,27 @@ byte. A 360, 390 y 430, también.
 principio del botón se mete bajo el menú. Antes, a 1280, lo que se perdía era el importe.
 
 Mutaciones: catálogo → tests/scrum1762av-cabecera-que-salta.test.mjs
+
+## 27-dic-2026 · SCRUM-1762ay · Los avisos en rojo de main
+
+**Medido contra:** `origin/main` = `e3201c6df01f444a325d9ff05e0e692b33409307` · 2026-12-28T08:46:36Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+Leídos los registros del CI de main del 27-dic. Los dos trabajos obligatorios, verdes en los que terminaron. De los que solo avisan:
+
+| Aviso | Rojo desde | Causa | Estado |
+|---|---|---|---|
+| Meta-guard, una de sus siete partes muere y el veredicto sale ciego | #4094 (la prueba entró con #4090) | una mutación de `scrum2198m` compara miles de filas y no acaba | arreglado aquí |
+| Meta-guard, `scrum2198p` muda | #4107 a #4113 | su mutación ⑨ se había quedado sin efecto | ya lo arregló SCRUM-2198r |
+| Meta-guard, `scrum1403` muda | #4124 | SCRUM-1762am añade a la ficha del cliente otra llamada a la misma pregunta, y el recuento «al menos dos» ya no nota que falte la de las cifras | arreglado aquí: la ruta pregunta una vez y usa la respuesta en los dos sitios. Contesta lo mismo; la prueba no se toca |
+| Trinquete de zona, `scrum2198i` | #4115 | la hora de la visita se pinta con la del aparato, no con la de la empresa | arreglado en la prueba, que mide en Madrid. La pantalla no cambia: ver pendientes |
+
+**Pendiente, no hecho**
+- Las horas de todo el panel según la zona de la empresa. Hoy las citas se pintan y se escriben con la del aparato: `mantenimientosView.js`,
+  `jobDetailView.js`. Entre Madrid y Canarias es una hora; el día solo cambia cerca de medianoche o con el aparato en otro país.
+- `scripts/_marca-de-arbol.mjs`, `instalarRedDeSeguridad`: si paran el meta-guard, devuelve los ficheros y revienta con «salir is not a function»,
+  porque quien la llama le pasa `undefined`. Sale 1, que se lee como «muda», en vez de 3. Arreglarlo cambia ese código, y por eso queda apuntado.
+- `scrum2198m`: si alguien quitara el tope de detectores, la prueba se quedaría comparando en vez de decirlo. Hay que cambiar ese aserto.
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs
+Mutaciones: catálogo → tests/scrum1403-el-tecnico-y-las-otras-puertas.test.mjs
