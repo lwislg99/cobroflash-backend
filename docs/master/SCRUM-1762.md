@@ -1361,3 +1361,41 @@ Medido en Edge, con el panel de verdad, a 390 con toque y a 1280 con ratón:
 - No se ha mirado en un iPhone.
 
 Mutaciones: catálogo → tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bg · El teclado entra en el aviso y no toca lo de detrás
+
+**Medido contra:** `origin/main` = `f51fc9c051577171d0538a0acf39af4f8fb69800` · 2026-12-28T12:53:14Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs`
+
+Las ventanas de Trabajos (`jobsModal`) se abrían sin llevarse el foco. Lo tenían ocho: Agendar, Reagendar, Cerrar trabajo, Eliminar, Parte nuevo,
+Terminar igualmente, Técnicos y Pasar a otro técnico.
+
+- **Al abrir**, el foco entra en la ventana, no en un botón ni en una casilla. Agendar y Reagendar siguen entrando en la fecha, como antes.
+- **Tab y Mayús+Tab** dan la vuelta dentro.
+- **Al cerrar**, por la vía que sea, vuelve al botón o al «⋯» que la abrió. Si la acción repinta la pantalla, al mismo botón de la misma fila; si
+  ya no está, al título de la pantalla. Se mira diez segundos y no se le quita el foco a nadie.
+- **Un Intro apretado** no pulsa dos veces un botón de la ventana, ni el botón al que vuelve el foco.
+
+No había una pieza común que usar: la hoja de cobro y la pregunta de facturar llevan la suya escrita dentro, y no se han tocado.
+
+Medido en Chromium con yaqu.app, los tres ficheros nuevos puestos encima y las respuestas de guardar inventadas, a 390 con toque y a 1280. En los
+dos anchos sale igual:
+
+| | Antes | Ahora |
+|---|---|---|
+| Al abrir, el foco está dentro | Agendar, Reagendar y Parte nuevo | las ocho |
+| De 9 Tab, los que caen fuera | de 2 a 9 | 0 |
+| Al cerrar con «Cancelar» o tocando fuera | se pierde en las ocho | vuelve a quien abrió |
+| Tras confirmar y repintar | se pierde (en Cerrar trabajo de la lista, el aviso sigue abierto) | al botón de su fila o al título |
+| Intro apretado sobre «Abrir parte» | crea el parte sin preguntar | sale el aviso y no se crea |
+| Intro apretado sobre «Marcar terminado», en la ficha | 13 peticiones y 13 avisos | 1 y 1 |
+| Intro apretado sobre «Cerrar trabajo», en el aviso de la lista | 13 peticiones | 1 |
+
+Peticiones y textos, los mismos.
+
+**Límites**
+- Al cerrar un trabajo desde la lista, el aviso se queda abierto después de cerrarlo (en la ficha no). Ya pasaba; no se ha tocado.
+- No se ha mirado en un iPhone ni con un lector de pantalla.
+
+Mutaciones: catálogo → tests/scrum1762bg-el-foco-entra-en-los-avisos.test.mjs
