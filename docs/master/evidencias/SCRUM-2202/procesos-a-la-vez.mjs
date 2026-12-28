@@ -5,9 +5,9 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { temporal } from '../../../../tests/_temporal.mjs';
 
 const requiere = createRequire(import.meta.url);
 const YO = fileURLToPath(import.meta.url);
@@ -33,7 +33,7 @@ if (process.argv[2] === 'uno') {
   wa.sendWhatsAppWindowFirst = wa.sendWhatsAppTemplate = proveedor;
   wa.uploadWhatsAppMedia = async () => 'media';
   dist('modules/jobs/domain/albaran.service.js').ensureAlbaranPdf = async () => {
-    const diskPath = path.join(os.tmpdir(), `yaqu-2202-${process.pid}.pdf`);
+    const diskPath = path.join(temporal('yaqu-2202-'), 'a.pdf');
     fs.writeFileSync(diskPath, '%PDF-');
     return { numero: 'ALB-1', diskPath };
   };
@@ -72,7 +72,7 @@ if (process.argv[2] === 'uno') {
       return { quote, albaran };
     };
     const tanda = async (tipo, d, cuantos, como = 'ok') => {
-      const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-2202-'));
+      const carpeta = temporal('yaqu-2202-');
       const hora = Date.now() + 2_500 + cuantos * 500;
       const r = await Promise.all(Array.from({ length: cuantos }, () => new Promise((ok) => {
         const p = spawn(process.execPath, [YO, 'uno', tipo, d.quote.id, d.albaran.id, carpeta, hora, como].map(String), { env: process.env });
@@ -82,7 +82,6 @@ if (process.argv[2] === 'uno') {
         p.on('close', () => ok(fuera || 'muerto'));
       })));
       const salieron = fs.readdirSync(carpeta).length;
-      fs.rmSync(carpeta, { recursive: true });
       return { salieron, r: r.sort().join(' ') };
     };
     const mira = (que, hay, espera) => {

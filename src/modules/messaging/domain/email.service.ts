@@ -260,14 +260,17 @@ export type PresupuestoEnviado = {
   ok: true; repetido?: true; resend?: true; acuseId?: string | null; eml?: string; smtp?: boolean;
 };
 
+const NO_LLEGO_A_SALIR = new Set(['ERR_BAD_REQUEST', 'ECONNREFUSED', 'ENOTFOUND', 'EDNS', 'EAUTH', 'EENVELOPE']);
+
 /**
  * SCRUM-2202 · ¿el fallo dice CLARAMENTE que no salió? Un «no» del proveedor (4xx, menos el 408, que es un
  * plazo vencido) o no haber llegado a hablar con él. Todo lo demás es «no se sabe», que es el lado que no
  * manda dos: el mismo criterio que `desenlaceDeMeta`.
  */
 function comoFalloElCorreo(motivo: string | null): ComoAcabo {
-  const noSalio = /^(ERR_BAD_REQUEST|ECONNREFUSED|ENOTFOUND|EDNS|EAUTH|EENVELOPE)\b/.test(motivo ?? '');
-  return noSalio && !/\b408\b/.test(motivo ?? '') ? 'no_salio' : 'sin_respuesta';
+  const codigo = (motivo ?? '').split(':')[0]; // `constanciaDeFallo` lo escribe «código: mensaje»
+  if (codigo === 'ERR_BAD_REQUEST' && motivo?.includes('408')) return 'sin_respuesta';
+  return NO_LLEGO_A_SALIR.has(codigo) ? 'no_salio' : 'sin_respuesta';
 }
 
 /**

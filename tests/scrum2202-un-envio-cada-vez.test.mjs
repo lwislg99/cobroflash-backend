@@ -14,16 +14,15 @@ import { tablaDeReservas } from './_reserva-de-envio.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { temporal } from './_temporal.mjs';
 
-const PIEZA = 'src/modules/messaging/domain/unEnvioCadaVez.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PIEZA, de: 'await tx.$executeRaw`SELECT pg_advisory_xact_lock(${UN_ENVIO_LOCK_NS}::int, ${merchantId}::int)`;', a: '', cae: 'siete a la vez: sale uno' },
-  { fichero: PIEZA, de: 'const VENTANA_MS = 2 * 60 * 1000;', a: 'const VENTANA_MS = 60 * 60 * 1000;', cae: 'pasados dos minutos vuelve a salir' },
-  { fichero: PIEZA, de: 'JSON.stringify([e.destino, e.contenido])', a: 'JSON.stringify([e.destino])', cae: 'si el documento ha cambiado, sale' },
-  { fichero: PIEZA, de: 'JSON.stringify([e.destino, e.contenido])', a: 'JSON.stringify([e.contenido])', cae: 'a otro destino, sale' },
-  { fichero: PIEZA, de: "data: { status: como === 'salio' ? 'sent' : 'failed' },", a: "data: { status: 'sent' },", cae: 'si no salió, se puede repetir en el momento' },
-  { fichero: PIEZA, de: "if (como === 'sin_respuesta') return;", a: '', cae: 'si no se sabe, no sale otro' },
-  { fichero: PIEZA, de: 'where: { id, merchantId, error, createdAt },', a: 'where: { id, merchantId },', cae: 'el que acaba tarde no toca la reserva de otro' },
-  { fichero: PIEZA, de: "OR: [{ status: 'failed' }, { createdAt: { lte: caducaron } }]", a: "status: 'nunca'", cae: 'las reservas no se acumulan' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'await tx.$executeRaw`SELECT pg_advisory_xact_lock(${UN_ENVIO_LOCK_NS}::int, ${merchantId}::int)`;', a: '', cae: 'siete a la vez: sale uno' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'const VENTANA_MS = 2 * 60 * 1000;', a: 'const VENTANA_MS = 60 * 60 * 1000;', cae: 'pasados dos minutos vuelve a salir' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'JSON.stringify([e.destino, e.contenido])', a: 'JSON.stringify([e.destino])', cae: 'si el documento ha cambiado, sale' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'JSON.stringify([e.destino, e.contenido])', a: 'JSON.stringify([e.contenido])', cae: 'a otro destino, sale' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "data: { status: como === 'salio' ? 'sent' : 'failed' },", a: "data: { status: 'sent' },", cae: 'si no salió, se puede repetir en el momento' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "if (como === 'sin_respuesta') return;", a: '', cae: 'si no se sabe, no sale otro' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: 'where: { id, merchantId, error, createdAt },', a: 'where: { id, merchantId },', cae: 'el que acaba tarde no toca la reserva de otro' },
+  { fichero: 'src/modules/messaging/domain/unEnvioCadaVez.ts', de: "OR: [{ status: 'failed' }, { createdAt: { lte: caducaron } }]", a: "status: 'nunca'", cae: 'las reservas no se acumulan' },
   { fichero: 'src/modules/messaging/domain/whatsappLog.service.ts', de: "where: sinReservasDeEnvio({ merchantId, type: 'service', createdAt: { gte: monthStart } }),", a: "where: { merchantId, type: 'service', createdAt: { gte: monthStart } },", cae: 'nadie lee la reserva como un envío' },
   { fichero: 'src/modules/jobs/domain/albaranWhatsApp.service.ts', de: "  if (comoAcaboElWhatsApp(result) === 'sin_respuesta') return sinConfirmar();\n", a: '', cae: 'el albarán sin respuesta no dice que ha fallado' },
   { fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts', de: '    if (enviado?.repetido) return res.json(sendSuccessBody()); // SCRUM-2202: ya salió, y su apunte ya está hecho\n', a: '', cae: 'el historial del cliente lo apunta una vez' },
