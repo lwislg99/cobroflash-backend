@@ -1401,3 +1401,37 @@ se dice. Con el movimiento reducido, sin animación.
 - 🟠 Si tras una respuesta perdida se cambia lo escrito, o se sale de la ficha y se vuelve a escribir, es otro tiempo.
 - 🟠 Sin cobertura no se guarda en el móvil: dice «No se ha podido guardar el cambio — vuelve a intentarlo» y lo escrito sigue en la pantalla.
 - 🟠 Con un tiempo olvidado de otro día, «Parar» lleva a la casilla de la hora de fin en vez de pararlo.
+
+## 2198ae · Firmar una revisión contestada sin cobertura
+
+**Puesto:** S4 · **Rama:** `scrum-2198ae-firmar-sin-cobertura` · 28-dic-2026
+**Medido contra:** `origin/main` = `7161cb80b76fee4b9149d6bd4c4edbf5822b5144` · 2026-12-28T10:44:20Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+
+Con respuestas sin subir, la firma dada en la obra se rechazaba al volver la red, después de decir «No hace falta volver a firmar». Con
+todo sin subir, no dejaba firmar: «Este parte está vacío». Solo cambia en los partes con lista de comprobación.
+
+- **Se firma lo que se ve:** lo de YaQu más lo de la lista que sigue en el móvil. Lo cuentan igual «parte vacío» y el recuadro de firmar.
+- **Una sola entrada en la cola:** la firma lleva dentro las respuestas que faltan. Suben ellas y después la firma, también si YaQu se cierra entre
+  medias y aunque no se vuelva a abrir el parte. Repetirlas no cambia nada.
+- **Cómo sabe el servidor que es lo que se vio:** con la firma viajan su huella de siempre (la de antes de subir), la lista que había entonces y la que se
+  enseñó. Firma solo si lo que hay ahora es la que se enseñó y, poniendo la de entonces, el parte da esa huella. Si no, `parte_cambiado`. La huella y lo que
+  se sella no cambian; no hay columnas nuevas.
+- **Si otra persona contestó el mismo punto de otra forma**, o ya no está una foto, la firma no llega a mandarse: se rechaza, y la ficha abierta lo dice y
+  pide firmar otra vez sin esperar a que se vuelva a abrir.
+- **Lo que se cambia después de firmar** no entra en esa firma.
+- **El recuadro** dice que lo de la lista va en la firma. Y «No hace falta volver a firmar» no sale si queda otra cosa del parte sin subir.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-firmar-sin-cobertura.md`.
+
+Medido en navegador, a 390 y 1280, con servidor y Postgres locales: técnico y cliente sin red, recarga sin red con la cola llena, YaQu cerrado y vuelto a
+abrir, y otra persona cambiando un punto y las notas.
+
+### Límites
+
+- 🟠 Las notas, las horas y las líneas sin subir siguen sin ir en la firma, como hasta ahora: el recuadro lo avisa. Lo que llega primero al volver la red, la
+  firma o el cambio, decide si hay que firmar otra vez. En dos casos medidos en un parte corriente entró la firma y el cambio se quedó fuera.
+- 🟠 Un cambio hecho en la lista después de firmar, si sube antes que la firma, hace que se rechace. Nunca se sella.
+- 🟠 Una firma guardada en el móvil con la versión anterior no lleva la lista: se rechaza como antes.
+- 🟠 La fecha de la firma sigue siendo la del día en que sube.

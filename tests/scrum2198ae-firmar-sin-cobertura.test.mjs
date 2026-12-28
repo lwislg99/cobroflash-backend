@@ -1,0 +1,379 @@
+// tests/scrum2198ae-firmar-sin-cobertura.test.mjs — SCRUM-2198ae
+//
+// FIRMAR UNA REVISIÓN CONTESTADA SIN COBERTURA. La pantalla, la lista y la cola REALES hablan con la RUTA real (guardar, leer y
+// las dos firmas) sobre una base doblada que respeta el `where` y la vuelta atrás. Cada `abrir` con el mismo `movil` es
+// cerrar YaQu y volver a entrar. Lo que NO mide: IndexedDB y el navegador de verdad (medidos en `docs/master/SCRUM-2198.md`)
+// ni el cerrojo de la fila (`scrum2198p-postgres.test.mjs` y la evidencia de SCRUM-307).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
+import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
+import { reqDeSesion } from './_arnes-de-router.mjs';
+import { cargarDashboard, todos } from './_banco-vistas.mjs';
+
+const RAIZ = path.resolve(import.meta.dirname, '..');
+const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
+const L = 'public/dashboard/js/parteLista.js';
+const C = 'public/dashboard/js/colaDeFirmas.js';
+const P = 'public/dashboard/js/parteDetailView.js';
+const R = 'src/modules/jobs/app/routes/partes.routes.ts';
+const D = 'src/modules/jobs/domain/listaComprobacion.ts';
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: L, de: 'return hayQueMandar(m) ? m : null;', a: 'return null;', cae: '② todo sin subir' },
+  { fichero: L, de: 'if (o.alCambiar) o.alCambiar();', a: '', cae: '② todo sin subir' },
+  { fichero: L, de: 'var perdido = quedaAlgoDistinto(lista, m);', a: 'var perdido = haySinGuardar(m);', cae: '④ se cierra YaQu' },
+  { fichero: L, de: "if (sonIguales(c, x)) delete m.cambios[claveDe(x)];", a: 'if (true) delete m.cambios[claveDe(x)];', cae: '⑧ lo que se cambia' },
+  { fichero: L, de: "{ cambios: losQueViajan(m) }", a: '{ cambios: m.cambios }', cae: '⑨ un punto por elegir' },
+  { fichero: C, de: "e.code === 'punto_cambiado' || e.status === 400", a: 'false', cae: '⑥ otra persona contestó' },
+  { fichero: C, de: "if (!e || e.code !== 'parte_locked') throw e;", a: 'throw e;', cae: '③ las dos firmas' },
+  { fichero: C, de: "if (!e || e.code !== 'parte_locked') throw e;", a: '', cae: '⑤ la red se va' },
+  { fichero: C, de: "if (!r || !r.checklist) throw", a: 'if (false) throw', cae: '⑤ la red se va' },
+  { fichero: C, de: 'for (const fn of [...oyentesDeRechazos])', a: 'for (const fn of [])', cae: '⑥ otra persona contestó' },
+  { fichero: C, de: 'if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);', a: '', cae: '① unas guardadas' },
+  { fichero: P, de: 'if (listaDeLoQueSeEnsena) cuerpo.lista = listaDeLoQueSeEnsena;', a: '', cae: '① unas guardadas' },
+  { fichero: P, de: '...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),', a: '', cae: '① unas guardadas' },
+  { fichero: P, de: 'o.hayCambioSinGuardar === true && !o.soloFaltaLaLista) }));', a: 'false) }));', cae: '⑩ con otra cosa del parte' },
+  { fichero: R, de: "=== huellaQueSeVio(cuerpo.huella) ? huellaDelParte(parte) : '';", a: "? huellaDelParte(parte) : '';", cae: '⑦ la oficina cambia' },
+  { fichero: D, de: 'if (!vista.ok || dice(vista.valor) !== dice(hay)) return null;', a: '', cae: '⑦ nunca se sella' },
+];
+
+const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+const esperar = async (n = 40) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
+const attr = (n, a) => (n && n.getAttribute ? n.getAttribute(a) : null);
+const con = (c, a, v) => todos(c).filter((x) => attr(x, a) !== null && (v === undefined || attr(x, a) === String(v)));
+
+// ═══ LA RUTA, SOBRE UNA BASE DOBLADA ═══════════════════════════════════════════════════════════
+const PUNTOS = ['red', 'bateria', 'sirena'];
+const ITEMS = PUNTOS.map((id) => ({ id, seccion: 'Alimentación', texto: `Punto ${id}`, ambito: 'instalacion' }));
+const parteNuevo = () => ({
+  id: 7, merchantId: MERCHANT, jobId: null, customerId: 9, numero: 'PT-7', fecha: '2026-12-28T08:00:00.000Z', obra: 'Garaje', referencia: null, entrada: null,
+  salida: null, desplazamientos: null, kilometros: null, tecnicos: ['Teo'], tipo: 'mantenimiento', lineas: [], notas: null, estado: 'borrador', invoiceId: null,
+  queHayQueHacerPropio: [], firmadoAt: null, firmadoPorNombre: null, firmadoPorCalidad: null, signatureUrl: null, firmadoTecnicoAt: null, firmadoTecnicoNombre: null,
+  signatureTecnicoUrl: null, contenidoHash: null, contenidoVersion: null,
+  checklist: {
+    lista: { id: 3, nombre: 'Revisión', version: 1, norma: null, fechaNorma: null, items: ITEMS }, instalacion: null, elementos: [],
+    casillas: PUNTOS.map((puntoId) => ({ puntoId, elementoId: null })), respuestas: [], piezas: [],
+  },
+});
+const base = { fila: parteNuevo() };
+const modelo = {
+  findFirst: async ({ where }) => (where.id === base.fila.id && where.merchantId === base.fila.merchantId ? copia(base.fila) : null),
+  findMany: async () => [copia(base.fila)],
+  update: async ({ where, data }) => {
+    for (const [k, v] of Object.entries(where)) {
+      const quiere = v && v.equals ? v.equals : v;
+      if (JSON.stringify(base.fila[k] ?? null) !== JSON.stringify(quiere ?? null)) throw Object.assign(new Error('no casa'), { code: 'P2025' });
+    }
+    Object.assign(base.fila, copia(data));
+    return copia(base.fila);
+  },
+};
+inyectarBase({
+  'parteTrabajo.findFirst': modelo.findFirst, 'parteTrabajo.findMany': modelo.findMany, 'parteTrabajo.update': modelo.update,
+  $queryRaw: async () => [], 'job.updateMany': async () => ({ count: 0 }), // la revisión ya estaba completa: su fecha es de otras pruebas
+  'customer.findFirst': async () => ({ id: 9, name: 'Cliente' }),
+  'merchant.findUnique': async () => ({ id: MERCHANT, country: 'ES', timezone: 'Europe/Madrid', flags: {} }),
+  'attachment.findMany': async ({ where }) => (where.id ? where.id.in : [1, 2]).map((id) => ({ id, data: Buffer.from(`foto ${id}`) })),
+}, [RUTAS]);
+const llave = createRequire(import.meta.url)('../dist/core/db/prisma.js');
+const doblada = llave.prisma;
+const transaccion = async (fn) => {
+  const antes = copia(base.fila);
+  try { return await fn(new Proxy(doblada, { get: (t, k) => (k === 'parteTrabajo' ? modelo : t[k]) })); } catch (e) { base.fila = antes; throw e; }
+};
+llave.prisma = new Proxy(doblada, { get: (t, k) => (k === '$transaction' ? transaccion : t[k]) });
+const router = moduloDeDist(RUTAS).default;
+
+const salidas = []; // [método, ruta, estado] de lo que ha llegado a la ruta
+async function ruta(url, o = {}) {
+  const m = /^\/admin\/partes\/(\d+)(\/[a-z-]+)?$/.exec(url);
+  const metodo = (o.method || 'GET').toLowerCase();
+  const capa = m && router.stack.find((x) => x.route && x.route.path === `/:id${m[2] || ''}` && x.route.methods[metodo]);
+  if (!capa) return [];
+  const r = { status: 200, data: undefined };
+  const res = { status(s) { r.status = s; return res; }, json(j) { r.data = copia(j); return res; }, setHeader() {} };
+  const callar = console.error; console.error = (...a) => { r.queja = a.join(' '); };
+  try { await capa.route.stack.at(-1).handle(reqDeSesion({ rol: 'admin', merchantId: MERCHANT, params: { id: m[1] }, body: o.body ? JSON.parse(o.body) : {}, headers: {} }), res); } finally { console.error = callar; }
+  assert.ok(r.status < 500, `CIEGO: ${metodo} ${url} → ${r.status} ${r.queja}`);
+  if (metodo !== 'get') salidas.push([metodo, m[2] || '', r.status]);
+  if (r.status >= 400) throw Object.assign(new Error(`API ${r.status}`), { status: r.status, code: r.data.error, data: r.data });
+  return r.data;
+}
+const sinRed = () => Object.assign(new Error('red'), { sinRed: true });
+
+// ═══ UN MÓVIL ══════════════════════════════════════════════════════════════════════════════════
+async function abrir(movil = {}) {
+  movil.almacen ||= {}; movil.cola ||= new Map(); movil.rechazos ||= new Map();
+  const b = cargarDashboard(RAIZ);
+  const G = b.ctx.GUARDADO;
+  const pedir = async (url, o = {}) => {
+    if (movil.sinRed || (movil.alPedir && movil.alPedir(url, o) === 'corta')) throw sinRed();
+    if (movil.portal && o.method === 'PATCH') return '<html>Acepta las condiciones</html>';
+    return ruta(url, o);
+  };
+  Object.assign(b.ctx, {
+    localStorage: { getItem: (k) => (k in movil.almacen ? movil.almacen[k] : null), setItem: (k, v) => { movil.almacen[k] = String(v); }, removeItem: (k) => { delete movil.almacen[k]; } },
+    leerFirmasPendientes: async () => ({ estado: G, firmas: copia([...movil.cola.values()]) }),
+    guardarFirmaPendiente: async (f) => { movil.cola.set(f.claveIdempotencia, copia(f)); return { estado: G }; },
+    quitarFirmaPendiente: async (k) => { movil.cola.delete(k); return { estado: G }; },
+    guardarRechazoDeFirma: async (r) => { movil.rechazos.set(r.clave, copia(r)); return { estado: G }; },
+    leerRechazosDeFirma: async () => ({ estado: G, rechazos: [...movil.rechazos.values()] }),
+    olvidarRechazoDeFirma: async (k) => { movil.rechazos.delete(k); return { estado: G }; },
+    hayEspacioParaOtraFirma: async () => ({ estado: 'hay' }), confirm: () => true, apiRequest: pedir,
+  });
+  const relojes = [];
+  b.ctx.setInterval = (f, ms) => { relojes.push({ f, ms }); return relojes.length; };
+  const c = b.mk('div');
+  b.ctx.document.body.appendChild(c);
+  const pads = [];
+  const m = {
+    b, c, movil, pads,
+    T: b.ctx.PARTE_TEXTOS,
+    async pintar() { await b.ctx.renderParteDetailView(c, 7, { apiRequest: pedir, abrirPad: (p) => pads.push(p) }); await esperar(); },
+    async marcar(k, valor) {
+      const radios = todos(con(c, 'data-lista-casilla', `${k}/`)[0]).filter((x) => attr(x, 'type') === 'radio');
+      radios.forEach((x) => { x.checked = attr(x, 'value') === valor; });
+      radios.find((x) => x.checked).disparar('change');
+      await esperar();
+    },
+    /** Firma y devuelve lo que dice el pad al fallar, o `null` si ha entrado. */
+    async firmar(quien) {
+      con(c, quien === 'cliente' ? 'data-parte-firmar' : 'data-parte-firmar-tecnico')[0].disparar('click');
+      await esperar();
+      const pad = pads.at(-1);
+      assert.ok(pad, `🔴 el pad no se ha abierto: ${m.aviso()}`);
+      try { await pad.onConfirm(firmaDePrueba(quien), { firmadoPorNombre: quien, ...(quien === 'cliente' ? { firmadoPorCalidad: 'el_propio_cliente' } : {}) }); return null; } catch (e) { return e.message; } finally { pad.onClose({ confirmada: false }); await esperar(); }
+    },
+    aviso: () => con(c, 'data-parte-firma-rechazada').map((x) => x.textContent)[0] || null,
+    cuenta: () => pads.at(-1).albaran.datos.find((d) => d.rotulo === 'Revisión').valor,
+    /** Vuelve la red: la cola se vacía, como al recibir `online`. */
+    async vuelveLaRed() { movil.sinRed = false; await b.ctx.drenarSiNoSeEstaDrenando(); await esperar(); },
+  };
+  if (!movil.cerrado) await m.pintar();
+  return m;
+}
+const dicho = () => Object.fromEntries(base.fila.checklist.respuestas.map((r) => [r.puntoId, r.resultado]));
+const TODO = { red: 'bien', bateria: 'bien', sirena: 'bien' };
+const NO_HACE_FALTA = /No hace falta volver a firmar/;
+const RUTA_DE = { tecnico: '/firmar-tecnico', cliente: '/firmar' };
+const CAMPO_DE = { tecnico: 'firmadoTecnicoAt', cliente: 'firmadoAt' };
+function empezar() { base.fila = parteNuevo(); salidas.length = 0; }
+/** Un punto guardado con red y los otros dos, y la firma, sin ella. */
+async function contestadoAMedias(quien, movil = {}) {
+  empezar();
+  const m = await abrir(movil);
+  await m.marcar('red', 'bien');
+  movil.sinRed = true;
+  await m.marcar('bateria', 'bien');
+  await m.marcar('sirena', 'bien');
+  salidas.length = 0;
+  const dice = quien ? await m.firmar(quien) : null;
+  return { m, dice };
+}
+function sinSellar() {
+  assert.deepEqual([base.fila.firmadoAt, base.fila.firmadoTecnicoAt, base.fila.contenidoHash, base.fila.estado], [null, null, null, 'borrador'], '🔴 ha quedado firmado algo que no se vio');
+}
+
+for (const quien of ['tecnico', 'cliente']) {
+  test(`2198ae ① unas guardadas y otras no: firma el ${quien} sin red y entra al volver, con lo que se vio`, async () => {
+    const { m, dice } = await contestadoAMedias(quien);
+    assert.match(m.cuenta(), /3 bien.*0 sin contestar/, 'el pad cuenta lo que se ve');
+    assert.equal(m.pads[0].albaran.aviso, m.T.listaSinGuardarAlFirmar);
+    assert.match(dice, NO_HACE_FALTA);
+    await m.vuelveLaRed();
+    assert.deepEqual(salidas.slice(0, 2), [['patch', '', 200], ['post', RUTA_DE[quien], 200]], 'primero las respuestas, después la firma');
+    assert.deepEqual(dicho(), TODO);
+    assert.ok(base.fila[CAMPO_DE[quien]]);
+    assert.equal(m.movil.cola.size, 0);
+    assert.equal(m.movil.almacen.yaqu_parte_lista_7, undefined);
+  });
+}
+
+test('2198ae ② todo sin subir: no es un parte vacío, y se firma', async () => {
+  empezar();
+  const m = await abrir({});
+  assert.equal(con(m.c, 'data-parte-firma-en-espera').length, 2, 'CONTROL: sin nada, firmar no es el siguiente paso');
+  m.movil.sinRed = true;
+  await m.firmar('tecnico').catch(() => {});
+  assert.deepEqual([m.pads.length, m.aviso()], [0, m.T.parteVacioNoSeFirma], 'CONTROL: vacío de verdad no abre el pad');
+  for (const k of PUNTOS) await m.marcar(k, 'bien');
+  assert.equal(con(m.c, 'data-parte-firma-en-espera').length, 0);
+  assert.match(await m.firmar('tecnico'), NO_HACE_FALTA);
+  await m.vuelveLaRed();
+  assert.deepEqual(dicho(), TODO);
+  assert.ok(base.fila.firmadoTecnicoAt);
+});
+
+test('2198ae ③ las dos firmas sin red: entran las dos, con el mismo sello', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  assert.match(await m.firmar('cliente'), NO_HACE_FALTA);
+  await m.vuelveLaRed();
+  assert.ok(base.fila.firmadoTecnicoAt && base.fila.firmadoAt);
+  assert.equal(m.movil.rechazos.size, 0);
+  assert.equal(m.movil.cola.size, 0);
+});
+
+test('2198ae ④ se cierra YaQu con la cola llena: al abrir, sin entrar en el parte, sube todo', async () => {
+  const { m } = await contestadoAMedias('cliente');
+  const otra = await abrir(Object.assign(m.movil, { cerrado: true, sinRed: false }));
+  await otra.vuelveLaRed();
+  assert.deepEqual(dicho(), TODO);
+  assert.ok(base.fila.firmadoAt);
+  // Y al abrirlo no dice que algo se quedó fuera, aunque la copia siguiera en el móvil.
+  m.movil.almacen.yaqu_parte_lista_7 = JSON.stringify({ guardadoEn: Date.now(), cambios: { 'sirena/': { puntoId: 'sirena', elementoId: null, resultado: 'bien', nota: null, fotos: [], antes: null } } });
+  const tercera = await abrir(Object.assign(m.movil, { cerrado: false }));
+  assert.equal(con(tercera.c, 'data-parte-lista').length, 1, 'SUELO');
+  assert.equal(con(tercera.c, 'data-lista-aviso').length, 0);
+});
+
+test('2198ae ⑤ la red se va entre las respuestas y la firma, o contesta otro: no se pierde nada y no se firma dos veces', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  // Ni red ni nuestro servidor: la firma espera.
+  m.movil.sinRed = false; m.movil.portal = true;
+  await m.vuelveLaRed();
+  sinSellar(); assert.equal(m.movil.cola.size, 1);
+  m.movil.portal = false; m.movil.alPedir = (u, o) => (o.method === 'PATCH' ? 'corta' : null);
+  await m.vuelveLaRed();
+  sinSellar(); assert.equal(m.movil.cola.size, 1);
+  // Entran las respuestas y se corta en la firma. La app se cierra ahí.
+  m.movil.alPedir = (u, o) => (/firmar/.test(u) ? 'corta' : null);
+  await m.vuelveLaRed();
+  assert.deepEqual(dicho(), TODO); sinSellar(); assert.equal(m.movil.cola.size, 1);
+  m.movil.alPedir = null;
+  const otra = await abrir(m.movil);
+  await otra.vuelveLaRed();
+  assert.ok(base.fila.firmadoTecnicoAt);
+  assert.equal(m.movil.rechazos.size, 0);
+});
+
+test('2198ae ⑥ otra persona contestó ese punto de otra forma: la firma no sube, la ficha lo dice y se puede firmar otra vez', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ checklist: { respuestas: [{ puntoId: 'sirena', elementoId: null, resultado: 'mal', nota: 'No suena', fotos: [], antes: null }] } }) });
+  salidas.length = 0;
+  await m.vuelveLaRed();
+  assert.equal(salidas.filter((s) => s[0] === 'post').length, 0, '🔴 la firma ha subido a ciegas');
+  sinSellar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
+  assert.equal(con(m.c, 'data-parte-firma-guardada').length, 0, 'ya no dice que está guardada en el móvil');
+  assert.equal(m.movil.cola.size, 0);
+  con(m.c, 'data-lista-elegir', 'suya')[0].click(); await esperar();
+  assert.equal(await m.firmar('tecnico'), null);
+  assert.equal(dicho().sirena, 'mal');
+  assert.equal(m.aviso(), null);
+});
+
+for (const [que, cambio] of Object.entries({
+  'otro punto': { checklist: { respuestas: [{ puntoId: 'red', elementoId: null, resultado: 'no_aplica', nota: null, fotos: [], antes: { resultado: 'bien', nota: null, fotos: [] } }] } },
+  'una pieza': { checklist: { respuestas: [], piezas: [{ elementoId: null, descripcion: 'Batería', cantidad: 1 }], piezasAntes: [] } },
+  'las notas': { notas: 'De la oficina' },
+  'las líneas': { lineas: [{ bloque: 'materiales', unds: 1, descripcion: 'Batería' }] },
+})) {
+  test(`2198ae ⑦ la oficina cambia ${que} mientras: 409 y no se firma`, async () => {
+    const { m } = await contestadoAMedias('cliente');
+    await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify(cambio) });
+    salidas.length = 0;
+    await m.vuelveLaRed();
+    assert.ok(salidas.some((s) => s[0] === 'post' && s[2] === 409), JSON.stringify(salidas));
+    sinSellar();
+    assert.equal(m.aviso(), m.T.firmaRechazada);
+  });
+}
+
+test('2198ae ⑦ nunca se sella lo que no se vio: la ruta, con cada pieza de la prueba cambiada', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  const { lista, huella, signatureData } = [...m.movil.cola.values()][0];
+  const firmar = (q, extra) => ruta(`/admin/partes/7${q}`, { method: 'POST', body: JSON.stringify({ signatureData, firmadoTecnicoNombre: 'Teo', firmadoPorNombre: 'Ana', firmadoPorCalidad: 'el_propio_cliente', huella, ...extra }) })
+    .then(() => 'firmado', (e) => e.code);
+  const viaja = { antes: lista.antes, vista: lista.vista };
+  const sinSirena = { ...lista.vista, respuestas: lista.vista.respuestas.slice(0, 2) };
+  for (const q of ['/firmar', '/firmar-tecnico']) {
+    // Las respuestas aún no han llegado: la huella sola casaría, y se sellaría sin ellas.
+    assert.equal(await firmar(q, { lista: viaja }), 'parte_cambiado', `${q} antes de subir`);
+    sinSellar();
+  }
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ checklist: lista.sube }) });
+  for (const q of ['/firmar', '/firmar-tecnico']) {
+    for (const [que, extra] of Object.entries({
+      'sin decir la lista': {}, 'enseñó menos': { lista: { ...viaja, vista: sinSirena } }, 'partía de otra lista': { lista: { ...viaja, antes: lista.vista } },
+      'otra huella': { lista: viaja, huella: 'x' }, 'sin huella': { lista: viaja, huella: undefined }, 'lista rota': { lista: { antes: 1, vista: null } }, 'lista vacía': { lista: null },
+    })) {
+      assert.equal(await firmar(q, extra), 'parte_cambiado', `${q} ${que}`);
+      sinSellar();
+    }
+  }
+  assert.equal(await firmar('/firmar-tecnico', { lista: viaja }), 'firmado', 'CONTROL');
+  assert.equal(await firmar('/firmar', { lista: viaja }), 'firmado', 'CONTROL');
+});
+
+test('2198ae ⑧ lo que se cambia después de firmar no entra en esa firma, y no se borra del móvil sin decirlo', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  await m.marcar('sirena', 'no_aplica');
+  await m.vuelveLaRed();
+  assert.equal(dicho().sirena, 'bien', 'vale lo que se firmó');
+  assert.ok(base.fila.firmadoTecnicoAt);
+  assert.match(con(m.c, 'data-lista-aviso').map((x) => x.textContent).join(), /firmado/);
+});
+
+test('2198ae ⑨ un punto por elegir no va en la firma: el pad dice lo de YaQu y avisa', async () => {
+  empezar();
+  const m = await abrir({});
+  m.movil.sinRed = true;
+  await m.marcar('red', 'bien'); await m.marcar('sirena', 'bien');
+  await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ checklist: { respuestas: [{ puntoId: 'sirena', elementoId: null, resultado: 'mal', nota: 'No suena', fotos: [], antes: null }] } }) });
+  m.movil.sinRed = false; await m.pintar();
+  assert.equal(con(m.c, 'data-lista-elegir').length, 2, 'SUELO: hay que elegir');
+  m.movil.sinRed = true;
+  await m.marcar('bateria', 'bien');
+  await m.firmar('tecnico');
+  assert.match(m.cuenta(), /2 bien.*1 mal.*0 sin/);
+  assert.equal(m.pads.at(-1).albaran.aviso, m.T.cambioSinGuardarAlFirmar);
+});
+
+test('2198ae ⑩ con otra cosa del parte sin subir no se promete que valga; sin lista, todo sigue igual', async () => {
+  const { m } = await contestadoAMedias(null);
+  const notas = con(m.c, 'data-parte-campo', 'notas')[0];
+  notas.value = 'Sin red'; notas.disparar('change'); await esperar();
+  const dice = await m.firmar('tecnico');
+  assert.equal(m.pads[0].albaran.aviso, m.T.cambioSinGuardarAlFirmar);
+  assert.doesNotMatch(dice, NO_HACE_FALTA);
+  assert.match(dice, /guardada en este móvil/);
+  // Un parte corriente, sin red: ni `lista` ni otro mensaje.
+  empezar(); base.fila.checklist = null; base.fila.lineas = [{ id: 'l1', bloque: 'materiales', unds: 1, descripcion: 'Cable' }];
+  const n = await abrir({});
+  n.movil.sinRed = true;
+  assert.match(await n.firmar('cliente'), NO_HACE_FALTA);
+  assert.equal('lista' in [...n.movil.cola.values()][0], false);
+  await n.vuelveLaRed();
+  assert.deepEqual(salidas, [['post', '/firmar', 200]]);
+});
+
+test('2198ae ⑪ con red y todo guardado, la firma viaja como siempre', async () => {
+  empezar();
+  const m = await abrir({});
+  for (const k of PUNTOS) await m.marcar(k, 'bien');
+  salidas.length = 0;
+  assert.equal(await m.firmar('tecnico'), null);
+  assert.equal(m.pads[0].albaran.aviso, '');
+  assert.deepEqual(salidas, [['post', '/firmar-tecnico', 200]]);
+});
+
+test('2198ae ⑫ piezas repetidas y fotos quitadas y puestas: lo que queda es lo que se vio', async () => {
+  empezar();
+  base.fila.checklist.piezas = [{ elementoId: null, descripcion: 'Pila', cantidad: 1 }, { elementoId: null, descripcion: 'Cable', cantidad: 2 }];
+  const guardar = (r) => ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ checklist: { respuestas: [r] } }) });
+  await guardar({ puntoId: 'red', elementoId: null, resultado: 'bien', nota: null, fotos: [1], antes: null });
+  const almacen = { yaqu_parte_lista_7: JSON.stringify({ guardadoEn: Date.now(),
+    cambios: { 'red/': { puntoId: 'red', elementoId: null, resultado: 'mal', nota: ' Suelto ', fotos: [2], antes: { resultado: 'bien', nota: null, fotos: [1] } } },
+    piezas: [...base.fila.checklist.piezas, { elementoId: null, descripcion: 'Pila', cantidad: 1 }], piezasAntes: base.fila.checklist.piezas }) };
+  const movil = { almacen, alPedir: (u, o) => (o.method ? 'corta' : null) };
+  const m = await abrir(movil);
+  assert.match(await m.firmar('tecnico'), NO_HACE_FALTA);
+  movil.alPedir = null;
+  await m.vuelveLaRed();
+  assert.ok(base.fila.firmadoTecnicoAt, JSON.stringify(salidas));
+  assert.deepEqual(base.fila.checklist.respuestas[0].fotos.map((f) => f.id), [2]);
+  assert.equal(base.fila.checklist.piezas.length, 3);
+});

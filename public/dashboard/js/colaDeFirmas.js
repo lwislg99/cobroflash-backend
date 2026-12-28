@@ -300,6 +300,32 @@ async function firmasDeParteQueEsperan(firmas) {
   return (f) => deParte(f) && (todas || paros.some(esDelParte(f.albaranId)));
 }
 
+/**
+ * SCRUM-2198ae · UNA FIRMA DE PARTE CON RESPUESTAS DE LA LISTA SIN SUBIR. Primero suben ellas y después la firma, y las dos
+ * van en la misma entrada de la cola: da igual que YaQu se cierre entre medias, porque repetir las respuestas no cambia nada.
+ *
+ * Si YaQu no las admite tal como se firmaron —otra persona contestó ese punto, o ya no está una foto—, la firma no sube: se
+ * rechaza como `parte_cambiado`, que pide firmar otra vez. Si el parte ya no se puede tocar (entró antes la otra firma), la
+ * firma sigue, y es el servidor quien mira si lo que hay es lo que se vio.
+ */
+async function subirConSuLista(parteId, lista, pedir, mandarLaFirma) {
+  if (!lista) return mandarLaFirma();
+  try {
+    const r = await pedir(`/admin/partes/${parteId}`, { method: 'PATCH', body: JSON.stringify({ checklist: lista.sube }) });
+    // Sin `checklist` no es nuestro servidor quien contesta: el HTML de un portal cautivo, por ejemplo.
+    if (!r || !r.checklist) throw Object.assign(new Error('lista_sin_confirmar'), { sinRed: true });
+    if (window.parteLista) window.parteLista.haSubido(parteId, lista.sube, r);
+  } catch (e) {
+    if (e && (e.code === 'punto_cambiado' || e.status === 400)) {
+      throw Object.assign(new Error('parte_cambiado'), { status: 409, code: 'parte_cambiado' });
+    }
+    if (!e || e.code !== 'parte_locked') throw e;
+  }
+  return mandarLaFirma();
+}
+/** Lo que de la lista viaja con la firma: lo que hay que subir ya ha ido delante. */
+const listaDeLaFirma = (lista) => ({ antes: lista.antes, vista: lista.vista });
+
 /** SCRUM-307 (T5) · el almacén no contestó a tiempo: cuando conteste, y si fue bien, se hace lo que quedó pendiente. */
 function cuandoConteste(r, hacer) {
   if (r && r.alFinal) r.alFinal.then((fin) => (fin && fin.estado === window.GUARDADO ? hacer() : null)).catch(() => {});
@@ -622,6 +648,13 @@ function avisarDeFirmasConfirmadas(confirmadas) {
   for (const c of confirmadas) decirSiSeDescarto(claveDeFirma(c.documentoId, c.tipo)); // SCRUM-307 (T7)
 }
 
+/** SCRUM-2198ae · lo mismo para las que YaQu ha RECHAZADO al vaciar la cola: `fn` recibe `[{ tipo, documentoId }]`. */
+const oyentesDeRechazos = new Set();
+function alRechazarseFirmas(fn) {
+  oyentesDeRechazos.add(fn);
+  return () => { oyentesDeRechazos.delete(fn); };
+}
+
 /**
  * Vacía la cola: sube lo que pueda y deja dentro lo que no.
  *
@@ -656,6 +689,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   const confirmada = (firma) => confirmadas.push({ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId });
   const fallidas = [];
   const rechazadas = [];
+  const sinEntrar = []; // SCRUM-2198ae · las mismas, para la pantalla que las esté enseñando
   let resueltas = 0; // SCRUM-307 (T5) · el servidor ya ha dicho qué hace con ellas, hayan salido de la cola o no
 
   const espera = await firmasDeParteQueEsperan(cola.firmas); // SCRUM-307 (T4)
@@ -696,6 +730,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
         resueltas += 1;
         if (quitada && quitada.estado === window.GUARDADO) {
           rechazadas.push({ clave: firma.claveIdempotencia, codigo: r.error.code || null });
+          sinEntrar.push({ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId });
         } else {
           fallidas.push({ clave: firma.claveIdempotencia, motivo: 'el servidor la rechaza y no se pudo sacar de la cola' });
         }
@@ -737,6 +772,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   const nadaQuePerder = quedan === 0 || Boolean(despues && despues.alFinal && resueltas === cola.firmas.length);
   if (teniaAlgo && nadaQuePerder && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
   avisarDeFirmasConfirmadas(confirmadas);
+  if (sinEntrar.length) for (const fn of [...oyentesDeRechazos]) { try { fn(sinEntrar); } catch (_e) { /* el de al lado sigue */ } }
   return { estado: window.GUARDADO, subidas, yaEstaban, quedan, fallidas, rechazadas };
 }
 
@@ -756,6 +792,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
  *
  * SCRUM-307 (T2) · `huella` es la del contenido que se vio al firmar un PARTE, tal cual la dio el
  * servidor. Una firma guardada antes no la lleva, y sube como siempre.
+ *
+ * SCRUM-2198ae · `lista` solo la lleva la de un parte firmado con respuestas sin subir: ver `subirConSuLista`.
  */
 function subirFirmaDeLaCola(firma) {
   const cuerpo = { signatureData: firma.signatureData };
@@ -786,10 +824,11 @@ function subirFirmaDeLaCola(firma) {
     // equivocada es peor que no subirla. Se queda en la cola y se dice cuál.
     return Promise.reject(Object.assign(new Error(`tipo de documento desconocido: ${firma.tipo}`), { tipoDesconocido: true }));
   }
-  return window.apiRequest(base(firma.albaranId), {
+  if (firma.lista) cuerpo.lista = listaDeLaFirma(firma.lista);
+  return subirConSuLista(firma.albaranId, firma.lista, window.apiRequest, () => window.apiRequest(base(firma.albaranId), {
     method: 'POST',
     body: JSON.stringify(cuerpo),
-  });
+  }));
 }
 
 /**
@@ -889,5 +928,8 @@ window.ordenDeDrenado = ordenDeDrenado;
 window.elServidorYaLaTiene = elServidorYaLaTiene;
 window.elServidorLaRechaza = elServidorLaRechaza;
 window.drenarFirmasPendientes = drenarFirmasPendientes;
+window.subirConSuLista = subirConSuLista;   // SCRUM-2198ae
+window.listaDeLaFirma = listaDeLaFirma;
+window.alRechazarseFirmas = alRechazarseFirmas;
 window.alConfirmarseFirmas = alConfirmarseFirmas;   // SCRUM-1373
 window.decirQueValeLaAnterior = decirQueValeLaAnterior;   // SCRUM-307 (T7)

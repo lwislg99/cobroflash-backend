@@ -4,7 +4,8 @@
 // punto se contesta «Bien», «Mal» o «No aplica», con nota y fotos si hacen falta. `parteDetailView.js` llama a:
 //   · `parteLista.pintar(parte, editable)` — el HTML; `''` si el parte no lleva lista.
 //   · `parteLista.atar(contenedor, parte, o)` — el cable. Devuelve lo que la firma necesita saber, o `null`.
-//   · `parteLista.algoContestado(parte)` y `parteLista.paraFirmar(parte)`.
+//   · `parteLista.algoContestado(parte)`, `parteLista.paraFirmar(parte)` y `parteLista.sinSubirAlFirmar(parte)`.
+//   · `parteLista.haSubido(parteId, sube, r)` — la firma ha subido con ella lo que faltaba (`colaDeFirmas.js`).
 //
 // LO QUE SE VE = lo que dijo el servidor + los CAMBIOS que aún no ha confirmado, punto a punto. Un guardado manda
 // la lista entera (así la pide la ruta), en la fila de guardados del parte y armada cuando le toca: dos seguidos no
@@ -188,6 +189,19 @@
       if (deOtraCuenta(g)) return false;
       return Object.keys(g.cambios || {}).length > 0 || Array.isArray(g.piezas) || !!g.piezaNueva;
     });
+  }
+
+  /** ¿Dicen lo mismo, también en las fotos? */
+  function sonIguales(a, b) { return dicenLoMismo(a, b) && a.fotos.slice().sort().join() === b.fotos.slice().sort().join(); }
+  function mismasPiezas(a, b) {
+    var claves = function (ps) { return (ps || []).map(function (p) { return JSON.stringify([p.elementoId, p.descripcion, p.cantidad]); }).sort().join(); };
+    return claves(a) === claves(b);
+  }
+  /** SCRUM-2198ae · ¿queda algo que NO esté ya en YaQu? La firma puede haberlo subido por su cuenta. */
+  function quedaAlgoDistinto(lista, m) {
+    var guardadas = porClave(lista.respuestas);
+    return Object.keys(m.cambios).some(function (k) { return !sonIguales(m.cambios[k], guardadas[k] || vacia(m.cambios[k])); })
+      || (m.piezas !== null && !mismasPiezas(m.piezas, lista.piezas));
   }
 
   /** Lo que se ve: lo del servidor con lo pendiente encima. Un cambio de un punto que ya no toca no cuenta. */
@@ -406,6 +420,23 @@
       '</section>';
   }
 
+  /** Los cambios que se pueden mandar: todos menos los que esperan a que se elija. */
+  function losQueViajan(m) {
+    var enviados = {};
+    Object.keys(m.cambios).forEach(function (k) { if (!m.cambios[k].choque) enviados[k] = m.cambios[k]; });
+    return enviados;
+  }
+  function cuerpoPara(lista, m, enviados) {
+    var cuerpo = {
+      respuestas: lista.casillas.filter(function (c) { return enviados[claveDe(c)]; }).map(function (c) {
+        var r = enviados[claveDe(c)];
+        return Object.assign({ puntoId: c.puntoId, elementoId: c.elementoId, antes: r.antes }, loQueViaja(r));
+      }),
+    };
+    if (m.piezas !== null) { cuerpo.piezas = m.piezas; cuerpo.piezasAntes = m.piezasAntes; }
+    return cuerpo;
+  }
+
   // ── EL CABLE ────────────────────────────────────────────────────────────────────────────────────
   /**
    * `o`: `pedir` · `enOrden(fn)`, la fila de guardados del parte · `alGuardar(r)`, lo que contestó el servidor ·
@@ -444,7 +475,7 @@
         if (ver) verFoto(ver.getAttribute('data-lista-foto-ver'), ver);
       });
       // Se firmó con algo de aquí sin subir: ya no cabe, y se dice.
-      var perdido = haySinGuardar(m);
+      var perdido = quedaAlgoDistinto(lista, m);
       m = nuevaMemoria();
       copiarAlMovil(parte.id, m);
       delete MEMORIA[parte.id];
@@ -522,16 +553,7 @@
     var enElMovil = true;
     var apuntar = function () { enElMovil = copiarAlMovil(parte.id, m); };
     /** Solo lo tocado: lo demás puede haberlo cambiado otro. Un punto vaciado viaja vacío, que es como se borra. */
-    var cuerpoDeLaLista = function (enviados) {
-      var cuerpo = {
-        respuestas: listaDe(m.vista.parte).casillas.filter(function (c) { return enviados[claveDe(c)]; }).map(function (c) {
-          var r = enviados[claveDe(c)];
-          return Object.assign({ puntoId: c.puntoId, elementoId: c.elementoId, antes: r.antes }, loQueViaja(r));
-        }),
-      };
-      if (m.piezas !== null) { cuerpo.piezas = m.piezas; cuerpo.piezasAntes = m.piezasAntes; }
-      return cuerpo;
-    };
+    var cuerpoDeLaLista = function (enviados) { return cuerpoPara(listaDe(m.vista.parte), m, enviados); };
     var dejarDeReintentar = function () {
       if (reloj) clearInterval(reloj);
       reloj = null;
@@ -579,8 +601,7 @@
       return tocados.length > 0;
     };
     var enviarLista = async function (segundaVez) {
-      var enviados = {};
-      Object.keys(m.cambios).forEach(function (k) { if (!m.cambios[k].choque) enviados[k] = m.cambios[k]; });
+      var enviados = losQueViajan(m);
       var piezasEnviadas = m.piezas;
       try {
         var r = await o.pedir('/admin/partes/' + parte.id, { method: 'PATCH', body: JSON.stringify({ checklist: cuerpoDeLaLista(enviados) }) });
@@ -643,6 +664,7 @@
       contar();
       var fila = filas[k];
       var r = m.cambios[k];
+      if (o.alCambiar) o.alCambiar();
       if (r.choque) return; // una foto que acaba de subir: el punto está enseñando las dos respuestas
       var mas = fila.querySelector('[data-lista-mas]');
       if (r.nota || r.fotos.length) mas.setAttribute('data-lista-lleva', '1'); else mas.removeAttribute('data-lista-lleva');
@@ -818,21 +840,83 @@
     guardarLaLista();
     return {
       haySinGuardar: function () { return haySinGuardar(m) || !!m.piezaNueva; },
+      /** SCRUM-2198ae · ¿va en la firma todo lo que falta por subir? Lo que espera a que se elija, y una pieza a medio escribir, no. */
+      vaTodoEnLaFirma: function () {
+        return !!porSubir(parte) && !m.piezaNueva && !Object.keys(m.cambios).some(function (k) { return m.cambios[k].choque; });
+      },
       reintentar: guardarLaLista,
     };
   }
 
-  /** ¿Hay algún punto contestado y GUARDADO? Entonces el parte dice qué se hizo, aunque no lleve material. */
-  function algoContestado(parte) {
+  // ── SCRUM-2198ae · FIRMAR CON RESPUESTAS QUE AÚN NO HAN SUBIDO ──────────────────────────────────
+  // Se firma lo que se ve: lo de YaQu más lo de este móvil. Con la firma viajan la lista que había en YaQu, la que se
+  // enseñó y lo que falta por subir, y el servidor solo la da por buena si lo que hay es justo lo que se enseñó.
+  // Sin `huella` (un servidor de antes) no hay con qué comprobarlo: cuenta solo lo guardado.
+
+  /** Lo pendiente que puede ir en la firma, o `null`. */
+  function porSubir(parte) {
+    if (!listaDe(parte) || typeof parte.huella !== 'string' || !(parte.puedeEditarContenido && parte.puedeEditarContenido.ok)) return null;
+    var m = memoriaDe(parte.id);
+    casar(listaDe(parte), m);
+    return hayQueMandar(m) ? m : null;
+  }
+  function loQueSeFirma(parte) {
     var lista = listaDe(parte);
-    return !!lista && (lista.respuestas || []).some(contestada);
+    var m = porSubir(parte);
+    if (!m) return { ver: vistaDe(lista, nuevaMemoria()), piezas: lista.piezas || [] };
+    return { ver: vistaDe(lista, Object.assign(nuevaMemoria(), { cambios: losQueViajan(m) })), piezas: piezasDe(lista, m) };
+  }
+  /** `{ antes, vista, sube }` para la firma, o `null` si no falta nada por subir. Copia de verdad: la ficha sigue viva. */
+  function sinSubirAlFirmar(parte) {
+    var m = porSubir(parte);
+    if (!m) return null;
+    var lista = listaDe(parte);
+    var firma = loQueSeFirma(parte);
+    var comoViaja = function (de) {
+      return lista.casillas.filter(function (c) { return de[claveDe(c)]; }).map(function (c) {
+        return Object.assign({ puntoId: c.puntoId, elementoId: c.elementoId }, loQueViaja(de[claveDe(c)]));
+      });
+    };
+    return JSON.parse(JSON.stringify({
+      antes: { respuestas: comoViaja(porClave(lista.respuestas)), piezas: lista.piezas || [] },
+      vista: { respuestas: comoViaja(firma.ver), piezas: firma.piezas },
+      sube: cuerpoPara(lista, m, losQueViajan(m)),
+    }));
+  }
+  /** La firma ha subido lo que faltaba. Se olvida de aquí lo que sea igual; lo que se tocó después sigue pendiente. */
+  function haSubido(parteId, sube, r) {
+    var m = memoriaDe(parteId);
+    var vista = m.vista;
+    if (vista && !vista.sigueEnPantalla()) vista = null;
+    var seVeia = vista && vista.loQueSeVe();
+    if (vista && r && r.checklist) vista.parte.checklist = r.checklist;
+    (sube.respuestas || []).forEach(function (x) {
+      var c = m.cambios[claveDe(x)];
+      if (!c) return;
+      if (sonIguales(c, x)) delete m.cambios[claveDe(x)]; else c.antes = loQueViaja(x);
+    });
+    if (sube.piezas && m.piezas) {
+      if (mismasPiezas(m.piezas, sube.piezas)) { m.piezas = null; m.piezasAntes = null; } else m.piezasAntes = sube.piezas;
+    }
+    copiarAlMovil(parteId, m);
+    if (!vista) return;
+    vista.alGuardar(r);
+    vista.ponerAlDia(seVeia);
+  }
+
+  /** ¿Hay algún punto contestado? Entonces el parte dice qué se hizo, aunque no lleve material. */
+  function algoContestado(parte) {
+    if (!listaDe(parte)) return false;
+    var ver = loQueSeFirma(parte).ver;
+    return Object.keys(ver).some(function (k) { return contestada(ver[k]); });
   }
 
   /** Lo que se enseña antes de firmar: la cuenta, lo que está mal con su nota, y las piezas. */
   function paraFirmar(parte) {
     var lista = listaDe(parte);
     if (!lista) return [];
-    var ver = vistaDe(lista, nuevaMemoria());
+    var firma = loQueSeFirma(parte);
+    var ver = firma.ver;
     var n = { bien: 0, mal: 0, no_aplica: 0, sin: 0 };
     var malas = [];
     seccionesDe(lista).forEach(function (s) {
@@ -845,11 +929,11 @@
       });
     });
     return [{ rotulo: lista.nombre, valor: poner(TEXTOS_LISTA.paraFirmar, { bien: n.bien, mal: n.mal, noAplica: n.no_aplica, sin: n.sin }) }]
-      .concat(malas, (lista.piezas || []).length
-        ? [{ rotulo: TEXTOS_LISTA.piezas, valor: lista.piezas.map(function (p) { return String(p.cantidad).replace('.', ',') + ' × ' + p.descripcion; }).join('; ') }]
+      .concat(malas, firma.piezas.length
+        ? [{ rotulo: TEXTOS_LISTA.piezas, valor: firma.piezas.map(function (p) { return String(p.cantidad).replace('.', ',') + ' × ' + p.descripcion; }).join('; ') }]
         : []);
   }
 
-  window.parteLista = { pintar: pintar, atar: atar, algoContestado: algoContestado, paraFirmar: paraFirmar, quedaSinSubir: quedaSinSubir };
+  window.parteLista = { pintar: pintar, atar: atar, algoContestado: algoContestado, paraFirmar: paraFirmar, sinSubirAlFirmar: sinSubirAlFirmar, haSubido: haSubido, quedaSinSubir: quedaSinSubir };
   window.PARTE_LISTA_TEXTOS = TEXTOS_LISTA;
 })();
