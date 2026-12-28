@@ -69,4 +69,4 @@ Alternativa: «ya se ha creado otra visita para esta revisión.».
 ## Sin texto nuevo
 
 - «Parado a las {hora}. Se subirá cuando vuelva la conexión.» (SCRUM-307) sale también junto a las firmas.
-- SCRUM-2198ag (un trabajo cerrado tampoco cuenta como visita abierta) no estrena texto. Decisión de Luis: «HUECO: su frase, con fecha y dónde la dijo».
+- SCRUM-2198ag (un trabajo cerrado tampoco cuenta como visita abierta) no estrena texto. Decisión de Luis: «sí, que un trabajo cerrado con la revisión a medias deje crear otra visita, cambia esa prueba y súbelo» (2026-12-28T16:08:19Z, 580dcf26-1671-4f45-ab3b-9d7f4fbd42bf) y «sí, cambia también las otras dos pruebas del trabajo cerrado a medias y súbelo» (2026-12-28T16:10:35Z, 3e263b36-c610-4ccf-83e4-67373f676a7f), escritas por Luis en la ventana del orquestador.
