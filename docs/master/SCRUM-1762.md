@@ -1599,3 +1599,35 @@ Solo cambia la frase: la cola, lo que viaja y lo que se firma son los de antes. 
 **Límite:** qué sube primero sigue sin estar decidido; la frase avisa, no lo arregla.
 
 Mutaciones: catálogo → tests/scrum1762be-firma-con-cambio-sin-subir.test.mjs
+
+## 28-dic-2026 · SCRUM-1762bn · La ficha abierta dice que la firma no ha entrado
+
+**Medido contra:** `origin/main` = `c09ea5948e41c1ba063281a19bfbba1d60036c5c` · 2026-12-28T16:35:37Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bn-la-ficha-dice-que-la-firma-no-entro.test.mjs`
+
+Dos cosas que pasaban al volver la red con la ficha delante. Medido en navegador a 390 y a 1280, con lo que sirve yaqu.app y la red simulada:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Parte sin lista: YaQu rechaza la firma, del cliente o del técnico | sigue «guardada solo en este móvil» | «Vuelve a firmar el parte», a la vista |
+| Lo mismo mientras se escribe en la ficha | igual | se dice sin quitar la casilla ni el foco; al salir de ella, a la vista |
+| Lo mismo con el recuadro de firma abierto | al cerrarlo no dice nada | se dice al cerrarlo |
+| Albarán: YaQu rechaza la firma | no dice nada hasta volver a entrar | «Vuelve a firmar el albarán», a la vista |
+| La firma entra y la nota no: «Esto que escribiste no se ha guardado» | fuera de la vista: 1.039 px más arriba a 390, 417 a 1280 | a la vista, una vez; lo escrito sigue ahí |
+
+Lo que dice la ficha del parte según lo que conteste YaQu a la firma guardada:
+
+| Respuesta | La ficha abierta |
+|---|---|
+| 409 `parte_cambiado`, 400 de firma o de firmante, 413 | que se vuelva a firmar |
+| 409 `parte_vacio` | que un parte vacío no se firma, con el texto que ya había |
+| 409 `parte_locked`: ya firmado | la firma que hay en YaQu; no pide repetirla |
+| 404, 401, 403, 5xx, sin red | sigue «guardada en este móvil»: no se ha borrado y es verdad |
+
+Sin textos nuevos. No cambian el orden de subida, la huella, la cola ni el servidor.
+
+**Límites:** con un 404 (el parte ya no existe) la firma se queda en el móvil sin decir por qué, como antes. Al volver a entrar en un parte con la firma
+rechazada, a 390 el aviso sigue abajo, en «Firmas». Con `invalid_id` el albarán quita «guardada» y no dice nada, como ya hacía al entrar. No visto en un iPhone.
+
+Mutaciones: catálogo → tests/scrum1762bn-la-ficha-dice-que-la-firma-no-entro.test.mjs

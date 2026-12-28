@@ -819,7 +819,7 @@
     });
     return que;
   }
-  /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. */
+  /** Lo que se escribió y no llegó, en un parte que ya no se puede tocar. Ni se manda ni se calla. `true` si es la primera vez que se dice. */
   function pintarLoQueNoSubio(contenedor, parte, escrito) {
     var filas = [];
     Object.keys(escrito.campos).forEach(function (n) {
@@ -847,6 +847,7 @@
     var cabecera = contenedor.querySelector && contenedor.querySelector('.parte-cabecera');
     if (!filas.length) { olvidar(); return; }
     if (!cabecera) return;
+    var esLaPrimeraVez = !escrito.yaNoSube;
     escrito.yaNoSube = true;
     copiarLoEscrito(parte.id, escrito);
     var caja = document.createElement('div');
@@ -858,6 +859,7 @@
     }).join('') + '</dl><button type="button" class="btn btn-secondary" data-parte-sin-subir-quitar="1">' + esc(TEXTOS.tramoQuitar) + '</button>';
     cabecera.appendChild(caja);
     caja.querySelector('[data-parte-sin-subir-quitar]').addEventListener('click', function () { olvidar(); caja.remove(); });
+    return esLaPrimeraVez;
   }
 
   function sinEstorbar(hacer) {
@@ -3688,7 +3690,7 @@
    *
    * Sólo cuenta un recuadro SIN firmar: si el servidor dice que ya está firmado, el rechazo es viejo
    * y no pide nada. Si no se puede leer el almacén no se pinta nada — no hay qué afirmar. Un solo
-   * aviso: el del cliente va primero y el del técnico sale cuando ése se resuelva.
+   * aviso: el del cliente va primero y el del técnico sale cuando ése se resuelva. Devuelve las rechazadas.
    */
   async function avisarDeUnRechazo(parte, avisar) {
     if (typeof window.leerRechazosDeFirma !== 'function') return;
@@ -3698,15 +3700,10 @@
     var sinFirmar = [];
     if (!parte.firmoElCliente) sinFirmar.push(FIRMAS.cliente.tipo);
     if (!parte.firmoElTecnico) sinFirmar.push(FIRMAS.tecnico.tipo);
-    for (var i = 0; i < sinFirmar.length; i++) {
-      var clave = 'firma:' + sinFirmar[i] + ':' + String(parte.id);
-      for (var j = 0; j < r.rechazos.length; j++) {
-        if (r.rechazos[j] && r.rechazos[j].clave === clave) {
-          avisar(r.rechazos[j].codigo === 'parte_vacio' ? TEXTOS.parteVacioNoSeFirma : TEXTOS.firmaRechazada);
-          return;
-        }
-      }
-    }
+    var elDe = function (tipo) { return r.rechazos.find(function (x) { return x && x.clave === 'firma:' + tipo + ':' + String(parte.id); }); };
+    var rechazadas = sinFirmar.filter(elDe);
+    if (rechazadas.length) avisar(elDe(rechazadas[0]).codigo === 'parte_vacio' ? TEXTOS.parteVacioNoSeFirma : TEXTOS.firmaRechazada);
+    return rechazadas;
   }
 
   function quitarAvisoDeCampoNoGuardado(contenedor, nombre) {
@@ -4244,7 +4241,7 @@
     var sePuedeEscribir = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
     Object.keys(escrito.campos).forEach(function (nombre) { sinGuardar[nombre] = escrito.campos[nombre].valor; });
     if (sePuedeEscribir) delete escrito.yaNoSube;
-    if (!sePuedeEscribir) pintarLoQueNoSubio(contenedor, parte, escrito);
+    if (!sePuedeEscribir && pintarLoQueNoSubio(contenedor, parte, escrito)) o.sinSubirPorEnsenar = true;
     var enElMovil = true;
     var apuntarLoEscrito = function () { enElMovil = copiarLoEscrito(parteId, escrito); };
     var textoDelReintento = function () {
@@ -5608,11 +5605,51 @@
     // de taparse con un error que el técnico no ha provocado.
     // ═══════════════════════════════════════════════════════════════════════════════════
     var subioConElPadAbierto = false;
+    var laRechazo = false;
     var ponerseAlDia = async function () {
       try {
         var fresco = await pedir('/admin/partes/' + parteId);
+        if (laRechazo && seEstaEscribiendo()) return; // SCRUM-1762bn · no se le quita la casilla: se dice sin repintar
         if (sigueEnPantalla()) await renderParteDetailView(contenedor, parteId, o, fresco);
       } catch (_e) { /* la firma ya subió; lo que ha fallado es leer. La ficha sigue como estaba. */ }
+    };
+    /**
+     * SCRUM-1762bn · si no se ha podido repintar, el rechazo se dice sobre la ficha tal como está: ya no es verdad que la firma esté
+     * guardada en este móvil. Lo que haya cambiado en YaQu se lee al ir a firmar.
+     */
+    var decirElRechazoAqui = async function () {
+      if (!sigueEnPantalla()) return;
+      laRechazo = false;
+      var rechazadas = await avisarDeUnRechazo(parte, avisar);
+      var guardadas = await firmasGuardadasAqui();
+      if (!rechazadas || !guardadas) return;
+      parte.hayQueReleer = true;
+      seccionDeFirmas.querySelectorAll('[data-parte-firma-guardada]').forEach(function (n) {
+        var quien = n.getAttribute('data-parte-firma-guardada');
+        if (guardadas[quien] || rechazadas.indexOf(FIRMAS[quien].tipo) === -1) return;
+        if (n.enLugarDe) n.parentNode.insertBefore(n.enLugarDe, n); // vuelve a faltar
+        n.remove();
+      });
+    };
+    /** SCRUM-1762bn · la página no se mueve con el recuadro de firma delante, ni mientras se escribe: entonces, al salir de la casilla. */
+    var sinMoverANadie = function (mover) {
+      if (hayPadDeFirmaAbierto()) return;
+      if (!seEstaEscribiendo()) { mover(); return; }
+      // El toque que saca de la casilla puede ser en un botón: primero que llegue a él.
+      document.activeElement.addEventListener('blur', function () { setTimeout(function () { sinMoverANadie(mover); }, 300); }, { once: true });
+    };
+    var ensenarElRechazo = function () {
+      sinMoverANadie(function () {
+        var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
+        if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
+      });
+    };
+    /** Quien ha firmado está abajo, en «Firmas», y lo que no ha entrado se dice arriba. Una vez: después ya se sabe. */
+    var ensenarLoQueNoSubio = function () {
+      if (o.sinSubirPorEnsenar) sinMoverANadie(function () {
+        o.sinSubirPorEnsenar = false;
+        traerALaVista(contenedor.querySelector('[data-parte-sin-subir]'), 'center');
+      });
     };
     // SCRUM-307 (T3) · lo que se ve es una copia: en cuanto se llegue a YaQu, se pone lo que haya allí. Sin
     // quitarle nada de las manos a nadie: con el pad abierto, escribiendo o con una línea corregida sin
@@ -5667,15 +5704,16 @@
       dejarDeEscucharLaColaDelParte = dejar;
     }
     // SCRUM-2198ae · y si YaQu la ha rechazado, la ficha lo dice sin esperar a que se vuelva a abrir.
-    if (seccionDeFirmas && parte.checklist && tiposQueEspera.length && typeof window.alRechazarseFirmas === 'function') {
+    if (seccionDeFirmas && tiposQueEspera.length && typeof window.alRechazarseFirmas === 'function') {
       soltarLosRechazos(); // dos repintados a la vez: solo escucha el último
       dejarDeEscucharLosRechazos = window.alRechazarseFirmas(async function (rechazadas) {
         if (!rechazadas.some(function (c) { return tiposQueEspera.indexOf(c.tipo) !== -1 && String(c.documentoId) === String(parte.id); })) return;
         if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
+        laRechazo = true;
         // Detrás de lo que se esté guardando: leído antes, la ficha enseñaría sin contestar lo que acaba de entrar.
         await enOrdenDelParte(parte, ponerseAlDia);
-        var aviso = contenedor.querySelector('[data-parte-firma-rechazada]');
-        if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
+        await decirElRechazoAqui();
+        ensenarElRechazo();
       });
     }
     // ═══════════════════════════════════════════════════════════════════════════════════
@@ -5718,6 +5756,7 @@
         if (falta && falta.remove) falta.remove();
         var guardada = document.createElement('div');
         guardada.setAttribute('data-parte-firma-guardada', par[0]);
+        guardada.enLugarDe = falta;
         guardada.style.marginTop = '8px';
         guardada.innerHTML = window.pintarEstadoDeFirma(window.FIRMA_SOLO_EN_ESTE_MOVIL);
         caja.appendChild(guardada);
@@ -5728,11 +5767,14 @@
       if (subioConElPadAbierto) {
         subioConElPadAbierto = false;
         if (sigueEnPantalla()) await ponerseAlDia();
+        await decirElRechazoAqui();
+        ensenarElRechazo();
         return;
       }
       // SCRUM-1426 · se firmó sin red y se cierra el pad: la firma está en la cola y esta ficha
       // se pintó cuando aún no había nada. No se pide nada al servidor: sólo se mira el móvil.
       await pintarLoGuardadoAqui();
+      ensenarLoQueNoSubio();
     };
 
     // SCRUM-2198 · la lista de comprobación. Guarda en la misma fila que los campos y las líneas, y firmar la espera.
@@ -5905,6 +5947,7 @@
     var porRepetir = contenedor.querySelector && contenedor.querySelector('[data-parte-firma-rechazada]');
     var deLaLista = porRepetir && o.listaSinGuardar && contenedor.querySelector('[data-lista-aviso]');
     if (deLaLista) porRepetir.parentNode.insertBefore(deLaLista, porRepetir);
+    ensenarLoQueNoSubio();
     return true;
   }
 
