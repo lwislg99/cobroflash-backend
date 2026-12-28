@@ -1279,7 +1279,8 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
     salir. Si el parte se vuelve a poder tocar, cada cosa vuelve a su casilla y no sube sola. Corrige a SCRUM-1675, que borraba lo dictado: ahora deja
     su sitio y pasa a lo escrito, que se purga igual al cerrar sesión.
 11. **Dos cuentas en un móvil.** La copia de la lista y la del dictado van en el nombre de siempre, salvo que ahí esté la de otra persona: entonces, en uno
-    con la cuenta puesta. Nadie ve, sube, pisa ni borra lo de otro. El nombre de siempre se queda porque lo leen pruebas que ya existen. Las de otro que
+    con la cuenta puesta. De la lista y de lo dictado sin añadir, nadie ve, sube, pisa ni borra lo de otro. Lo dictado que ya pasó a la caja de un parte firmado sí se
+    borra si otra cuenta abre ese parte, como las notas (2198aa). El nombre de siempre se queda porque lo leen pruebas que ya existen. Las de otro que
     han caducado se quitan al abrir el parte.
 12. **«Sin conexión» no se queda puesto** con la red de vuelta: si en YaQu hay otra cosa, o si espera a que se salga de su casilla, dice el aviso de siempre.
 13. **La cantidad de una línea nueva** a la que se ha vuelto no sube a medias al llegarle el turno ni tras releer. Y si se cambió mientras viajaba, sube sola
@@ -1297,3 +1298,31 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
 - 🟠 **«Salir» borra también lo de otra cuenta**, como en main. Es el borrado del cierre de sesión (SCRUM-455, art. 32 RGPD): dejarlo pide decisión del fundador.
 - 🟠 De la lista de comprobación, al firmar otro, se dice que lo último no se ha guardado, pero no qué era. Como en main.
 - 🟠 Con lo de otra cuenta guardado y sin saber aún quién ha entrado, lo dictado no se copia al móvil.
+
+## 2198aa · Firmar con el tiempo corriendo en otro móvil
+
+**Puesto:** S4 · **Rama:** `scrum-2198aa-firmar-sin-tiempo-corriendo` · 28-dic-2026
+**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:12:13Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mjs`
+
+1. **El tiempo se relee antes de abrir la firma**, la del cliente y la del técnico. Si en YaQu corre, sale «Para el tiempo antes de firmar», aparece «Parar»
+   y la firma no se abre. Si aquí corría y ya lo paró otro, se abre. Sin cobertura, si la lectura falla o si pasa de tres segundos, decide lo que hay en el
+   móvil, como hasta ahora. El servidor no cambia.
+2. **Dos toques seguidos** en los botones de firmar, el mismo o los dos, abren una firma. Antes, tres toques abrían tres.
+3. **La copia con la cuenta en el nombre** caduca a los siete días aunque su dueño no vuelva: se quita al abrir cualquier parte.
+4. **Lo dictado que ya entró** (la respuesta de «Añadir al parte» se perdió y luego firmó otro) no sale en la caja como no guardado. Se sabe si se mandó
+   entero, no se ha tocado después y cada línea está en YaQu y no estaba al mandarla. Con cualquier duda, se avisa.
+5. **«Quitar» con dos pestañas:** la otra ni lo enseña ni lo vuelve a guardar. Lo que no cupo en el móvil no cuenta como quitado.
+6. **Fotos:** si no se puede quitar una o guardar su texto, dice «No se ha podido guardar el cambio — vuelve a intentarlo». Si ya estaba quitada, enseña las que quedan.
+7. **Tiempo a mano en un parte ya firmado:** dice la frase de YaQu, no «vuelve a intentarlo».
+
+### Límites
+
+- 🟠 Si el servidor no pudo leer el tiempo al abrir el parte (`tiempo: null`), no se relee al firmar: `scrum307t1` («CONTROL: sin nada pendiente, «Firmar» no espera
+  ni pide nada») fija que no se pida nada, y su parte viene así.
+- 🟠 El tiempo que se ponga en marcha con la firma ya abierta no la para: solo lo podría impedir el servidor.
+- 🟠 Si lo dictado llevaba solo tiempo, sin líneas, no se sabe si entró, y la caja lo dice.
+- 🟠 Con la respuesta de «Añadir al parte» perdida y el parte sin firmar, volver a pulsarlo añade las líneas otra vez. Ya pasaba.
+- 🟠 Un texto de foto que no se guarda vuelve al de antes (SCRUM-1938): se dice, pero hay que escribirlo otra vez.
