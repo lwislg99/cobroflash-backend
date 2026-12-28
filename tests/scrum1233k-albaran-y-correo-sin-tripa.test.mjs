@@ -85,7 +85,8 @@ test('SCRUM-1233k · 🔴 ficha del albarán: sin motivo del servidor, las cuatr
       ['sin red', async () => { throw new TypeError('Failed to fetch'); }],
     ]) {
       const texto = await pulsar(accion, fallo);
-      const esperado = caso === 'sin red' && /^\/enviar-/.test(accion.ruta) ? NO_SE_SABE : GENERICO; // SCRUM-2202e · un envío sin red pudo salir
+      // Un envío sin red o con un 5xx sin motivo pudo salir. Lo decidió el fundador, 28-dic-2026 (SCRUM-2202g): «sí, que la ficha del albarán también diga que no sabe si el envío ha salido cuando el servidor falla sin explicarlo, cambia esas dos pruebas y súbelo».
+      const esperado = /^\/enviar-/.test(accion.ruta) ? NO_SE_SABE : GENERICO;
       assert.ok(texto.includes(esperado), `🔴 ${accion.id}, ${caso}: no dice el texto firmado. Se lee: ${texto}`);
       assert.doesNotMatch(texto, /API \d|internal_error|Failed to fetch/, `🔴 ${accion.id}, ${caso}: se lee la tripa del sistema`);
     }
