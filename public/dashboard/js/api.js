@@ -1431,7 +1431,14 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
     else if (e.key === 'Escape') { e.preventDefault(); close(true); }
     else if (e.key === 'Tab') { close(false); }
   };
-  const onScroll = () => close(false);
+  // SCRUM-1762ba · al pulsar, el «⋯» baja 1 px (`:active`) y el navegador lo compensa desplazando la página 1 px: el menú se cerraba
+  // nada más abrirse. Hasta 2 px desde donde estaba AL ABRIR, en cualquier sentido, no es un desplazamiento de nadie.
+  let alAbrir = { x: 0, y: 0 };
+  const onScroll = (e) => {
+    const deLaPagina = e.type === 'scroll' && e.target === document;
+    if (deLaPagina && Math.abs(window.scrollY - alAbrir.y) <= 2 && Math.abs(window.scrollX - alAbrir.x) <= 2) return;
+    close(false);
+  };
   function close(restoreFocus) {
     if (!panel && !overlay) return;
     if (overlay) overlay.remove(); else if (panel) panel.remove();
@@ -1447,6 +1454,7 @@ function overflowMenu(actionEls, { label = 'Más acciones' } = {}) {
   function open() {
     if (overflowOpenClose) overflowOpenClose();
     const mobile = window.innerWidth <= 640;
+    alAbrir = { x: window.scrollX, y: window.scrollY };
     if (mobile) {
       overlay = document.createElement('div');
       overlay.className = 'modal-overlay';
