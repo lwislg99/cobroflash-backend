@@ -1279,8 +1279,7 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
     salir. Si el parte se vuelve a poder tocar, cada cosa vuelve a su casilla y no sube sola. Corrige a SCRUM-1675, que borraba lo dictado: ahora deja
     su sitio y pasa a lo escrito, que se purga igual al cerrar sesión.
 11. **Dos cuentas en un móvil.** La copia de la lista y la del dictado van en el nombre de siempre, salvo que ahí esté la de otra persona: entonces, en uno
-    con la cuenta puesta. De la lista y de lo dictado sin añadir, nadie ve, sube, pisa ni borra lo de otro. Lo dictado que ya pasó a la caja de un parte firmado sí se
-    borra si otra cuenta abre ese parte, como las notas (2198aa). El nombre de siempre se queda porque lo leen pruebas que ya existen. Las de otro que
+    con la cuenta puesta. Nadie ve, sube, pisa ni borra lo de otro. El nombre de siempre se queda porque lo leen pruebas que ya existen. Las de otro que
     han caducado se quitan al abrir el parte.
 12. **«Sin conexión» no se queda puesto** con la red de vuelta: si en YaQu hay otra cosa, o si espera a que se salga de su casilla, dice el aviso de siempre.
 13. **La cantidad de una línea nueva** a la que se ha vuelto no sube a medias al llegarle el turno ni tras releer. Y si se cambió mientras viajaba, sube sola
@@ -1302,7 +1301,7 @@ Salió de la segunda revisión independiente de 2198r y de la de 2198t. Cada cas
 ## 2198aa · Firmar con el tiempo corriendo en otro móvil
 
 **Puesto:** S4 · **Rama:** `scrum-2198aa-firmar-sin-tiempo-corriendo` · 28-dic-2026
-**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:12:13Z
+**Medido contra:** `origin/main` = `4278f08befb41186b6c2e63198fb608dd2a49474` · 2026-12-28T07:22:16Z
 **Skill UI:** cargada (`yaqu-premium-ui`)
 A9: comprobación → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mjs`
@@ -1317,6 +1316,9 @@ Mutaciones: catálogo → `tests/scrum2198aa-firmar-sin-tiempo-corriendo.test.mj
 5. **«Quitar» con dos pestañas:** la otra ni lo enseña ni lo vuelve a guardar. Lo que no cupo en el móvil no cuenta como quitado.
 6. **Fotos:** si no se puede quitar una o guardar su texto, dice «No se ha podido guardar el cambio — vuelve a intentarlo». Si ya estaba quitada, enseña las que quedan.
 7. **Tiempo a mano en un parte ya firmado:** dice la frase de YaQu, no «vuelve a intentarlo».
+
+**Corrige el punto 11 de 2198z**, que decía «Nadie ve, sube, pisa ni borra lo de otro». Eso vale para la lista y para lo dictado sin añadir. Lo dictado que ya
+pasó a la caja de un parte firmado sí se borra si otra cuenta abre ese parte, igual que las notas, los campos y las líneas.
 
 ### Límites
 
