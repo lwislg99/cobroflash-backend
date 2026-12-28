@@ -7585,6 +7585,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 }
 .detail-page--trabajo .detail-head .detail-sub { font-size: 14px; color: var(--body); }
 .detail-page--trabajo .detail-head .detail-cita { color: var(--ink); font-weight: 600; margin-top: 2px; }
+.detail-page--trabajo .detail-head .detail-instalacion { white-space: normal; } /* SCRUM-2198af · entera: el final es lo que distingue dos alarmas */
 .detail-page--trabajo .detail-head-chips { margin-top: 10px; }
 
 /* Columna principal y rail: dos pilas de tarjetas con el mismo aire entre ellas (16 px, spacing.md). */
@@ -9724,6 +9725,8 @@ button.traer-paso__boton:hover .traer-paso__nombre { text-decoration: underline;
 .traer-linea--aviso { font-weight: 600; color: #92400e; }
 .traer-estado { font-size: 13px; }
 .traer-valor { font-weight: 400; color: var(--body); }
+/* SCRUM-2198ah: el título lo escribe la persona y puede ser larguísimo; la letra de la columna va delante y no se corta. */
+.traer-en-columna { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; color: var(--muted); }
 .traer-filas__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; }
 .traer-filas__pie > .traer-nota { margin: 0; line-height: 44px; }
 @media (max-width: 1180px) {

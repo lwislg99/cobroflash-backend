@@ -1442,3 +1442,68 @@ abrir, y otra persona cambiando un punto y las notas.
 - 🟠 Las mismas fotos de un punto en otro orden cuentan como un cambio: la firma se rechaza y hay que repetirla.
 - 🟠 Si suben las respuestas y su contestación se pierde, al abrir sin red la copia puede enseñarlas sin contestar hasta que vuelva la red.
 - 🟠 La fecha de la firma sigue siendo la del día en que sube.
+## 2198af · Cinco arreglos del ensayo de mantenimientos
+
+**Puesto:** S4 · **Rama:** `scrum-2198af-arreglos-del-ensayo` · 28-dic-2026
+**Medido contra:** `origin/main` = `5b439d102472f6bcf22614a513202e09be1dc75d` · 2026-12-28T10:51:45Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198af-servidor.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198af-servidor.test.mjs`, `tests/scrum2198af-panel.test.mjs` y, con base, `tests/scrum2198af-postgres.test.mjs`
+
+**A · Terminar una revisión a medias.** «Marcar terminado», en la ficha y en la lista, dice cuántos puntos faltan (o que falta la firma del técnico) y deja
+seguir. Lo cuenta el servidor en ese momento, con lo contestado en todos los partes del trabajo. La primera vez contesta 409 `revision_incompleta` y no toca
+nada; con `aunqueFalten: true` se termina. Terminar así no completa la revisión.
+
+- Un trabajo **terminado** ya no es la visita abierta: la agenda no lo enseña y se puede crear otra. Uno **cerrado** sigue contando, como exige `scrum2198h` H4,
+  pero solo si es el último de su revisión: con otra creada después, la agenda, la ficha y el buscador enseñan esa, y al terminarla el viejo no vuelve a estorbar.
+- «Volver a en curso» mira antes, con el mismo cerrojo que «Crear visita», si ya hay otra: 409 `visit_already_open`. Con dos personas a la vez queda una.
+- Dos toques seguidos son uno.
+
+**B · De qué instalación es.** La cabecera del trabajo dice nombre, sitio y ubicación. Solo con `MAINTENANCE_ENABLED`.
+
+**C · Filtros con la lista cerrada.** Lo escrito con el teclado del móvil, pegado o dictado abre la lista y filtra. Vale para los filtros de
+Mantenimientos en los que se escribe y para los de «Traer instalaciones», que son el mismo componente.
+
+**D · El PDF de un parte con lista.** Piezas, Mano de obra, Materiales y Fotos llevan siempre debajo su primera fila. Cada foto dice de qué punto y de qué
+detector es. Un pie largo ya no se parte entre dos hojas. El de un parte sin lista sale igual, byte a byte (`scrum2198k`).
+
+**E · «Parar» junto a las firmas, sin poder subirlo** (todas las empresas). La frase «Parado a las {hora}. Se subirá cuando vuelva la conexión.» sale también
+donde se ha tocado y se va cuando sube. La cola de firmas no cambia: deja firmar, sube primero el paro y después la firma.
+
+Medido en navegador a 390 y 1280: sin desborde; botones del aviso de 44 px a 390 y de 30 px a 1280, los de siempre en esos avisos; la frase del paro, a la vista.
+
+Textos nuevos: `docs/microcopy/2026-12-28-SCRUM-2198-arreglos-del-ensayo.md`.
+
+### Límites
+
+- 🟠 Si se cierra el trabajo a medias antes de crear la visita nueva, la revisión sigue sin dejar crear otra hasta archivarlo, como hoy. Está a decidir.
+- 🟠 La visita nueva empieza la lista entera: no arrastra lo contestado en el trabajo que se terminó a medias.
+- 🟠 Si después se firma un parte viejo que ya estaba completo, la revisión se da por hecha aunque la visita nueva siga abierta.
+- 🟠 Desarchivar una visita puede dejar dos abiertas, como antes.
+- 🟠 Un «mal» sin decir qué falla cuenta como sin contestar, también en este aviso.
+- 🟠 Quien tenga abierto el panel de antes verá un error al terminar una revisión a medias hasta que recargue.
+- 🟠 Si el servidor rechaza el paro (400), el tiempo vuelve a correr, se dice, y la firma guardada espera hasta que se pare bien.
+## 2198ah · Traer instalaciones: cada aviso dice en qué columna está
+
+**Puesto:** S4 · **Rama:** `scrum-2198ah-aviso-con-su-columna` · 28-dic-2026
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:56:35Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ah-aviso-con-su-columna.test.mjs`
+
+Con dos fechas mal en la misma fila salía dos veces «Fecha que no se entiende: 31/02/2025», sin decir de cuál hablaba. Le pasaba a todos los avisos y motivos.
+
+- Debajo de cada uno sale su columna, con la letra y el título que tiene en el Excel: «Columna C «Última revisión»». Si habla de dos, salen las dos.
+- La letra va siempre: dos columnas pueden llamarse igual. Sin título, sale solo la letra.
+- Lo que se leería igual en la misma fila sale una vez («12; 12» en los detectores).
+- El título es texto, nunca HTML. Uno larguísimo se corta a dos líneas en la pantalla; la letra va delante y no se corta.
+- «Sin revisión: no trae fecha» ya no señala la última revisión cuando sí la trae y es la que no vale.
+- **Contrato** de `/import/analizar` y `/import/ejecutar`: cada aviso, y cada fila que no entra, gana `columnas` (números, 0 es la primera) si está en alguna. No cambia nada más.
+- Texto nuevo: `docs/microcopy/2026-12-28-SCRUM-2198-aviso-con-su-columna.md`.
+
+### Límites
+
+- 🟠 Siguen sin columna, porque no están en ninguna: «Ya está en YaQu», «Repetida en el archivo», «Se parece a una que ya tienes», «Sin nombre en el Excel: le ponemos este», y los
+  de cada cuánto o de la fecha si el Excel no trae esa columna.
+- 🟠 «Otra fila de esta instalación dice otra cosa» dice la columna, pero no cuál es la otra fila.
+- 🟠 Al terminar, las que no han entrado se cuentan por motivo, sin fila ni columna, como antes.

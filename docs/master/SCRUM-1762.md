@@ -1361,3 +1361,34 @@ Medido en Edge, con el panel de verdad, a 390 con toque y a 1280 con ratón:
 - No se ha mirado en un iPhone.
 
 Mutaciones: catálogo → tests/scrum1762bc-menu-se-cierra-al-cambiar.test.mjs
+## 28-dic-2026 · SCRUM-1762bd · Duplicar no te saca de donde te has ido, y el botón de Bizum vuelve como estaba
+
+**Medido contra:** `origin/main` = `fed4797a104c2e03a18dd39636da943c4010bb52` · 2026-12-28T11:48:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs`
+
+**Duplicar.** Con la red lenta, quien pulsaba «Duplicar» en un albarán y se iba a otra pantalla acababa en el duplicado sin pedirlo. Ahora solo se
+abre si se sigue en la ficha. Si se ha ido, se queda donde está y lee flotando el mismo aviso que sale al abrir el duplicado. En el presupuesto
+pasaba igual con el editor de la copia: ya no se abre solo, y no se avisa porque aún no se ha creado nada.
+
+**Bizum en la factura.** Al caducar la pregunta, o si fallaba, el botón volvía con otro rótulo y otro color. Vuelve como estaba. Y si el envío
+tarda, sigue diciendo «Confirmando…» en vez de cambiar de rótulo a los 6 s.
+
+Medido en navegador con el panel entero, datos inventados y la red simulada:
+
+| A 390 y a 1280, igual | Antes | Ahora |
+|---|---|---|
+| Duplicar un albarán e irse a Clientes | acaba en el duplicado | sigue en Clientes, con el aviso entero a la vista |
+| Duplicar un presupuesto e irse a Clientes | acaba en el editor | sigue en Clientes |
+| Duplicar cualquiera de los dos sin irse | se abre la copia | se abre la copia |
+| La pregunta de Bizum caduca, o falla | «📲 Confirmar Bizum recibido», gris | «Cobrar por Bizum», verde, como estaba |
+
+Las peticiones son las mismas y no hay textos nuevos.
+
+**Pendiente, sin tocar: otras acciones que mueven a quien ya se ha ido.** Medido a 1280 en la misma prueba:
+- Te llevan a otra pantalla: eliminar un presupuesto (a la lista), confirmar un Bizum y cancelar un cobro en la factura (a su ficha).
+- Pintan la ficha en la pantalla en la que estás: enviar un presupuesto por WhatsApp y cobrar el resto en el trabajo.
+
+**Límite:** no visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762bd-duplicar-no-te-mueve-y-bizum-vuelve.test.mjs

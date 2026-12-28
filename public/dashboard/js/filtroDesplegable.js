@@ -166,6 +166,7 @@
         ['aria-controls', 'aria-activedescendant'].forEach((a) => campo.removeAttribute(a));
         if (seEscribe) campo.placeholder = TEXTOS.escribeOElige;
         pintar();
+        if (seEscribe && document.activeElement === campo) campo.select(); // lo siguiente que se escriba o se pegue pisa el resumen
       },
     });
     const { nodo, campo } = r;
@@ -267,7 +268,8 @@
       pintar();
     }
 
-    function abrir() {
+    /** `loEscrito`: ya está en el campo. No se toca si no hace falta: cambiarlo corta la palabra que compone el teclado del móvil. */
+    function abrir(loEscrito) {
       if (lista) return;
       const caja = createElement('div', 'filtro__lista' + (unico ? ' filtro__lista--unica' : ''));
       caja.id = campo.id + '-lista';
@@ -302,13 +304,25 @@
         caja.addEventListener('keydown', tecla);
         caja.focus({ preventScroll: true });
       }
-      if (seEscribe) { campo.value = elegidos.size ? '' : escrito.texto; campo.select(); escribir(); }
+      if (loEscrito !== undefined) { if (campo.value !== loEscrito) campo.value = loEscrito; }
+      else if (seEscribe) { campo.value = elegidos.size ? '' : escrito.texto; campo.select(); escribir(); }
       refrescar();
     }
 
     campo.addEventListener('click', () => { if (!lista) abrir(); else if (!seEscribe) r.cerrar(); });
     campo.addEventListener('keydown', tecla);
-    if (seEscribe) campo.addEventListener('input', () => { if (lista) escribir(); });
+    // Con la lista cerrada (tras Intro o Escape) el campo sigue teniendo el foco y enseña el resumen. Una letra de teclado la
+    // abre en `tecla`; el teclado del móvil, pegar o dictar no pasan por ahí. Lo nuevo es lo que cae donde estaba el cursor.
+    let hueco = null;
+    if (seEscribe) {
+      campo.addEventListener('beforeinput', () => { hueco = [campo.selectionStart, campo.value.length - campo.selectionEnd]; });
+      campo.addEventListener('input', () => {
+        const [antes, despues] = hueco || [0, 0];
+        hueco = null;
+        if (!lista) abrir(campo.value.slice(antes, Math.max(antes, campo.value.length - despues)));
+        escribir();
+      });
+    }
     pintar();
     return {
       nodo,
