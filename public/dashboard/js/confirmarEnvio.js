@@ -56,9 +56,9 @@ const CONFIRMAR_EMISION_TEXTOS = Object.freeze({
 const COBRO_TEXTOS = Object.freeze({
   resto: 'Esto genera la factura de lo que queda por cobrar. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24320
   siguiente: 'Esto genera la factura del siguiente cobro. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24321
-  // SCRUM-2169b · las mismas dos, con el importe de la factura que va a salir. Firma: docs/microcopy/2026-12-23-SCRUM-2169-preguntar-antes-de-enviar.md
-  restoConImporte: 'Esto genera la factura de lo que queda por cobrar, {importe}. Una factura generada no se puede editar ni borrar.',
-  siguienteConImporte: 'Esto genera la factura del siguiente cobro, de {importe}. Una factura generada no se puede editar ni borrar.',
+  // SCRUM-2169b · las mismas dos, con el importe de la factura que va a salir.
+  restoConImporte: 'Esto genera la factura de lo que queda por cobrar, {importe}. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (docs/microcopy/2026-12-23-SCRUM-2169-preguntar-antes-de-enviar.md)
+  siguienteConImporte: 'Esto genera la factura del siguiente cobro, de {importe}. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (docs/microcopy/2026-12-23-SCRUM-2169-preguntar-antes-de-enviar.md)
 });
 
 /**

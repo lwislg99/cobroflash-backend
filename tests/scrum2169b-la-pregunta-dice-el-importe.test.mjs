@@ -135,7 +135,7 @@ test('SCRUM-2169b · ③ en la lista y en la ficha, el botón dice 1.210 y la pr
   const job = await leer();
   const { trabajoParaElRol } = (await import('./_banco-emision-con-estado.mjs')).requiere(fileURLToPath(new URL('../dist/modules/jobs/domain/trabajoParaElRol.js', import.meta.url)));
   for (const cual of ['lista', 'ficha']) {
-    const { b, boton } = await abrir(cual, 'admin', job);
+    const { b, r, boton } = await abrir(cual, 'admin', job);
     assert.ok(boton, `🔴 CIEGO: ${cual}: no está el botón de cobrar`);
     assert.match(llano(boton.textContent), /Cobrar el resto \(1\.210,00 €\)/, 'el rótulo del botón no se toca aquí');
     for (const f of boton._oyentes.click) f.call(boton, { type: 'click', target: boton, currentTarget: boton, preventDefault() {}, stopPropagation() {} });
@@ -146,6 +146,8 @@ test('SCRUM-2169b · ③ en la lista y en la ficha, el botón dice 1.210 y la pr
 
     const suya = await abrir(cual, 'tecnico', trabajoParaElRol(structuredClone(job), 'tecnico'));
     assert.equal(suya.boton, undefined, `🔴 ${cual}: el operario ve el botón de cobrar`);
-    assert.doesNotMatch(llano(todos(suya.b.ctx.document.body).concat(todos(suya.r.contenedor)).map((n) => n.textContent).join(' ')), /605|Esto genera la factura/,  `🔴 ${cual}: el operario ve el importe de la factura`);
+    const loQueSeLee = (x) => llano(todos(x.b.ctx.document.body).concat(todos(x.r.contenedor)).map((n) => n.textContent).join(' '));
+    assert.match(loQueSeLee({ b, r }), /605|Esto genera la factura/, '🔴 CIEGO: al administrador tampoco se le lee');
+    assert.doesNotMatch(loQueSeLee(suya), /605|Esto genera la factura/,  `🔴 ${cual}: el operario ve el importe de la factura`);
   }
 });
