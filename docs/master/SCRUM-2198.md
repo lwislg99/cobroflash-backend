@@ -1358,3 +1358,17 @@ salió y se entró, o se repintó la ficha), porque la propuesta seguía ahí y 
 - 🟠 Si lo dictado no entró y, mientras, otro apuntó justo las mismas líneas, se toman por las dictadas.
 - 🟠 Si la oficina cambió la única línea dictada, o borró todas, no se reconoce que entró: con la cantidad cambiada, se avisa; con otra descripción, o borradas, se manda otra vez.
 - 🟠 Lo dictado que era solo tiempo sigue en su casilla al volver a abrir. No se apunta dos veces.
+## 27-dic-2026 · SCRUM-1762ay · La mutación del tope de detectores, sin tirar el meta-guard
+
+**Medido contra:** `origin/main` = `e3201c6df01f444a325d9ff05e0e692b33409307` · 2026-12-28T08:46:36Z
+A9: comprobación → `tests/scrum2198m-importar-instalaciones.test.mjs`
+
+La mutación que quitaba el tope de 15.000 detectores hacía comparar la respuesta entera, con miles de filas, contra un error de una línea: no acababa
+y se llevaba por delante su parte del meta-guard, con todo lo que esa parte juzgaba después. Ahora la mutación cambia el tope a 14.000 y cae por el mismo
+aserto en un segundo. Ninguna comprobación cambia.
+
+- 🟠 Pendiente: si alguien quitara el tope de verdad, la prueba no diría cuál falta: se quedaría comparando hasta que la cortaran.
+- 🟠 La hora de una visita se pinta con la del aparato (`mantenimientosView.js`, `diaYHora` y `cuandoEsLaVisita`), como el resto del panel.
+  Su prueba se mide en Madrid. Pasar las horas de todo el panel a la zona de la empresa está **pendiente, no hecho** (SCRUM-1762ay).
+
+Mutaciones: catálogo → tests/scrum2198m-importar-instalaciones.test.mjs

@@ -790,6 +790,7 @@ router.get('/:id/detail', async (req, res) => {
 
     // SCRUM-1035 · las CIFRAS (`stats`) se agregan en la base sobre TODOS los documentos del cliente;
     // las listas de abajo siguen en 20 (son la pestaña de documentos, no las cifras). Solo lectura.
+    const sinDinero = seesOnlyOwnJobs(req.userRole);
     const [quotes, invoices, expenses, events, totalQuotes, acceptedQuotes, facturado, cobrado, pendiente, garantias] = await Promise.all([
       prisma.quote.findMany({
         where: { customerId: id, merchantId: req.merchantId, AND: soloSusPresupuestos },
@@ -802,7 +803,7 @@ router.get('/:id/detail', async (req, res) => {
         orderBy: { createdAt: 'desc' },
         take: 20,
         // `type`, solo a quien se le dice qué documento es (SCRUM-1762am): al administrador le llega lo de siempre.
-        select: { id: true, number: true, status: true, total: true, currency: true, createdAt: true, paidAt: true, pdfUrl: true, type: seesOnlyOwnJobs(req.userRole) },
+        select: { id: true, number: true, status: true, total: true, currency: true, createdAt: true, paidAt: true, pdfUrl: true, type: sinDinero },
       }),
       prisma.expense.aggregate({
         where: { merchantId: req.merchantId, quote: { customerId: id } },
@@ -833,8 +834,6 @@ router.get('/:id/detail', async (req, res) => {
     // criterio que el saldo (SCRUM-1043) y la garantía (SCRUM-1108), el técnico no las recibe. Y los
     // eventos que llevan el importe en el texto le llegan sin él. Decisión del fundador, SCRUM-1403
     // c.20375 (salida 1 y «sin el texto del detalle»). La ficha no pinta la tarjeta de una cifra ausente.
-    const sinDinero = seesOnlyOwnJobs(req.userRole);
-
     return res.json({
       customer: { ...customer, portalUrl },
       quotes,
