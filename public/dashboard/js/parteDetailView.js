@@ -351,10 +351,10 @@
     aManoRato: 'Un rato', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     aManoAnadir: 'Añadir', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     tramoQuitar: 'Quitar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
-    // [PENDIENTE microcopy oficial] — SCRUM-2198ad, en docs/microcopy/2026-12-28-SCRUM-2198-tiempo-de-otro-dia.md. Solo salen con los mantenimientos encendidos.
-    aManoDia: 'Día',
-    aManoDiaNoVale: 'Solo puedes apuntar tiempo de hoy o de los siete días de antes.',
-    aManoHoraNoVale: 'Esa hora no existe ese día, por el cambio de hora. Pon otra.',
+    // SCRUM-2198ad · solo salen con los mantenimientos encendidos (docs/microcopy/2026-12-28-SCRUM-2198-tiempo-de-otro-dia.md).
+    aManoDia: 'Día', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25287)
+    aManoDiaNoVale: 'Solo puedes apuntar tiempo de hoy o de los siete días de antes.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25287)
+    aManoHoraNoVale: 'Esa hora no existe ese día, por el cambio de hora. Pon otra.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25287)
     cambiadoMientrasEscribias: 'Esto ha cambiado en YaQu mientras lo escribías. Mira lo que hay y elige.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25174)
     firmadoSinGuardarEsto: 'El parte ya está firmado. Esto que escribiste no se ha guardado.', // APROBADO por el orquestador por delegación del fundador el 27-dic-2026 (SCRUM-2198 comentario 25174)
     pararAntesDeFirmar: 'Para el tiempo antes de firmar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)

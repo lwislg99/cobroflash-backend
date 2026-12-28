@@ -1,7 +1,9 @@
 # Apuntar tiempo de otro día en el parte · SCRUM-2198ad
 
-**Pendiente de firma.** Propuestos el 2026-12-28. En `public/dashboard/js/parteDetailView.js`, dentro de «Añadir tiempo a mano», y solo en las empresas
-con los mantenimientos encendidos. Mientras no se firmen llevan su marca de pendiente en el código.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-28 — SCRUM-2198 comentario 25287.
+
+En `public/dashboard/js/parteDetailView.js`, dentro de «Añadir tiempo a mano», y solo en las empresas
+con los mantenimientos encendidos. Las alternativas no se eligieron.
 
 ## 1 · El rótulo del desplegable del día
 
