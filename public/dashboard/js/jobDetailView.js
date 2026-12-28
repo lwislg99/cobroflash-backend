@@ -3052,6 +3052,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         // Cualquier otra cosa —un 409 que lanza, un `sent:false` con 200, una respuesta sin `sent`—
         // es «emitido y no enviado», y sale el aviso firmado en el comentario 17263.
         if (envio && envio.sent === true) showToast('✓ Albarán entregado y enviado a firmar.');
+        // SCRUM-2202 · no se sabe si salió: no se dice que falló. La frase, ya aprobada, la trae el servidor.
+        else if (envio && envio.error === 'envio_sin_confirmar') showToast(mensajeParaPersona({ data: envio }, ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO), 'warn');
         else showToast(ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO, 'warn');
       },
     }, { cur, refresh: refrescar, setStatus });

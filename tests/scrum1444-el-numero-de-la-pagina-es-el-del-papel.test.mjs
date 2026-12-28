@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { tablaDeReservas } from './_reserva-de-envio.mjs'; // SCRUM-2202
 
 // Sin clave ni SMTP, el correo va al `.eml` del outbox, que es lo que se lee aquí (y no sale).
 delete process.env.RESEND_API_KEY;
@@ -143,7 +144,7 @@ function decodificarQP(eml) {
 
 /** El correo del presupuesto, leído del outbox. El cliente de Prisma es un doble: no hay base. */
 async function correo(quote) {
-  const doble = { quote: { findUnique: async () => quote, update: async () => { throw new Error('el doble no escribe'); } } };
+  const doble = { ...tablaDeReservas(), quote: { findUnique: async () => quote, update: async () => { throw new Error('el doble no escribe'); } } };
   const fichero = path.join(outboxDir, `quote-${quote.id}.eml`);
   try {
     const r = await sendQuoteEmail({ quoteId: quote.id, prisma: doble });

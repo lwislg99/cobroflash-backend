@@ -6,6 +6,7 @@ import { prisma } from '../../../core/db/prisma';
 import { normalizePhone } from '../../../core/utils/utils';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp';
 import { rescatarSiVentanaCerrada } from './rescateDeAvisos';
+import { sinReservasDeEnvio } from './unEnvioCadaVez'; // SCRUM-2202
 import { zonaDelMerchant, diaNaturalEn, mesNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
 import { WA_TEMPLATES } from '../../../integrations/whatsappTemplates';
 import { getEntitlements } from '../../../core/entitlements';
@@ -518,7 +519,7 @@ export async function getWhatsAppMetrics(merchantId: number, now = new Date()): 
     // A5.4: envíos por ventana (type:'service', 0 €) del mes — cada uno es una
     // plantilla que NO se pagó (ventana-first A5.2/A5.3)
     const windowRows = await prisma.whatsAppMessage.findMany({
-      where: { merchantId, type: 'service', createdAt: { gte: monthStart } },
+      where: sinReservasDeEnvio({ merchantId, type: 'service', createdAt: { gte: monthStart } }), // SCRUM-2202: una reserva no es un envío
       select: { createdAt: true },
     });
     const channel = {
