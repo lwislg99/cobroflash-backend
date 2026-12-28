@@ -1325,7 +1325,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
             .catch((e) => { if (envioSinRespuestaClara(e)) return { sent: false, error: 'envio_sin_confirmar', message: ENVIO_NO_SE_SABE.albaran }; throw e; }); // SCRUM-2202b
           if (d && d.error === 'envio_sin_confirmar') avisoDeNoSeSabe(setStatus('error', mensajeParaPersona({ data: d }, ENVIO_NO_SE_SABE.albaran)));
           else if (waSendFailed(d)) setStatus('error', d.message || 'No se pudo enviar por WhatsApp.');
-          else showToast('✓ Enviado al cliente para firmar.');
+          else { setStatus('', ''); showToast('✓ Enviado al cliente para firmar.'); } // SCRUM-2202h · la duda de antes ya no es verdad
           cta.disabled = false; cta.textContent = orig; // el albarán sigue emitido: no se refresca
         } else if (nextAct.kind === 'emitir') {
           await apiRequest(`/admin/albaranes/${nextAct.albaranId}/emitir`, { method: 'POST' });
