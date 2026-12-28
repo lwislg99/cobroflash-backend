@@ -2281,3 +2281,55 @@ model UsoIa {
   @@index([merchantId, mes, origen])
   @@map("usos_ia")
 }
+
+/// SCRUM-2198aj · LA CUOTA DE UNA INSTALACIÓN: qué se factura en cada periodo. Una por instalación. Cuelga de
+/// `Equipment` y no de `MaintenancePlan`: una instalación puede tener dos planes (anual y trimestral) y una sola cuota.
+/// El cliente no se guarda: es el de la instalación. Sin clave ajena, como los planes (SCRUM-192): borra el código.
+model MaintenanceFee {
+  id               Int       @id @default(autoincrement())
+  merchantId       Int       @map("merchant_id")
+  equipmentId      Int       @map("equipment_id")
+  /// Uno o varios conceptos: [{concept, qty, price, tax}] con la forma de `Invoice.lines`: precio SIN IVA en euros y `tax` en FRACCIÓN
+  /// (0.21). Es el importe de UN periodo, no el del año.
+  lines            Json
+  /// Meses que dura un periodo.
+  intervalMonths   Int       @map("interval_months")
+  /// Primer día que factura YaQu. NULL = no consta hasta cuándo está facturado: no se puede emitir.
+  firstPeriodStart DateTime? @map("first_period_start") @db.Date
+  /// Cuándo sale en «toca facturar»: 'al_empezar' | 'al_acabar' | 'tras_revision' (pasados unos días de la revisión).
+  /// Solo ordena la lista: no emite ni avisa, y no cambia qué días cubre el periodo.
+  billWhen         String    @map("bill_when")
+  /// ¿El cambio de batería va en la cuota? NULL = no consta. Solo avisa: no decide importes.
+  batteryIncluded  Boolean?  @map("battery_included")
+  /// Baja: último día con contrato. NULL = sigue.
+  endsOn           DateTime? @map("ends_on") @db.Date
+  /// Importación que trajo la CUOTA (puede ser otra que la de la instalación). NULL = a mano.
+  importLote       String?   @map("import_lote")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([merchantId, equipmentId])
+  @@map("maintenance_fees")
+}
+
+/// SCRUM-2198aj · UN PERIODO DE UNA CUOTA. Libre = `invoiceId` y `closedAs` a NULL. Se toma con un `updateMany` que
+/// exige que esté libre, en la transacción que emite. Anular la factura lo deja libre, con sus mismas fechas.
+/// El índice único impide repetir el comienzo. Que dos periodos no se SOLAPEN lo impide el código: todo el que
+/// escribe periodos bloquea antes la fila de su cuota.
+model MaintenanceFeePeriod {
+  id          Int      @id @default(autoincrement())
+  merchantId  Int      @map("merchant_id")
+  feeId       Int      @map("fee_id")
+  periodStart DateTime @map("period_start") @db.Date
+  /// Último día que cubre, incluido.
+  periodEnd   DateTime @map("period_end") @db.Date
+  invoiceId   Int?     @map("invoice_id")
+  /// Cerrado sin factura de YaQu: 'fuera_de_yaqu' | 'no_se_cobra'. NULL = no está cerrado así.
+  closedAs    String?  @map("closed_as")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([feeId, periodStart])
+  @@index([merchantId, invoiceId])
+  @@map("maintenance_fee_periods")
+}

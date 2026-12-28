@@ -123,6 +123,8 @@ const MODELOS_POR_MERCHANT = [
   // SCRUM-1732 · `invoicePayment` es FK-RESTRICT hacia `invoice`, `charge` y `merchant`: va antes de
   // los tres, en el mismo sitio que en `ORDEN_BORRADO_MERCHANT` (borradoMerchant.ts).
   'invoicePayment',
+  // SCRUM-2198ak · la cuota de una instalación y sus periodos: COLUMNA SUELTA, sin FK. Del grupo MUDO.
+  'maintenanceFeePeriod', 'maintenanceFee',
   // SCRUM-2198 · las listas de comprobación: COLUMNA SUELTA, sin FK. Del grupo MUDO.
   'albaran', 'maintenancePlan', 'maintenanceChecklist', 'invoice', 'charge', 'job', 'quote', 'quoteRequest',
   'botSession', 'quoteTemplate', 'expense', 'fiscalPlazoEstado', 'product', 'provider', 'authSession',

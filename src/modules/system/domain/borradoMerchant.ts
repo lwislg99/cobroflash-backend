@@ -105,6 +105,8 @@ export const ORDEN_BORRADO_MERCHANT: readonly string[] = [
   // SCRUM-1732 · `invoicePayment` antes que `invoice` y `charge`: cuelga de los dos con FK RESTRICT.
   // SCRUM-2198 · `maintenancePlan` va DESPUÉS de `job`, que desde ahora le apunta por `maintenance_plan_id` SIN FK;
   // y `maintenanceChecklist` después de él, que le apunta por `checklist_id`, también SIN FK.
+  // SCRUM-2198ak · la cuota de una instalación y sus periodos, SIN FK: el periodo apunta a su cuota y a `invoice`; la cuota, a `equipment`.
+  'maintenanceFeePeriod', 'maintenanceFee',
   'invoicePayment', 'albaran', 'invoice', 'charge', 'job', 'maintenancePlan', 'maintenanceChecklist', 'quote', 'quoteRequest',
   // Catálogo y operativa: nadie cuelga de ellos a estas alturas.
   'quoteTemplate', 'expense', 'fiscalPlazoEstado', 'product', 'provider', 'authSession', 'teamMember',

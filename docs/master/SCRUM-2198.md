@@ -1630,3 +1630,38 @@ desde la anterior. Todo detrás de `MAINTENANCE_ENABLED`, solo para el administr
 - 🟠 El historial no dice quién hizo las firmadas en YaQu: lo dice su trabajo.
 - 🟠 La última revisión que trajo un Excel no es una fila del historial: solo consta su fecha.
 - 🟠 Una instalación traída de un Excel con una revisión apuntada ya no se quita al deshacer esa importación, aunque la revisión se deshaga después.
+
+## 2198ak · La cuota de mantenimiento de cada instalación
+
+**Puesto:** S5 · **Rama:** `scrum-2198ak-cuota-en-la-ficha` · 28-dic-2026
+**Medido contra:** `origin/main` = `ef491f42a3555e9e8eeb32d52345fef7d0ab7735` · 2026-12-28T19:10:00Z
+**Skill UI:** cargada (`yaqu-premium-ui`)
+A9: comprobación → `tests/scrum2198ak-servidor.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ak-servidor.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ak-pantalla.test.mjs`
+
+Apagado detrás de `MAINTENANCE_ENABLED`. **No hace ninguna factura, no avisa y no manda nada.**
+Las tablas son las de `docs/sql/despliegue/0010-scrum-2198aj-cuotas-de-mantenimiento.sql`, que no se toca.
+
+**Listas de pruebas a las que se añade** (frases de Luis: 2026-12-27T02:00:24.823Z, uuid `8a9b891f-2008-4b33-ac4d-d81dd091ef6f`, y 2026-12-28T17:13:22.412Z, uuid
+`27e4fbb3-acdf-448e-bbb6-c26cefce7b48`, SCRUM-2198 c.25357): el censo de datos personales, la limpieza de `withMerchant`, la base simulada de `scrum2198d` y los
+gateados de `scrum419`. Ninguna deja de comprobar nada.
+
+- **Una cuota por instalación**, en su propia ruta: `GET`, `PUT` y `DELETE /admin/maintenance/instalaciones/:id/cuota`. Fuera de la ficha a propósito: lleva
+  precios, solo los ve el administrador, y así no se cuelan en otra respuesta. Un detector no lleva cuota.
+- **Conceptos como las líneas de una factura:** cantidad, precio sin IVA e IVA. El total de la pantalla se suma y se redondea como lo hará la factura.
+- **Cuándo se factura se elige siempre**, sin valor puesto. «Cada 12 meses» sí viene puesto al crearla.
+- **Dos personas a la vez:** quien guarda segundo recibe un aviso y sigue viendo lo suyo. Repetir lo mismo no escribe otra vez.
+- **Si no llega la respuesta**, se dice que no se sabe y no se pierde nada. Al reintentar, lo que sí llegó no se toma por cambio de otra persona.
+- **Quitarla** se lleva sus periodos sin cobrar. Con alguno facturado o cerrado no se puede: para eso está la fecha de baja.
+- **Al borrar** la instalación, su cliente o la empresa, se va la cuota. Una con cuota no puede pasar a ser detector, y al deshacer una importación se queda.
+- Entra en la descarga de datos, en la copia diaria y en `docs/sql/deriva-prod.sql`.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-cuota-en-la-ficha.md`.
+
+### Límites
+
+- 🟠 Nada crea periodos todavía: esta pieza solo los cuenta y los borra. Qué pasa con ellos si se cambia cada cuánto se cobra o desde cuándo, lo decide la que los cree.
+- 🟠 «Aparece para facturar una semana antes» y «YaQu las pondrá en cada factura» dicen lo que harán las piezas siguientes: no se enciende sin ellas.
+- 🟠 Al borrar una instalación o un cliente, la pregunta de confirmación no nombra la cuota que se va con ellos.
+- 🟠 No queda apuntado quién cambió la cuota ni cuánto valía antes.
+- 🟠 Con «atrás» del navegador se sale sin preguntar por los cambios, como en el editor de listas.

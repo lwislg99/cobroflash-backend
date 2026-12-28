@@ -23,7 +23,7 @@ import { TEXTO_MAX, type AparatoLeido, type InstalacionLeida, type RolInstalacio
 const LOTES_MAX = 50;
 type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equipment' | 'maintenanceChecklist'>;
 /** Lo que se lee para saber qué lotes hay y qué se puede quitar. No pide una transacción: solo lee. */
-type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'job' | 'parteTrabajo' | 'albaran'>;
+type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'maintenanceFee' | 'job' | 'parteTrabajo' | 'albaran'>;
 export type PlanLeido = Plan<RolInstalacion, InstalacionLeida>;
 /** `mesesSiNoDice`: cada cuánto se revisa lo que el Excel no dice. Lo contesta la persona; sin eso, esas filas van sin plan. */
 export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean };
@@ -395,6 +395,8 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
   });
   const partes = await db.parteTrabajo.findMany(usan);
   const albaranes = await db.albaran.findMany(usan);
+  // SCRUM-2198ak · la cuota se pone a mano después: borrarla con la alarma sería perder un precio escrito.
+  const conCuota = new Set((await db.maintenanceFee.findMany({ where: { merchantId }, select: { equipmentId: true } })).map((c) => c.equipmentId));
 
   const editado = (e: { createdAt: Date; updatedAt: Date }) => e.updatedAt.getTime() !== e.createdAt.getTime();
   const hijosDe = agrupar([...delLote.filter((e) => e.parentId !== null), ...anadidos], (e) => [String(e.parentId)]);
@@ -413,7 +415,7 @@ export async function previaDeDeshacer(db: LectorDelLote, merchantId: number, lo
       tiene_albaranes: todo.some((e) => conAlbaran.has(e.id)),
       detectores_anadidos: elementos.some((e) => e.importLote !== lote),
       plan_anadido: sus.some((p) => p.createdAt.getTime() !== r.createdAt.getTime()),
-      editada: todo.some((e) => e.importLote === lote && editado(e)) || sus.some((p) => p.createdAt.getTime() === r.createdAt.getTime() && editado(p)),
+      editada: conCuota.has(r.id) || todo.some((e) => e.importLote === lote && editado(e)) || sus.some((p) => p.createdAt.getTime() === r.createdAt.getTime() && editado(p)),
     }).flatMap(([motivo, si]) => (si ? [motivo] : []));
     if (motivos.length > 0) seQuedan.push({ id: r.id, name: r.name, motivos });
     else seQuitan.push({ id: r.id, name: r.name, elementos: elementos.map((e) => e.id), planes: sus.map((p) => p.id) });
