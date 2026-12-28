@@ -3,6 +3,9 @@
 // La vista de verdad en el banco, pulsando, con el servidor de mentira que devuelve lo que devuelve
 // `maintenance.routes.ts`. Lo que importa: apagado no se enseña ni se pide nada; un fallo no se lee como «no vence
 // nada»; y dos personas editando la misma lista no se pisan.
+// La hora de una visita se pinta con la del aparato, y el del profesional está en Madrid (como en scrum1672).
+process.env.TZ = 'Europe/Madrid';
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
