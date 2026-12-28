@@ -188,7 +188,7 @@ function pideAvisoDeVisitaNueva(partes) {
  *
  * Sin `jobsModal` LANZA: quien llama enseña su aviso de fallo y no se crea nada sin preguntar.
  */
-function avisarDeVisitaNueva(alCrear) {
+function avisarDeVisitaNueva(alCrear, boton) {
   if (typeof window.jobsModal !== 'function') throw new Error('sin_modal_de_trabajos');
   const cuerpo = document.createElement('div');
   cuerpo.className = 'jobs-modal-cuerpo';
@@ -196,18 +196,16 @@ function avisarDeVisitaNueva(alCrear) {
   frase.className = 'jobs-modal-vacio';
   frase.textContent = AVISO_VISITA_NUEVA.cuerpo;
   cuerpo.appendChild(frase);
-  let crear = null;
   window.jobsModal(AVISO_VISITA_NUEVA.titulo, cuerpo, (pie, cerrar) => {
-    crear = document.createElement('button');
+    const crear = document.createElement('button');
     crear.className = 'btn-primary btn-sm';
     crear.setAttribute('data-crear-parte-nuevo', '1');
     crear.textContent = AVISO_VISITA_NUEVA.crear;
     // Se cierra ANTES de crear, como «Agendar»: con el aviso fuera no cabe un segundo clic.
     crear.addEventListener('click', () => { cerrar(); alCrear(); });
     pie.appendChild(crear);
-  });
-  // El foco entra en el diálogo: quien va con teclado no se queda detrás del velo.
-  setTimeout(() => { if (crear && typeof crear.focus === 'function') crear.focus(); }, 0);
+  }, boton);
+  // SCRUM-1762bg · el foco lo mete `jobsModal`, en la ventana y no en «Crear parte nuevo»: un Intro aún apretado creaba el parte.
 }
 
 // ── SCRUM-1900c · ABRIR EL PARTE ES EMPEZAR EL TRABAJO (variante B, SCRUM-1900 c.23099) ───────────
@@ -343,7 +341,7 @@ async function abrirParteDelTrabajo(job, o) {
     }
     if (pideAvisoDeVisitaNueva(suyos)) {
       // SCRUM-1751 · el último está FIRMADO y no hay borrador: crear es empezar OTRA visita.
-      avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFallo));
+      avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFallo), boton);
     } else {
       await crearElParte();
     }
