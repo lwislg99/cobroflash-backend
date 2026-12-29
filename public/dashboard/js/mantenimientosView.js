@@ -15,7 +15,7 @@
     pestanas: 'Mantenimientos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     vence: 'Lo que vence', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     instalaciones: 'Instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
-    cuotas: 'Cuotas', // [PENDIENTE microcopy oficial]
+    cuotas: 'Cuotas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25399)
     listas: 'Listas de revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     volver: '← Volver', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     verMas: 'Ver más', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
@@ -141,7 +141,7 @@
   const FILTROS = {
     estado: 'Estado', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     vence: 'Vence', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
-    empieza: 'El periodo empieza', // [PENDIENTE microcopy oficial]
+    empieza: 'El periodo empieza', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25399)
     cliente: 'Cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     poblacion: 'Población', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     revision: 'Revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)

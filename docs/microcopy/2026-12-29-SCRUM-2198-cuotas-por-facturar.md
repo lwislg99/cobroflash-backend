@@ -1,6 +1,6 @@
 # Las cuotas por facturar, de toda la empresa
 
-**Estado:** PROPUESTA. Pendiente de firma del orquestador, con el número de su comentario en SCRUM-2198.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-29 — SCRUM-2198 comentario 25399.
 
 Se pintan en `public/dashboard/js/cuotasPorFacturar.js`, en la pestaña «Cuotas» de «Mantenimientos». Solo la ve el administrador, y solo con el
 interruptor de mantenimientos encendido en su empresa. Hoy está apagado. «Cancelar», «← Volver», «Elige», «Instalación y cliente», «Población»,
@@ -98,9 +98,9 @@ En `public/dashboard/js/mantenimientosView.js`:
 | `yaEstaba` | Ya estaba facturada |
 | `noEmitida` | No emitida |
 | `noConsta` | No consta que haya salido |
-| `noConstaAyuda` | Se cortó la conexión. Si la repites y ya estaba emitida, no se hace otra. |
+| `noConstaAyuda` | Algo falló al emitirla. Si la repites y ya estaba emitida, no se hace otra. |
 | `noSeSabe` | No se sabe si ha salido |
-| `noSeSabeAyuda` | Se cortó la conexión. Míralo antes de seguir. |
+| `noSeSabeAyuda` | Algo falló al emitirla. Míralo antes de seguir. |
 | `mirar` | Mirar si ha salido |
 | `repetir` | Volver a intentarlo |
 | `seguirUna` | Emitir la que falta |
@@ -113,4 +113,8 @@ En `public/dashboard/js/mantenimientosView.js`:
 | `variasDudas` | {n} sin saber si han salido |
 | `pendientes` | {n} sin emitir |
 | `salisteAMedias` | Has salido y no se emiten más. Quedan {n} sin emitir. |
-| `generico` | No se ha podido emitir. Vuelve a intentarlo. |
+| `generico` | No se ha podido emitir. |
+| `unaYa` | 1 ya estaba facturada |
+| `variasYa` | {n} ya estaban facturadas |
+| `salisteEnDuda` | Has salido sin saber si la última factura ha salido. Mira cómo está antes de repetirla. |
+| `salisteSinSalir` | Has salido y la última factura no se ha emitido. |

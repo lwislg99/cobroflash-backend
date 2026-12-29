@@ -1790,11 +1790,13 @@ botón de emitir está apagado. Se puede repasar y marcar. Todo va detrás de `M
 - **Pestaña «Cuotas»:** se filtra mientras se escribe, se eligen varias con su total y se repasan. Lo elegido aguanta los filtros y el «atrás».
 - **Una factura por instalación, en serie**, con la ruta que ya había y lo que se estaba viendo: periodo, total y versión. No hay emisión en bloque en el servidor.
 - **Se puede parar** entre una y otra. Salir de la pantalla también para.
+- **Solo se sigue con las demás si lo que falla es de ESA cuota.** Con cualquier otra respuesta la serie se para, y las que quedan siguen elegidas.
 - **Si no se sabe si salió**, se vuelve a leer su periodo, la serie se para y se ofrece repetir a mano. Repetirla no hace dos: el servidor contesta cuál tiene.
 - **«Ya facturado fuera de YaQu» y «No se cobra»**, en su fila, sin recargar y con «Deshacer».
 - No avisa a nadie y no hay nada automático. Sin cambios de esquema ni en el camino de emisión.
 - Medido con 2.500 instalaciones en Postgres local: 0,2 s la lista y cada filtro. Con todas las cuotas mensuales desde hace cinco años, 1 s.
-- Textos, sin firmar: `docs/microcopy/2026-12-29-SCRUM-2198-cuotas-por-facturar.md`.
+  Con las 2.500 del mismo cliente y revisiones de fuera, 0,2 s (eran 2 s): a cada instalación se le dan solo los apuntes de sus planes.
+- Textos, firmados en SCRUM-2198 comentario 25399: `docs/microcopy/2026-12-29-SCRUM-2198-cuotas-por-facturar.md`.
 
 **Pruebas que ya existían y a las que solo se añade:** las listas de `scrum389`, `scrum419` y `_banco-vistas`; y las tres rutas de la cuota pasan a `retiradas` en
 `scripts/_sin-consumir-declarados.json`, porque ya las usa una pantalla.
@@ -1802,6 +1804,10 @@ botón de emitir está apagado. Se puede repasar y marcar. Todo va detrás de `M
 ### Límites
 
 - 🟠 Sale un periodo por instalación. Con varios atrasados se dice cuántos más hay, y se facturan volviendo a la lista.
+- 🟠 Si toca un periodo y hay otro MÁS ANTIGUO que no se puede facturar (espera su revisión, o es de antes de cambiar cada cuánto se cobra), el antiguo no se ve
+  aquí hasta que se factura o se marca el que toca. El servidor sí lo da al pedir los periodos de esa instalación, pero ninguna pantalla lo pinta.
+- 🟠 Marcar y deshacer no llevan versión. Antes de deshacer se vuelve a leer, y si la marca ya no es la que se puso no se quita. Quedan dos huecos: que otra persona
+  la cambie entre esa lectura y el guardado, o que haya puesto la misma. Marcar no lo mira antes: gana lo último que se guarda. Una factura no se pisa nunca.
 - 🟠 «Elegir las que se ven» son las cargadas: con más de 200, «Ver más» antes.
 - 🟠 Al marcar una, las cifras de arriba no cambian hasta volver a pedir la lista.
 - 🟠 Al recargar la página se pierde lo elegido. Lo ya emitido deja de salir en la lista.

@@ -80,9 +80,18 @@ async function baseYaLeida(merchantId: number) {
   ]);
   const db = {
     maintenanceFee: mesa(cuotas, 'equipmentId'), maintenanceFeePeriod: mesa(periodos, 'feeId'), maintenancePlan: mesa(planes, 'id', 'equipmentId'),
-    job: mesa(trabajos, 'maintenancePlanId'), customerEvent: mesa(deFuera, 'customerId'),
+    job: mesa(trabajos, 'maintenancePlanId'),
   };
-  return { cuotas, db: db as unknown as Parameters<typeof leerPeriodos>[0] };
+  // Lo apuntado de fuera se guarda por CLIENTE y su plan va dentro de `meta`, así que quien lo lee recorre todo lo del cliente. A cada
+  // instalación se le dan solo los apuntes de sus planes: con todas del mismo cliente, si no, serían las instalaciones al cuadrado.
+  const porPlan = new Map<unknown, typeof deFuera>();
+  for (const e of deFuera) { const plan = (e.meta as { planId?: unknown } | null)?.planId; const suyos = porPlan.get(plan); if (suyos) suyos.push(e); else porPlan.set(plan, [e]); }
+  const susPlanes = new Map<unknown, number[]>();
+  for (const p of planes) { const suyos = susPlanes.get(p.equipmentId); if (suyos) suyos.push(p.id); else susPlanes.set(p.equipmentId, [p.id]); }
+  const dbDe = (equipmentId: number) => ({
+    ...db, customerEvent: mesa((susPlanes.get(equipmentId) ?? []).flatMap((id) => porPlan.get(id) ?? [])),
+  }) as unknown as Parameters<typeof leerPeriodos>[0];
+  return { cuotas, dbDe };
 }
 
 // ── Una fila por instalación ─────────────────────────────────────────────────────────────────────────
@@ -126,10 +135,10 @@ export type CuotaDeLaLista = NonNullable<ReturnType<typeof filaDeCuota>>;
 
 /** Las cuotas de la empresa con algo pendiente, por instalación, y el día de hoy en su zona. */
 export async function cuotasPendientes(merchantId: number, zona: string): Promise<Map<number, CuotaDeLaLista>> {
-  const { cuotas, db } = await baseYaLeida(merchantId);
+  const { cuotas, dbDe } = await baseYaLeida(merchantId);
   const filas = new Map<number, CuotaDeLaLista>();
   for (const { equipmentId } of cuotas) {
-    const leida = await leerPeriodos(db, merchantId, equipmentId, zona);
+    const leida = await leerPeriodos(dbDe(equipmentId), merchantId, equipmentId, zona);
     const fila = leida && filaDeCuota(leida);
     if (fila) filas.set(equipmentId, fila);
   }
@@ -137,13 +146,17 @@ export async function cuotasPendientes(merchantId: number, zona: string): Promis
 }
 
 /** Lo que le pasa a UNA cuota. Lo demás que contesta quien factura vale para toda la empresa. */
-const DE_UNA_CUOTA: readonly unknown[] = [null, 'sin_cuota', 'falta_primer_dia', ERROR_SIN_LINEAS, ERROR_TIPO_IVA_NO_EMITIBLE, ERROR_CAUSA_LINEA_NO_EMITIBLE];
+const DE_UNA_CUOTA: readonly unknown[] = [null, 'falta_primer_dia', ERROR_SIN_LINEAS, ERROR_TIPO_IVA_NO_EMITIBLE, ERROR_CAUSA_LINEA_NO_EMITIBLE];
 
 /**
  * Por qué esta empresa no puede facturar ninguna cuota, o `null`; y su moneda. Se le pregunta a quien factura, por una instalación
- * cualquiera, porque lo de la empresa es lo primero que mira: aquí no se escribe otra vez quién puede y quién no.
+ * cualquiera, porque lo de la empresa es lo primero que mira: aquí no se escribe otra vez quién puede y quién no. Si esa la acaban de
+ * borrar, o su cuota, se pregunta por otra. Tras unas pocas se deja sin saber: quien factura lo vuelve a mirar.
  */
-export async function loQueImpideATodas(merchantId: number, equipmentId: number) {
-  const { blockedBy, amount } = await loQueTocaFacturar(merchantId, equipmentId);
-  return { blockedBy: DE_UNA_CUOTA.includes(blockedBy) ? null : blockedBy, currency: amount?.currency ?? null };
+export async function loQueImpideATodas(merchantId: number, instalaciones: readonly number[]) {
+  for (const id of instalaciones.slice(0, 5)) {
+    const dice = await loQueTocaFacturar(merchantId, id).catch((e: { status?: number }) => { if (e.status === 404) return null; throw e; });
+    if (dice?.amount) return { blockedBy: DE_UNA_CUOTA.includes(dice.blockedBy) ? null : dice.blockedBy, currency: dice.amount.currency };
+  }
+  return { blockedBy: null, currency: null };
 }

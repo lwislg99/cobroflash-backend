@@ -247,7 +247,7 @@ export async function buscarCuotas(merchantId: number, puesto: DeCuotas) {
   const zona = await zonaDeLaEmpresa(merchantId);
   const [pendientes, instalaciones] = await Promise.all([cuotasPendientes(merchantId, zona), instalacionesParaFiltrar({ merchantId, parentId: null })]);
   const filas = instalaciones.flatMap((i) => { const cuota = pendientes.get(i.id); return cuota ? [{ ...cuota, i, buscable: i.buscable }] : []; });
-  const empresa = filas.length > 0 ? await loQueImpideATodas(merchantId, filas[0].i.id) : { blockedBy: null, currency: null };
+  const empresa = await loQueImpideATodas(merchantId, filas.map((f) => f.i.id));
   const porPoblacion = opcionesDeTexto(filas.map((f) => f.i.city));
   const { desde, hasta, orden } = puesto;
   const enFecha = ({ periodStart: dia }: { periodStart: string | null }) => (!desde && !hasta) || (dia !== null && (!desde || dia >= desde) && (!hasta || dia <= hasta));

@@ -30,7 +30,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '(!hasta || dia <= hasta)', a: '(!hasta || dia < hasta)', cae: 'SCRUM-2198ar S6' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '(dia !== null && ', a: '(dia === null || ', cae: 'SCRUM-2198ar S6' },
   { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'ESTADO_DE_CUOTA.indexOf(a.estado) - ESTADO_DE_CUOTA.indexOf(b.estado) || ', a: '', cae: 'SCRUM-2198ar S7' },
-  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'DE_UNA_CUOTA.includes(blockedBy) ? null : blockedBy', a: 'blockedBy', cae: 'SCRUM-2198ar S8' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'DE_UNA_CUOTA.includes(dice.blockedBy) ? null : dice.blockedBy', a: 'dice.blockedBy', cae: 'SCRUM-2198ar S8' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'flatMap((id) => porPlan.get(id) ?? [])', a: 'flatMap((id) => (porPlan.has(id) ? deFuera : []))', cae: 'SCRUM-2198ar S9' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (e.status === 404) return null; throw e;', a: 'throw e;', cae: 'SCRUM-2198ar S10' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (dice?.amount) return', a: 'if (dice) return', cae: 'SCRUM-2198ar S10' },
 ];
 
 const HOY = '2026-12-28';
@@ -58,9 +61,9 @@ const ids = (r) => r.cuotas.map((c) => c.id);
 
 let n;
 /** Una instalación con su cuota. `planes`, `trabajos` y `fuera`, para las que se facturan tras la revisión. */
-function instalacion({ nombre, cliente = 'Los Olivos', ciudad = 'Getafe', de = NEGOCIO, periodos = [], planes = [], trabajos = [], fuera = [], ...cuota } = {}) {
-  const id = ++n, T = base.tablas, customerId = 50000 + id;
-  T.customer.push({ id: customerId, merchantId: de, name: cliente, billingCity: ciudad });
+function instalacion({ nombre, cliente = 'Los Olivos', ciudad = 'Getafe', de = NEGOCIO, periodos = [], planes = [], trabajos = [], fuera = [], delCliente, ...cuota } = {}) {
+  const id = ++n, T = base.tablas, customerId = delCliente ?? 50000 + id;
+  if (!delCliente) T.customer.push({ id: customerId, merchantId: de, name: cliente, billingCity: ciudad });
   T.equipment.push({ id, merchantId: de, customerId, customerSiteId: null, parentId: null, name: nombre ?? `Central ${id}`, type: 'alarma', contractRef: `C-${id}`, customer: { name: cliente, billingCity: ciudad } });
   if (cuota.sinCuota) return id;
   const c = { lines: LINEAS, intervalMonths: 12, firstPeriodStart: '2026-01-01', billWhen: 'al_empezar', batteryIncluded: null, endsOn: null, ...cuota };
@@ -215,4 +218,42 @@ test('SCRUM-2198ar S8 · dice si la empresa no puede facturar, y no lo confunde 
   assert.equal((await lista()).blockedBy, 'sii_declarado');
   assert.equal(base.tablas.invoice.length + base.tablas.maintenanceFeePeriod.length + base.tablas.auditLog.length, 0, 'solo lee');
   assert.equal((await lista()).hoy, HOY);
+});
+
+test('SCRUM-2198ar S9 · 🔴 con todas las instalaciones del mismo cliente, cada una mira solo sus revisiones de fuera, y sale lo mismo', async () => {
+  const primera = instalacion({ billWhen: 'tras_revision', planes: [12], fuera: ['2026-05-01'] });
+  const deUno = { delCliente: 50000 + primera, billWhen: 'tras_revision', planes: [12] };
+  for (let i = 0; i < 20; i++) instalacion({ ...deUno, fuera: i % 2 ? ['2026-05-01'] : [] });
+  const modulo = requiere(rutaDe('dist/modules/maintenance/domain/periodosDeCuota.js'));
+  const deVerdad = modulo.leerPeriodos;
+  const miradas = [];
+  modulo.leerPeriodos = (db, ...x) => {
+    if (!db.customerEvent?.findMany || db === requiere(rutaDe('dist/core/db/prisma.js')).prisma) return deVerdad(db, ...x);
+    const customerEvent = { findMany: async (que) => { const filas = await db.customerEvent.findMany(que); miradas.push(filas.length); return filas; } };
+    return deVerdad({ ...db, customerEvent }, ...x);
+  };
+  let r;
+  try { r = await lista(); } finally { modulo.leerPeriodos = deVerdad; }
+  assert.equal(miradas.length, 21, 'CIEGO');
+  assert.equal(miradas.reduce((a, b) => a + b, 0), 11, 'tantas como hay, y no por cada instalación');
+  assert.deepEqual(r.opciones.estado.map((o) => o.n), [11, 0, 10, 0]);
+  for (const c of r.cuotas) {
+    const suyo = (await pedir(`/instalaciones/${c.id}/cuota/periodos`)).cuerpo.periods.find((p) => p.periodStart === c.periodStart);
+    assert.deepEqual([c.state, c.dueOn], [suyo.state, suyo.dueOn]);
+  }
+});
+
+test('SCRUM-2198ar S10 · 🔴 si borran una instalación, o su cuota, mientras se lee la lista, sale igual y dice lo de la empresa', async () => {
+  const modulo = requiere(rutaDe('dist/modules/invoicing/domain/facturaDeLaCuota.js'));
+  const deVerdad = modulo.loQueTocaFacturar;
+  base.tablas.merchant.find((m) => m.id === NEGOCIO).flags = { MAINTENANCE_ENABLED: true };
+  const [una, otra] = [instalacion(), instalacion()];
+  for (const que of ['equipment', 'maintenanceFee']) {
+    const antes = base.tablas[que];
+    modulo.loQueTocaFacturar = (...x) => { base.tablas[que] = antes.filter((f) => (que === 'equipment' ? f.id : f.equipmentId) !== una); return deVerdad(...x); };
+    try {
+      const r = await lista();
+      assert.deepEqual([ids(r), r.blockedBy, r.currency], [[una, otra], 'facturacion_no_disponible', 'EUR'], que);
+    } finally { modulo.loQueTocaFacturar = deVerdad; base.tablas[que] = antes; }
+  }
 });
