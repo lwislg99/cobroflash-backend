@@ -94,7 +94,9 @@ const TRABAJO_Y = (mas, re) => ({ vista: 'renderJobDetailView', id: 9, trabajo: 
 const BIZUM = async (p) => { await p.clic(/^Cobrar por Bizum$|^📲 Confirmar Bizum recibido$/); await espera(700); await p.clic(/^¿Has recibido/); };
 const FACTURAR = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.';
 const CASOS = {
-  'cobrar el resto': { ...TRABAJO_Y({ status: 'terminado', remaining: { amount: 100, currency: 'EUR' } }, /Cobrar el resto/), manda: 'POST /admin/jobs/9/collect-rest', dice: /^No se pudo completar la acción/ },
+  // SCRUM-2202k · sin respuesta clara, la duda y en ámbar. Fundador, 29-dic-2026 16:15:32.387Z, uuid 4245b0e7-9eee-4b0b-a95a-c72b94e31c76: «sí, que al cobrar un trabajo
+  // diga que no sabe si ha salido cuando se corta la conexión, cambia las pruebas que esperan la frase de antes y súbelo».
+  'cobrar el resto': { ...TRABAJO_Y({ status: 'terminado', remaining: { amount: 100, currency: 'EUR' } }, /Cobrar el resto/), manda: 'POST /admin/jobs/9/collect-rest', dice: /^No sabemos si el cobro ha salido\. Míralo en Cobros antes de volver a intentarlo\.$/, tono: 'warning' },
   'emitir el albarán': { ...TRABAJO_Y({ albaranes: [{ ...ALBARAN, estado: 'borrador' }] }, /^Emitir albarán$/), manda: 'POST /admin/albaranes/5/emitir', dice: /^No se pudo completar la acción/ },
   'Bizum en el trabajo': { vista: 'renderJobDetailView', id: 9, trabajo: { invoices: [FACTURA] }, pulsar: BIZUM, manda: 'POST /admin/charges/5/confirm-bizum', dice: /^No se pudo confirmar el Bizum\.$/ },
   'Bizum en la factura': { vista: 'renderInvoiceDetailView', id: 84, pulsar: BIZUM, manda: 'POST /admin/charges/5/confirm-bizum', dice: /^No se pudo confirmar/ },
@@ -113,8 +115,8 @@ test('SCRUM-1762az ① · se sale, se vuelve y falla: el aviso sale una vez, con
     await p.llega();
     assert.equal(p.avisos.length, 1, `🔴 ${cual}: ha fallado y salen ${p.avisos.length} avisos`);
     assert.ok(c.dice.test(p.avisos[0][0]), `🔴 ${cual}: dice «${p.avisos[0][0]}»`);
-    assert.equal(p.avisos[0][1], 'error');
-    assert.deepEqual(p.enPantalla(), [], `🔴 ${cual}: el aviso sale dos veces`);
+    assert.equal(p.avisos[0][1], c.tono ? 'warn' : 'error'); // SCRUM-2202k · la duda de cobrar (cita arriba)
+    assert.deepEqual([...p.enPantalla(), ...p.enPantalla('warning')], [], `🔴 ${cual}: el aviso sale dos veces`);
     assert.deepEqual(p.mandado, [c.manda], `🔴 ${cual}: se ha vuelto a mandar solo`);
   }
 });
@@ -125,7 +127,7 @@ test('SCRUM-1762az ② · sin salir, el aviso sale donde siempre y solo ahí', a
     await p.pintar(c.vista, c.id);
     await c.pulsar(p);
     await p.llega();
-    const puestos = p.enPantalla();
+    const puestos = p.enPantalla(c.tono); // SCRUM-2202k · la duda de cobrar, en ámbar (cita arriba)
     assert.equal(puestos.length, 1, `🔴 ${cual}: en la ficha hay ${puestos.length} avisos`);
     assert.ok(c.dice.test(puestos[0]), `🔴 ${cual}: dice «${puestos[0]}»`);
     assert.deepEqual(p.avisos, [], `🔴 ${cual}: sin salir de la ficha, el aviso sale dos veces`);

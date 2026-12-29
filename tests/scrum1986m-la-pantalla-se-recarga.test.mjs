@@ -92,7 +92,9 @@ async function abrir(cual, ahora, contesta) {
   return {
     boton, posts, preguntas, toasts,
     lecturas: () => lecturas,
-    avisos: () => todos(r.contenedor).filter((x) => String(x.className || '') === 'alert error').map(texto),
+    // SCRUM-2202k · también los ámbar. Fundador, 29-dic-2026 16:55:21.435Z, uuid 1e225d4a-1390-4f60-8066-252a70501f6e: «sí, que esa prueba del cobro
+    // cuente también los avisos en ámbar, y sube el aviso del cobro».
+    avisos: () => todos(r.contenedor).filter((x) => /^alert (error|warning)$/.test(String(x.className || ''))).map(texto),
     async cobrar() {
       await pulsar(boton());
       if (cual === 'presupuesto') return;
