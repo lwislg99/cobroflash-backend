@@ -15,7 +15,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (!filas.length) return no(b, TEXTOS.vacio, b.nombre);', a: '', cae: 'SCRUM-2198au P2' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'const no = (b, frase, control) => { b.plegable.open = true; mal', a: 'const no = (b, frase, control) => { mal', cae: 'SCRUM-2198au P2' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'porBloque.forEach((puntos, nombre) => nuevoBloque(nombre, puntos));', a: 'porBloque.forEach((puntos, nombre) => { nuevoBloque(nombre, puntos).plegable.open = true; });', cae: 'SCRUM-2198au P3' },
-  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (cuantos() >= PUNTOS_MAX) {', a: 'if (false) {', cae: 'SCRUM-2198au P3' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: "if (cuantos() >= PUNTOS_MAX) { window.showToast(rotulos.demasiadosPuntos, 'warn'); return; }", a: '', cae: 'SCRUM-2198au P3' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'caja.insertBefore(b, dir < 0 ? todos[i - 1] : todos[i + 1].nextSibling);', a: 'caja.insertBefore(b, todos[0]);', cae: 'SCRUM-2198au P4' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'destino.filas.appendChild(fila);', a: 'fila.remove();', cae: 'SCRUM-2198au P4' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: "    function cambiado() { if (cerrarMover) cerrarMover(); refrescar(); alCambiar(); }", a: '    function cambiado() { if (cerrarMover) cerrarMover(); refrescar(); }', cae: 'SCRUM-2198au P5' },

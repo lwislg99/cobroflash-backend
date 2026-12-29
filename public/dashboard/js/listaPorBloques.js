@@ -36,6 +36,8 @@
     faltaNombre: 'Ponle un nombre al bloque.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
     repetido: 'Ya hay un bloque que se llama «{bloque}». Cambia el nombre de uno de los dos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
     vacio: 'Este bloque no tiene puntos. Añade uno o quita el bloque.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    nombreLargo: 'Este nombre tiene {hay} letras y caben {max}. Acórtalo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    puntoLargo: 'Este punto tiene {hay} letras y caben {max}. Acórtalo o pártelo en dos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
   };
 
   const PUNTOS_MAX = 100; // los topes de `validarItems`
@@ -112,7 +114,7 @@
       fila.rotulo = createElement('label', '', '');
       fila.rotulo.htmlFor = `mant-punto-${id}-${p.id}`;
       fila.texto = document.createElement('textarea');
-      Object.assign(fila.texto, { id: fila.rotulo.htmlFor, rows: 2, maxLength: TEXTO_MAX, value: p.texto });
+      Object.assign(fila.texto, { id: fila.rotulo.htmlFor, rows: p.texto.length > TEXTO_MAX ? 6 : 2, maxLength: TEXTO_MAX, value: p.texto });
       // Un punto es una línea: «Intro» pasa al siguiente, que nace debajo.
       fila.texto.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
@@ -284,20 +286,58 @@
         const filas = puntosDe(b);
         if (!seccion && !filas.length) continue;
         if (!seccion) return no(b, TEXTOS.faltaNombre, b.nombre);
+        if (seccion.length > NOMBRE_MAX) return no(b, poner(TEXTOS.nombreLargo, { hay: seccion.length, max: NOMBRE_MAX }), b.nombre);
         if (nombres.has(seccion)) return no(b, poner(TEXTOS.repetido, { bloque: seccion }), b.nombre);
         nombres.add(seccion);
         if (!filas.length) return no(b, TEXTOS.vacio, b.nombre);
         for (const f of filas) {
           const texto = limpio(f.texto.value);
           if (!texto) return no(b, rotulos.puntoVacio, f.texto);
+          if (texto.length > TEXTO_MAX) return no(b, poner(TEXTOS.puntoLargo, { hay: texto.length, max: TEXTO_MAX }), f.texto);
           todo.push({ id: f.dataset.punto, seccion, texto, ambito: f.cada.checked ? 'elemento' : 'instalacion' });
         }
       }
       if (!todo.length) { mal(rotulos.sinPuntos, null); return null; }
+      if (todo.length > PUNTOS_MAX) { mal(rotulos.demasiadosPuntos, null); return null; }
       return todo;
     }
-    return { nodo, leer };
+
+    // ── SCRUM-2198ax · Para el repaso de una lista traída (`traerLista.js`): qué hay, qué falta, ir a un sitio y añadir un punto ──
+    const filaDe = (suId) => bloques().flatMap(puntosDe).find((f) => f.dataset.punto === suId);
+    const ir = (b, control) => { b.plegable.open = true; enfocar(control); if (control.scrollIntoView) control.scrollIntoView({ block: 'center' }); };
+    const irAFila = (f) => ir(f.closest('[data-bloque]'), f.texto);
+    return {
+      nodo,
+      leer,
+      cuantos,
+      resumen: () => resumen.textContent,
+      /** Lo que dice ahora un punto, o `null` si ya no está. */
+      texto: (suId) => { const f = filaDe(suId); return f ? limpio(f.texto.value) : null; },
+      irAPunto: (suId) => { const f = filaDe(suId); if (f) irAFila(f); },
+      irAlUltimo: () => irAFila(bloques().flatMap(puntosDe).at(-1)),
+      /** Lo que no cabe y los bloques con puntos y sin nombre, en su orden: `{ que, texto, hay, ir }`. */
+      porArreglar: () => bloques().flatMap((b) => {
+        const nombre = limpio(b.nombre.value);
+        const filas = puntosDe(b);
+        const suyo = nombre ? nombre.length > NOMBRE_MAX : filas.length > 0;
+        return [
+          ...(suyo ? [{ que: 'nombre', texto: nombre, hay: nombre.length, ir: () => ir(b, b.nombre) }] : []),
+          ...filas.map((f) => [f, limpio(f.texto.value)]).filter(([, texto]) => texto.length > TEXTO_MAX)
+            .map(([f, texto]) => ({ que: 'punto', texto, hay: texto.length, ir: () => irAFila(f) })),
+        ];
+      }),
+      /** Un punto nuevo ya escrito, detrás de `trasId` o el primero de todos. Da el nombre de su bloque, o `null` si no caben más. */
+      meter(texto, trasId) {
+        if (cuantos() >= PUNTOS_MAX) { window.showToast(rotulos.demasiadosPuntos, 'warn'); return null; }
+        const detras = trasId && filaDe(trasId);
+        const b = detras ? detras.closest('[data-bloque]') : bloques()[0] || nuevoBloque('', []);
+        b.filas.insertBefore(filaDePunto({ id: idLibre(), texto: limpio(texto), ambito: 'instalacion' }), detras ? detras.nextSibling : b.filas.firstChild);
+        cambiado();
+        return comoSeLlama(b);
+      },
+    };
   }
 
+  listaPorBloques.TOPES = { PUNTOS_MAX, NOMBRE_MAX, TEXTO_MAX };
   window.listaPorBloques = listaPorBloques;
 })();
