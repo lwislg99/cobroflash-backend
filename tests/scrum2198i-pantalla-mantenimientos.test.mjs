@@ -74,7 +74,9 @@ test('SCRUM-2198i · 🔴 al entrar se ve lo que vence: cuánto falta, qué, dó
   assert.deepEqual(p.pedidas, ['GET /admin/maintenance/revisiones/buscar?pagina=1'], '🔴 al entrar pide otra cosa');
   const filas = p.nodos().filter((n) => n.tagName === 'TR' && n.dataset.instalacion).map(plano);
   assert.equal(filas.length, 3);
-  assert.match(filas[0], /^Hace 7 días 20\/12\/2026 Nave norte .*Los Olivos.*Getafe C\/ Mayor 3 Revisión anual de alarma Plazo máximo superado – Crear visita$/);
+  // SCRUM-2198ao: la fila gana «Ya está hecha». Cambio autorizado por Luis el 29-dic-2026, 16:15:23Z (88a8bd5a-295d-46fd-894f-2fff9380b9a2):
+  // «sí, sube apagado el botón «Ya está hecha» y cambia esa línea de la prueba».
+  assert.match(filas[0], /^Hace 7 días 20\/12\/2026 Nave norte .*Los Olivos.*Getafe C\/ Mayor 3 Revisión anual de alarma Plazo máximo superado – Crear visita Ya está hecha$/);
   assert.match(filas[1], /^Hoy 27\/12\/2026 Oficina .*29\/12, \d\d:30 Visita Israel Ver la visita$/);
   assert.match(filas[2], /^En 7 meses 27\/07\/2027 Tienda Los Olivos Revisión anual/, '🔴 sin población se inventa algo');
   assert.doesNotMatch(filas[1] + filas[2], /Plazo máximo superado/, '🔴 se avisa del plazo donde no toca');

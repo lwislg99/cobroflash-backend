@@ -106,11 +106,16 @@ const CENSO = {
   // SCRUM-1780c · la factura desde el parte firmado (GO del fundador, SCRUM-1780 c.22237).
   'src/modules/invoicing/domain/facturaDesdeParte.ts': { veredicto: 'DOCUMENTO', nota: 'el total de UNA factura desde las líneas de UN parte, del mismo desglose que se guarda (SCRUM-1780c)' },
   // SCRUM-1980 F2 · la factura del trabajo (GO del fundador, SCRUM-1980 c.23246): gemela de la de arriba.
+  'src/modules/maintenance/domain/cuotasDelExcel.ts': { veredicto: 'DOCUMENTO', nota: 'lo que sumará UNA factura de la cuota que trae el Excel, para buscar el precio sin IVA que vuelve a dar su importe; no agrega ni guarda totales (SCRUM-2198ap; permiso: SCRUM-1656 c.25120 y SCRUM-2198 c.25369)' },
   'src/modules/invoicing/domain/facturaDelTrabajo.ts': { veredicto: 'DOCUMENTO', nota: 'el total de UNA factura desde las líneas de los partes y gastos elegidos de un trabajo, del mismo desglose que se guarda (SCRUM-1980 F2)' },
   // SCRUM-1980 · llamador NUEVO y del tipo bueno: el importe de CADA parte del trabajo, una llamada por
   // parte, sobre las MISMAS líneas que la factura del parte emitiría (`lineasDelParteParaFactura`). No
   // agrega un periodo ni guarda nada: es el importe orientativo que se enseña antes de elegir.
   'src/modules/jobs/domain/facturableDelTrabajo.ts': { veredicto: 'DOCUMENTO', nota: 'el desglose de UN parte (una llamada por parte) para la selección del «Presupuesto del trabajo»; solo lectura (SCRUM-1980)' },
+  // SCRUM-2198an · la factura de la cuota de mantenimiento (permiso del fundador, SCRUM-2198 c.25357): gemela de `facturaDesdeParte`.
+  'src/modules/invoicing/domain/facturaDeLaCuota.ts': { veredicto: 'DOCUMENTO', nota: 'el total de UNA factura desde las líneas de UNA cuota y UN periodo, del mismo desglose que se guarda; y el mismo importe antes de emitirla (SCRUM-2198an)' },
+  // SCRUM-2198ar · la lista de lo que toca facturar: el importe de CADA cuota, para elegirla.
+  'src/modules/maintenance/domain/cuotasPorFacturar.ts': { veredicto: 'DOCUMENTO', nota: 'lo que sumará UNA factura de UNA cuota, el mismo importe que comprueba quien la emite; no agrega un periodo ni guarda nada; solo lectura (SCRUM-2198ar)' },
 };
 
 test('SCRUM-389 · SUELO: el extractor ENCUENTRA llamadores', () => {

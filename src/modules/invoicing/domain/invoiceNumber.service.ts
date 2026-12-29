@@ -66,11 +66,11 @@ export type OrigenC7 =
   | 'C7-recapitulativa'  // recapitulativa mensual
   | 'C7-suelta'          // factura suelta desde admin (A0.5)
   | 'C7-parte'           // SCRUM-1780c · parte de trabajo firmado → factura (GO SCRUM-1780 c.22237)
-  | 'C7-trabajo';        // SCRUM-1980 F2 · partes firmados y gastos de UN trabajo → UNA factura (GO del fundador pedido junto al ALTER)
+  | 'C7-trabajo' | 'C7-mantenimiento'; // SCRUM-2198an · un periodo de la cuota de una instalación → factura (permiso, SCRUM-2198 c.25357) · SCRUM-1980 F2 · partes firmados y gastos de UN trabajo → UNA factura (GO del fundador pedido junto al ALTER)
 
 /** Todos, para que un guard los DERIVE en vez de reescribir la lista. */
 export const ORIGENES_C7: readonly OrigenC7[] = [
-  'C7-parcial', 'C7-albaran', 'C7-recapitulativa', 'C7-suelta', 'C7-parte', 'C7-trabajo',
+  'C7-parcial', 'C7-albaran', 'C7-recapitulativa', 'C7-suelta', 'C7-parte', 'C7-trabajo', 'C7-mantenimiento',
 ] as const;
 
 /**

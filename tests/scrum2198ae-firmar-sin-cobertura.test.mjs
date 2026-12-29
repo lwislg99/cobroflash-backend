@@ -50,7 +50,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteLista.js', de: 'if (vista && !vista.sigueEnPantalla()) vista = null;', a: '', cae: '⑲ las respuestas suben con otro parte' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: `        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
         if (sigueEnPantalla())`, a: '        if (sigueEnPantalla())', cae: '⑳ el pad se abre mientras' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (hayPadDeFirmaAbierto()) subioConElPadAbierto = true; // y se vuelve', a: '// y se vuelve', cae: '㉑ el pad se abre mientras se lee' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (hayPadDeFirmaAbierto()) subioConElPadAbierto = true; // y se vuelve', a: '// y se vuelve', cae: '㉓ una firma entra y' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: `      if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
+      laRechazo = false;`, a: '      laRechazo = false;', cae: '㉑ el pad se abre mientras se lee' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: `        if (hayPadDeFirmaAbierto()) { subioConElPadAbierto = true; return; }
         // Detrás`, a: '        // Detrás', cae: '㉒ con el pad ya abierto' },
 ];
@@ -582,12 +584,30 @@ test('2198ae ㉒ con el pad ya abierto no se lee debajo: se lee al cerrarlo, y e
   const { m } = await contestadoAMedias('tecnico');
   await ruta('/admin/partes/7', { method: 'PATCH', body: JSON.stringify({ notas: 'De la oficina' }) });
   const pad = m.b.mk('p'); pad.setAttribute('data-sp-aviso', '1'); m.b.ctx.document.body.appendChild(pad);
-  const cortar = []; // lo que se lea con el recuadro abierto no llega, y falla ya cerrado
+  const cortar = []; // lo que se lea con el recuadro abierto no llega: si la ficha lo esperase, no diría nada al cerrarlo
   m.movil.antesDeEntregar = (o) => (o.method ? null : new Promise((_r, no) => { cortar.push(() => no(sinRed())); }));
   await m.vuelveLaRed();
   m.movil.antesDeEntregar = null;
-  pad.remove(); m.pads.at(-1).onClose({ confirmada: false });
+  pad.remove(); m.pads.at(-1).onClose({ confirmada: false }); await esperar();
+  assert.equal(m.aviso(), m.T.firmaRechazada);
   for (const c of cortar) c();
   await esperar();
   assert.equal(m.aviso(), m.T.firmaRechazada);
+});
+
+// SCRUM-2198aq · con un rechazo, al cerrar el recuadro también mira `decirElRechazoAqui`. Con una firma que ENTRA solo está esa lectura.
+test('2198ae ㉓ una firma entra y el pad se abre mientras se lee el parte, que falla: al cerrarlo se lee otra vez y deja de faltar', async () => {
+  const { m } = await contestadoAMedias('tecnico');
+  const cortar = [];
+  m.movil.antesDeEntregar = (o) => (o.method ? null : new Promise((_r, no) => { cortar.push(() => no(sinRed())); }));
+  await m.vuelveLaRed();
+  assert.ok(base.fila.firmadoTecnicoAt, 'SUELO: la firma ha entrado');
+  assert.ok(cortar.length, 'SUELO: la ficha está releyendo el parte');
+  const pad = m.b.mk('p'); pad.setAttribute('data-sp-aviso', '1'); m.b.ctx.document.body.appendChild(pad);
+  for (const c of cortar) c();
+  await esperar();
+  m.movil.antesDeEntregar = null;
+  assert.equal(con(m.c, 'data-parte-firmar-tecnico').length, 1, 'SUELO: debajo del recuadro no se ha repintado');
+  pad.remove(); m.pads.at(-1).onClose({ confirmada: false }); await esperar();
+  assert.equal(con(m.c, 'data-parte-firmar-tecnico').length, 0, '🔴 pide otra vez una firma que YaQu ya tiene');
 });

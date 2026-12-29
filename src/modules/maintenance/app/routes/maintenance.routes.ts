@@ -17,14 +17,18 @@ import {
   aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
-import { buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { buscarCuotas, buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { ESTADO_DE_CUOTA } from '../../domain/cuotasPorFacturar'; // SCRUM-2198ar
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
 import { recordAudit } from '../../../system/audit.service';
+import { invalidTipoIva } from '../../../../core/validation/fiscalInput'; // SCRUM-2198ap
 import { cuotaSchema, guardarCuota, leerCuota, quitarCuota } from '../../domain/cuotaDeInstalacion'; // SCRUM-2198ak
 import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHizo } from '../../domain/revisionDeFuera'; // SCRUM-2198am
 import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
+import { cerrarPeriodo, CIERRES, conLaCuotaSujeta, leerPeriodos } from '../../domain/periodosDeCuota'; // SCRUM-2198an
+import { emitirPeriodo, loQueTocaFacturar, verPeriodos } from '../../../invoicing/domain/facturaDeLaCuota'; // SCRUM-2198an
 import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
@@ -455,6 +459,8 @@ const conLaInstalacion = (merchantId: number, id: number, hacer: (tx: Prisma.Tra
     const hecho = await hacer(tx);
     if ('conflicto' in hecho) throw new Rechazo(409, { error: 'version_conflict', details: { fee: hecho.conflicto } });
     if ('conPeriodos' in hecho) throw new Rechazo(409, { error: 'fee_has_periods' });
+    if ('hastaAntes' in hecho) throw noVale('hasta_antes', 'endsOn');
+    if ('noAntesDe' in hecho) throw new Rechazo(409, { error: 'fee_start_before_billed', details: { from: hecho.noAntesDe } }); // SCRUM-2198an
     return hecho;
   });
 
@@ -475,7 +481,8 @@ router.put('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('admin
       lines: req.body?.lines, intervalMonths: req.body?.intervalMonths, firstPeriodStart: req.body?.firstPeriodStart, billWhen: req.body?.billWhen,
       batteryIncluded: req.body?.batteryIncluded, endsOn: req.body?.endsOn, updatedAt: req.body?.updatedAt,
     });
-    return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => guardarCuota(tx, req.merchantId, id, datos)));
+    const hoy = diaNaturalEn(new Date(), await zonaDeLaEmpresa(req.merchantId));
+    return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => guardarCuota(tx, req.merchantId, id, datos, hoy)));
   } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id/cuota', err); }
 });
 
@@ -486,6 +493,53 @@ router.delete('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('ad
     const updatedAt = leerConMotivo(z.iso.datetime({ error: 'version' }), req.query.updatedAt);
     return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => quitarCuota(tx, req.merchantId, id, updatedAt)));
   } catch (err) { return contestarFallo(res, 'DELETE /admin/maintenance/instalaciones/:id/cuota', err); }
+});
+
+// ── SCRUM-2198an · LOS PERIODOS DE LA CUOTA Y SU FACTURA ─────────────────────────────────────────────
+//
+// 🔴 Facturar contesta 409 aunque `MAINTENANCE_ENABLED` esté puesto, mientras los recordatorios automáticos no excluyan estas facturas:
+// `LOS_RECORDATORIOS_LAS_EXCLUYEN`, en `facturaDeLaCuota.ts`.
+
+// GET /admin/maintenance/instalaciones/:id/cuota/periodos — qué toca facturar, con su importe, y si no se puede, por qué
+router.get('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'), verPeriodos);
+
+// POST /admin/maintenance/instalaciones/:id/cuota/facturar — emite UNA factura, la del periodo que se está viendo
+router.post('/instalaciones/:id/cuota/facturar', soloConMantenimientos, requireRole('admin'), emitirPeriodo);
+
+const cierreSchema = z.strictObject({ periodStart: dia, periodEnd: dia, closedAs: z.enum(CIERRES).nullable() });
+
+// PUT /admin/maintenance/instalaciones/:id/cuota/periodos — «facturado fuera de YaQu», «no se cobra», o volver a abrirlo (`closedAs: null`)
+router.put('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const { closedAs, ...dias } = leer(cierreSchema, { periodStart: req.body?.periodStart, periodEnd: req.body?.periodEnd, closedAs: req.body?.closedAs });
+    const merchantId = req.merchantId;
+    const zona = await zonaDeLaEmpresa(merchantId);
+    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await exigirInstalacion(tx, merchantId, id);
+      const cuota = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId: id }, select: { id: true } });
+      if (!cuota) throw new Rechazo(409, { error: 'sin_cuota' });
+      await conLaCuotaSujeta(tx, merchantId, [cuota.id], async (tx: Prisma.TransactionClient) => {
+        const ahora = await leerPeriodos(tx, merchantId, id, zona);
+        const periodo = ahora?.periodos.find((p) => p.periodStart === dias.periodStart && p.periodEnd === dias.periodEnd);
+        if (!periodo || ahora?.feeId !== cuota.id) throw new Rechazo(409, { error: 'cuota_cambiada' });
+        if (periodo.state === 'baja') throw new Rechazo(409, { error: 'periodo_no_facturable', details: { state: periodo.state, dueOn: null } });
+        if (!(await cerrarPeriodo(tx, merchantId, cuota.id, dias, closedAs))) throw new Rechazo(409, { error: 'periodo_ya_facturado' });
+      });
+    });
+    return res.json(await loQueTocaFacturar(merchantId, id));
+  } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id/cuota/periodos', err); }
+});
+
+// ── SCRUM-2198ar · LAS CUOTAS QUE TOCA FACTURAR, DE TODA LA EMPRESA. Solo lee: cada factura se pide aparte, con la ruta de arriba. ──
+const cuotasSchema = z.strictObject({ ...comunes, estado: deEstos(ESTADO_DE_CUOTA), desde: dia.optional(), hasta: dia.optional(), orden: z.enum(ORDEN).default('vence') })
+  .refine(({ desde, hasta }) => !desde || !hasta || desde <= hasta, { path: ['desde'] });
+
+// GET /admin/maintenance/cuotas — cada instalación con su periodo pendiente, y con los filtros de las otras listas
+router.get('/cuotas', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await buscarCuotas(req.merchantId, leer(cuotasSchema, filtrosDe(req))));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/cuotas', err); }
 });
 
 const planSchema = z.strictObject({
@@ -675,7 +729,7 @@ router.delete('/planes/:id/revisiones-de-fuera/:revisionId', soloConMantenimient
 // GET /admin/maintenance/planes/:id/historial — las hechas: firmadas en YaQu y de fuera, cada una con su origen
 router.get('/planes/:id/historial', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id));
+    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id), await zonaDeLaEmpresa(req.merchantId));
     if (!historial) throw noEncontrado();
     return res.json(historial);
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/planes/:id/historial', err); }
@@ -700,17 +754,22 @@ router.get('/revisiones', soloConMantenimientos, requireRole('admin'), async (re
  */
 const FILAS_MAX = 2500, DETECTORES_MAX = 15_000;
 const demasiadas = (error: 'demasiadas_filas' | 'demasiados_detectores', max: number) => new Rechazo(400, { error, details: { max } });
-const loQueContesta = z.object({ mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false) }); // SCRUM-2198u: los sitios
+/** SCRUM-2198ap · Lo que se contesta de las cuotas para todo el Excel. Ninguna tiene respuesta por defecto. */
+const deLasCuotas = z.strictObject({
+  conIva: z.boolean().nullable().default(null), iva: z.number().refine((v) => invalidTipoIva(v) === null).nullable().default(null), meses: meses.nullable().default(null),
+  cuando: cuotaSchema.shape.billWhen.nullable().default(null), hasta: z.enum(['cubierto', 'empieza']).nullable().default(null),
+});
+const loQueContesta = z.object({ mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false), cuota: deLasCuotas.prefault({}) }); // SCRUM-2198u: los sitios
 
 async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
-  const { mesesSiNoDice, crearSitios } = leer(loQueContesta, req.body ?? {});
+  const { mesesSiNoDice, crearSitios, cuota } = leer(loQueContesta, req.body ?? {});
   const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
   if (p.ok ? p.tabla.filas.length > FILAS_MAX : p.error === 'demasiadas_filas') throw demasiadas('demasiadas_filas', FILAS_MAX);
   if (!p.ok) throw new Rechazo(p.status, { error: p.error });
   const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
   if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
-  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios } };
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
 }
 function loteDeLaRuta(bruto: unknown): string {
   if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });
@@ -721,7 +780,7 @@ function loteDeLaRuta(bruto: unknown): string {
 router.post('/import/analizar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
     const { huella, tabla, plan, ctx } = await prepararInstalaciones(req, 'analizar');
-    const { instalaciones: _dentro, ...cotejado } = await cotejar(prisma, req.merchantId, plan, ctx);
+    const { instalaciones: _dentro, completan: _tambien, ...cotejado } = await cotejar(prisma, req.merchantId, plan, ctx);
     return res.json({ huella, codificacion: tabla.codificacion, origen: plan.origen, hoja: plan.hoja, mapeo: plan.mapeo, columnas: plan.columnas, ...cotejado });
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/analizar', err); }
 });
@@ -732,6 +791,7 @@ router.post('/import/ejecutar', soloConMantenimientos, requireRole('admin'), asy
     const { huella, plan, ctx } = await prepararInstalaciones(req, 'ejecutar');
     const merchantId = req.merchantId;
     const r = await conCerrojo(merchantId, (tx: Prisma.TransactionClient) => importar(tx, merchantId, plan, ctx));
+    if ('faltaContestar' in r) throw new Rechazo(409, { error: 'falta_contestar', details: { cuales: r.faltaContestar } }); // SCRUM-2198ap
     if ('faltanListas' in r) throw new Rechazo(409, { error: 'faltan_listas', details: { claves: r.faltanListas } });
     recordAudit({
       merchantId, teamMemberId: req.teamMemberId ?? null, action: 'importacion_ejecutada', entityType: 'equipment',
@@ -767,8 +827,9 @@ router.post('/import/lote/:lote/deshacer', soloConMantenimientos, requireRole('a
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/import/lote/:lote/deshacer', err); }
 });
 
-const paraDeshacer = ({ seQuitan, seQuedan, sitios }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
+const paraDeshacer = ({ seQuitan, seQuedan, sitios, cuotas }: NonNullable<Awaited<ReturnType<typeof previaDeDeshacer>>>) => ({
   seQuitan: seQuitan.map(({ id, name, elementos, planes }) => ({ id, name, detectores: elementos.length, planes: planes.length })), seQuedan, sitios,
+  ...(cuotas && { cuotas: { seQuitan: cuotas.seQuitan.map(({ equipmentId, name }) => ({ id: equipmentId, name })), seQuedan: cuotas.seQuedan.map(({ equipmentId, name, motivo }) => ({ id: equipmentId, name, motivos: [motivo] })) } }),
 });
 
 // GET /admin/maintenance/revisiones/buscar — SCRUM-2198o: lo que vence y lo pausado en una lista, con sus filtros

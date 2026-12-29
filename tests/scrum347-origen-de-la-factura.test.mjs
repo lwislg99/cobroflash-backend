@@ -87,8 +87,9 @@ test('SCRUM-347 · SUELO: la unión se deriva del tipo y la constante la refleja
   assert.equal(
     // 5.º: 'C7-parte', facturaDesdeParte.ts (SCRUM-1780c, GO SCRUM-1780 c.22237)
     // 6.º: 'C7-trabajo', facturaDelTrabajo.ts (SCRUM-1980 F2: partes y gastos de un trabajo → una factura)
-    delTipo.length, 6,
-    `🔴 el tipo declara ${delTipo.length} orígenes y emitInvoice tiene 6 llamadores medidos`,
+    // 7.º: 'C7-mantenimiento', facturaDeLaCuota.ts (SCRUM-2198an: un periodo de la cuota de una instalación → una factura)
+    delTipo.length, 7,
+    `🔴 el tipo declara ${delTipo.length} orígenes y emitInvoice tiene 7 llamadores medidos`,
   );
   // La constante que consumen los guards NO puede desviarse del tipo. Si una crece y la otra no,
   // el guard mediría una lista que ya no es la de verdad.

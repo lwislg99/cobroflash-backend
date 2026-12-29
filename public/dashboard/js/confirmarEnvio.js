@@ -275,6 +275,16 @@ async function guardandoElCampo(peticion) {
   try { return await peticion; } finally { camposGuardando -= 1; revisarLuego(); }
 }
 
+/**
+ * SCRUM-1762bp · EL GUARDADO DE UN CAMPO HA FALLADO: ¿se queda lo escrito? Sí, si la persona ha seguido (en ese campo, en otro o guardando otro):
+ * quitárselo de debajo es perderlo, o guardar un trozo. El campo queda marcado, la ficha no se repinta encima y al volver a salir de él se reintenta.
+ */
+function seQuedaLoEscrito(container, campo) {
+  const sigue = campo.hasAttribute('data-sin-guardar') || camposGuardando > 0 || seEstaEscribiendo(container);
+  if (sigue) campo.setAttribute('data-sin-guardar', '');
+  return sigue;
+}
+
 /** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
 function preguntarJuntoA(d) {
   const antes = textoLimpio(d.antes);

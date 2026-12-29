@@ -41,3 +41,18 @@ La fecha ya vive en la base (`Invoice.createdAt`), `src/` no la escribe a mano y
 `tests/scrum1814-aviso-solo-de-los-nuevos.test.mjs`: 8 casos, por el guard a mano y por la pasada programada.
 Cuarto comercio → 1 · solo conocidos → 0 · sin corte válido (la «lista vacía») → 1 · no puede mirar → 2.
 15 mutaciones, caen las 15. Ninguna prueba de `main` se ha tocado.
+
+---
+
+# SCRUM-1814b · El registro de la tarea dice qué comercio es
+
+**Medido contra:** `origin/main` = `98b1186255ee4c3f941159d23f3306d2ef14094d` · 2026-12-29T11:46:54Z
+A9: sin fallo que generalice — el dato ya iba en el correo; faltaba donde lo lee quien no recibe ese correo.
+
+**Rama:** `scrum-1814b-dice-cual` · ayudante del orquestador · cedido por el equipo de Javier
+
+La línea final de la pasada programada añade «· nuevos: <números>» cuando sale en rojo. Solo el número interno del
+comercio, nada más. No cambia a quién se mira, ni el veredicto, ni el código de salida, ni el correo.
+
+**Pruebas:** un caso nuevo en `tests/scrum1814-aviso-solo-de-los-nuevos.test.mjs`; los ocho que había siguen igual
+(solo su ayudante devuelve también la línea). **Sin medir:** la pasada real, que es la del día siguiente.

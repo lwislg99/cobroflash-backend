@@ -228,3 +228,42 @@ vez de medirlo tras el paso 1. Lo que lo ata ya existe (latido y la norma A19); 
 mirarlo después de cada pieza.
 
 A9: comprobación → `tests/scrum1620b-la-matriz-del-ci.test.mjs`
+
+## 29-dic-2026 · SCRUM-1620c · el meta-guard con base desechable y los pesos al día
+
+**Medido contra:** `origin/main` = `05edef6a02cea74d6a2d5c444bebcac4015da5fa` · 2026-12-29T11:19:54Z
+
+Dos de las causas del rojo de `main`: las mutaciones de `scrum2198ai-postgres` salían CIEGAS (el guard se salta sin
+`LIBRO_PG_URL`) y dos partes se quedaron sin tiempo (run 52392208199, partes 1 y 6, 1697 s cada una).
+
+| pieza | qué |
+|---|---|
+| `ci.yml` · `meta-mutaciones` | servicio `postgres:16-alpine` propio, como el de la tanda; un paso monta `yaqu_libro_test` con el esquema del checkout, antes de la marca de arranque; `LIBRO_PG_URL` solo en el paso de mutaciones. Sin secretos ni bases del proyecto |
+| `scripts/_pesos-del-meta-guard.mjs` | regenerado por su script con los logs de siete runs de `main` del 28 y 29-dic |
+| `tests/scrum1620b-la-matriz-del-ci.test.mjs` | caso ⑤ y su mutación; ninguna aserción existente cambia |
+
+**De siete partes a ocho.** Con eso cambian de texto las dos anclas de mutación de `tests/scrum1620b-la-matriz-del-ci.test.mjs`
+que llevan el número escrito (líneas 37 y 45); lo que esas mutaciones exigen no cambia. Mismo camino que en 3→4→5→7.
+
+Peor parte simulada, en segundos de los 1695 del presupuesto (duraciones reales de esos siete runs, sin Postgres):
+
+| pesos | 7 partes | 8 partes | 9 partes |
+|---|---|---|---|
+| los de antes, duración mediana | 1517 | 1519 | 1193 |
+| los nuevos, duración mediana | 1489 | 1255 | 1124 |
+| los nuevos, con la duración de cada run | 1561 | 1303 | 1197 |
+| los nuevos, con la peor duración de cada guard | 1659 | 1404 | 1317 |
+
+El Postgres añade trabajo: los guards que lo piden dejan de saltarse (estimado, menos de 20 s por parte). Trabajos
+lentos de PR a la vez con los carriles de SCRUM-2069e: 17 con siete partes, 19 con ocho, 21 con nueve; el tope de
+GitHub es 20. Por eso son ocho y no nueve.
+
+### Verificado (local, Windows, Postgres 16 desechable en loopback)
+
+- `scrum2198ai-postgres`: todas sus mutaciones VIVAS. Los guards del censo que nombran `LIBRO_PG_URL`: ninguno cae en
+  limpio con la base puesta, y ninguna mutación suya sale muda ni ciega.
+- `scrum1620b`: sus mutaciones, VIVAS todas. `ci.yml` leído con un parser de YAML.
+- **NO comprobado hasta el CI:** que el servicio y el esquema arrancan en ese job, y el tiempo real de cada parte.
+
+Mutaciones: catálogo → `tests/scrum1620b-la-matriz-del-ci.test.mjs`
+A9: comprobación → `tests/scrum1620b-la-matriz-del-ci.test.mjs`

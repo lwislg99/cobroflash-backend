@@ -331,8 +331,17 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum2198ai-postgres.test.mjs': 10,
   // SCRUM-2198ak: dos cuotas a la vez, y guardarla mientras se borra la instalación; quien hace esperar es el motor.
   'scrum2198ak-postgres.test.mjs': 4,
+  // SCRUM-2198ap: el mismo Excel tres veces a la vez, la instalación que se borra entre medias, y deshacer mientras se factura; quien hace esperar es el motor.
+  'scrum2198ap-postgres.test.mjs': 5,
   // SCRUM-2198am · la revisión de fuera: el mismo envío a la vez, «Crear visita» y una firma entre medias. Los cerrojos los pone el motor.
   'scrum2198am-postgres.test.mjs': 4,
+  // SCRUM-2198an: la factura de una cuota pedida por dos a la vez, anulada, cambiada o borrada a la vez, y el fallo que se lleva también el número; quien
+  // hace esperar y deshace es el motor. Sólo el desechable (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Lo autoriza la frase de Luis del
+  // 28-dic-2026 18:58:14Z (docs/master/SCRUM-2198.md, 2198an). Los 15 en memoria corren siempre en scrum2198an-factura-de-la-cuota.
+  'scrum2198an-postgres.test.mjs': 5,
+  // SCRUM-2198ar: que lo que da la lista de cuotas (fechas, importes y versión, pasados por el motor) sea lo que acepta quien factura. Sólo el
+  // desechable: crea y borra merchants y EMITE facturas. Los 8 en memoria corren siempre en scrum2198ar-servidor.
+  'scrum2198ar-postgres.test.mjs': 2,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
   'scrum2198p-postgres.test.mjs': 1,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.

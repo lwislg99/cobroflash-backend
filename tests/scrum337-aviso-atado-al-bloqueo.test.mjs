@@ -250,6 +250,14 @@ const BORRADOS_DECLARADOS = [
   // SCRUM-2198ak: quitar la cuota. A mano, un administrador.
   'src/modules/maintenance/domain/cuotaDeInstalacion.ts::maintenanceFee.deleteMany#1',
   'src/modules/maintenance/domain/cuotaDeInstalacion.ts::maintenanceFeePeriod.deleteMany#1',
+  // SCRUM-2198an · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es una acción MANUAL de un admin, cambiar el
+  // intervalo o el primer día de la cuota: se van las filas libres que sobran. Uno facturado no se borra nunca. Permiso del
+  // fundador: 28-dic-2026 18:58:14Z.
+  'src/modules/maintenance/domain/periodosDeCuota.ts::maintenanceFeePeriod.deleteMany#1',
+  // SCRUM-2198ap · CONTESTADA: NO se disparan al vencer la prueba ni por inactividad. Es el mismo «Deshacer» manual de una importación, con las
+  // cuotas que puso ese Excel, que nadie ha cambiado y sin nada facturado ni cerrado. Permiso del fundador para apuntar los mantenimientos en estas listas: SCRUM-1656 c.25120 y SCRUM-2198 c.25369.
+  'src/modules/maintenance/domain/cuotasDelExcel.ts::maintenanceFee.deleteMany#1',
+  'src/modules/maintenance/domain/cuotasDelExcel.ts::maintenanceFeePeriod.deleteMany#1',
   // SCRUM-1868a · CONTESTADA (decisión del fundador, SCRUM-1868 descripción y c.22850): NO se disparan al
   // vencer la prueba ni por inactividad. Van dentro de `borrarClienteYSusDocumentos`: los sitios, el
   // historial y las solicitudes se van con su cliente, en la misma transacción, sólo cuando un admin lo
