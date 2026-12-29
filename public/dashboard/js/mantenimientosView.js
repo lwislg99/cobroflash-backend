@@ -253,6 +253,7 @@
     faltaCuando: 'Elige cuándo se factura.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     malDia: 'Esa fecha no vale. Mírala otra vez.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     hastaAntes: 'La fecha de «hasta cuándo» no puede ser anterior a la de «desde cuándo».', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
+    antesDeLoFacturado: 'Esa fecha pisa periodos que ya hay. Lo nuevo puede empezar desde el {fecha}.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25393)
     totalAlto: 'El total es demasiado alto. Revisa las cantidades y los precios.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     cambiadaPorOtro: 'Alguien ha cambiado esta cuota mientras la editabas, y lo tuyo no se ha guardado. Copia lo que quieras conservar y carga la cuota como está ahora.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
     cambiadaAntesDeQuitar: 'Alguien ha cambiado esta cuota. Mírala como está ahora antes de quitarla.', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
@@ -1630,7 +1631,8 @@
         if (!cada.value) return mal(cada, CUOTA.faltaCada);
         if (!cuando.value) return mal(cuando, CUOTA.faltaCuando);
         for (const dia of [desde, fin]) if (dia.validity && dia.validity.badInput) return mal(dia, CUOTA.malDia);
-        if (desde.value && fin.value && fin.value < desde.value) return mal(fin, CUOTA.hastaAntes);
+        // Con la cuota ya puesta lo decide el servidor: si hay algo facturado, la baja puede caer dentro de eso (SCRUM-2198an).
+        if (!cuota && desde.value && fin.value && fin.value < desde.value) return mal(fin, CUOTA.hastaAntes);
         const cuerpo = {
           lines, intervalMonths: Number(cada.value), firstPeriodStart: desde.value || null, billWhen: cuando.value,
           batteryIncluded: bateria.value === '' ? null : bateria.value === 'si', endsOn: fin.value || null,
@@ -1639,7 +1641,12 @@
           const ahora = err && err.code === 'version_conflict' && err.data && err.data.details && err.data.details.fee;
           // Lo que hay es lo nuestro de antes, que sí llegó: no es de otra persona, y se guarda encima.
           if (ahora && dudosas.delete(huellaDeCuota(ahora))) { version = ahora.updatedAt; return mandar(); }
-          if (err && err.status === 409) { conflicto.hidden = false; enfocar(conflicto); return null; }
+          const noAntesDe = err && err.code === 'fee_start_before_billed' && err.data && err.data.details && err.data.details.from;
+          if (noAntesDe) {
+            setTimeout(() => enfocar(desde), 0); // cuando vuelva a estar encendido
+            return mal(desde, poner(CUOTA.antesDeLoFacturado, { fecha: enDia(noAntesDe) }));
+          }
+          if (err && err.code === 'version_conflict') { conflicto.hidden = false; enfocar(conflicto); return null; }
           if (sinSaberse(err)) {
             dudosas.add(huellaDeCuota(cuerpo)); avisarQueNoSeSabe();
             setTimeout(() => enfocar(form.querySelector('[data-mant="guardar"]')), 0); // cuando vuelva a estar encendido

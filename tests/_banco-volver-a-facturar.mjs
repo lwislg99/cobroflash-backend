@@ -16,7 +16,8 @@ export const NEGOCIO = 9195;
 export const AJENO = 9196;
 export const CLIENTE = 55;
 
-const TABLAS = ['merchant', 'customer', 'quote', 'job', 'invoice', 'charge', 'event', 'parteTrabajo', 'expense', 'albaran', 'albaranLineaFacturada', 'auditLog', 'customerEvent', 'invoicePayment', 'whatsAppMessage'];
+const TABLAS = ['merchant', 'customer', 'quote', 'job', 'invoice', 'charge', 'event', 'parteTrabajo', 'expense', 'albaran', 'albaranLineaFacturada', 'auditLog', 'customerEvent', 'invoicePayment', 'whatsAppMessage',
+  'equipment', 'maintenanceFee', 'maintenanceFeePeriod', 'maintenancePlan']; // SCRUM-2198an
 export const base = { tablas: {}, fallar: null, siguiente: 1000 };
 
 const una = (t, campo) => (f) => (f[campo] == null ? null : base.tablas[t].find((x) => x.id === f[campo]) ?? null);

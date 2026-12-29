@@ -15,6 +15,7 @@ import type { SignoDecimal } from '../../system/domain/importadorCatalogo/import
 import { aFecha, sumarMeses } from './agendaRevisiones';
 import { cuotaSchema } from './cuotaDeInstalacion';
 import { sinImporte, type CuotaLeida } from './leerCuotaDelExcel';
+import { conLaCuotaSujeta } from './periodosDeCuota'; // SCRUM-2198an: la misma puerta que quien factura
 
 /** Lo que contesta la persona para todo el Excel. `null`: aún no lo ha dicho. */
 export type RespuestasDeCuota = {
@@ -208,15 +209,6 @@ export async function cuotasDelLote(db: LectorDelLote, merchantId: number, lote:
     id: cuota.id, equipmentId: cuota.equipmentId, name: nombres.get(cuota.equipmentId) ?? '',
     motivo: cobradas.has(cuota.id) ? 'cuota_facturada' : cuota.updatedAt.getTime() !== cuota.createdAt.getTime() ? 'cuota_cambiada' : null,
   }));
-}
-
-/**
- * Bloquea esas cuotas hasta que acabe la transacción y entonces deja hacer: mientras, nadie factura un periodo suyo ni las cambia. Es la
- * misma puerta, con el mismo nombre, que trae SCRUM-2198an en `periodosDeCuota.ts`: al juntarse las dos, se queda la de allí.
- */
-async function conLaCuotaSujeta<T>(tx: Prisma.TransactionClient, merchantId: number, cuotas: readonly number[], hacer: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
-  await tx.$executeRaw`SELECT id FROM maintenance_fees WHERE merchant_id = ${merchantId}::int AND id = ANY(${[...cuotas]}::int[]) ORDER BY id FOR UPDATE`;
-  return hacer(tx);
 }
 
 /**

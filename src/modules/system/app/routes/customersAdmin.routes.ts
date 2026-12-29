@@ -44,7 +44,7 @@ import { previsualizarFusion, fusionarClientes } from '../../domain/fusionClient
 import { listarSitios, crearSitio, actualizarSitio, borrarSitio } from '../../domain/sitiosDelCliente'; // SCRUM-1014
 import { customerSiteCreateSchema, customerSiteUpdateSchema } from '../../../../core/validation/schemas';
 import { // SCRUM-1833b · equipos del cliente
-  equipoCreateSchema, equipoUpdateSchema, listarEquipos, crearEquipo, actualizarEquipo, borrarEquipo,
+  equipoCreateSchema, equipoUpdateSchema, listarEquipos, crearEquipo, actualizarEquipo, borrarEquipo, InstalacionConFacturas,
 } from '../../customerAdmin';
 
 const router = Router();
@@ -631,6 +631,7 @@ router.delete('/:id/equipos/:equipoId', requireRole('admin'), async (req, res) =
     if (!borrado) return res.status(404).json({ error: 'not_found' });
     return res.status(204).send();
   } catch (err) {
+    if (err instanceof InstalacionConFacturas) return res.status(409).json({ error: err.code }); // SCRUM-2198an
     console.error('[DELETE /admin/customers/:id/equipos/:equipoId]', err);
     return res.status(500).json({ error: 'internal_error' });
   }

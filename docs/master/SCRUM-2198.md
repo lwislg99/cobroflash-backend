@@ -1700,3 +1700,69 @@ Ninguna deja de comprobar nada.
 - 🟠 «Importe», «Precio» o «Batería» a secas no se reconocen solos: la columna la elige la persona.
 - 🟠 La respuesta a «¿ese día ya está facturado?» vale para todo el archivo. Uno que mezcle las dos costumbres hay que partirlo o corregirlo después.
 - 🟠 Una cuota ya puesta no se actualiza volviendo a traer el archivo: se cambia en su ficha.
+
+## 2198an · La factura de una cuota, con su periodo
+
+**Puesto:** ayudante del orquestador · **Rama:** `scrum-2198an-factura-de-la-cuota` · 28-dic-2026
+**Medido contra:** `origin/main` = `bea348a2a14bfa87ac25ef533fd56d8206d946e9` · 2026-12-28T20:38:10Z
+A9: comprobación → `tests/scrum2198an-factura-de-la-cuota.test.mjs`
+A9: comprobación → `tests/scrum2198an-candado-recordatorios.test.mjs`
+A9: comprobación → `tests/scrum2198an-pantalla-cuota.test.mjs`
+A9: comprobación → `tests/scrum2198an-postgres.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198an-factura-de-la-cuota.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198an-candado-recordatorios.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198an-pantalla-cuota.test.mjs`
+**Skill UI:** cargada (`yaqu-premium-ui`)
+
+Las mutaciones que piden un Postgres delante están en `MUTACIONES_CON_BASE`, en `tests/scrum2198an-postgres.test.mjs`. Se comprobaron a mano: caen las tres.
+
+**Autorización del fundador**, las dos trasladadas por el orquestador:
+
+- 2026-12-28T17:13:22.412Z, uuid `27e4fbb3-acdf-448e-bbb6-c26cefce7b48`, SCRUM-2198 c.25357: «sí, añade las cuotas de mantenimiento a la base de datos, deja
+  emitir sus facturas una por alarma y sin recordatorios automáticos, y súbelo apagado con sus pruebas nuevas».
+- 2026-12-28T18:58:14.329Z, uuid `8e3ca690-07f0-4c1b-b407-c216a36b6815`: «sí, apunta las cuotas de mantenimiento y su factura en las listas de pruebas que ya
+  existen, pasa de 6 a 7 los sitios de donde sale una factura y cambia las dos huellas del archivo de los números, sin quitar ninguna comprobación, y súbelo
+  apagado».
+
+🔴 **NO EMITE PARA NADIE TODAVÍA, tampoco con `MAINTENANCE_ENABLED` puesto.** El permiso dice «sin recordatorios automáticos», y hoy estas facturas llevarían los de
+cualquier otra. Lo cierra una constante, `LOS_RECORDATORIOS_LAS_EXCLUYEN`, en `facturaDeLaCuota.ts`: facturar contesta `facturacion_no_disponible`. Se pone a `true` en
+el mismo cambio en que `invoiceReminder.service.ts` (J2) deje fuera las facturas que tienen un periodo; si se abre antes, cae una prueba. No la mueven el entorno, la
+empresa ni la petición.
+
+Para facturar aún no hay pantalla. En la de la cuota (2198ak) cambian dos avisos del formulario.
+
+- **Una factura, de un periodo, de una instalación.** Sale por `emitInvoice`, que no cambia, con el origen nuevo `C7-mantenimiento`. La factura y el periodo se
+  guardan a la vez: o las dos cosas o ninguna, tampoco el número.
+- **Se factura lo que se estaba viendo.** Quien la pide manda el periodo, el importe y la versión de la cuota. Si algo ya no coincide, no se factura.
+- **Pedirla dos veces no hace dos:** la segunda contesta qué factura es.
+- **Los mismos requisitos que la factura suelta:** interruptor de facturas (regla 24), SII, líneas, IVA, vencimiento a 30 días y formas de pago de la empresa.
+- **Los periodos** se cuentan siempre desde el primer día, sin huecos: el que empieza un 31 vuelve al 31 después de febrero. No tienen fila hasta que pasa algo.
+- **Cuándo toca:** al empezar, desde siete días antes; al acabar, al día siguiente; tras la revisión, cuando conste la revisión. Con varios planes cuenta el que va al ritmo de la cuota y, si no lo hay, el
+  más largo. Vale la hecha en el periodo o la que tocaba en él aunque se hiciera tarde, también a distancia o en papel (2198am).
+- **Sin factura:** un periodo se puede marcar «facturado fuera de YaQu» o «no se cobra», y deshacerlo.
+- **Al anular o rectificar entera**, el periodo queda libre con sus mismas fechas, y queda escrito en la auditoría. Rectificada en parte, sigue facturado.
+- **Cambiar el intervalo o el primer día con algo ya facturado** vale desde el día siguiente a lo ya empezado. Lo empezado sin facturar no se pierde.
+- **Un periodo que conserva las fechas de otro ritmo no se factura** (`de_otro_ritmo`): el precio de entonces no está guardado, y con el de ahora un año saldría al
+  precio de un mes. Se marca como facturado fuera, se vuelve al ritmo de antes con su precio, o se adelanta el primer día para contarlo con el nuevo.
+- **El primer día se puede adelantar** hasta el día siguiente a lo último facturado o cerrado. Lo que no estaba cobrado desde ahí se cuenta otra vez con el ritmo nuevo.
+  No puede caer en medio de un periodo sin cobrar, que perdería sus primeros días. Retrasarlo sigue valiendo, y el hueco es a propósito.
+- **En el formulario:** si la fecha pisa lo que ya hay se dice desde cuándo puede ser, y no que la ha cambiado otra persona. La baja anterior al primer día la decide
+  el servidor, que con algo ya facturado la admite.
+- **Una instalación con un periodo facturado no se borra**, hasta que se anule esa factura.
+- **Nadie escribe un periodo sin tener sujeta la fila de su cuota.** Una prueba lo mira en el código.
+- Textos: `docs/microcopy/2026-12-28-SCRUM-2198-factura-de-la-cuota.md`.
+
+**Pruebas que ya existían y a las que solo se añade:** las dos huellas de `invoiceNumber.service.ts` (`scrum291`, `scrum523d`), los orígenes (`scrum347`, de 6 a
+7), y las listas o bases simuladas de `scrum389`, `scrum619`, `scrum337`, `scrum419`, `_banco-volver-a-facturar`, `scrum1763-r1`, `scrum308-caracterizacion` y
+`scrum624y`.
+
+### Límites
+
+- 🟠 La factura no lleva un campo para el número de abonado ni la forma de pago «recibo domiciliado». El número se puede escribir en el concepto de la cuota.
+- 🟠 Con «tras la revisión», sin la revisión hecha no se puede facturar aunque se quiera: hay que cambiar cuándo se factura.
+- 🟠 Al cambiar el precio, sin cambiar cada cuánto se cobra, lo atrasado sin facturar también sale con el precio nuevo.
+- 🟠 No queda apuntado quién marcó un periodo como «facturado fuera» o «no se cobra».
+- 🟠 Con «tras la revisión», una que tocaba en un periodo y se hizo en el siguiente deja facturar los dos, cada uno una vez. Si no contara, el segundo se atascaría.
+- 🟠 Con «tras la revisión», una cuota más frecuente que las revisiones deja periodos esperando. Al guardarla no se avisa.
+- 🟠 Quien abra el candado añade una prueba de que no sale ninguno de los dos recordatorios: la de ahora solo mira que el fichero use los periodos.
+- 🟠 Las tres rutas aún no las usa ninguna pantalla: están en `scripts/_sin-consumir-declarados.json`.
