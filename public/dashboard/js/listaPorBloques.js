@@ -11,32 +11,31 @@
   // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md. «Quitar», «Punto {n}», «+ Añadir punto» y los avisos de un punto
   // vacío o de que son demasiados los pone quien la llama: ya estaban firmados.
   const TEXTOS = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198au
-    unPunto: '1 punto',
-    variosPuntos: '{n} puntos',
-    ningunPunto: 'Sin puntos',
-    unBloque: '1 bloque',
-    variosBloques: '{n} bloques',
-    resumen: '{puntos} en {bloques}',
-    enCadaAparato: '{n} en cada aparato',
-    bloqueSinNombre: 'Bloque sin nombre',
-    nombreDelBloque: 'Nombre del bloque',
-    anadirBloque: '+ Añadir bloque',
-    quitarBloque: 'Quitar bloque',
-    seguroQuitarUno: '¿Quitar el bloque «{bloque}» con su punto?',
-    seguroQuitar: '¿Quitar el bloque «{bloque}» con sus {n} puntos?',
-    cambiarOrden: 'Cambiar el orden',
-    ordenListo: 'Orden listo',
-    subir: 'Subir el bloque «{bloque}»',
-    bajar: 'Bajar el bloque «{bloque}»',
-    moverABloque: 'Mover a otro bloque',
-    mover: 'Mover',
-    aQueBloque: 'A qué bloque',
-    moverAqui: 'Mover aquí',
-    movido: 'Punto movido a «{bloque}».',
-    faltaNombre: 'Ponle un nombre al bloque.',
-    repetido: 'Ya hay un bloque que se llama «{bloque}». Cambia el nombre de uno de los dos.',
-    vacio: 'Este bloque no tiene puntos. Añade uno o quita el bloque.',
+    unPunto: '1 punto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    variosPuntos: '{n} puntos', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    ningunPunto: 'Sin puntos', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    unBloque: '1 bloque', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    variosBloques: '{n} bloques', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    resumen: '{puntos} en {bloques}', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    enCadaAparato: '{n} en cada aparato', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    bloqueSinNombre: 'Bloque sin nombre', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    nombreDelBloque: 'Nombre del bloque', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    anadirBloque: '+ Añadir bloque', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    quitarBloque: 'Quitar bloque', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    seguroQuitarUno: '¿Quitar el bloque «{bloque}» con su punto?', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    seguroQuitar: '¿Quitar el bloque «{bloque}» con sus {n} puntos?', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    cambiarOrden: 'Cambiar el orden', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    ordenListo: 'Orden listo', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    subir: 'Subir el bloque «{bloque}»', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    bajar: 'Bajar el bloque «{bloque}»', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    moverABloque: 'Mover a otro bloque', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    mover: 'Mover', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    aQueBloque: 'A qué bloque', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    moverAqui: 'Mover aquí', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    movido: 'Punto movido a «{bloque}».', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    faltaNombre: 'Ponle un nombre al bloque.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    repetido: 'Ya hay un bloque que se llama «{bloque}». Cambia el nombre de uno de los dos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    vacio: 'Este bloque no tiene puntos. Añade uno o quita el bloque.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
   };
 
   const PUNTOS_MAX = 100; // los topes de `validarItems`

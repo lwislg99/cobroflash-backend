@@ -1,6 +1,6 @@
 # El editor de las listas de revisión, y con cuál se hace la revisión del Excel
 
-**SIN FIRMAR.** Propuesta del 2026-12-29, pendiente del orquestador (SCRUM-2198).
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-29 — SCRUM-2198 comentario 25421.
 
 Solo lo ve el administrador, y solo con el interruptor de mantenimientos encendido en su empresa. Hoy está apagado. «Editar», «Guardar», «Cancelar»,
 «Quitar», «Punto {n}», «+ Añadir punto», «Contestarlo en cada aparato», «Nombre de la lista», «Cada cuántos meses», «Máximo de meses entre una y otra»,

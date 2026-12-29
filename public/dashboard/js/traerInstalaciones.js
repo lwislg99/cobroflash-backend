@@ -168,12 +168,11 @@
 
   // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md. Solo con varias listas del mismo plazo.
   const CUAL_LISTA = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198au
-    cadaMes: '¿Con qué lista haces la revisión de cada mes?',
-    cadaMeses: '¿Con qué lista haces la revisión de cada {n} meses?',
-    unaFila: 'Vale para 1 fila.',
-    variasFilas: 'Vale para {n} filas.',
-    antesElige: 'Antes, elige la lista de revisión.',
+    cadaMes: '¿Con qué lista haces la revisión de cada mes?', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    cadaMeses: '¿Con qué lista haces la revisión de cada {n} meses?', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    unaFila: 'Vale para 1 fila.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    variasFilas: 'Vale para {n} filas.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    antesElige: 'Antes, elige la lista de revisión.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
   };
 
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-importaciones-anteriores.md.

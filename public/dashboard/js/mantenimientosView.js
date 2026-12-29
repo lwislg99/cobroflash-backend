@@ -120,21 +120,20 @@
 
   // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md. Los de dentro de los bloques están en `listaPorBloques.js`.
   const LISTAS = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198au
-    empezarVacia: 'Empezar una vacía',
-    nueva: 'Lista nueva',
-    editar: 'Editar lista',
-    laUsaUna: 'La usa 1 instalación.',
-    laUsanVarias: 'La usan {n} instalaciones.',
-    laUsaUnaEnPausa: 'La usa 1 instalación, que está en pausa.',
-    laUsanConPausas: 'La usan {n} instalaciones, {pausa} en pausa.',
-    archivar: 'Archivar',
-    seguroArchivar: '¿Archivar «{lista}»? Dejará de salir en tus listas y no podrás recuperarla. Lo ya hecho no cambia.',
-    archivada: 'Lista archivada.',
-    noArchivadaUna: 'No se ha archivado: ahora la usa 1 instalación.',
-    noArchivadaVarias: 'No se ha archivado: ahora la usan {n} instalaciones.',
-    yaNoEsta: 'Esta lista ya no está: alguien la ha archivado. Copia lo que quieras conservar.',
-    demasiadas: 'Ya tienes {max} listas, el máximo. Archiva una que no uses para poder crear otra.',
+    empezarVacia: 'Empezar una vacía', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    nueva: 'Lista nueva', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    editar: 'Editar lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsaUna: 'La usa 1 instalación.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsanVarias: 'La usan {n} instalaciones.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsaUnaEnPausa: 'La usa 1 instalación, que está en pausa.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsanConPausas: 'La usan {n} instalaciones, {pausa} en pausa.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    archivar: 'Archivar', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    seguroArchivar: '¿Archivar «{lista}»? Dejará de salir en tus listas y no podrás recuperarla. Lo ya hecho no cambia.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    archivada: 'Lista archivada.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    noArchivadaUna: 'No se ha archivado: ahora la usa 1 instalación.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    noArchivadaVarias: 'No se ha archivado: ahora la usan {n} instalaciones.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    yaNoEsta: 'Esta lista ya no está: alguien la ha archivado. Copia lo que quieras conservar.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    demasiadas: 'Ya tienes {max} listas, el máximo. Archiva una que no uses para poder crear otra.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
   };
 
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md. «Fecha y hora» y el aviso de que falta son los de «Agendar».
