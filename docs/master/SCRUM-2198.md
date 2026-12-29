@@ -2091,6 +2091,8 @@ La mitad de pantalla de 2198aw. Todo detrás de `MAINTENANCE_ENABLED`; el lector
 - El banco de pantalla de 2198ax pasa a `tests/_banco-traer-lista.mjs`, que usan las dos pruebas. Los PDF de la prueba son de verdad, hechos en el momento, y pasan
   por la ruta real.
 - **Textos:** 20, firmados (SCRUM-2198 c.25426), en `docs/microcopy/2026-12-29-SCRUM-2198-lista-en-pdf.md`. Dos sustituyen a otros ya firmados.
+- **Pruebas que cambian lo que esperan**, con la frase del fundador del 2026-12-29 (SCRUM-2198 c.25428): «sí, sube apagado el lector de PDF en «Traer mi lista» y cambia
+  las pruebas que esperan que todavía no se lean PDF, sin quitar ninguna comprobación». Son `scrum2198ax` P2, P4 y P5, y dos líneas de `scrum985`.
 - Mutaciones: 12 de 12, y las 29 de 2198ax.
 
 ### Límites
