@@ -1923,7 +1923,7 @@ La mitad de pantalla de 2198at. Todo detrás de `MAINTENANCE_ENABLED`, sin cambi
 - **Quién mira `archivedAt`:** la lista de listas, el tope de veinte, copiar, editar, crear un plan y el Excel. No lo miran la visita ni el filtro por nombre, así
   que lo que ya cuelga de una lista sigue leyéndola.
 - **El Excel** pinta `preguntasDeLista` en «Revisar» y manda `listas` al analizar y al ejecutar. Sin contestar no se puede crear.
-- **Textos sin firmar:** `docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md`.
+- **Textos:** firmados el 2026-12-29 (SCRUM-2198 comentario 25421), en `docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md`.
 - Mutaciones: 20 de 20 en la pantalla, 9 de 9 en la ruta, 8 de 8 en el Excel y 2 de 2 contra Postgres, estas a mano.
 
 ### Límites
