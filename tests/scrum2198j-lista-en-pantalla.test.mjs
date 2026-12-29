@@ -28,8 +28,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteLista.js', de: '    casilla_repetida: TEXTOS_LISTA.listaCambiada,\n', a: '', cae: '⑧ cada rechazo' },
   { fichero: 'public/dashboard/js/parteFotos.js', de: "e.code === 'foto_en_la_lista'", a: 'false', cae: '⑦ borrar de la galería' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '!(window.parteLista && window.parteLista.algoContestado(parte))', a: 'true', cae: '⑨ con un punto contestado' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); }', a: 'alGuardar: function () {}', cae: '⑨ con un punto contestado' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: ' || !!(laLista && laLista.haySinGuardar())', a: '', cae: '⑨ firmar con algo sin subir' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); }', a: 'alGuardar: function () {}', cae: '⑨ guardado con cobertura' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); }', a: 'alGuardar: function (r) { apuntarHuella(parte, r); }', cae: '⑨ lo contestado en otro móvil' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: ' || !!(laLista && laLista.haySinGuardar())', a: '', cae: '⑨ firmar con una pieza a medio escribir' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '.concat(window.parteLista ? window.parteLista.paraFirmar(p) : [])', a: '', cae: '⑨ con un punto contestado' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: "'queHayQueHacer', 'queHayQueHacerPropio', 'checklist',", a: "'queHayQueHacer', 'queHayQueHacerPropio',", cae: '⑩ la copia' },
 ];
@@ -65,7 +66,7 @@ const HUELLA = 'a'.repeat(64);
 /** Un servidor con UN parte: valida y enseña la lista con el dominio de verdad. */
 function servidor(checklist, extra = {}) {
   const s = {
-    checklist, cuerpos: [], fallo: null, antes: null, n: 1, fotos: [], pads: [], movil: extra.movil || {},
+    checklist, cuerpos: [], fallo: null, antes: null, n: 1, fotos: [], pads: [], firmas: [], movil: extra.movil || {},
     parte: {
       id: 7, numero: 'PT-7', clienteNombre: 'Cliente', jobId: 70, fecha: '2026-09-02T08:00:00.000Z', obra: '', referencia: '', entrada: '', salida: '',
       desplazamientos: null, kilometros: null, tecnicos: [], tipo: null, notas: '', estado: 'borrador', lineas: [], firmoElCliente: false, firmoElTecnico: false,
@@ -109,7 +110,7 @@ async function abrir(s) {
   b.ctx.setInterval = (f, ms) => { relojes.push({ f, ms }); return relojes.length; };
   const c = b.mk('div');
   b.ctx.document.body.appendChild(c);
-  const o = { apiRequest: s.pedir, abrirPad: (p) => s.pads.push(p), firmar: async () => ({}) };
+  const o = { apiRequest: s.pedir, abrirPad: (p) => s.pads.push(p), firmar: async (_id, cuerpo) => { s.firmas.push(copia(cuerpo)); return {}; } };
   const pintar = () => b.ctx.renderParteDetailView(c, 7, o);
   await pintar();
   await esperar();
@@ -335,6 +336,42 @@ test('2198j ⑨ firmar con algo sin subir: se avisa antes de trazar', async () =
   await esperar(20);
   assert.equal(s.pads.length, 1);
   assert.match(s.pads[0].albaran.aviso, /sin guardar/);
+});
+
+test('2198j ⑨ guardado con cobertura, la firma lleva la huella de lo guardado y no la de antes', async () => {
+  const s = servidor(listaCon());
+  const f = await abrir(s);
+  f.marcar('red/', 'bien');
+  await esperar(20);
+  assert.deepEqual(guardado(s), { 'red/': ['bien', null] }, 'SUELO: lo contestado está en YaQu');
+  f.pulsar('data-parte-firmar-tecnico');
+  await esperar(20);
+  await s.pads[0].onConfirm('data:image/png;base64,eA==', { firmadoPorNombre: 'Teo' }).catch(() => {}); // aquí la firma no llega a subir: se mira lo que manda
+  assert.deepEqual(s.firmas.map((x) => x.huella), [`h${s.n}`], '🔴 con la huella de antes, YaQu rechazaría la firma');
+});
+
+test('2198j ⑨ lo contestado en otro móvil llega al guardar aquí una pieza, y ya se puede firmar', async () => {
+  const s = servidor(listaCon());
+  const f = await abrir(s);
+  assert.equal(con(f.c, 'data-parte-firma-en-espera').length, 2, 'SUELO: aquí no hay nada contestado');
+  s.checklist.respuestas = [dicho('red', 'bien')];
+  con(f.c, 'data-lista-pieza', 'descripcion')[0].value = 'Pila';
+  f.pulsar('data-lista-pieza-anadir');
+  await esperar(20);
+  assert.deepEqual([s.checklist.piezas.length, f.marcado('red/')], [1, 'bien'], 'SUELO: la pieza ha entrado y se ve lo del otro móvil');
+  assert.equal(con(f.c, 'data-parte-firma-en-espera').length, 0);
+});
+
+test('2198j ⑨ firmar con una pieza a medio escribir: se avisa antes de trazar', async () => {
+  const s = servidor(listaCon([dicho('red', 'bien')]));
+  const f = await abrir(s);
+  const pieza = con(f.c, 'data-lista-pieza', 'descripcion')[0];
+  pieza.value = 'Pila';
+  pieza.disparar('input');
+  f.pulsar('data-parte-firmar-tecnico');
+  await esperar(20);
+  assert.equal(s.pads.length, 1);
+  assert.equal(s.pads[0].albaran.aviso, f.b.ctx.PARTE_TEXTOS.cambioSinGuardarAlFirmar);
 });
 
 test('2198j ⑩ la copia para abrir sin cobertura lleva la lista, y cerrar sesión borra lo pendiente', () => {
