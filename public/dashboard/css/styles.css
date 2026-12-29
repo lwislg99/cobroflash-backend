@@ -9483,6 +9483,7 @@ input.filtro__campo { cursor: text; }
 .mant-buscar { padding-right: 38px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%236a746e' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='20' y1='20' x2='16.2' y2='16.2'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .mant-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 16px 0 0; }
 .mant-acciones > .btn { border-radius: var(--r-sm); }
+.mant-bloque .btn, .mant-volver { border-radius: var(--r-sm); } /* la ficha, como su cuota */
 .empty-state > .mant-acciones { justify-content: center; }
 .mant-pantalla .mant-caja { border-radius: var(--r-sm); }
 .mant-cuerpo { display: flex; flex-direction: column; gap: 16px; }

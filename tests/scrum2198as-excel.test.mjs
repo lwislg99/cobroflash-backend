@@ -27,6 +27,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: PANTALLA, de: 'no.nombre || no.cliente;', a: 'no.nombre;', cae: 'SCRUM-2198as X2' },
   { fichero: PANTALLA, de: "no.cliente !== quien ? no.cliente : '';", a: "'';", cae: 'SCRUM-2198as X2' },
   { fichero: PANTALLA, de: "no.cliente !== quien ? no.cliente : '';", a: 'no.cliente;', cae: 'SCRUM-2198as X2' },
+  { fichero: PANTALLA, de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: 'false', cae: 'SCRUM-2198as X3' },
+  { fichero: PANTALLA, de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: '/^\\d+\\.\\d{1,2}$/.test(v)', cae: 'SCRUM-2198as X3' },
+  { fichero: PANTALLA, de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d+$/.test(v)", cae: 'SCRUM-2198as X3' },
+  { fichero: PANTALLA, de: '? enDia(v) : v));', a: '? v : v));', cae: 'SCRUM-2198as X3' },
 ];
 
 test.beforeEach(empezar);
@@ -116,4 +120,11 @@ test('SCRUM-2198as X2 · 🔴 en la lista fila a fila se lee de qué alarma y de
   const p = await traer(...EXCEL);
   await p.pulsar('seguir');
   assert.deepEqual([2, 3, 4, 5, 7, 9, 10].map(p.quienEs), [['Barra', 'Bar Sol'], ['Cocina', 'Bar Sol · Calle 1'], ['Cocina', 'Bar Sol'], ['Taller Olmo', ''], ['Almacén', ''], ['Bar Sol', ''], ['', '']]);
+});
+
+test('SCRUM-2198as X3 · 🔴 en «Columnas» los importes van con coma y las fechas como se escriben aquí; lo que se lee, lo de siempre', async () => {
+  const p = await traer('Cliente;Contrato;Cuota;Facturado hasta', 'Bar Sol;2.10;12.1;2026-06-30', 'Hotel Luna;C-2;1.210,50 €;30/06/2026', 'Bar Sol;C-3;1.250;', 'Bar Sol;C-4;45.05;');
+  assert.deepEqual(p.con('traer-columna__muestras'), ['Bar Sol · Hotel Luna · Bar Sol', '2.10 · C-2 · C-3', '12,10 · 1.210,50 € · 1.250', '30/06/2026 · 30/06/2026']);
+  assert.match(p.texto(), /¿Las cuotas llevan el IVA incluido\? Por ejemplo: 12,10 /);
+  assert.equal(vistas.at(-1).columnas[2].muestras[0], '12.1', 'el servidor sigue diciendo lo que pone el archivo');
 });

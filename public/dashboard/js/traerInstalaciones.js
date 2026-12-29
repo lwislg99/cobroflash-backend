@@ -380,6 +380,9 @@
   const detectores = (n) => cuantos(n, TEXTOS.unDetector, TEXTOS.variosDetectores);
   const revisiones = (n) => cuantos(n, TEXTOS.unaRevision, TEXTOS.variasRevisiones);
   const cuotas = (n) => cuantos(n, CUOTAS.una, CUOTAS.varias);
+  /** Lo que se enseña de una columna: el archivo guarda «12.1» y «2026-06-30». Con tres cifras tras el punto no se sabe qué es, y se deja. */
+  const muestrasDe = (c) => c.muestras.map((v) => (DE_CUOTA.includes(c.rol) && /^\d+\.\d{1,2}$/.test(v) ? Number(v).toFixed(2).replace('.', ',')
+    : /^\d{4}-\d{2}-\d{2}$/.test(v) ? enDia(v) : v));
   const enEuros = (n) => window.fmtMoneyEs(Number(n), 'EUR');
   const alDiaSiguiente = (ymd) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
   const lineaDeSitios = (n, uno, varios) => (n ? [createElement('p', 'traer-dice', cuantos(n, uno, varios))] : []);
@@ -672,7 +675,7 @@
         const dice = createElement('div', 'traer-columna__dice');
         dice.append(createElement('span', 'traer-columna__letra', poner(TEXTOS.columna, { letra: comun().letraColumna(i) })),
           createElement('span', 'traer-columna__titulo', c.cabecera || TEXTOS.sinTitulo),
-          createElement('span', 'traer-columna__muestras', c.muestras.length ? c.muestras.slice(0, 3).join(' · ') : TEXTOS.columnaVacia));
+          createElement('span', 'traer-columna__muestras', c.muestras.length ? muestrasDe(c).slice(0, 3).join(' · ') : TEXTOS.columnaVacia));
         const mal = createElement('p', 'traer-mal');
         mal.id = `traer-mal-${i}`;
         const elegido = new Map([[c.rol, ROLES[c.rol]]]);
@@ -713,7 +716,7 @@
           if (!q || q.firma !== firma) { // solo se rehace si cambian las respuestas: repintarla quitaría el foco
             const nueva = pregunta({
               texto: poner(TEXTOS[PREGUNTAS[c.pregunta].texto], { titulo: titulo(c, i) }),
-              ayuda: c.muestras.length ? poner(TEXTOS.porEjemplo, { muestras: c.muestras.slice(0, 3).join(' · ') }) : '',
+              ayuda: c.muestras.length ? poner(TEXTOS.porEjemplo, { muestras: muestrasDe(c).slice(0, 3).join(' · ') }) : '',
               nombre: 'traer-p-' + i,
               respuestas,
               contestar(rol) { c.rol = rol; c.contestada = true; alCambiar(); },
@@ -744,7 +747,7 @@
       function pintarLasDeCuota() {
         const hay = conImportes().length > 0;
         const radios = (cual, texto, ayuda, respuestas) => pregunta({ texto, ayuda, nombre: 'traer-cuota-' + cual, respuestas, contestar(v) { deCuota[cual] = v; alCambiar(); } });
-        const ejemplo = conImportes().map((c) => c.muestras[0]).join(' · ');
+        const ejemplo = conImportes().map((c) => muestrasDe(c)[0]).join(' · ');
         const todas = {
           conIva: [hay, () => radios('conIva', CUOTAS.llevanIva, poner(TEXTOS.porEjemplo, { muestras: ejemplo }), [[true, CUOTAS.conIva], [false, CUOTAS.sinIva]])],
           iva: [hay && !conRol('iva').length, () => radios('iva', CUOTAS.queIva, TEXTOS.cadaCuantoAyuda, window.tiposDeIva.TIPOS_ES.map((n) => [n / 100, poner(CUOTAS.iva, { iva: n })]))],
