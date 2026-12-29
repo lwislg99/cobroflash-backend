@@ -266,7 +266,11 @@ test('SCRUM-2198aw L5 · el lector solo se carga al leer un PDF, en su hilo, y s
       const w = new Worker(${JSON.stringify(`${domain}leerPdfEnHilo.js`)}, { workerData: { bytes, paginasMax: 20, trozosMax: 100, letrasMax: 1000 }, stderr: true });
       w.once('message', (m) => { console.log(JSON.stringify([antes, despues, b.origen, m.leidas, nativos()])); w.terminate(); });
     });`;
-  const r = spawnSync(process.execPath, ['-e', guion], { encoding: 'utf8' });
+  const env = { ...process.env };
+  delete env.FORCE_COLOR;
+  delete env.NODE_OPTIONS;
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['-e', guion], { encoding: 'utf8', env });
   assert.deepEqual(JSON.parse(r.stdout || '[]'), [0, 0, 'pdf', 3, 0], r.stderr);
   // La versión va clavada: subirla se decide, no ocurre sola.
   const pedida = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).dependencies['pdfjs-dist'];
