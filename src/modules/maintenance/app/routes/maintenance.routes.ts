@@ -176,6 +176,18 @@ const editarListaSchema = z.strictObject({
   items: z.unknown().optional(),
 }).refine((b) => Object.keys(b).length > 1, { message: 'nada_que_cambiar' });
 
+/**
+ * SCRUM-2198au · Cuántas instalaciones usan cada lista, y cuántas de ellas en pausa. Una en pausa también la usa: se reanuda con un
+ * botón y su próxima visita sale de ahí. Hay un plan por instalación y lista.
+ */
+async function usoDeListas(db: Pick<Prisma.TransactionClient, 'maintenancePlan'>, merchantId: number, ids: number[]) {
+  const planes = await db.maintenancePlan.findMany({ where: { merchantId, checklistId: { in: ids } }, select: { checklistId: true, active: true } });
+  return (id: number) => {
+    const suyos = planes.filter((p) => p.checklistId === id);
+    return { installations: suyos.length, paused: suyos.filter((p) => !p.active).length };
+  };
+}
+
 // GET /admin/maintenance/listas — las de serie y las de la empresa
 router.get('/listas', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
@@ -184,7 +196,8 @@ router.get('/listas', soloConMantenimientos, requireRole('admin'), async (req, r
       orderBy: { id: 'asc' },
       select: COLUMNAS_DE_LISTA,
     });
-    return res.json({ deSerie, listas: listas.map(serializeLista) });
+    const uso = await usoDeListas(prisma, req.merchantId, listas.map((l) => l.id));
+    return res.json({ deSerie, listas: listas.map((l) => ({ ...serializeLista(l), usedBy: uso(l.id) })) });
   } catch (err) {
     console.error('[GET /admin/maintenance/listas]', err);
     return res.status(500).json({ error: 'internal_error' });
@@ -301,6 +314,27 @@ router.put('/listas/:id', soloConMantenimientos, requireRole('admin'), async (re
     console.error('[PUT /admin/maintenance/listas/:id]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
+});
+
+// POST /admin/maintenance/listas/:id/archivar — SCRUM-2198au: deja de salir y de ocupar sitio. No se borra: lo ya hecho la nombra
+router.post('/listas/:id/archivar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const merchantId = req.merchantId;
+    // Dentro del cerrojo de los planes (1759): ni un alta ni un Excel le cuelgan uno entre contarlos y archivarla. Y del de las listas.
+    const archivada = await conCerrojo(merchantId, async (tx: Prisma.TransactionClient) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${COPIA_DE_LISTA_LOCK_NS}::int, ${merchantId}::int)`;
+      const suya = await tx.maintenanceChecklist.findFirst({ where: { id, merchantId }, select: { archivedAt: true } });
+      if (!suya) throw noEncontrado();
+      if (suya.archivedAt) return suya; // el segundo toque, o el reintento de uno que sí llegó
+      const uso = (await usoDeListas(tx, merchantId, [id]))(id);
+      if (uso.installations > 0) throw new Rechazo(409, { error: 'lista_en_uso', details: uso });
+      const archivedAt = new Date();
+      await tx.maintenanceChecklist.updateMany({ where: { id, merchantId, archivedAt: null }, data: { archivedAt } });
+      return { archivedAt };
+    });
+    return res.json({ id, archivedAt: archivada.archivedAt });
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/listas/:id/archivar', err); }
 });
 
 // ── SCRUM-2198f · INSTALACIONES, DETECTORES Y PLANES DE REVISIÓN ─────────────────────────────────────

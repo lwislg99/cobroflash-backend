@@ -118,6 +118,24 @@
     guardado: 'Guardado.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
   };
 
+  // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md. Los de dentro de los bloques están en `listaPorBloques.js`.
+  const LISTAS = {
+    empezarVacia: 'Empezar una vacía', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    nueva: 'Lista nueva', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    editar: 'Editar lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsaUna: 'La usa 1 instalación.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsanVarias: 'La usan {n} instalaciones.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsaUnaEnPausa: 'La usa 1 instalación, que está en pausa.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    laUsanConPausas: 'La usan {n} instalaciones, {pausa} en pausa.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    archivar: 'Archivar', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    seguroArchivar: '¿Archivar «{lista}»? Dejará de salir en tus listas y no podrás recuperarla. Lo ya hecho no cambia.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    archivada: 'Lista archivada.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    noArchivadaUna: 'No se ha archivado: ahora la usa 1 instalación.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    noArchivadaVarias: 'No se ha archivado: ahora la usan {n} instalaciones.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    yaNoEsta: 'Esta lista ya no está: alguien la ha archivado. Copia lo que quieras conservar.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    demasiadas: 'Ya tienes {max} listas, el máximo. Archiva una que no uses para poder crear otra.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+  };
+
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-crear-visita.md. «Fecha y hora» y el aviso de que falta son los de «Agendar».
   const VISITA = {
     crear: 'Crear visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
@@ -262,8 +280,7 @@
     salirSinGuardar: '¿Salir sin guardar los cambios de la cuota?', // APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25378)
   };
 
-  const PUNTOS_MAX = 100; // los topes de `validarItems` y de `editarListaSchema`
-  const MESES_MAX = 60;
+  const MESES_MAX = 60; // el tope de `editarListaSchema`
 
   const poner = (texto, valores) => texto.replace(/\{(\w+)\}/g, (_, k) => String(valores[k]));
   /** Qué día es hoy para la empresa. Sin su zona no se sabe y va vacío: entonces no se afirma que nada haya vencido. */
@@ -301,6 +318,7 @@
   /** Lo que se lee cuando el servidor dice que no: sus errores son códigos, y la frase la pone la pantalla. */
   const POR_MOTIVO = { ultima_en_el_futuro: 'ultimaFutura', falta_fecha: 'faltaFecha', maximo_menor_que_intervalo: 'maximoCorto' };
   function fraseDelFallo(err) {
+    if (err && err.code === 'demasiadas_listas') return poner(LISTAS.demasiadas, { max: (err.data.details || {}).max });
     const clave = POR_MOTIVO[err && err.data && err.data.details && err.data.details.motivo];
     return clave ? TEXTOS[clave] : window.mensajeParaPersona(err, equipos().generico);
   }
@@ -1844,17 +1862,51 @@
     return caja;
   }
 
+  /** «La usan 3 instalaciones.» Vacío si no la usa ninguna o no se sabe. */
+  function usoDe({ usedBy }) {
+    const { installations: n = 0, paused: pausa = 0 } = usedBy || {};
+    if (!n) return '';
+    if (n === 1) return pausa ? LISTAS.laUsaUnaEnPausa : LISTAS.laUsaUna;
+    return poner(pausa ? LISTAS.laUsanConPausas : LISTAS.laUsanVarias, { n, pausa });
+  }
+
+  function archivarLista(l, zona, caja) {
+    if (!window.confirm(poner(LISTAS.seguroArchivar, { lista: l.name }))) return;
+    window.congelarMientrasGuarda(caja, () => apiRequest(`/admin/maintenance/listas/${l.id}/archivar`, { method: 'POST' })).then(() => {
+      window.showToast(LISTAS.archivada);
+      pintarListas(zona, 'nueva');
+    }, (err) => {
+      if (err && err.handled) return;
+      const uso = err && err.code === 'lista_en_uso' && err.data.details; // alguien la ha puesto en una instalación entre medias
+      window.showToast(uso ? poner(uso.installations === 1 ? LISTAS.noArchivadaUna : LISTAS.noArchivadaVarias, { n: uso.installations }) : fraseDelFallo(err), uso ? 'warn' : 'error');
+      if (uso) pintarListas(zona, l.id);
+    });
+  }
+
+  /** `enfocarId`: la lista de la que se vuelve, o `'nueva'`. */
   function pintarListas(zona, enfocarId) {
     return cargar(zona, () => apiRequest('/admin/maintenance/listas'), ({ deSerie, listas }) => {
-      zona.appendChild(createElement('h2', 'mant-titulo', TEXTOS.tusListas));
+      const editar = (l) => {
+        const { caja, empezar } = editorDeLista(l, (id) => pintarListas(zona, id || 'nueva'));
+        zona.replaceChildren(caja);
+        empezar();
+      };
+      const cabeza = createElement('div', 'lista-cabeza');
+      cabeza.append(createElement('h2', 'mant-titulo', TEXTOS.tusListas), acciones(
+        boton('lista-vacia', createElement('button', 'btn btn-primary', LISTAS.empezarVacia), () => editar({ id: null, name: '', intervalMonths: '', maxIntervalMonths: null, items: [] })),
+      ));
+      zona.appendChild(cabeza);
       if (!listas.length) zona.appendChild(createElement('p', 'mant-ayuda', TEXTOS.sinListas));
       listas.forEach((l) => {
         const caja = tarjetaDeLista(l);
         caja.dataset.lista = String(l.id);
-        caja.appendChild(boton('editar-lista', createElement('button', 'btn btn-secondary', equipos().editar), () => {
-          caja.replaceChildren(editorDeLista(l, () => pintarListas(zona, l.id)));
-          enfocar(caja.querySelector('input'));
-        }));
+        if (usoDe(l)) caja.insertBefore(createElement('p', 'lista-uso', usoDe(l)), caja.lastElementChild);
+        // Una que se usa no se puede archivar: entonces no hay botón, y la línea de arriba dice por qué.
+        const sinUso = l.usedBy && l.usedBy.installations === 0;
+        caja.appendChild(acciones(
+          ...(sinUso ? [boton('archivar-lista', createElement('button', 'btn btn-ghost', LISTAS.archivar), () => archivarLista(l, zona, caja))] : []),
+          boton('editar-lista', createElement('button', 'btn btn-secondary', equipos().editar), () => editar(l)),
+        ));
         zona.appendChild(caja);
       });
       zona.appendChild(createElement('h2', 'mant-titulo mant-titulo--otro', TEXTOS.deSerie));
@@ -1863,7 +1915,7 @@
         const caja = tarjetaDeLista(s);
         if (listas.some((l) => l.standardRef === s.standardRef)) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.yaTienesCopia));
         else {
-          caja.appendChild(boton('copiar-lista', createElement('button', 'btn btn-secondary', TEXTOS.hacerCopia), (b) => {
+          caja.appendChild(acciones(boton('copiar-lista', createElement('button', 'btn btn-secondary', TEXTOS.hacerCopia), (b) => {
             b.disabled = true;
             apiRequest('/admin/maintenance/listas', { method: 'POST', body: JSON.stringify({ clave: s.clave }) })
               .then((copia) => pintarListas(zona, copia.id))
@@ -1871,97 +1923,36 @@
                 b.disabled = false;
                 if (!(err && err.handled)) window.showToast(fraseDelFallo(err), 'error');
               });
-          }));
+          })));
         }
         zona.appendChild(caja);
       });
-      if (enfocarId) enfocar(zona.querySelector(`[data-lista="${enfocarId}"] [data-mant="editar-lista"]`));
+      if (enfocarId) enfocar(zona.querySelector(`[data-lista="${enfocarId}"] [data-mant="editar-lista"]`) || zona.querySelector('[data-mant="lista-vacia"]'));
     }, TEXTOS.errorListas);
   }
 
-  /** Un punto nuevo necesita un `id` que no haya llevado ningún otro de esta lista, tampoco uno recién quitado. */
-  function idLibre(usados) {
-    let n = 1;
-    while (usados.has('propio-' + n)) n += 1;
-    usados.add('propio-' + n);
-    return 'propio-' + n;
-  }
-
+  /** El editor, a pantalla completa. `l.id: null` es una lista que aún no existe. `alSalir(id)`: la que ha quedado, si ha quedado alguna. */
   function editorDeLista(l, alSalir) {
-    const usados = new Set(l.items.map((p) => p.id));
+    const nueva = l.id === null;
     let tocada = false;
     hayCambios = () => tocada;
-    const puntos = createElement('div', 'mant-editor');
-    const renumerar = () => puntos.querySelectorAll('[data-punto]').forEach((fila, i) => {
-      fila.querySelector('label').textContent = poner(TEXTOS.punto, { n: i + 1 });
-      fila.querySelector('button').setAttribute('aria-label', poner(TEXTOS.quitarPunto, { n: i + 1 }));
-    });
-    const cuantos = () => puntos.querySelectorAll('[data-punto]').length;
-
-    function filaDePunto(p) {
-      const fila = createElement('div', 'mant-punto');
-      fila.dataset.punto = p.id;
-      const caja = createElement('div', 'field');
-      const rotulo = createElement('label', '', '');
-      rotulo.htmlFor = `mant-punto-${l.id}-${p.id}`;
-      const texto = document.createElement('textarea');
-      texto.id = rotulo.htmlFor;
-      texto.rows = 2;
-      texto.maxLength = 160;
-      texto.value = p.texto;
-      caja.append(rotulo, texto);
-      const abajo = createElement('div', 'mant-punto__pie');
-      const casilla = createElement('label', 'mant-casilla');
-      const cada = document.createElement('input');
-      cada.type = 'checkbox';
-      cada.checked = p.ambito === 'elemento';
-      casilla.append(cada, createElement('span', '', TEXTOS.cadaAparatoCasilla));
-      const quitar = boton('quitar-punto', createElement('button', 'btn btn-ghost', TEXTOS.quitar), () => {
-        const vecino = fila.nextElementSibling || fila.previousElementSibling;
-        const apartado = fila.parentNode;
-        fila.remove();
-        tocada = true;
-        renumerar();
-        enfocar((vecino && vecino.querySelector('button')) || apartado.parentNode.querySelector('[data-mant="anadir-punto"]'));
-      });
-      abajo.append(casilla, quitar);
-      fila.append(caja, abajo);
-      return fila;
-    }
-    porApartados(l.items).forEach(([seccion, suyos]) => {
-      const bloque = createElement('section', 'mant-editor__apartado');
-      bloque.dataset.apartado = seccion;
-      bloque.appendChild(createElement('h4', 'mant-apartado', seccion));
-      const filas = createElement('div', '');
-      suyos.forEach((p) => filas.appendChild(filaDePunto(p)));
-      const anadir = boton('anadir-punto', createElement('button', 'btn btn-ghost', TEXTOS.anadirPunto), () => {
-        if (cuantos() >= PUNTOS_MAX) { window.showToast(TEXTOS.demasiadosPuntos, 'warn'); return; }
-        const fila = filaDePunto({ id: idLibre(usados), texto: '', ambito: 'instalacion' });
-        filas.appendChild(fila);
-        tocada = true;
-        renumerar();
-        fila.querySelector('textarea').focus();
-      });
-      anadir.setAttribute('aria-label', `${TEXTOS.anadirPunto}: ${seccion}`);
-      bloque.append(filas, anadir);
-      puntos.appendChild(bloque);
-    });
-    renumerar();
+    const bloques = window.listaPorBloques({ id: nueva ? 'nueva' : l.id, items: l.items, nueva, rotulos: TEXTOS, boton, enfocar, poner, alCambiar: () => { tocada = true; } });
 
     const conflicto = createElement('div', 'alert warning mant-conflicto');
     conflicto.setAttribute('role', 'alert');
     conflicto.hidden = true;
-    const salir = () => { hayCambios = () => false; alSalir(); };
+    const salir = (id) => { hayCambios = () => false; alSalir(id); };
 
     const { form, aviso, pie } = formulario({
-      id: 'lista-' + l.id,
+      id: 'lista-' + (nueva ? 'nueva' : l.id),
       campos: [
         { clave: 'name', rotulo: TEXTOS.nombreDeLista, valor: l.name, max: 120 },
         { clave: 'intervalMonths', rotulo: TEXTOS.cadaCuantos, tipo: 'number', valor: l.intervalMonths },
         { clave: 'maxIntervalMonths', rotulo: TEXTOS.maximoEntre, tipo: 'number', valor: l.maxIntervalMonths },
       ],
-      cancelar: () => { if (puedoIrme()) salir(); },
+      cancelar: () => { if (puedoIrme()) salir(l.id); },
       guardar(v, fallo) {
+        form.insertBefore(aviso, pie);
         const cada = Number(v.intervalMonths);
         const maximo = v.maxIntervalMonths === '' ? null : Number(v.maxIntervalMonths);
         const vale = (n) => Number.isInteger(n) && n >= 1 && n <= MESES_MAX;
@@ -1969,23 +1960,24 @@
         if (!vale(cada)) return fallo(TEXTOS.mesesNoValidos, 'intervalMonths');
         if (maximo !== null && !vale(maximo)) return fallo(TEXTOS.mesesNoValidos, 'maxIntervalMonths');
         if (maximo !== null && maximo < cada) return fallo(TEXTOS.maximoCorto, 'maxIntervalMonths');
-        const items = [];
-        let sinEscribir = null;
-        puntos.querySelectorAll('[data-apartado]').forEach((bloque) => bloque.querySelectorAll('[data-punto]').forEach((fila) => {
-          const area = fila.querySelector('textarea');
-          const texto = area.value.trim();
-          if (!texto) sinEscribir = sinEscribir || area;
-          items.push({
-            id: fila.dataset.punto, seccion: bloque.dataset.apartado, texto,
-            ambito: fila.querySelector('input').checked ? 'elemento' : 'instalacion',
-          });
-        }));
-        if (sinEscribir) { fallo(TEXTOS.puntoVacio); window.uiMarkFieldError(sinEscribir, form); return null; }
-        if (!items.length) return fallo(TEXTOS.sinPuntos);
+        const items = bloques.leer((frase, control) => {
+          if (control) control.after(aviso); // donde está el fallo: abajo del todo, con cien puntos, no se vería
+          fallo(frase);
+          if (control) window.uiMarkFieldError(control, form);
+        });
+        if (!items) return null;
+        const hecho = (guardada) => { window.showToast(TEXTOS.guardado); salir(guardada && guardada.id); };
+        if (nueva) {
+          return apiRequest('/admin/maintenance/listas/propias', {
+            method: 'POST',
+            body: JSON.stringify({ name: v.name, intervalMonths: cada, maxIntervalMonths: maximo, items }),
+          }).then(hecho);
+        }
         return apiRequest(`/admin/maintenance/listas/${l.id}`, {
           method: 'PUT',
           body: JSON.stringify({ version: l.version, name: v.name, intervalMonths: cada, maxIntervalMonths: maximo, items }),
-        }).then(() => { window.showToast(TEXTOS.guardado); salir(); }, (err) => {
+        }).then(() => hecho(l), (err) => {
+          if (err && err.status === 404) throw window.errorParaPersona(LISTAS.yaNoEsta);
           if (!(err && err.status === 409)) throw err;
           // Otra persona guardó antes. No se pisa lo suyo ni se tira lo de aquí: sigue en pantalla hasta que se decida.
           conflicto.hidden = false;
@@ -1993,12 +1985,19 @@
         });
       },
     });
-    conflicto.append(createElement('p', '', TEXTOS.cambiadaPorOtro), boton('cargar-la-de-ahora', createElement('button', 'btn btn-secondary', TEXTOS.cargarLaDeAhora), salir));
-    form.insertBefore(createElement('p', 'mant-ayuda mant-ancho', TEXTOS.listaAyuda), form.firstChild);
-    form.insertBefore(puntos, aviso);
+    conflicto.append(createElement('p', '', TEXTOS.cambiadaPorOtro), boton('cargar-la-de-ahora', createElement('button', 'btn btn-secondary', TEXTOS.cargarLaDeAhora), () => salir(l.id)));
+    form.classList.add('lista-form');
+    form.insertBefore(bloques.nodo, aviso);
     form.insertBefore(conflicto, pie);
     form.addEventListener('input', () => { tocada = true; });
-    return form;
+
+    const caja = createElement('section', 'customers-card mant-bloque lista-editor');
+    const titulo = createElement('h2', 'mant-ficha-titulo', nueva ? LISTAS.nueva : LISTAS.editar);
+    caja.appendChild(titulo);
+    if (usoDe(l)) caja.appendChild(createElement('p', 'lista-uso', usoDe(l)));
+    if (!nueva) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.listaAyuda));
+    caja.appendChild(form);
+    return { caja, empezar: () => enfocar(nueva ? form.querySelector('input') : titulo) };
   }
 
   // ── SCRUM-2198ar · LAS CUOTAS QUE TOCA FACTURAR, de toda la empresa (`cuotasPorFacturar.js`). El repaso deja rastro en el

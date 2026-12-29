@@ -1929,3 +1929,36 @@ Una lista pegada, o en Excel, CSV, .ods o Word, sale convertida en un borrador d
 - 🟠 Todo en mayúsculas y sin dos puntos, los títulos no se distinguen: sale todo en un bloque sin nombre.
 - 🟠 En .ods no se miran las casillas unidas: un título que solo se distinga por eso queda como punto.
 - 🟠 No se leen los cuadros de texto ni los comentarios de Excel, ni las notas al pie o los comentarios de Word, y no se avisa. Una fecha de Excel sale como número.
+## 2198au · El editor de las listas de revisión
+
+**Puesto:** S2 · **Rama:** `scrum-2198au-editor-de-listas` · 29-dic-2026
+**Medido contra:** `origin/main` = `a618eb64f3a0f44dd0c3aa43cfe4949ece47fb33` · 2026-12-29T18:26:06Z
+A9: comprobación → `tests/scrum2198au-pantalla.test.mjs`
+A9: comprobación → `tests/scrum2198au-archivar.test.mjs`
+A9: comprobación → `tests/scrum2198au-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198au-pantalla.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198au-archivar.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198au-excel.test.mjs`
+
+La mitad de pantalla de 2198at. Todo detrás de `MAINTENANCE_ENABLED`, sin cambios de base de datos. No cambia cómo se guarda, se firma o se imprime un parte.
+
+- **«Empezar una vacía»**, en «Mantenimientos» → «Listas de revisión». Crea con `POST /listas/propias`. Junto a ese botón cabe luego el de traer la suya.
+- **El editor va por bloques cerrados**, con cuántos puntos lleva cada uno: con cien puntos no sale una lista gigante. Se añaden, se renombran, se ordenan y se
+  quitan bloques; un punto se cambia de bloque y conserva su `id`. Vive en `public/dashboard/js/listaPorBloques.js`, aparte, para poder usarlo con otra entrada.
+- **Dice cuántas instalaciones usan la lista**, y cuántas de ellas en pausa: `GET /listas` añade `usedBy: { installations, paused }` a cada lista propia.
+- **`POST /admin/maintenance/listas/:id/archivar`**, por empresa y solo administrador. 200 `{ id, archivedAt }`; repetirlo contesta lo mismo. Si la usa alguna
+  instalación, `409 lista_en_uso { installations, paused }`. Pone `archivedAt` y no borra nada. Una en pausa también cuenta: se reanuda con un botón.
+- **Dentro de los dos cerrojos**, el de los planes (1759) y el de las listas (1758): ni un alta ni un Excel le cuelgan una revisión entre contarlas y archivarla.
+  Comprobado contra Postgres en los dos sentidos.
+- **Quién mira `archivedAt`:** la lista de listas, el tope de veinte, copiar, editar, crear un plan y el Excel. No lo miran la visita ni el filtro por nombre, así
+  que lo que ya cuelga de una lista sigue leyéndola.
+- **El Excel** pinta `preguntasDeLista` en «Revisar» y manda `listas` al analizar y al ejecutar. Sin contestar no se puede crear.
+- **Textos:** firmados el 2026-12-29 (SCRUM-2198 comentario 25421), en `docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md`.
+- Mutaciones: 20 de 20 en la pantalla, 9 de 9 en la ruta, 8 de 8 en el Excel y 2 de 2 contra Postgres, estas a mano.
+
+### Límites
+
+- 🟠 Una lista archivada no se puede recuperar desde la pantalla, y archivar no queda en el historial.
+- 🟠 «Atrás» del móvil con el editor abierto sale sin preguntar y pierde lo escrito, como antes.
+- 🟠 Los puntos no se ordenan dentro de su bloque: el que se mueve va al final del otro.
+- 🟠 Dos listas con el mismo nombre no se distinguen en la pregunta del Excel.
