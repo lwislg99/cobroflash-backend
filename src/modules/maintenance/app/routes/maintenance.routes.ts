@@ -279,7 +279,7 @@ router.post('/listas/leer', soloConMantenimientos, requireRole('admin'), async (
   try {
     return res.json(await leerListaTraida(leer(listaTraidaSchema, req.body)));
   } catch (err) {
-    if (err instanceof ListaIlegible) return res.status(400).json({ error: err.codigo, ...(err.max && { details: { max: err.max } }) });
+    if (err instanceof ListaIlegible) return res.status(err.esNuestro ? 503 : 400).json({ error: err.codigo, ...(err.max && { details: { max: err.max } }) });
     return contestarFallo(res, 'POST /admin/maintenance/listas/leer', err);
   }
 });

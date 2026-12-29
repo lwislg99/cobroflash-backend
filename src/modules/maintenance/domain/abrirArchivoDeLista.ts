@@ -13,7 +13,8 @@ import {
   contenido, esDeOtroPrograma, FormatoNoAdmitido, indiceDelZip, leerOdsODocx, MUDAS, veces, type Entrada,
 } from '../../system/domain/importadorClientes/odsYDocx';
 import { decodificarCsv } from '../../system/domain/importarClientes.service';
-import { leerLista, trozosDeTexto, type Borrador, type Trozo } from './leerListaTraida';
+import { abrirPdf } from './abrirPdf';
+import { leerLista, limpia, trozosDeTexto, type Borrador, type Trozo } from './leerListaTraida';
 
 /** Las filas de traer instalaciones. En una lista caben 100 puntos: sobra. */
 const LINEAS_MAX = 2500;
@@ -26,6 +27,8 @@ const HOJAS_MAX = 50;
 /** No se puede leer, y por qué: el código va tal cual en la respuesta. */
 export class ListaIlegible extends Error {
   constructor(readonly codigo: string, readonly max?: number) { super(codigo); }
+  /** No es culpa del archivo: vale volver a probar. */
+  get esNuestro() { return this.codigo === 'lector_ocupado' || this.codigo === 'lector_no_disponible'; }
 }
 
 // ── Qué archivo es ───────────────────────────────────────────────────────────────────────────────────
@@ -34,7 +37,6 @@ export class ListaIlegible extends Error {
 function formatoQueNoSeLee(b: Buffer): string | null {
   const s = b.toString('latin1', 0, 12);
   const lleva = (nombre: string) => b.includes(Buffer.from(nombre, 'utf16le'));
-  if (s.startsWith('%PDF')) return 'pdf_no_se_lee';
   if (s.startsWith('\xd0\xcf\x11\xe0')) {
     if (lleva('EncryptedPackage')) return 'archivo_con_contrasena';
     if (lleva('WordDocument')) return 'word_antiguo';
@@ -275,9 +277,11 @@ const enFilas = (filas: string[][]): Trozo[] => {
   });
 };
 
-type Origen = 'texto' | 'xlsx' | 'ods' | 'docx' | 'csv';
+type Origen = 'texto' | 'xlsx' | 'ods' | 'docx' | 'csv' | 'pdf';
 export type HojaLeida = { numero: number; nombre: string; total: number; nombres: string[] };
-export type ListaLeida = Borrador & { origen: Origen; hoja: HojaLeida | null };
+/** De un PDF: cuántos renglones tiene el papel y cuántos no han acabado en ningún sitio (salen apartados, uno a uno). */
+type Renglones = { leidos: number; sinColocar: number };
+export type ListaLeida = Borrador & { origen: Origen; hoja: HojaLeida | null; renglones?: Renglones };
 
 const cuantosPuntos = (b: Borrador) => b.bloques.reduce((n, x) => n + x.puntos.length, 0);
 
@@ -307,7 +311,21 @@ function encabezadosYPies(zip: Zip): Borrador['apartado'] {
   return [...new Set(textos)].map((texto) => ({ motivo: 'encabezado_o_pie', lineas: [], texto }));
 }
 
+async function leerPdf(bytes: Buffer): Promise<ListaLeida> {
+  const { trozos, dudas, apartado, leidas } = await abrirPdf(bytes, LETRAS_MAX, (codigo, max) => new ListaIlegible(codigo, max));
+  if (trozos.length > LINEAS_MAX) throw new ListaIlegible('demasiadas_filas', LINEAS_MAX);
+  const b = leerLista(trozos);
+  const puestas = new Set([...b.bloques.flatMap((x) => [x.lineas, ...x.puntos.map((p) => p.lineas)]), ...b.apartado.map((x) => x.lineas)].flat());
+  for (const t of trozos) {
+    const texto = limpia(t.celdas.join(' '));
+    if (texto !== '' && !puestas.has(t.n)) apartado.push({ motivo: 'sin_colocar', lineas: [t.n], texto });
+  }
+  const renglones = { leidos: leidas, sinColocar: new Set(apartado.filter((x) => x.motivo === 'sin_colocar').flatMap((x) => x.lineas)).size };
+  return { ...b, dudas: [...dudas, ...b.dudas], apartado: [...b.apartado, ...apartado], origen: 'pdf', hoja: null, renglones };
+}
+
 async function leerArchivo(bytes: Buffer, hoja: number | undefined): Promise<ListaLeida> {
+  if (bytes.toString('latin1', 0, 4) === '%PDF') return leerPdf(bytes);
   const no = formatoQueNoSeLee(bytes);
   if (no) throw new ListaIlegible(no);
   if (bytes.toString('latin1', 0, 4) !== 'PK\x03\x04') {

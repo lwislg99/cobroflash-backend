@@ -313,6 +313,8 @@
       resumen: () => resumen.textContent,
       /** Lo que dice ahora un punto, o `null` si ya no está. */
       texto: (suId) => { const f = filaDe(suId); return f ? limpio(f.texto.value) : null; },
+      /** Cómo se llama ahora el bloque de un punto, o `null` si el punto ya no está. */
+      bloqueDe: (suId) => { const f = filaDe(suId); return f ? limpio(f.closest('[data-bloque]').nombre.value) : null; },
       irAPunto: (suId) => { const f = filaDe(suId); if (f) irAFila(f); },
       irAlUltimo: () => irAFila(bloques().flatMap(puntosDe).at(-1)),
       /** Lo que no cabe y los bloques con puntos y sin nombre, en su orden: `{ que, texto, hay, ir }`. */

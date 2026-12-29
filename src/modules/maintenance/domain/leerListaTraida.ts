@@ -11,6 +11,10 @@ import { PUNTOS_MAX, SECCION_MAX, TEXTO_PUNTO_MAX, type PuntoDeLista } from '../
 /** Una línea de texto (una celda) o una fila de una tabla. `n` es lo que se le enseña a la persona: su línea o su fila. */
 export type Trozo = {
   n: number;
+  /** De un PDF: todos sus renglones, cuando son varios. */
+  ns?: number[];
+  /** No sigue a la de antes: se ha visto en el papel que aquella acababa ahí. */
+  entera?: boolean;
   celdas: string[];
   /** Las filas seguidas con el mismo número son la misma tabla. */
   tabla?: number;
@@ -25,9 +29,10 @@ type PuntoLeido = Pick<PuntoDeLista, 'id' | 'texto' | 'ambito'> & {
   original?: string;
 };
 type BloqueLeido = { nombre: string | null; porque: PorQueEsBloque | null; lineas: number[]; original?: string; puntos: PuntoLeido[] };
-type Duda = {
+export type Duda = {
   motivo: 'titulo_sin_puntos' | 'repetido' | 'linea_juntada' | 'punto_largo' | 'bloque_largo' | 'demasiados_puntos'
-    | 'bloque_sin_nombre' | 'columnas_sin_titulo' | 'dos_listas';
+    | 'bloque_sin_nombre' | 'columnas_sin_titulo' | 'dos_listas'
+    | 'dos_columnas' | 'bloque_dudoso' | 'paginas_sin_texto' | 'letras_sin_leer' | 'pdf_incompleto';
   lineas: number[];
   texto?: string;
   hay?: number;
@@ -35,8 +40,9 @@ type Duda = {
   /** Con esto sin arreglar, `validarItems` no la admite. */
   impide: boolean;
 };
-type Apartado = {
-  motivo: 'nombre_de_la_hoja' | 'datos_de_la_hoja' | 'casillas' | 'cabecera' | 'otra_columna' | 'encabezado_o_pie';
+export type Apartado = {
+  motivo: 'nombre_de_la_hoja' | 'datos_de_la_hoja' | 'casillas' | 'cabecera' | 'otra_columna' | 'encabezado_o_pie'
+    | 'texto_de_lado' | 'nota_o_formulario' | 'sin_colocar';
   lineas: number[];
   texto: string;
 };
@@ -50,12 +56,12 @@ const palabras = (s: string) => s.split(' ').filter(Boolean);
 const norm = (s: string) => (s === '' ? '' : sinTildes(s).replace(/[^\p{Ll}\p{N}]+/gu, ' ').trim());
 const conjunto = (s: string) => new Set(s.split(',').map((x) => x.trim()));
 
-const COLUMNA_PUNTO = conjunto(`punto,puntos,trabajo,trabajos,tarea,tareas,comprobacion,comprobaciones,revision,revisiones,descripcion,operacion,
-operaciones,actuacion,actuaciones,accion,acciones,verificacion,verificaciones,actividad,control,controles,concepto,que se mira,que se revisa,que revisar,
+const COLUMNA_PUNTO = conjunto(`punto,puntos,trabajo,trabajos,tarea,tareas,comprobacion,comprobaciones,revision,revisiones,descripcion,operacion,elemento revisado,elementos revisados,elemento a revisar,elementos a revisar,trabajo a realizar,trabajos a realizar,
+operaciones,actuacion,actuaciones,accion,acciones,verificacion,verificaciones,actividad,control,controles,concepto,que se mira,que se revisa,que revisar,que se hace,que hacer,que hay que hacer,que comprobar,
 punto de control,puntos de control,punto a revisar,puntos a revisar,puntos de revision,punto de revision,punto de inspeccion,puntos de inspeccion`);
 const COLUMNA_BLOQUE = conjunto('bloque,zona,seccion,apartado,grupo,sistema,subsistema,elemento,equipo,area,parte,capitulo,conjunto,componente,categoria');
 const COLUMNA_NUMERO = conjunto('n,num,numero,id,item,ref,codigo,cod,orden,pos');
-const COLUMNA_CASILLA = conjunto(`si,no,n a,na,np,nc,c,bien,mal,ok,correcto,incorrecto,hecho,conforme,no conforme,apto,no apto,resultado,estado,realizado,
+const COLUMNA_CASILLA = conjunto(`si,no,n a,na,np,nc,c,b,m,r,bien,mal,ok,correcto,incorrecto,hecho,conforme,no conforme,apto,no apto,resultado,estado,realizado,
 verificado,revisado,no aplica,no procede,observaciones,observacion,notas,comentarios,medida,valor,lectura`);
 /** Las que se ven detrás de un punto en un texto pegado. */
 const CASILLA = conjunto('si,no,n a,na,np,nc,bien,mal,ok,correcto,incorrecto,conforme,apto,observaciones');
@@ -76,11 +82,12 @@ const MARCA = /^[☐☑☒□■❑❒✓✔✗✘_.…[\]()-]+$/;
 /** `\p{Co}` son las viñetas de Word al copiarlas; `\p{Lo}`, la «º» de «1º». */
 const VINETA = /^(?:[•·*▪►●○◦‣☐☑☒□■❑❒✓✔\p{Co}]|\[.?\]|[-–—](?=[ \p{L}]))\s*/u;
 const NUMERADA = /^(?:(\d{1,3}(?:\.\d{1,3}){0,3}) ?[.)\p{Lo}-]{1,2}(?=[ \p{L}])|(\d{1,3}(?:\.\d{1,3}){1,3})(?= \p{Lu})|(\p{L})\)(?= )) ?/u;
-const SOLO_NUMERO = /^\d{1,3}(?:\.\d{1,3}){0,3}[.)\p{Lo}]?$/u;
+export const SOLO_NUMERO = /^\d{1,3}(?:\.\d{1,3}){0,3}[.)\p{Lo}]?$/u;
 
 /** Una línea sin caracteres invisibles: ni se ven al repasar ni los admite la base. */
-const limpia = (s: string) => (s === '' ? '' : s.replace(/\p{Cf}/gu, '').replace(/[\p{Cc}\p{Cs}\s]+/gu, ' ').trim());
+export const limpia = (s: string) => (s === '' ? '' : s.replace(/\p{Cf}/gu, '').replace(/[\p{Cc}\p{Cs}\s]+/gu, ' ').trim());
 
+export const conMarcaDelante = (s: string) => VINETA.test(limpia(s)) || NUMERADA.test(limpia(s));
 const enMayusculas = (s: string) => s === s.toUpperCase() && (s.match(/\p{Lu}/gu)?.length ?? 0) >= 3;
 const esCasilla = (s: string) => CASILLA.has(norm(s)) && /^\p{Lu}/u.test(s);
 
@@ -150,7 +157,7 @@ const deCelda = (n: number, celda: string, mas: Partial<Linea> = {}): Linea[] =>
 type Columnas = { punto: number; bloque: number | null; numero: number | null; desde: number; hasta: number };
 
 /** ¿Es la fila de los títulos de las columnas? Una por cada lista: dos listas lado a lado repiten el título del punto. */
-function cabecera(celdas: string[]): Columnas[] | null {
+export function cabecera(celdas: string[]): Columnas[] | null {
   const t = celdas.map(norm);
   const conocidas = t.filter((x) => COLUMNA_PUNTO.has(x) || COLUMNA_BLOQUE.has(x) || COLUMNA_NUMERO.has(x) || COLUMNA_CASILLA.has(x)).length;
   if (conocidas < 2) return null;
@@ -170,8 +177,8 @@ function cabecera(celdas: string[]): Columnas[] | null {
   });
 }
 
-const pareceTitulo = (s: string) => s.length <= TITULO_MAX && (enMayusculas(s) || s.endsWith(':'));
-const esTexto = (c: string) => { const l = limpia(c); return /\p{L}/u.test(l) && !COLUMNA_CASILLA.has(norm(l)) && !SOLO_NUMERO.test(l); };
+export const pareceTitulo = (s: string) => s.length <= TITULO_MAX && (enMayusculas(s) || s.endsWith(':'));
+export const esTexto = (c: string) => { const l = limpia(c); return /\p{L}/u.test(l) && !COLUMNA_CASILLA.has(norm(l)) && !SOLO_NUMERO.test(l); };
 
 /** Las columnas de unas filas sin títulos, por lo que hay dentro. */
 function columnasPorContenido(filas: Trozo[], dudas: Duda[]): Columnas[] {
@@ -314,16 +321,16 @@ export function leerLista(trozos: Trozo[]): Borrador {
       // Un párrafo justo encima de una tabla con sus títulos es el nombre de esa lista.
       const nombra = t.tabla === undefined && siguiente?.tabla !== undefined && cabecera(siguiente.celdas) !== null && !/[.;]$/.test(limpia(t.celdas[0]));
       const titulo = t.titulo ?? (nombra ? 'fila_unida' as const : undefined);
-      for (const c of t.celdas) sale.lineas.push(...deCelda(t.n, c, { ...(titulo && { titulo }), seguida: pegada }));
+      for (const c of t.celdas) sale.lineas.push(...deCelda(t.n, c, { ...(titulo && { titulo }), seguida: pegada && !t.entera }));
       i++;
       continue;
     }
     let j = i;
     while (j < trozos.length && trozos[j].tabla === t.tabla && !esMaqueta(trozos[j])) j++;
-    const antes = sale.lineas.length;
+    const antes = sale.lineas.length, enteras = new Set(trozos.slice(i, j).filter((f) => f.entera).map((f) => f.n));
     leerTabla(trozos.slice(i, j), sale);
     // En una tabla, dos filas seguidas de una sola columna también pueden ser una línea cortada.
-    for (let k = antes + 1; k < sale.lineas.length; k++) if (sale.lineas[k].n === sale.lineas[k - 1].n + 1) sale.lineas[k].seguida = true;
+    for (let k = antes + 1; k < sale.lineas.length; k++) if (sale.lineas[k].n === sale.lineas[k - 1].n + 1 && !enteras.has(sale.lineas[k].n)) sale.lineas[k].seguida = true;
     i = j;
   }
 

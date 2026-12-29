@@ -2037,3 +2037,67 @@ La mitad de pantalla de 2198av. Todo detrás de `MAINTENANCE_ENABLED`, sin servi
 - 🟠 Recargar la página, o ir a otra parte del menú con el editor abierto, pierde lo escrito sin preguntar, como antes.
 - 🟠 Un punto apartado que se añade y luego se quita no vuelve a lo apartado.
 - 🟠 Los meses no se leen del archivo: los pone quien la trae.
+
+## 2198aw · Leer también listas en PDF (mitad servidor, apagado)
+
+**Puesto:** S4 · **Rama:** `scrum-2198aw-lista-en-pdf`, encima de la de 2198av · 29-dic-2026
+**Medido contra:** `origin/main` = `a618eb64f3a0f44dd0c3aa43cfe4949ece47fb33` · 2026-12-29T19:11:15Z
+A9: comprobación → `tests/scrum2198aw-lista-en-pdf.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198aw-lista-en-pdf.test.mjs`
+
+Autorización del fundador para la dependencia (29-dic-2026, SCRUM-2198 c.25420): «sí, añade a YaQu el lector gratuito de PDF pdfjs-dist, apagado, y prueba en
+este ordenador el lector gratuito de fotos tesseract.js con nuestra IA». Aquí entra solo lo primero, detrás de `MAINTENANCE_ENABLED`.
+
+- **La misma ruta**, `POST /admin/maintenance/listas/leer` con `{ fichero }`, admite un PDF con texto. Contesta lo mismo, con `origen: 'pdf'` y
+  `renglones: { leidos, sinColocar }`. En un PDF, `lineas` son los renglones del papel contados desde el principio.
+- **Dependencia**: `pdfjs-dist` 6.5.438, versión exacta, Apache-2.0. Arrastra una opcional nativa para dibujar (`@napi-rs/canvas`, MIT) que aquí no se usa ni se carga.
+  Pesan 37 y 38 MB. La auditoría no añade ningún aviso a los que ya había en `main`.
+- **Se carga solo al leer un PDF, en un hilo aparte** (`leerPdfEnHilo.ts`), con topes de tiempo, memoria, páginas (20), trozos y letras. Lo que se pasa se corta
+  y se dice. No se ejecuta nada del archivo, no se pide nada fuera y el hilo no recibe las claves del servidor. Dos a la vez; al siguiente, `lector_ocupado` (503).
+- **La colocación** (`colocarPdf.ts`) rehace renglones, celdas y columnas por su sitio en la hoja; qué es bloque y qué punto lo dicen las reglas de 2198av, a las que
+  se añaden títulos de columna («elemento revisado», «qué se hace»…) y el aviso de que una línea no sigue a la anterior.
+- **Nada se pierde en silencio**: encabezados y pies repetidos, texto escrito de lado y lo escrito en formularios o notas salen apartados. Si un renglón no acabara en
+  ningún sitio, saldría como `sin_colocar`. Lo prueban 400 hojas al azar.
+- **Lo que no está claro se pregunta**: `dos_columnas`, `bloque_dudoso`, `paginas_sin_texto`, `letras_sin_leer`, `pdf_incompleto`.
+- **Lo que no se lee dice qué es**: `pdf_sin_texto`, `archivo_con_contrasena`, `demasiadas_paginas`, `pdf_demasiado_grande`, `pdf_no_se_lee`, `lector_no_disponible`.
+- Medido fuera del repositorio con hojas inventadas, **a la primera y sin haberlas visto**: 257 de 283 puntos en doce hojas, 74 de 97 en otras tres y, ya corregido, 206 de
+  220 en diez nuevas (174 en su bloque). Con lo aprendido salen los 759 puntos de las 37 hojas del banco, pero esa cifra ya no es a ciegas.
+
+### Límites
+
+- 🟠 Las hojas de medir son inventadas. Faltan papeles de verdad, en blanco.
+- 🟠 Las frases sueltas (instrucciones, lema de la empresa, «Conforme») quedan como puntos de más: unas dos o tres por hoja, que hay que quitar.
+- 🟠 No se miran las rayas de las tablas: se deduce por los huecos. Un nombre de bloque escrito abajo de sus puntos se pregunta.
+- 🟠 Un papel escaneado con texto invisible debajo se lee con los fallos de ese texto, y no se avisa. Lo escrito fuera de la hoja no se lee.
+- 🟠 Un PDF estropeado por dentro, con su final en su sitio, puede leerse a medias sin aviso.
+
+## 2198ay · «Traer mi lista» ofrece PDF (pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198ay-pdf-en-la-pantalla`, con 2198aw y 2198ax dentro · 29-dic-2026
+**Medido contra:** `origin/main` = `774849c6887d1430f12d94c92ac631c9bb429603` · 2026-12-29T20:09:41Z
+A9: comprobación → `tests/scrum2198ay-pdf-en-la-pantalla.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ay-pdf-en-la-pantalla.test.mjs`
+**Skill UI:** cargada (`yaqu-premium-ui`)
+
+La mitad de pantalla de 2198aw. Todo detrás de `MAINTENANCE_ENABLED`; el lector no se toca. Quita el primer límite de 2198ax en lo que toca al PDF.
+
+- **Se ofrece PDF** al elegir y al soltar. Uno de más de 1,5 MB no se manda, y se dice que se copie solo la lista.
+- **Lo que falta se ve sin abrir nada**: páginas sin texto y PDF incompleto no llevan a ningún punto, así que salen en un recuadro fijo, sin «Ver». Se quedan
+  aunque se escriba, y no impiden guardar.
+- **Ninguna duda desaparece por no saber a dónde llevar**: si su texto no es el de un punto, va por su línea; y si tampoco, se enseña sin botón.
+- **Dos columnas y bloques dudosos** se preguntan y llevan a su sitio. Un bloque deja de salir al cambiarle el nombre o mover su primer punto.
+- **Lo apartado** dice también el texto escrito de lado, las notas y campos rellenados, y las líneas sin colocar.
+- **Con el lector ocupado o sin lector** sale «Volver a intentarlo»: no es culpa del archivo. En los demás, no.
+- El banco de pantalla de 2198ax pasa a `tests/_banco-traer-lista.mjs`, que usan las dos pruebas. Los PDF de la prueba son de verdad, hechos en el momento, y pasan
+  por la ruta real.
+- **Textos:** 20, firmados (SCRUM-2198 c.25426), en `docs/microcopy/2026-12-29-SCRUM-2198-lista-en-pdf.md`. Dos sustituyen a otros ya firmados.
+- **Pruebas que cambian lo que esperan**, con la frase del fundador del 2026-12-29 (SCRUM-2198 c.25428): «sí, sube apagado el lector de PDF en «Traer mi lista» y cambia
+  las pruebas que esperan que todavía no se lean PDF, sin quitar ninguna comprobación». Son `scrum2198ax` P2, P4 y P5, y dos líneas de `scrum985`.
+- Mutaciones: 12 de 12, y las 29 de 2198ax.
+
+### Límites
+
+- 🟠 Las fotos siguen sin leerse. Una foto dentro de un PDF, tampoco: se dice en qué páginas.
+- 🟠 «Hoja con dos columnas» lleva al primer punto, no a donde se juntan las dos.
+- 🟠 Las páginas sin texto se avisan aunque estén en blanco.
+- 🟠 Lo apartado puede ser largo en hojas con muchas casillas o columnas: se enseñan tres de cada clase y el resto se pide.
