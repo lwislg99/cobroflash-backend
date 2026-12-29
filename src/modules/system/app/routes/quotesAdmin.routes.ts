@@ -96,6 +96,7 @@ import { eliminarPresupuesto, ERROR_PRESUPUESTO_FACTURADO, ERROR_PRESUPUESTO_ACE
  * tiempo, o no llegamos a mandarlo. Distinguirlas pediría leer la forma de lo que devuelve
  * `whatsapp.ts`. Y si no contestó, el mensaje puede haber salido: decir «no ha salido,
  * reinténtalo» se lo manda dos veces al cliente.
+ * SCRUM-2202i: lo que corta la puerta de envíos ya no pasa por aquí; se sabe que no salió.
  */
 const ENVIO_NO_SALIO = {
   noSeSabe: 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
@@ -820,6 +821,11 @@ router.post('/:id/send-whatsapp', async (req, res) => {
         case 'demo_safe_numbers':
           return res.status(200).json(sendFailureBody(result.reason));
         default:
+          // SCRUM-2202i · la puerta de envíos lo cortó antes de intentarlo: es un no, no una duda. Código propio,
+          // porque en el presupuesto `whatsapp_send_failed` es «no se sabe», y la frase que ya da el albarán.
+          if (result.seguroQueNo) {
+            return res.status(200).json({ ...sendFailureBody('whatsapp_send_failed', { detail: result.error }), error: 'whatsapp_no_salio' });
+          }
           // P3-2: NO devolver un 502 crudo.
           // SCRUM-1465: lo que contestó Meta (en inglés y con su código) o el error de red ya no
           // van en la frase que lee el profesional. No se pierden: viajan en `detail`, y
