@@ -1869,3 +1869,32 @@ Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFue
 - 🟠 Salir con el formulario a medio escribir no avisa, como en «Crear visita».
 - 🟠 En la lista, a 1280, cada fila sin visita es más alta: lleva dos botones.
 - **Autorizado por Luis** (29-dic-2026, 16:15:23Z, 88a8bd5a-295d-46fd-894f-2fff9380b9a2): «sí, sube apagado el botón «Ya está hecha» y cambia esa línea de la prueba». Es la línea de la primera fila en `tests/scrum2198i-pantalla-mantenimientos.test.mjs`.
+
+## 2198at · Una lista de revisión propia, y el Excel que la usa (mitad servidor)
+
+**Puesto:** S5 · **Rama:** `scrum-2198at-lista-propia` · 29-dic-2026
+**Medido contra:** `origin/main` = `c94524df77d7e5dc4c5103765904e179c9e2e905` · 2026-12-29T17:09:53Z
+A9: comprobación → `tests/scrum2198at-lista-propia.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198at-lista-propia.test.mjs`
+
+Hasta ahora una empresa solo podía tener copias de las dos listas de serie, y el Excel de instalaciones exigía esa copia para las revisiones de 3 y 12 meses.
+Todo detrás de `MAINTENANCE_ENABLED`, sin pantalla y sin cambios de base de datos.
+
+- **`POST /admin/maintenance/listas/propias`** `{ name, intervalMonths, maxIntervalMonths?, items }`. `items` con la forma de siempre (`validarItems`). Solo
+  administrador, como copiar una de serie. 201 con la lista; nace con `standardRef: null`, y con eso no cuenta como copia y el papel no imprime «Norma de referencia».
+- **Veinte por empresa**, contando las copias: `409 demasiadas_listas { max: 20 }`. Se cuenta y se crea dentro del cerrojo de copiar (1758).
+- **Repetir el envío no crea dos.** `maintenance_checklists` no tiene dónde guardar una clave de envío: si ya hay una propia que dice exactamente lo mismo
+  (nombre, plazos y puntos, en su orden), contesta 200 con ella.
+- **El Excel.** Con una sola lista de ese plazo y propia, la usa. Sin ninguna propia de ese plazo, como antes. Con una propia y alguna más del mismo plazo no elige:
+  `analizar` añade `preguntasDeLista: [{ meses, filas, opciones: [{ id, name }], elegida }]` y `ejecutar` contesta `409 falta_contestar { cuales: ['listas'] }`. Se
+  contesta mandando `listas: [{ meses, checklistId }]` en los dos. Lo que no es una de las opciones no cuenta. Sin esa duda, la respuesta es la de siempre.
+- Comprobado contra Postgres por las rutas: Excel → plan → visita → parte → firma → PDF, con la copia de serie como control de que la norma sí sale en la suya.
+- Ruta nueva en `scripts/_sin-consumir-declarados.json`: ninguna pantalla la llama aún.
+
+### Límites
+
+- 🟠 Si la lista se edita antes de que llegue el reintento, ya no dice lo mismo y se crea otra. Cerrarlo pide guardar la clave del envío (una columna).
+- 🟠 Copiar una de serie no mira el tope: con veinte propias y las dos copias son veintidós.
+- 🟠 La pantalla de traer instalaciones aún no pinta `preguntasDeLista`: con dos listas del mismo plazo, vuelve a analizar y no avanza. No crea nada.
+- 🟠 Ninguna ruta archiva una lista: las que se crean ocupan sitio en el tope.
+- 🟠 Dos copias de serie dejadas a mano en el mismo plazo, sin ninguna propia, siguen como antes: esas filas entran sin revisión y se dice.

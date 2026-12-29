@@ -11,6 +11,7 @@
 //   al deshacer se quita si nadie más lo usa. Sin pedirlo, su dirección se guarda en la instalación, como antes.
 // · SCRUM-2198ap · Si el Excel trae la cuota de mantenimiento se pone con su lote, también en una instalación que ya estaba y no tenía
 //   (`completar`). Una que ya está no se pisa. Todo eso vive en `cuotasDelExcel.ts`; sin importes en el Excel, nada cambia.
+// · SCRUM-2198at · La lista propia de la empresa vale para su plazo sin pedir la de YaQu. Con varias de ese plazo no se elige: se pregunta.
 // · Los planes no guardan lote: son los que nacieron en el mismo instante que su instalación (`createdAt`).
 import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -30,7 +31,9 @@ type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equi
 type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'maintenanceFee' | 'maintenanceFeePeriod' | 'job' | 'parteTrabajo' | 'albaran'>;
 export type PlanLeido = Plan<RolInstalacion, InstalacionLeida>;
 /** `mesesSiNoDice`: cada cuánto se revisa lo que el Excel no dice. Lo contesta la persona; sin eso, esas filas van sin plan. */
-export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean; cuota: RespuestasDeCuota };
+export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean; cuota: RespuestasDeCuota; listas: { meses: number; checklistId: number }[] };
+/** SCRUM-2198at · Con qué lista se revisa lo de esos meses. `elegida: null`: falta contestarlo. */
+type PreguntaDeLista = { meses: number; filas: number; opciones: { id: number; name: string }[]; elegida: number | null };
 type SitioNuevo = { name: string; address: string | null; postalCode: string | null; city: string | null };
 type SitioDelCliente = { id: number; name: string } | { nuevo: SitioNuevo };
 
@@ -145,12 +148,24 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     return yaNace.sitio;
   }
 
-  /** La lista que se pasa en la revisión: la copia de la de serie de esos meses o, si no hay de serie, la única propia de esos meses. */
+  const preguntasDeLista = new Map<number, PreguntaDeLista>();
+  /**
+   * La lista que se pasa en la revisión. Si la empresa tiene una propia de esos meses, la única que haya de ellos o la que se conteste.
+   * Si no, la copia de la de serie de esos meses o, si no hay de serie, la única que se haya dejado en esos meses.
+   */
   function listaDe(meses: number): { clave: string | null; lista: (typeof listas)[number] | null } | null {
+    const deEsosMeses = listas.filter((l) => l.intervalMonths === meses);
+    if (deEsosMeses.some((l) => l.standardRef === null)) {
+      if (deEsosMeses.length === 1) return { clave: null, lista: deEsosMeses[0] };
+      // Una respuesta que no es ninguna de las suyas de esos meses no cuenta: se sigue preguntando.
+      const lista = deEsosMeses.find((l) => ctx.listas.some((r) => r.meses === meses && r.checklistId === l.id)) ?? null;
+      const { filas } = preguntasDeLista.get(meses) ?? { filas: 0 };
+      preguntasDeLista.set(meses, { meses, filas: filas + 1, opciones: deEsosMeses.map(({ id, name }) => ({ id, name })), elegida: lista?.id ?? null });
+      return { clave: null, lista };
+    }
     const deSerie = PLANTILLAS_DE_ALARMA.find((p) => p.intervaloMeses === meses);
     if (deSerie) return { clave: deSerie.clave, lista: listas.find((l) => l.standardRef === deSerie.norma) ?? null };
-    const propias = listas.filter((l) => l.intervalMonths === meses);
-    return propias.length === 1 ? { clave: null, lista: propias[0] } : null;
+    return deEsosMeses.length === 1 ? { clave: null, lista: deEsosMeses[0] } : null;
   }
 
   function revisionDe(d: InstalacionLeida, dudas: Duda[]): Instalacion['planes'][number] | null {
@@ -317,6 +332,8 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
     completan,
     /** SCRUM-2198ap · Lo que falta por contestar de las cuotas. Sin ello no se importa. Solo viaja si el Excel trae importes. */
     ...(cuotas && { preguntasDeCuota: cuotas.preguntas() }),
+    /** SCRUM-2198at · Solo viaja si hay varias listas del mismo plazo y el Excel lo usa. Sin contestarlas no se importa. */
+    ...(preguntasDeLista.size > 0 && { preguntasDeLista: [...preguntasDeLista.values()] }),
     clientesNoEncontrados: [...sinCliente.values()],
     /** Las listas de serie que la empresa aún no tiene. Se crean con `POST /listas`; sin ellas no se importa. */
     faltanListas: [...faltanListas],
@@ -335,6 +352,8 @@ export async function importar(tx: Prisma.TransactionClient, merchantId: number,
   if (faltaContestar.length > 0) return { faltaContestar };
   // Si alguna de las que se completan se ha borrado entre medias, se vuelve a mirar: ahora es una que no está.
   while (!(await sujetarInstalaciones(tx, merchantId, cotejado.completan.map((c) => c.equipmentId)))) cotejado = await cotejar(tx, merchantId, plan, ctx);
+  // Después de lo último que se ha mirado: al volver a mirar puede haber una lista más.
+  if (cotejado.preguntasDeLista?.some((p) => p.elegida === null)) return { faltaContestar: ['listas'] };
   const { filas, instalaciones, recuento, crear, faltanListas, completan } = cotejado;
   if (faltanListas.length > 0) return { faltanListas };
   const lote = randomUUID();
