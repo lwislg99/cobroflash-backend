@@ -77,6 +77,13 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "misma_instalacion_con_otra_serie: 'Se repite en el Excel con otro número de serie: no sabemos si es otra'" },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "sin_nombre_de_instalacion: 'Sin nombre en el Excel: le ponemos este'" },
   { fichero: 'public/dashboard/js/traerInstalaciones.js', fragmento: "entrada.accept = '.xlsx,.csv,.txt,.ods,.docx';" },
+  // SCRUM-2198ax: «Traer mi lista», en «Mantenimientos». Su servidor lee `.xlsx` (`abrirArchivoDeLista.ts`); lo prueba scrum2198ax P2.
+  // PENDIENTE del visto bueno del orquestador, con la firma de los textos.
+  { fichero: 'public/dashboard/js/traerLista.js', fragmento: "formatos: 'Word (.docx), Excel (.xlsx), .ods o CSV.'" },
+  { fichero: 'public/dashboard/js/traerLista.js', fragmento: "foto_no_se_lee: 'Todavía no leemos fotos. Trae la lista en Word o Excel, o escríbela aquí abajo.'" },
+  { fichero: 'public/dashboard/js/traerLista.js', fragmento: "excel_antiguo: 'Es un Excel antiguo (.xls). Ábrelo, guárdalo como .xlsx y vuelve a elegirlo.'" },
+  { fichero: 'public/dashboard/js/traerLista.js', fragmento: "formato_no_admitido: 'Este tipo de archivo no lo podemos leer. Tráelo en Word o Excel, o pega el texto aquí abajo.'" },
+  { fichero: 'public/dashboard/js/traerLista.js', fragmento: "entrada.accept = '.docx,.xlsx,.ods,.csv,.txt';" },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
   // SCRUM-1959 (copy con firma nominal del fundador, 4-dic-2026): «Migración desde tus Excel» en la
