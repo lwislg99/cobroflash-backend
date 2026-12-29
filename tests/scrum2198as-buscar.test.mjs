@@ -16,6 +16,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: FILTROS, de: "f.serialNumber ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
   { fichero: FILTROS, de: "f.location ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
   { fichero: FILTROS, de: "suSitio?.address ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
+  { fichero: FILTROS, de: '!conRevision.has(i.id)', a: 'true', cae: 'SCRUM-2198as S3' },
+  { fichero: FILTROS, de: 'const sinFecha = opciones.estado.splice(ESTADO.indexOf(\'sin_fecha\'), 1)[0].n;', a: 'const sinFecha = 0;', cae: 'SCRUM-2198as S3' },
+  { fichero: FILTROS, de: '...(sinFecha > 0 && { sinFecha })', a: 'sinFecha', cae: 'SCRUM-2198as S4' },
+  { fichero: FILTROS, de: "(f.vence !== '' || !(puesto.desde || puesto.hasta)) && ", a: '', cae: 'SCRUM-2198as S4' },
+  { fichero: FILTROS, de: "f.plan ? [codigo(f.tecnicos ? 'con' : 'sin')] : []", a: "[codigo(f.tecnicos ? 'con' : 'sin')]", cae: 'SCRUM-2198as S4' },
 ];
 
 const A = 7, B = 8;
@@ -71,4 +76,29 @@ test('SCRUM-2198as S1 · 🔴 se encuentra por nº de abonado, nº de serie y di
 
 test('SCRUM-2198as S2 · la referencia que pone YaQu no se busca: nadie la ve. Ni lo de otra empresa, ni lo de un detector', async () => {
   for (const q of ['yaqu:', 'ab12', 'AB-90211', 'DET-1']) assert.deepEqual([await porInstalaciones(q), await porRevisiones(q)], [[], []], q);
+});
+
+test('SCRUM-2198as S3 · 🔴 una alarma sin revisión se cuenta y se puede ver; sin pedirla, la lista es la de siempre', async () => {
+  const de = await pedir('/revisiones/buscar');
+  assert.deepEqual([de.revisiones.map((r) => r.id), de.total, de.sinFecha], [[41, 42], 2, 1]);
+  assert.deepEqual(de.opciones.clientes.map((o) => [o.valor, o.n]), [['1', 2]], '🔴 se cuentan en los demás filtros sin haberlas pedido');
+  const r = await pedir('/revisiones/buscar?estado=sin_fecha');
+  assert.deepEqual([r.total, r.sinFecha, r.opciones.estado.map((o) => o.valor)], [1, 1, ['pasa_del_maximo', 'vencida', 'a_punto', 'mas_adelante', 'en_pausa']]);
+  const [f] = r.revisiones;
+  assert.deepEqual([f.id, f.equipmentId, f.customerId, f.estado, f.nextDueOn, f.title, f.openVisit, f.technicians, f.city], [null, 33, 1, 'sin_fecha', null, '', null, [], 'Getafe']);
+  assert.deepEqual([f.installation.name, f.installation.customerName], ['Terraza', 'Bar Sol']);
+  // Con más estados, van detrás de las que tienen fecha.
+  assert.deepEqual((await pedir('/revisiones/buscar?estado=mas_adelante,sin_fecha')).revisiones.map((x) => x.equipmentId), [31, 32, 33]);
+  // En pausa tiene su fecha: no es una alarma sin revisión. Un recordatorio de presupuesto no es una revisión.
+  T.maintenancePlan.push({ ...T.maintenancePlan[0], id: 43, equipmentId: 33, active: false });
+  assert.equal((await pedir('/revisiones/buscar')).sinFecha, undefined);
+  T.maintenancePlan[2].proposeQuote = true;
+  assert.equal((await pedir('/revisiones/buscar')).sinFecha, 1);
+});
+
+test('SCRUM-2198as S4 · sin ninguna sin fecha la respuesta es la de antes, y las fechas y la visita no las sacan', async () => {
+  for (const c of ['desde=2026-01-01', 'hasta=2099-01-01', 'visita=sin', 'visita=con', 'q=barra']) assert.equal((await pedir('/revisiones/buscar?estado=sin_fecha&' + c)).total, 0, c);
+  assert.equal((await pedir('/revisiones/buscar?estado=sin_fecha&q=terraza&clientes=1')).total, 1);
+  T.equipment = T.equipment.filter((e) => e.id !== 33);
+  assert.deepEqual(Object.keys(await pedir('/revisiones/buscar')), ['hoy', 'porPagina', 'total', 'revisiones', 'opciones']);
 });

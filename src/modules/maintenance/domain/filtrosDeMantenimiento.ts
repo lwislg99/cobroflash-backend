@@ -15,8 +15,11 @@ import {
 } from './agendaRevisiones';
 import { cuotasPendientes, ESTADO_DE_CUOTA, loQueImpideATodas } from './cuotasPorFacturar'; // SCRUM-2198ar
 
-/** `vencida` incluye a las que pasan del máximo: quien pide las vencidas las quiere todas. */
-export const ESTADO = ['pasa_del_maximo', 'vencida', 'a_punto', 'mas_adelante', 'en_pausa'] as const;
+/**
+ * `vencida` incluye a las que pasan del máximo: quien pide las vencidas las quiere todas. `sin_fecha` no es de una revisión, sino de una
+ * instalación que no tiene ninguna (SCRUM-2198as): traída de un Excel sin fecha, no salía en ninguna lista de lo que toca.
+ */
+export const ESTADO = ['pasa_del_maximo', 'vencida', 'a_punto', 'mas_adelante', 'en_pausa', 'sin_fecha'] as const;
 type Estado = (typeof ESTADO)[number];
 const SIN_PAUSADAS: Estado[] = ['pasa_del_maximo', 'vencida', 'a_punto', 'mas_adelante'];
 const DIAS_A_PUNTO = 30;
@@ -175,10 +178,15 @@ type DeRevisiones = Puesto<'estado' | 'clientes' | 'poblaciones' | 'listas' | 't
 };
 const sumarDias = (dia: string, dias: number) => new Date(aFecha(dia).getTime() + dias * 86_400_000).toISOString().slice(0, 10);
 
+/** La forma de una revisión, para la instalación que no tiene ninguna. */
+const SIN_REVISION = {
+  id: null, checklistId: null, title: '', intervalMonths: null, maxIntervalMonths: null, active: true, lastDoneOn: null, nextDueOn: null, limitOn: null, pastLimit: false, openVisit: null,
+};
+
 /**
  * El buscador de lo que vence. Cada revisión está en un estado: en pausa, manda sobre la fecha; pasada del máximo,
  * cuando han pasado más meses de los que admite su plan; vencida, ANTES de hoy; a punto, de hoy a dentro de 30 días; y
- * más adelante. Sin pedir ninguno, todas menos las pausadas.
+ * más adelante. Sin pedir ninguno, todas menos las pausadas y las que no tienen revisión.
  */
 export async function buscarRevisiones(merchantId: number, ahora: Date, puesto: DeRevisiones) {
   const [zona, planes, instalaciones, tecnicos, listas] = await Promise.all([
@@ -206,37 +214,48 @@ export async function buscarRevisiones(merchantId: number, ahora: Date, puesto: 
     const instalacion = suya.get(plan.equipmentId as number);
     const visto = planParaFuera(plan, zona, diaDe);
     return {
-      plan, vence: visto.nextDueOn, estado: estadoDe(visto), city: instalacion?.city ?? null, customerName: instalacion?.customerName ?? '',
+      plan, vence: visto.nextDueOn, estado: estadoDe(visto), city: instalacion?.city ?? null, customerId: plan.customerId, equipmentId: plan.equipmentId, customerName: instalacion?.customerName ?? '',
       buscable: instalacion?.buscable ?? [], tecnicos: tecnicos.get(plan.id), // sin visita, `undefined`; con ella y vacío, el propietario
     };
   });
-  const porPoblacion = opcionesDeTexto(filas.map((f) => f.city));
-  const enFecha = (f: { vence: string }) => (!puesto.desde || f.vence >= puesto.desde) && (!puesto.hasta || f.vence <= puesto.hasta);
-  const { quedan, opciones } = filtrar(filas.filter(contiene(puesto.q)).filter(enFecha), {
+  const conRevision = new Set(planes.map((p) => p.equipmentId));
+  const sinRevision = instalaciones.filter((i) => !conRevision.has(i.id)).map((i) => ({
+    plan: null, vence: '', estado: 'sin_fecha' as const, city: i.city, customerId: i.customerId, customerName: i.customerName, buscable: i.buscable, tecnicos: undefined, equipmentId: i.id,
+  }));
+  const todas = [...filas, ...sinRevision]; // detrás: ordenar es estable
+  const porPoblacion = opcionesDeTexto(todas.map((f) => f.city));
+  const enFecha = (f: { vence: string }) => (f.vence !== '' || !(puesto.desde || puesto.hasta)) && (!puesto.desde || f.vence >= puesto.desde) && (!puesto.hasta || f.vence <= puesto.hasta);
+  const { quedan, opciones } = filtrar(todas.filter(contiene(puesto.q)).filter(enFecha), {
     estado: { fijas: ESTADO, de: (f) => (f.estado === 'pasa_del_maximo' ? [codigo(f.estado), codigo('vencida')] : [codigo(f.estado)]) },
-    clientes: { de: (f) => [{ valor: String(f.plan.customerId), nombre: f.customerName }] },
+    clientes: { de: (f) => [{ valor: String(f.customerId), nombre: f.customerName }] },
     poblaciones: { de: (f) => porPoblacion(f.city) },
-    listas: { de: ({ plan: { checklistId } }) => (checklistId === null ? [] : [{ valor: String(checklistId), nombre: nombreDeLista.get(checklistId) ?? '' }]) },
+    listas: { de: ({ plan }) => (plan === null || plan.checklistId === null ? [] : [{ valor: String(plan.checklistId), nombre: nombreDeLista.get(plan.checklistId) ?? '' }]) },
     tecnicos: { de: ({ tecnicos: van }) => (van?.length === 0 ? [{ valor: PROPIETARIO, nombre: '' }] : (van ?? []).map((t) => ({ valor: String(t.id), nombre: t.name }))) },
-    visita: { fijas: VISITA, de: (f) => [codigo(f.tecnicos ? 'con' : 'sin')] },
+    visita: { fijas: VISITA, de: (f) => (f.plan ? [codigo(f.tecnicos ? 'con' : 'sin')] : []) },
   }, {
     estado: puesto.estado ?? SIN_PAUSADAS, clientes: puesto.clientes, poblaciones: elegidosDeTexto(puesto.poblaciones, porPoblacion),
     listas: puesto.listas, tecnicos: puesto.tecnicos, visita: puesto.visita,
   }, { clientes: puesto.clienteTexto, poblaciones: puesto.poblacionTexto, listas: puesto.listaTexto, tecnicos: puesto.tecnicoTexto });
   // Ya vienen por fecha: ordenar es estable, y dentro de un cliente o de una población sigue primero lo que vence antes.
-  if (puesto.orden === 'cliente') quedan.sort((a, b) => ordenEs.compare(a.customerName, b.customerName) || a.plan.customerId - b.plan.customerId);
+  if (puesto.orden === 'cliente') quedan.sort((a, b) => ordenEs.compare(a.customerName, b.customerName) || a.customerId - b.customerId);
   if (puesto.orden === 'poblacion') quedan.sort((a, b) => porNombre(porPoblacion(a.city)[0], porPoblacion(b.city)[0]));
 
+  const sinFecha = opciones.estado.splice(ESTADO.indexOf('sin_fecha'), 1)[0].n;
   const deLaPagina = pagina(quedan, puesto.pagina);
-  const revision = await revisionesParaFuera(merchantId, deLaPagina.map((f) => f.plan), zona);
+  const sinPlan = deLaPagina.flatMap((f) => (f.plan ? [] : [f.equipmentId as number]));
+  const [revision, fichas] = await Promise.all([
+    revisionesParaFuera(merchantId, deLaPagina.flatMap((f) => f.plan ?? []), zona),
+    sinPlan.length > 0 ? instalacionesConNombres({ merchantId, id: { in: sinPlan } }) : [],
+  ]);
+  const ficha = new Map(fichas.map((i) => [i.id, i]));
   return {
     hoy, porPagina: POR_PAGINA, total: quedan.length,
     revisiones: deLaPagina.map((f) => {
-      const vista = revision.get(f.plan.id)!;
+      const vista = f.plan ? revision.get(f.plan.id)! : { ...SIN_REVISION, customerId: f.customerId, equipmentId: f.equipmentId, installation: ficha.get(f.equipmentId as number) ?? null };
       // La del sitio. La de la ficha del cliente es la de facturar: puede no ser donde está la alarma.
       return { ...vista, estado: f.estado, city: f.city, address: vista.installation?.site?.address?.trim() || null, technicians: f.tecnicos ?? [] };
     }),
-    opciones,
+    opciones, ...(sinFecha > 0 && { sinFecha }), // solo si hay alguna
   };
 }
 
