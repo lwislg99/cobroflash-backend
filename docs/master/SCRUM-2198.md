@@ -1906,3 +1906,4 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 - 🟠 Un plan activo que se quedó sin instalación antes de este cambio sigue impidiendo borrar a su cliente hasta que se cancele.
 - 🟠 Una instalación con cuota facturada no se borra (409 `instalacion_con_facturas`), y la pantalla lo dice con el error genérico.
 - 🟠 La caja de buscar sigue diciendo «Alarma, cliente o contrato», aunque ya busca también por abonado, serie y dirección: `scrum514` exige ese texto por su ficha del 27-dic.
+- La prueba contra Postgres va declarada en el inventario de lo que no corre sin banco (`scrum419`): pieza nueva, SCRUM-1656 c.25120.
