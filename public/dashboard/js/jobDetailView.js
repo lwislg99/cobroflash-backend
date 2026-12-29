@@ -1373,6 +1373,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       } catch (err) {
         fin(false);
         falloDelCta(err);
+        if (nextAct.kind === 'cobrar' && envioSinRespuestaClara(err)) avisoDeNoSeSabe(setStatus('error', ENVIO_NO_SE_SABE.cobro)); // SCRUM-2202k · puede haber salido
         if (claveDelCta) avisarSiNoSeVe(statusBox); // SCRUM-1762az · cobrar y emitir
         // SCRUM-1986m · los plazos ya no son los de esta ficha: se recarga, para no volver a preguntar con otro importe.
         if (nextAct.kind === 'cobrar' && err && err.status === 409 && err.code === 'trabajo_cambiado') {

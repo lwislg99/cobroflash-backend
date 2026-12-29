@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { prisma } from '../../../../core/db/prisma';
 import { isFlagEnabled } from '../../../../core/flags';
 import { addMonths } from '../../domain/maintenance.service';
-import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems } from '../../../jobs/domain/listasDeAlarmas'; // SCRUM-2198e
+import { itemsDeFabrica, PLANTILLAS_DE_ALARMA, validarItems, type PuntoDeLista } from '../../../jobs/domain/listasDeAlarmas'; // SCRUM-2198e
 import { equipoCreateSchema } from '../../../system/customerAdmin'; // SCRUM-2198f
 import { diaExiste, diaNaturalEn } from '../../../../core/zonaDelMerchant';
 import {
@@ -218,6 +218,39 @@ router.post('/listas', soloConMantenimientos, requireRole('admin'), async (req, 
     console.error('[POST /admin/maintenance/listas]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
+});
+
+// SCRUM-2198at · Las que caben, contando también las copias de las de serie. Copiar una de serie no lo mira.
+const LISTAS_MAX = 20;
+const listaPropiaSchema = z.strictObject({
+  name: z.string().trim().min(1).max(120), intervalMonths: meses, maxIntervalMonths: meses.nullable().default(null), items: z.unknown(),
+});
+/** Lo que dice una lista. La base no conserva el orden de las claves de cada punto: por eso no se comparan los objetos. */
+const loQueDice = (l: { name: string; intervalMonths: number; maxIntervalMonths: number | null; items: unknown }) => JSON.stringify([
+  l.name, l.intervalMonths, l.maxIntervalMonths, (l.items as PuntoDeLista[]).map((p) => [p.id, p.seccion, p.texto, p.ambito]),
+]);
+
+// POST /admin/maintenance/listas/propias — una lista desde cero. Nace sin norma: no es copia de ninguna de serie
+router.post('/listas/propias', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const { items, ...datos } = leer(listaPropiaSchema, req.body);
+    const puntos = validarItems(items);
+    if (!puntos.ok) throw noVale(puntos.error, puntos.donde);
+    exigirTope(datos.intervalMonths, datos.maxIntervalMonths);
+    const merchantId = req.merchantId;
+    const nueva = { ...datos, items: puntos.valor };
+    const { fila, creada } = await prisma.$transaction(async (tx) => {
+      // El mismo cerrojo que al copiar: contar y crear van seguidos, sin que otra petición entre en medio.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${COPIA_DE_LISTA_LOCK_NS}::int, ${merchantId}::int)`;
+      const suyas = await tx.maintenanceChecklist.findMany({ where: { merchantId, archivedAt: null }, orderBy: { id: 'asc' }, select: COLUMNAS_DE_LISTA });
+      // La tabla no guarda la clave del envío: el reintento se reconoce porque dice exactamente lo mismo.
+      const ya = suyas.find((l) => l.standardRef === null && loQueDice(l) === loQueDice(nueva));
+      if (ya) return { fila: ya, creada: false };
+      if (suyas.length >= LISTAS_MAX) throw new Rechazo(409, { error: 'demasiadas_listas', details: { max: LISTAS_MAX } });
+      return { fila: await tx.maintenanceChecklist.create({ data: { merchantId, ...nueva }, select: COLUMNAS_DE_LISTA }), creada: true };
+    });
+    return res.status(creada ? 201 : 200).json(serializeLista(fila));
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/listas/propias', err); }
 });
 
 // PUT /admin/maintenance/listas/:id — editar la copia: sube su versión
@@ -761,17 +794,21 @@ const deLasCuotas = z.strictObject({
   conIva: z.boolean().nullable().default(null), iva: z.number().refine((v) => invalidTipoIva(v) === null).nullable().default(null), meses: meses.nullable().default(null),
   cuando: cuotaSchema.shape.billWhen.nullable().default(null), hasta: z.enum(['cubierto', 'empieza']).nullable().default(null),
 });
-const loQueContesta = z.object({ mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false), cuota: deLasCuotas.prefault({}) }); // SCRUM-2198u: los sitios
+const loQueContesta = z.object({
+  mesesSiNoDice: meses.nullable().default(null), crearSitios: z.boolean().default(false), cuota: deLasCuotas.prefault({}), // SCRUM-2198u: los sitios
+  // SCRUM-2198at · con qué lista se revisa lo de cada plazo, cuando la empresa tiene varias.
+  listas: z.array(z.strictObject({ meses, checklistId: idSchema })).max(60).refine((v) => new Set(v.map((r) => r.meses)).size === v.length).default([]),
+});
 
 async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar') {
-  const { mesesSiNoDice, crearSitios, cuota } = leer(loQueContesta, req.body ?? {});
+  const { mesesSiNoDice, crearSitios, cuota, listas } = leer(loQueContesta, req.body ?? {});
   const p = await prepararImportacion(req.body, fichaDeInstalaciones, para);
   if (p.ok ? p.tabla.filas.length > FILAS_MAX : p.error === 'demasiadas_filas') throw demasiadas('demasiadas_filas', FILAS_MAX);
   if (!p.ok) throw new Rechazo(p.status, { error: p.error });
   const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
   if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
-  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, leida: quienEsCadaFila(p.tabla.filas, p.plan.mapeo.columnas), cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, listas, leida: quienEsCadaFila(p.tabla.filas, p.plan.mapeo.columnas), cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
 }
 function loteDeLaRuta(bruto: unknown): string {
   if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });
