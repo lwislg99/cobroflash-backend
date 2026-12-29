@@ -6,6 +6,7 @@
 //
 // Solo se llama con los mantenimientos encendidos. Lo llama `customerAdmin.ts` dentro de SU transacción: o se hace todo o nada.
 import type { Prisma } from '@prisma/client';
+import type { prisma } from '../../../core/db/prisma';
 import { REVISION_DE_FUERA } from '../../system/customerEvents.service';
 import { SOLO_REVISIONES, visitasAbiertas } from './agendaRevisiones';
 import { mantenimientosEncendidos } from './mantenimientosEncendidos';
@@ -36,7 +37,7 @@ async function sujetar(tx: Prisma.TransactionClient, merchantId: number, equipme
 }
 
 /** De estos planes de un cliente, los que tienen algo hecho: cualquier visita, o una revisión de fuera que no se deshizo. */
-export async function conHistorial(tx: Pick<Prisma.TransactionClient, 'job' | 'customerEvent'>, merchantId: number, customerId: number, planes: number[]) {
+export async function conHistorial(tx: Pick<typeof prisma, 'job' | 'customerEvent'>, merchantId: number, customerId: number, planes: number[]) {
   const visitas = await tx.job.findMany({ where: { merchantId, maintenancePlanId: { in: planes } }, select: { maintenancePlanId: true } });
   const deFuera = await tx.customerEvent.findMany({ where: { merchantId, customerId, type: REVISION_DE_FUERA }, select: { meta: true } });
   return new Set([
