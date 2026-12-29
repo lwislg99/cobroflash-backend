@@ -34,7 +34,7 @@ const CI = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'ci.yml'), 'u
 // ⚠️ MUTACIONES DECLARADAS (SCRUM-745): las ejecuta `npm run meta:mutaciones` en CI.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: '.github/workflows/ci.yml',
-    de: '          META_PARTE: ${{ matrix.parte }}/7\n',
+    de: '          META_PARTE: ${{ matrix.parte }}/8\n',
     a: '          META_PARTE: ${{ matrix.parte }}/2\n',
     cae: 'SCRUM-1620b · ① la matriz, META_PARTE y --juntar dicen el MISMO K, y el resumen llega al agregador' },
   { fichero: '.github/workflows/ci.yml',
@@ -42,7 +42,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '    if: always()\n',
     cae: 'SCRUM-1620b · ② el job que lee el vigía es UNO, es el agregador, y no corre en un run cancelado' },
   { fichero: '.github/workflows/ci.yml',
-    de: '    name: meta-guard · parte ${{ matrix.parte }} de 7\n',
+    de: '    name: meta-guard · parte ${{ matrix.parte }} de 8\n',
     a: '    name: meta-guard · los guards caen cuando deben\n',
     cae: 'SCRUM-1620b · ② el job que lee el vigía es UNO, es el agregador, y no corre en un run cancelado' },
   { fichero: 'scripts/meta-guard-mutaciones.mjs',
@@ -53,6 +53,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '      if (desde === 0) resumenDeLaParte.guardsJuzgados += 1;',
     a: '      if (desde === 0) resumenDeLaParte.guardsJuzgados += 0;',
     cae: 'SCRUM-1620b · ④ el bloque principal cuenta un guard como juzgado con su primera mutación' },
+  { fichero: '.github/workflows/ci.yml',
+    de: "/parte-${{ matrix.parte }}.json\n          LIBRO_PG_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/yaqu_libro_test\n",
+    a: '/parte-${{ matrix.parte }}.json\n',
+    cae: 'SCRUM-1620c · ⑤ las partes llevan el Postgres desechable, y ninguna otra base' },
 ];
 
 /** Los jobs de `ci.yml`: `{ clave, bloque }`, de su clave a la siguiente clave de job. */
@@ -123,6 +127,16 @@ test('SCRUM-1620b · ② el job que lee el vigía es UNO, es el agregador, y no 
   // CONTROL POSITIVO: el techo de las partes se sigue leyendo (un solo job con la línea).
   assert.equal(techoDelJob(CI), 1800, '🔴 el meta-guard ya no lee su techo en ci.yml: un corte del job sería mudo');
   assert.notEqual(nombreDe(job('meta-mutaciones')), JOB_META_GUARD);
+});
+
+// SCRUM-1620c · sin él, los guards que piden base se saltan y sus mutaciones salen CIEGAS en cada pasada.
+test('SCRUM-1620c · ⑤ las partes llevan el Postgres desechable, y ninguna otra base', () => {
+  const partes = job('meta-mutaciones').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  assert.match(partes, /^ {4}services:\n {6}postgres:\n/m, '🔴 el job no levanta su propio Postgres');
+  const paso = partes.slice(partes.indexOf('- name: Cada guard cae con la mutación que declara'), partes.indexOf('run: npm run meta:mutaciones'));
+  assert.match(paso, /^ {10}LIBRO_PG_URL: postgresql:\/\/postgres@127\.0\.0\.1:\$\{\{ job\.services\.postgres\.ports\['5432'\] \}\}\/\w+_test$/m,
+    '🔴 el paso no recibe el banco desechable: los guards con base se saltarían');
+  assert.doesNotMatch(partes, /secrets\.|STAGING|DATABASE_URL|QA_DB_TEST|A55_DB_TEST|BOT_SUITE_TEST/, '🔴 este job muta código: ni secretos ni bases del proyecto');
 });
 
 /** Una parte que salió con `codigo`, como la deja `META_SALIDA_EN`. */
