@@ -26,6 +26,8 @@ import { invalidTipoIva } from '../../../../core/validation/fiscalInput'; // SCR
 import { cuotaSchema, guardarCuota, leerCuota, quitarCuota } from '../../domain/cuotaDeInstalacion'; // SCRUM-2198ak
 import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHizo } from '../../domain/revisionDeFuera'; // SCRUM-2198am
 import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
+import { cerrarPeriodo, CIERRES, conLaCuotaSujeta, leerPeriodos } from '../../domain/periodosDeCuota'; // SCRUM-2198an
+import { emitirPeriodo, loQueTocaFacturar, verPeriodos } from '../../../invoicing/domain/facturaDeLaCuota'; // SCRUM-2198an
 import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
@@ -456,6 +458,8 @@ const conLaInstalacion = (merchantId: number, id: number, hacer: (tx: Prisma.Tra
     const hecho = await hacer(tx);
     if ('conflicto' in hecho) throw new Rechazo(409, { error: 'version_conflict', details: { fee: hecho.conflicto } });
     if ('conPeriodos' in hecho) throw new Rechazo(409, { error: 'fee_has_periods' });
+    if ('hastaAntes' in hecho) throw noVale('hasta_antes', 'endsOn');
+    if ('noAntesDe' in hecho) throw new Rechazo(409, { error: 'fee_start_before_billed', details: { from: hecho.noAntesDe } }); // SCRUM-2198an
     return hecho;
   });
 
@@ -476,7 +480,8 @@ router.put('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('admin
       lines: req.body?.lines, intervalMonths: req.body?.intervalMonths, firstPeriodStart: req.body?.firstPeriodStart, billWhen: req.body?.billWhen,
       batteryIncluded: req.body?.batteryIncluded, endsOn: req.body?.endsOn, updatedAt: req.body?.updatedAt,
     });
-    return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => guardarCuota(tx, req.merchantId, id, datos)));
+    const hoy = diaNaturalEn(new Date(), await zonaDeLaEmpresa(req.merchantId));
+    return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => guardarCuota(tx, req.merchantId, id, datos, hoy)));
   } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id/cuota', err); }
 });
 
@@ -487,6 +492,42 @@ router.delete('/instalaciones/:id/cuota', soloConMantenimientos, requireRole('ad
     const updatedAt = leerConMotivo(z.iso.datetime({ error: 'version' }), req.query.updatedAt);
     return res.json(await conLaInstalacion(req.merchantId, id, (tx: Prisma.TransactionClient) => quitarCuota(tx, req.merchantId, id, updatedAt)));
   } catch (err) { return contestarFallo(res, 'DELETE /admin/maintenance/instalaciones/:id/cuota', err); }
+});
+
+// ── SCRUM-2198an · LOS PERIODOS DE LA CUOTA Y SU FACTURA ─────────────────────────────────────────────
+//
+// 🔴 Facturar contesta 409 aunque `MAINTENANCE_ENABLED` esté puesto, mientras los recordatorios automáticos no excluyan estas facturas:
+// `LOS_RECORDATORIOS_LAS_EXCLUYEN`, en `facturaDeLaCuota.ts`.
+
+// GET /admin/maintenance/instalaciones/:id/cuota/periodos — qué toca facturar, con su importe, y si no se puede, por qué
+router.get('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'), verPeriodos);
+
+// POST /admin/maintenance/instalaciones/:id/cuota/facturar — emite UNA factura, la del periodo que se está viendo
+router.post('/instalaciones/:id/cuota/facturar', soloConMantenimientos, requireRole('admin'), emitirPeriodo);
+
+const cierreSchema = z.strictObject({ periodStart: dia, periodEnd: dia, closedAs: z.enum(CIERRES).nullable() });
+
+// PUT /admin/maintenance/instalaciones/:id/cuota/periodos — «facturado fuera de YaQu», «no se cobra», o volver a abrirlo (`closedAs: null`)
+router.put('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const { closedAs, ...dias } = leer(cierreSchema, { periodStart: req.body?.periodStart, periodEnd: req.body?.periodEnd, closedAs: req.body?.closedAs });
+    const merchantId = req.merchantId;
+    const zona = await zonaDeLaEmpresa(merchantId);
+    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await exigirInstalacion(tx, merchantId, id);
+      const cuota = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId: id }, select: { id: true } });
+      if (!cuota) throw new Rechazo(409, { error: 'sin_cuota' });
+      await conLaCuotaSujeta(tx, merchantId, [cuota.id], async (tx: Prisma.TransactionClient) => {
+        const ahora = await leerPeriodos(tx, merchantId, id, zona);
+        const periodo = ahora?.periodos.find((p) => p.periodStart === dias.periodStart && p.periodEnd === dias.periodEnd);
+        if (!periodo || ahora?.feeId !== cuota.id) throw new Rechazo(409, { error: 'cuota_cambiada' });
+        if (periodo.state === 'baja') throw new Rechazo(409, { error: 'periodo_no_facturable', details: { state: periodo.state, dueOn: null } });
+        if (!(await cerrarPeriodo(tx, merchantId, cuota.id, dias, closedAs))) throw new Rechazo(409, { error: 'periodo_ya_facturado' });
+      });
+    });
+    return res.json(await loQueTocaFacturar(merchantId, id));
+  } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id/cuota/periodos', err); }
 });
 
 const planSchema = z.strictObject({
@@ -676,7 +717,7 @@ router.delete('/planes/:id/revisiones-de-fuera/:revisionId', soloConMantenimient
 // GET /admin/maintenance/planes/:id/historial — las hechas: firmadas en YaQu y de fuera, cada una con su origen
 router.get('/planes/:id/historial', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id));
+    const historial = await historialDelPlan(prisma, req.merchantId, idDeLaRuta(req.params.id), await zonaDeLaEmpresa(req.merchantId));
     if (!historial) throw noEncontrado();
     return res.json(historial);
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/planes/:id/historial', err); }

@@ -372,8 +372,16 @@ const EMISOR = 'src/modules/invoicing/domain/invoiceNumber.service.ts';
 // orquestador junto al ALTER de `expenses.invoice_id`, con este commit AISLADO como diff delante; el PR no
 // se mergea sin él. `allocateInvoiceNumber`, su `pg_advisory_xact_lock`, los contadores y la serie NO SE TOCAN.
 //
-//   nuevo:    4eaab9dd46b8710f107774f013691e4d2744b6a978a3d156377442e316004e92   (SCRUM-1980 F2)
-const EMISOR_SHA256 = '4eaab9dd46b8710f107774f013691e4d2744b6a978a3d156377442e316004e92';
+//   anterior: 4eaab9dd46b8710f107774f013691e4d2744b6a978a3d156377442e316004e92   (SCRUM-1980 F2)
+//
+// ── SCRUM-2198an · 28-dic-2026 · mismo patrón que 1780c y 1980: un valor nuevo, `'C7-mantenimiento'`, en `OrigenC7` y en
+// `ORIGENES_C7` (un periodo de la cuota de una instalación → UNA factura). Los dos permisos escritos del fundador: 2026-12-28T17:13:22.412Z,
+// uuid 27e4fbb3-acdf-448e-bbb6-c26cefce7b48 (SCRUM-2198 c.25357), para emitirla; y 2026-12-28T18:58:14.329Z, uuid
+// 8e3ca690-07f0-4c1b-b407-c216a36b6815, para cambiar esta huella «sin quitar ninguna comprobación». Enteros en `docs/master/SCRUM-2198.md`.
+// `allocateInvoiceNumber`, su `pg_advisory_xact_lock`, los contadores y la serie NO SE TOCAN.
+//
+//   nuevo:    2360c7f8f0a2610a2fe17f4be05697d864116e37260664f792e8ac3ec5a548f2   (SCRUM-2198an)
+const EMISOR_SHA256 = '2360c7f8f0a2610a2fe17f4be05697d864116e37260664f792e8ac3ec5a548f2';
 
 test('SCRUM-291 · el camino de emisión sigue INTACTO (regla 38)', () => {
   // El fundador puso el límite y esto lo COMPRUEBA en vez de prometerlo. Si algún día hace falta

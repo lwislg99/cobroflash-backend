@@ -838,6 +838,11 @@ export async function actualizarEquipo(merchantId: number, customerId: number, e
 }
 
 type ConUpdateMany = { updateMany: Function };
+/** SCRUM-2198an · la instalación tiene un periodo de su cuota facturado. La ruta contesta 409 con este código. */
+export class InstalacionConFacturas extends Error {
+  readonly code = 'instalacion_con_facturas';
+  constructor() { super('instalacion_con_facturas'); }
+}
 /**
  * LOS PASOS DEL BORRADO, EN ORDEN, SOBRE EL CLIENTE QUE SE LE DÉ (patrón `desvincularYBorrar`):
  * ① el equipo tiene que ser de este cliente de este comercio; ② se desliga de los cuatro
@@ -849,7 +854,7 @@ export async function desligarYBorrarEquipo(
   tx: {
     equipment: { findFirst: Function; findMany: Function; deleteMany: Function };
     job: ConUpdateMany; maintenancePlan: ConUpdateMany; albaran: ConUpdateMany; parteTrabajo: ConUpdateMany;
-    maintenanceFee: { findFirst: Function; deleteMany: Function }; maintenanceFeePeriod: { deleteMany: Function };
+    maintenanceFee: { findFirst: Function; deleteMany: Function }; maintenanceFeePeriod: { findMany: Function; deleteMany: Function };
   },
   merchantId: number,
   customerId: number,
@@ -869,8 +874,12 @@ export async function desligarYBorrarEquipo(
   // SCRUM-2198ak · su cuota (sin FK), DESPUÉS de la fila: quien la estuviera guardando la tiene sujeta, y aquí ya se ve.
   const cuota = await tx.maintenanceFee.findFirst({ where: { merchantId, equipmentId: equipoId }, select: { id: true } });
   if (cuota) {
-    await tx.maintenanceFeePeriod.deleteMany({ where: { merchantId, feeId: cuota.id } });
+    // SCRUM-2198an · la cuota ANTES que sus periodos: borrarla la sujeta, así que espera a quien la esté facturando y luego lo ve. Con una
+    // factura que cobra un periodo suyo no se borra (se perdería de qué era): lanza, y se deshace todo.
     await tx.maintenanceFee.deleteMany({ where: { merchantId, equipmentId: equipoId } });
+    const periodos: Array<{ invoiceId?: number | null }> = await tx.maintenanceFeePeriod.findMany({ where: { merchantId, feeId: cuota.id }, select: { invoiceId: true } });
+    if (periodos.some((p) => p.invoiceId != null)) throw new InstalacionConFacturas();
+    await tx.maintenanceFeePeriod.deleteMany({ where: { merchantId, feeId: cuota.id } });
   }
   return count > 0;
 }

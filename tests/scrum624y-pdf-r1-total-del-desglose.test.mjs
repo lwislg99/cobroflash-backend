@@ -76,6 +76,7 @@ function sustituirPrisma(orig) {
     parteTrabajo: { findMany: async () => [] }, expense: { findMany: async () => [] },
     albaran: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
     albaranLineaFacturada: { findMany: async () => [], deleteMany: async () => ({ count: 0 }) },
+    maintenanceFeePeriod: { findMany: async () => [] }, // SCRUM-2198an · ni era de una cuota
   };
   moduloPrisma.prisma.invoice = {
     findFirst: async (args) => (args?.where?.rectifiesId !== undefined ? null : orig),

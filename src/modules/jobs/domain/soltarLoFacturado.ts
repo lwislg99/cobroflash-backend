@@ -15,6 +15,7 @@
 // rectificativa sigan en la ficha.
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { pesoDelAlbaran, repartirEntreTrabajos, type FacturaDeAlbaran, SELECT_FACTURA_DE_ALBARAN } from './facturasDeAlbaran';
+import { soltarPeriodosDeCuota } from '../../maintenance/domain/periodosDeCuota'; // SCRUM-2198an
 
 /** Lo soltado, tal como se guarda en `meta.soltado`. `trabajos`: cuánto pesaba cada uno en la factura. */
 export interface LoSoltado {
@@ -23,6 +24,8 @@ export interface LoSoltado {
   albaranes: number[];
   lineasLibro: Array<{ albaranId: number; lineaIndex: number; cantidad: string }>;
   trabajos: Array<{ jobId: number; peso: string }>;
+  /** SCRUM-2198an · el periodo de la cuota que cobraba. Solo si lo era. */
+  periodosDeCuota?: Array<{ feeId: number; periodStart: string; periodEnd: string }>;
 }
 
 /** Suelta todo lo que lleva la marca de esa factura, de ese negocio (regla 2). Dentro de la transacción de quien anula o rectifica. */
@@ -68,6 +71,7 @@ export async function soltarLoFacturado(tx: Prisma.TransactionClient, merchantId
     albaranes: albaranes.map((a) => a.id),
     lineasLibro: libro.map((l) => ({ albaranId: l.albaranId, lineaIndex: l.lineaIndex, cantidad: String(l.cantidad) })),
     trabajos: [...pesos].map(([jobId, peso]) => ({ jobId, peso: peso.toString() })),
+    ...(await soltarPeriodosDeCuota(tx, merchantId, invoiceId)), // SCRUM-2198an · su periodo vuelve a tocar, con las mismas fechas
   };
 }
 

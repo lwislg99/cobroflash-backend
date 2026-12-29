@@ -10,6 +10,7 @@
 // Aquí se decide y se escribe; el cerrojo por empresa lo pone la ruta. Sin frases: códigos, y el texto es de la pantalla.
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
+import { diaNaturalEn } from '../../../core/zonaDelMerchant';
 import { recordAuditOrThrow, type AuditClient } from '../../system/audit.service';
 import { REVISION_DE_FUERA } from '../../system/customerEvents.service';
 import { aFecha, COLUMNAS_DE_PLAN, planParaFuera, SOLO_REVISIONES, sumarMeses, venceElDia, visitasAbiertas } from './agendaRevisiones';
@@ -147,9 +148,10 @@ export async function deshacerDeFuera(
 
 /**
  * Las revisiones HECHAS de un plan, la más reciente primero: las firmadas en YaQu (`origin: 'visit'`, con su trabajo) y las de
- * fuera (`remote`, `paper`). La última que trajo el Excel no es una fila: solo consta su fecha, en `lastDoneOn`.
+ * fuera (`remote`, `paper`). La última que trajo el Excel no es una fila: solo consta su fecha, en `lastDoneOn`. `dueOn` es el día que
+ * tocaba: en las de fuera, el que tenía el plan al apuntarlas, leído en la `zona` de la empresa (SCRUM-2198an).
  */
-export async function historialDelPlan(db: Lector, merchantId: number, planId: number) {
+export async function historialDelPlan(db: Lector, merchantId: number, planId: number, zona: string) {
   const plan = await leerPlan(db, merchantId, planId);
   if (!plan) return null;
   const [apuntes, completadas, visitas] = await Promise.all([
@@ -160,7 +162,7 @@ export async function historialDelPlan(db: Lector, merchantId: number, planId: n
     signed: true as const, jobId: t.id, recordedAt: null, dueOn: enDia(t.maintenanceDueOn), canUndo: false,
   }));
   const deFuera = apuntes.filter((f) => !f.apunte.deshecha).map((f) => ({
-    ...paraFuera(f), dueOn: null, canUndo: loQueVieneDetras(f.apunte, plan, completadas, visitas.has(planId)) === null,
+    ...paraFuera(f), dueOn: diaNaturalEn(new Date(f.apunte.antes.nextDueAt), zona), canUndo: loQueVieneDetras(f.apunte, plan, completadas, visitas.has(planId)) === null,
   }));
   return { planId, lastDoneOn: enDia(plan.lastDoneOn), done: [...firmadas, ...deFuera].sort((a, b) => b.doneOn.localeCompare(a.doneOn)) };
 }
