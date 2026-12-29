@@ -10021,3 +10021,55 @@ body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe
 .pfic-mant-cada { font-size: 13px; color: var(--body); }
 .pfic-mant-meses { margin: 0 4px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
 /* fin SCRUM-1637s · quotesDetailView */
+
+/* SCRUM-2198ao · la revisión que se hizo a distancia o en papel (`revisionDeFuera.js`): apuntarla y verla. Campos con el nombre
+   dentro, como los filtros, y botones a radio 8: en esta pantalla Luis no quiere pastillas. */
+.mant-bloque .btn, .rfuera-form .btn, .rfuera-hechas .btn { min-height: 44px; border-radius: var(--r-sm); }
+.mant-volver, .rfuera-hechas .state-error-retry { border-radius: var(--r-sm); }
+.mant-visita:has(> .rfuera-abrir) { justify-content: flex-start; gap: 4px 20px; }
+.mant-visita .rfuera-abrir, .rfuera-hecha .mant-accion { margin: 0; }
+.mant-accion:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.rfuera-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 720px; padding: 10px 0 4px; }
+.rfuera-form > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.rfuera-form > .rfuera-campo:not(.rfuera-ancho) { grid-column: auto; }
+.rfuera-como { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding: 0; border: 0; }
+.rfuera-como__rotulo { margin-bottom: 6px; padding: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.rfuera-opcion { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: var(--r-sm); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.rfuera-opcion:hover { border-color: var(--ink); }
+.rfuera-opcion:has(:checked) { border-color: var(--brand); background: var(--brand-tint); font-weight: 600; }
+.rfuera-opcion:has(:focus-visible) { box-shadow: var(--ring); }
+.rfuera-opcion input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--brand-tint-ink); box-shadow: none; }
+.rfuera-como > .rfuera-error { grid-column: 1 / -1; }
+.rfuera-escrito::after { display: none; }
+.rfuera-escrito > .filtro__campo { padding-right: 12px; }
+.rfuera-campo select.filtro__campo { appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.rfuera-nota .filtro__campo { height: auto; min-height: 74px; white-space: pre-wrap; overflow: auto; resize: vertical; font-weight: 400; }
+.rfuera-dice { margin: 0; font-size: 13px; line-height: 1.45; color: var(--body); max-width: 70ch; font-variant-numeric: tabular-nums; }
+.rfuera-error { margin: 6px 0 0; font-size: 13px; color: var(--danger-ink); }
+.rfuera-error:focus { outline: none; box-shadow: none; }
+.rfuera-form > .rfuera-error--no-se-sabe { padding: 10px 12px; border: 1px solid #fde68a; border-radius: var(--r-sm); background: var(--amber-50); color: #92400e; line-height: 1.45; } /* el ámbar de Aviso, como `.revision-aviso` */
+.rfuera-pie { display: flex; justify-content: flex-end; gap: 8px; }
+.rfuera-hechas { width: 100%; margin-top: 4px; border-top: 1px solid var(--neutral-200); }
+.rfuera-lista { margin: 0; padding: 0; list-style: none; }
+.rfuera-hecha { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 16px; padding: 10px 0; border-top: 1px solid var(--neutral-200); }
+.rfuera-hecha:first-child { padding-top: 2px; border-top: 0; }
+.rfuera-hecha:focus { outline: none; }
+.rfuera-hecha__dice { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--body); overflow-wrap: anywhere; }
+.rfuera-hecha__dice > span { display: block; }
+.rfuera-hecha__dia { font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rfuera-hecha__nota { margin-top: 4px; max-width: 70ch; white-space: pre-wrap; color: var(--ink); }
+.rfuera-seguro { flex-basis: 100%; margin-top: 8px; }
+.rfuera-seguro > p { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+.rfuera-seguro > .rfuera-error { color: var(--danger-ink); }
+@media (max-width: 1180px) { /* la fila en dos columnas: los dos botones, uno sobre otro, al lado de lo que dice */
+  .mant-tabla .mant-tr:has(.rfuera-abrir) > .mant-td-accion { grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; }
+  .mant-tabla .mant-tr:has(.rfuera-abrir) > .mant-td-revision { grid-column: 1; }
+  .mant-td-accion > .rfuera-abrir { margin: 0; }
+}
+@media (max-width: 640px) {
+  .rfuera-form { grid-template-columns: minmax(0, 1fr); }
+  .rfuera-campo .filtro__campo { font-size: 16px; } /* con menos, el iPhone hace zoom al escribir */
+  .rfuera-pie { flex-direction: column-reverse; }
+  .rfuera-pie > .btn { width: 100%; justify-content: center; }
+  .filtro__hoja .rfuera-form { padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
+}
