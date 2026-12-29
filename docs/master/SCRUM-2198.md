@@ -1873,7 +1873,7 @@ Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFue
 ## 2198as · Lo que sacó el ensayo de Mantenimientos
 
 **Puesto:** S0 (ayudante) · **Rama:** `scrum-2198as-lo-que-saco-el-ensayo` · 29-dic-2026
-**Medido contra:** `origin/main` = `c94524df77d7e5dc4c5103765904e179c9e2e905` · 2026-12-29T16:41:49Z
+**Medido contra:** `origin/main` = `e96b205a16060986d06505742009052fb310c7be` · 2026-12-29T17:40:18Z
 A9: comprobación → `tests/scrum2198as-borrar-con-revision.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198as-borrar-con-revision.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198as-pantalla.test.mjs`
