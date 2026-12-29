@@ -226,3 +226,29 @@ Mutaciones: catálogo → `tests/scrum2202i-el-no-seguro.test.mjs`
 - **Parte firmado:** el aviso del envío queda a 8 px de su botón (antes, 0), medido en un navegador a 390 y a 1280. No cambia nada más de esa caja.
 
 **Pendiente:** el rechazo claro del proveedor sigue con la frase de la duda en el presupuesto. Lo exige `scrum1465b`, y cambiarlo lo decide el fundador.
+
+## 29-dic-2026 · SCRUM-2202j · Si WhatsApp rechaza el presupuesto, se dice que no ha salido
+
+**Rama:** `scrum-2202j-rechazado-no-sale` · 29-dic-2026
+**Medido contra:** `origin/main` = `2f28082b3db0da3d4d8e77b993d975b2732d9f17` · 2026-12-29T16:22:09Z
+A9: comprobación → `tests/scrum2202j-rechazado-no-sale.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202j-rechazado-no-sale.test.mjs`
+
+**Autorización:** Luis, en la ventana del orquestador, 2026-12-29T16:12:39Z, uuid `1518e370-7542-4c36-a085-71d8be2cc231`, transmitida por el
+orquestador: «sí, que el presupuesto diga que no ha salido cuando WhatsApp lo rechaza, cambia la prueba que espera la frase de la duda y súbelo».
+
+Cierra lo que SCRUM-2202i dejó pendiente.
+
+| Qué pasó | Código | Se lee |
+|---|---|---|
+| WhatsApp lo rechazó | `whatsapp_no_salio` | «No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS o llámale.» |
+| No hubo respuesta, o no se llegó a mandar | `whatsapp_send_failed` | «No sabemos si el WhatsApp ha salido…», como hasta ahora |
+| Baja, topes y cuenta demo | los suyos | sus frases de siempre |
+
+- **Con dos intentos (texto y plantilla):** si uno quedó sin respuesta, no se sabe, aunque el otro traiga un motivo.
+- **Una repetición** contesta lo que se sabe del primero.
+- **Pantallas:** sin tocar. La ficha y la hoja de la lista lo pintan en rojo, y la ficha ofrece reintentar; el presupuesto rápido lo dice en su aviso flotante.
+- **Sin textos nuevos.** Es la frase del diccionario compartido; ficha: `docs/microcopy/2026-10-06-SCRUM-1465-envio-que-no-sale.md`.
+- **Prueba cambiada:** `scrum1465b`, sólo en los casos del rechazo. Los dobles de «dice que no» y «no contesta» llevan ahora su `desenlace`, como los envíos de verdad.
+- **Pendiente de decisión:** cuando no se llega a mandar se sigue leyendo la frase de la duda. Lo que corta la puerta de envíos sigue como lo dejó
+  SCRUM-2202i.
