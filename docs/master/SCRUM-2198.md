@@ -1902,7 +1902,7 @@ Todo detrás de `MAINTENANCE_ENABLED`, sin pantalla y sin cambios de base de dat
 ## 2198au · El editor de las listas de revisión
 
 **Puesto:** S2 · **Rama:** `scrum-2198au-editor-de-listas` · 29-dic-2026
-**Medido contra:** `origin/main` = `e2cbba9493dd66936d596a119ea80f185bb54b6e` · 2026-12-29T17:52:30Z
+**Medido contra:** `origin/main` = `a618eb64f3a0f44dd0c3aa43cfe4949ece47fb33` · 2026-12-29T18:26:06Z
 A9: comprobación → `tests/scrum2198au-pantalla.test.mjs`
 A9: comprobación → `tests/scrum2198au-archivar.test.mjs`
 A9: comprobación → `tests/scrum2198au-excel.test.mjs`
