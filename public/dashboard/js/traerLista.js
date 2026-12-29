@@ -8,12 +8,12 @@
 (function () {
   'use strict';
 
-  // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md. «Elegir archivo», «o arrástralo hasta aquí», «Leyendo el archivo…» y
+  // Fichas: docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md y, lo del PDF, 2026-12-29-SCRUM-2198-lista-en-pdf.md. «Elegir archivo», «o arrástralo hasta aquí», «Leyendo el archivo…» y
   // lo de que pesa demasiado son los de traer instalaciones; el nombre del bloque y el tope de puntos, los del editor.
   const TEXTOS = {
     titulo: 'Traer mi lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     ayuda: 'Elige el archivo o pega el texto. Antes de guardar verás qué hemos leído.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
-    formatos: 'Word (.docx), Excel (.xlsx), .ods o CSV.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    formatos: 'PDF, Word (.docx), Excel (.xlsx), .ods o CSV.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
     pega: 'O pega aquí el texto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     pegaAyuda: 'Un punto en cada línea.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     leer: 'Leer el texto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
@@ -42,8 +42,29 @@
     sinMarcas: 'Líneas a las que hemos quitado la viñeta, el número o las casillas: {n}.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
   };
 
-  /** Lo que conviene mirar, por qué. Nada de esto impide guardar. */
+  /** Lo que conviene mirar, por qué. Nada de esto impide guardar. Primero, lo que puede faltar. */
   const DUDAS = {
+    pdf_incompleto: {
+      titulo: 'El PDF parece incompleto', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      ayuda: 'Puede faltar el final de la lista. Compárala con tu PDF o vuelve a descargarlo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    },
+    paginas_sin_texto: {
+      titulo: 'Páginas sin leer', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      ayuda: 'No hay texto en estas páginas: {texto}. Si son una foto o un escaneado, escribe tú sus puntos.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    },
+    letras_sin_leer: {
+      titulo: 'Líneas con letras sin leer', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      ayuda: 'Compáralas con tu PDF y escribe lo que falte.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    },
+    dos_columnas: {
+      titulo: 'Hoja con dos columnas', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      ayuda: 'Hemos puesto primero los puntos de la izquierda y luego los de la derecha.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    },
+    bloque_dudoso: {
+      titulo: 'Bloques que hay que comprobar', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      ayuda: 'No está claro qué puntos van en cada uno.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      cadaBloque: true,
+    },
     dos_listas: {
       titulo: 'Dos listas juntas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
       ayuda: 'Parecen dos listas, una al lado de la otra. Las hemos puesto seguidas.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
@@ -74,11 +95,19 @@
     cabecera: 'Títulos de las columnas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     encabezado_o_pie: 'Encabezado y pie de página', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     casillas: 'Casillas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    texto_de_lado: 'Texto escrito de lado', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    nota_o_formulario: 'Notas y campos rellenados', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    sin_colocar: 'Líneas que no hemos sabido colocar', // [PENDIENTE microcopy oficial] SCRUM-2198ay
   };
 
-  /** Por qué no se ha podido leer, por el código del servidor. El PDF y la foto, los primeros: son los que van a cambiar. */
+  /** Por qué no se ha podido leer, por el código del servidor. La foto va a cambiar. */
   const ERRORES = {
-    pdf_no_se_lee: 'Todavía no leemos PDF. Ábrelo, copia el texto y pégalo aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    pdf_no_se_lee: 'No hemos podido abrir este PDF. Ábrelo tú, copia el texto y pégalo aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    pdf_sin_texto: 'Este PDF es una foto o un escaneado, sin texto que podamos leer. Trae la lista en Word o Excel, o escríbela aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    pdf_demasiado_grande: 'Este PDF es demasiado grande. Ábrelo, copia solo la lista y pégala aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    demasiadas_paginas: 'El PDF tiene demasiadas páginas: caben {max}. Deja solo las de la lista y vuelve a elegirlo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    lector_ocupado: 'Ahora mismo estamos leyendo otros PDF. Espera un momento y vuelve a intentarlo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    lector_no_disponible: 'Ahora mismo no podemos leer PDF. Vuelve a intentarlo más tarde, o copia el texto y pégalo aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
     foto_no_se_lee: 'Todavía no leemos fotos. Trae la lista en Word o Excel, o escríbela aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     word_antiguo: 'Es un Word antiguo (.doc). Ábrelo, guárdalo como .docx y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     excel_antiguo: 'Es un Excel antiguo (.xls). Ábrelo, guárdalo como .xlsx y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
@@ -102,13 +131,14 @@
   /** Como compara el servidor los repetidos: sin tildes, sin mayúsculas y sin signos. */
   const igualado = (s) => enUnaLinea(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-  /** Que el archivo no se pueda leer: repetirlo no lo arregla. */
-  const esDelArchivo = (err) => Boolean(err && err.data && Object.prototype.hasOwnProperty.call(ERRORES, err.data.error));
+  const conFrase = (err) => Boolean(err && err.data && Object.prototype.hasOwnProperty.call(ERRORES, err.data.error));
+  /** Que el archivo no se pueda leer: repetirlo no lo arregla. Un 503 no es culpa suya: el lector está ocupado o no está. */
+  const esDelArchivo = (err) => conFrase(err) && err.status !== 503;
   function fraseDelError(err, poner) {
     const codigo = err && err.data && err.data.error;
     if (err && err.status === 413) return deTraer().pesaDemasiado;
     if (!codigo) return err && err.sinRed ? ERRORES.sin_conexion : ERRORES.otro;
-    const frase = esDelArchivo(err) ? ERRORES[codigo] : ERRORES.otro;
+    const frase = conFrase(err) ? ERRORES[codigo] : ERRORES.otro;
     const { max } = err.data.details || {};
     return poner(frase, { max: max ? miles(max) : '' });
   }
@@ -132,7 +162,7 @@
     const soltar = createElement('div', 'traer-soltar');
     const entrada = document.createElement('input');
     entrada.type = 'file';
-    entrada.accept = '.docx,.xlsx,.ods,.csv,.txt';
+    entrada.accept = '.pdf,.docx,.xlsx,.ods,.csv,.txt';
     entrada.hidden = true;
     const elegir = boton('elegir-lista', createElement('button', 'btn btn-secondary', deTraer().elegir), () => entrada.click());
     const linea = createElement('p', 'traer-soltar__linea');
@@ -197,7 +227,7 @@
       if (ocupado) return;
       aviso.hidden = true;
       if (archivo.size > PESO_MAX) {
-        const codigo = /\.pdf$/i.test(archivo.name) ? 'pdf_no_se_lee' : /^image\//.test(archivo.type) ? 'foto_no_se_lee' : null;
+        const codigo = /\.pdf$/i.test(archivo.name) || archivo.type === 'application/pdf' ? 'pdf_demasiado_grande' : /^image\//.test(archivo.type) ? 'foto_no_se_lee' : null;
         decir(codigo ? ERRORES[codigo] : deTraer().pesaDemasiado, soltar);
         return;
       }
@@ -278,13 +308,17 @@
     // ── Qué queda por mirar ─────────────────────────────────────────────────────────────────────────────────────────────
     /**
      * A qué puntos lleva una duda: los de sus líneas y, si dice un texto, los que lo dicen. Si habla de un título (dos listas juntas, una
-     * línea juntada que ha quedado de nombre de bloque), al primero de ese bloque. `dice`: lo que se enseña.
+     * línea juntada que ha quedado de nombre de bloque), al primero de ese bloque. `dice`: lo que se enseña. Si el texto no aparece tal cual,
+     * valen sus líneas. Vacío: no hay a dónde ir, y se dice igual.
      */
     const deLaDuda = leida.dudas.map((d) => {
       const suyas = (x) => x.lineas.some((n) => d.lineas.includes(n));
       const loDice = (s) => d.texto === undefined || igualado(d.texto) === igualado(s);
-      const suyos = puntos.filter((p) => suyas(p) && loDice(p.texto)).map((p) => ({ p, dice: p.texto }));
-      return suyos.length ? suyos : leida.bloques.filter((b) => b.puntos.length && suyas(b) && loDice(b.nombre)).map((b) => ({ p: b.puntos[0], dice: b.nombre }));
+      const enPuntos = (vale) => puntos.filter((p) => suyas(p) && vale(p.texto)).map((p) => ({ p, dice: p.texto }));
+      const enBloques = (vale) => leida.bloques.filter((b) => b.puntos.length && b.nombre && suyas(b) && vale(b.nombre)).map((b) => ({ p: b.puntos[0], dice: b.nombre, bloque: b.nombre }));
+      const { cadaBloque } = DUDAS[d.motivo] || {};
+      const suyos = cadaBloque ? [] : enPuntos(loDice);
+      return [suyos, enBloques(loDice), enPuntos(() => true), enBloques(() => true)].find((x) => x.length) || [];
     });
     /** Una fila por cosa, solo si sigue así: `{ motivo, texto, dice, ir }`. */
     function pendientes() {
@@ -299,10 +333,13 @@
       });
       leida.dudas.forEach((d, i) => {
         if (!Object.prototype.hasOwnProperty.call(DUDAS, d.motivo)) return;
-        // Si el punto ya no está, o ya dice otra cosa, está mirado.
-        const quedan = deLaDuda[i].filter(({ p }) => { const t = bloques.texto(p.id); return t !== null && igualado(t) === igualado(p.texto); });
+        // Lo que no lleva a ningún punto no se arregla escribiendo: se queda a la vista.
+        if (!deLaDuda[i].length) { mirar.push({ motivo: d.motivo, texto: d.texto || '', dice: '', ir: null }); return; }
+        // Si el punto ya no está, o ya dice otra cosa, está mirado. Y un bloque, si ha cambiado de nombre o su punto está en otro.
+        const quedan = deLaDuda[i].filter(({ p, bloque }) => { const t = bloques.texto(p.id); if (bloque && bloques.bloqueDe(p.id) !== enUnaLinea(bloque)) return false; return t !== null && igualado(t) === igualado(p.texto); });
         if (!quedan.length || (d.motivo === 'repetido' && quedan.length < 2)) return;
-        const { veces } = DUDAS[d.motivo];
+        const { veces, cadaBloque } = DUDAS[d.motivo];
+        if (cadaBloque) { mirar.push(...quedan.map(({ p, dice }) => ({ motivo: d.motivo, texto: dice, dice: '', ir: () => bloques.irAPunto(p.id) }))); return; }
         mirar.push({ motivo: d.motivo, texto: quedan[0].dice, dice: veces ? poner(veces, { n: quedan.length }) : '', ir: () => bloques.irAPunto(quedan.at(veces ? -1 : 0).p.id) });
       });
       return { arreglar, mirar };
@@ -313,6 +350,7 @@
       const que = createElement('div', 'lista-repaso__que');
       que.appendChild(createElement('span', 'lista-repaso__texto', enUnaLinea(texto)));
       if (dice) que.appendChild(createElement('span', 'lista-repaso__dice', dice));
+      if (!alPulsar) { li.appendChild(que); return li; }
       const b = boton(accion, createElement('button', 'btn btn-secondary', rotuloDeAccion), alPulsar);
       b.setAttribute('aria-label', `${dicho}: ${enUnaLinea(texto)}`);
       li.append(que, b);
@@ -364,11 +402,22 @@
       if (mirar.length) {
         zonaDeDudas.appendChild(createElement('h3', 'lista-repaso__titulo', TEXTOS.porMirar));
         Object.keys(DUDAS).forEach((motivo) => {
-          const suyas = mirar.filter((f) => f.motivo === motivo);
-          if (!suyas.length) return;
+          const todas = mirar.filter((f) => f.motivo === motivo);
+          if (!todas.length) return;
+          const conFila = todas.filter((f) => f.ir || f.texto); // la que no dice nada ni lleva a ningún sitio solo cuenta si está sola
+          const suyas = conFila.length ? conFila : todas;
+          const { titulo, ayuda } = DUDAS[motivo];
+          if (suyas.every((f) => !f.ir)) { // del archivo entero: sin nada que abrir ni a dónde ir, a la vista
+            const nota = createElement('section', 'lista-repaso__nota');
+            nota.dataset.repaso = motivo;
+            nota.append(createElement('h4', 'lista-repaso__motivo', titulo), createElement('p', 'mant-ayuda', poner(ayuda, { texto: suyas[0].texto })));
+            if (suyas[0].texto && !ayuda.includes('{texto}')) nota.appendChild(filas(motivo, suyas, verla));
+            zonaDeDudas.appendChild(nota);
+            return;
+          }
           const dentro = createElement('div', 'lista-repaso__dentro');
-          dentro.append(createElement('p', 'mant-ayuda', DUDAS[motivo].ayuda), filas(motivo, suyas, verla));
-          zonaDeDudas.appendChild(plegado(motivo, DUDAS[motivo].titulo, suyas.length, dentro));
+          dentro.append(createElement('p', 'mant-ayuda', ayuda), filas(motivo, suyas, verla));
+          zonaDeDudas.appendChild(plegado(motivo, titulo, suyas.length, dentro));
         });
       }
     }

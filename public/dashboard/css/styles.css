@@ -10143,6 +10143,8 @@ body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe
 .lista-repaso__dudas > .lista-repaso__titulo { margin-top: 4px; }
 .lista-repaso__arreglar { padding: 12px 14px 4px; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--bg); }
 .lista-repaso__arreglar > .lista-repaso__titulo { color: var(--danger-ink); }
+.lista-repaso__nota { min-width: 0; padding: 10px 14px 6px; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--bg); }
+.lista-repaso__nota > .lista-repaso__motivo { margin: 0; font-size: 15px; }
 .lista-repaso__plegado { min-width: 0; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--surface); }
 .lista-repaso__plegado[open] > .lista-bloque__cabeza::after { margin-top: 4px; transform: rotate(-135deg); }
 .lista-repaso__plegado > .lista-bloque__cabeza { display: flex; }

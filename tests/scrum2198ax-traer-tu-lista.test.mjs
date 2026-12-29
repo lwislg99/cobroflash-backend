@@ -7,10 +7,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cerrar, empezar, pedirCrudo } from './_banco-cuotas-del-excel.mjs';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cerrar, empezar } from './_banco-cuotas-del-excel.mjs';
+import { montar, plano } from './_banco-traer-lista.mjs';
 import { moduloDeDist } from './_envio-doblado.mjs';
-import { vigilarRed } from './_red-en-calma.mjs';
 import { xlsxDe } from './_xlsx-de-prueba.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +17,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'items: window.traerLista.items(leida),', a: 'items: [],', cae: 'SCRUM-2198ax P1' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'let tocada = Boolean(traida);', a: 'let tocada = false;', cae: 'SCRUM-2198ax P1' },
   { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (traida) trayendo = null;', a: '', cae: 'SCRUM-2198ax P1' },
-  { fichero: 'public/dashboard/js/traerLista.js', de: "entrada.accept = '.docx,.xlsx,.ods,.csv,.txt';", a: "entrada.accept = '.docx,.xlsx,.ods,.csv,.txt,.pdf';", cae: 'SCRUM-2198ax P2' },
+  { fichero: 'public/dashboard/js/traerLista.js', de: "entrada.accept = '.pdf,.docx,.xlsx,.ods,.csv,.txt';", a: "entrada.accept = '.pdf,.docx,.xlsx,.ods,.csv,.txt,.jpg';", cae: 'SCRUM-2198ax P2' },
   { fichero: 'public/dashboard/js/traerLista.js', de: "que.appendChild(createElement('span', 'lista-repaso__texto', enUnaLinea(texto)));", a: "que.innerHTML = '<span>' + enUnaLinea(texto) + '</span>';", cae: 'SCRUM-2198ax P3' },
   { fichero: 'public/dashboard/js/traerLista.js', de: "    word_antiguo: 'Es", a: "    word_viejo: 'Es", cae: 'SCRUM-2198ax P4' },
   { fichero: 'public/dashboard/js/traerLista.js', de: "    casillas: 'Casillas',", a: "    casilla: 'Casillas',", cae: 'SCRUM-2198ax P4' },
@@ -30,7 +29,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/traerLista.js', de: '      if (ahora === ultimo) return;\n', a: '      if (ultimo) return;\n', cae: 'SCRUM-2198ax P6' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'const ir = (b, control) => { b.plegable.open = true; enfocar', a: 'const ir = (b, control) => { enfocar', cae: 'SCRUM-2198ax P6' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'const suyo = nombre ? nombre.length > NOMBRE_MAX : filas.length > 0;', a: 'const suyo = false;', cae: 'SCRUM-2198ax P6' },
-  { fichero: 'public/dashboard/js/traerLista.js', de: 'return suyos.length ? suyos : leida.bloques', a: 'return suyos.length ? suyos : [].concat(', cae: 'SCRUM-2198ax P7' },
+  { fichero: 'public/dashboard/js/traerLista.js', de: 'const enBloques = (vale) => leida.bloques.filter(', a: 'const enBloques = () => [].filter(', cae: 'SCRUM-2198ax P7' },
   { fichero: 'public/dashboard/js/traerLista.js', de: "      const bloque = bloques.meter(enUnaLinea(a.texto), encima && encima.id);", a: '      const bloque = bloques.meter(enUnaLinea(a.texto));', cae: 'SCRUM-2198ax P8' },
   { fichero: 'public/dashboard/js/traerLista.js', de: 'apartado.splice(apartado.indexOf(a), 1);', a: '', cae: 'SCRUM-2198ax P8' },
   { fichero: 'public/dashboard/js/listaPorBloques.js', de: "        if (cuantos() >= PUNTOS_MAX) { window.showToast(rotulos.demasiadosPuntos, 'warn'); return null; }\n", a: '', cae: 'SCRUM-2198ax P8' },
@@ -49,106 +48,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 const { validarItems } = moduloDeDist('../dist/modules/jobs/domain/listasDeAlarmas.js');
 test.beforeEach(empezar);
 test.after(cerrar);
-const visibles = (n, out = []) => { if (n.hidden) return out; out.push(n); for (const h of n.hijos) visibles(h, out); return out; };
-const plano = (n) => visibles(n).map((x) => x._texto || '').join(' ').replace(/\s+/g, ' ').trim();
-const responder = (status, cuerpo) => ({ ok: status < 400, status, headers: { get: () => 'application/json' }, json: async () => structuredClone(cuerpo), blob: async () => ({}), text: async () => JSON.stringify(cuerpo) });
 const L = (s) => Buffer.from(s, 'latin1');
-
-/** «Listas de revisión», abierta. Leer va a la ruta de verdad; las listas guardadas y lo que se guarda, aquí. */
-async function montar() {
-  const vuelo = vigilarRed();
-  const p = { red: null, si: true, preguntas: [], leidas: [], guardadas: [], avisos: [], foco: null };
-  const fetch = async (url, o = {}) => {
-    const { pathname } = new URL(String(url), 'http://banco');
-    const ruta = `${String(o.method || 'GET').toUpperCase()} ${pathname.replace('/admin/maintenance', '')}`;
-    if (ruta === 'GET /listas') return responder(200, { deSerie: [], listas: p.guardadas.map((l, i) => ({ id: i + 1, version: 1, standardRef: null, usedBy: { installations: 0, paused: 0 }, ...l })) });
-    if (ruta === 'GET /revisiones/buscar') return responder(200, { hoy: '2026-12-29', total: 0, porPagina: 50, opciones: {}, revisiones: [] });
-    if (ruta === 'POST /listas/propias') { p.guardadas.push(JSON.parse(o.body)); return responder(201, { id: p.guardadas.length }); }
-    if (ruta !== 'POST /listas/leer') return responder(200, []);
-    const cuerpo = JSON.parse(o.body);
-    p.leidas.push(cuerpo);
-    if (p.red === 'cortada') throw new TypeError('Failed to fetch');
-    if (p.red === 'lenta') await new Promise((ok) => { p.contestar = ok; });
-    if (typeof p.red === 'number') return responder(p.red, {});
-    const r = await pedirCrudo('POST', pathname, o.body);
-    return responder(r.status, r.cuerpo);
-  };
-  const b = cargarDashboard(RAIZ, { red: { fetch: vuelo.vigilar(fetch), navigator: { userAgent: 'banco', language: 'es-ES', onLine: true, serviceWorker: { register: async () => ({}) } } } });
-  const { ctx } = b;
-  ctx.appUserRole = 'admin';
-  ctx.appZonaDelNegocio = 'Europe/Madrid';
-  ctx.showToast = (t) => p.avisos.push(t);
-  ctx.window.confirm = (t) => { p.preguntas.push(t); return p.si; };
-  ctx.FileReader = class { readAsArrayBuffer(f) { this.result = f.bytes; this.onload(); } };
-  const crear = ctx.document.createElement.bind(ctx.document);
-  let v = { contenedor: null };
-  ctx.document.createElement = (etiqueta) => { // lo del navegador que el banco no trae y esta pantalla usa
-    const n = crear(etiqueta);
-    const sube = (x, tope) => { while (x && x !== tope) x = x._padre; return Boolean(x); };
-    n.select ??= () => {};
-    n.after = (...x) => n._colocarAdyacente('afterend', x, 'after');
-    n.focus = () => { p.foco = n; };
-    n.contains ??= (otro) => sube(otro, n);
-    if (!('isConnected' in n)) Object.defineProperty(n, 'isConnected', { get: () => sube(n, v.contenedor) || sube(n, ctx.document.body) });
-    if (!('nextElementSibling' in n)) Object.defineProperty(n, 'nextElementSibling', { get: () => n.nextSibling });
-    return n;
-  };
-  const deId = ctx.document.getElementById.bind(ctx.document);
-  ctx.document.getElementById = (id) => (v.contenedor && todos(v.contenedor).find((n) => n.id === id)) || deId(id);
-  const pila = [null];
-  ctx.window.history = { pushState: (s) => { pila.push(s); }, replaceState: (s) => { pila[pila.length - 1] = s; }, get state() { return pila.at(-1); } };
-  ctx.window.location.hash = '#mantenimientos?pestana=listas';
-  v = await pintarVista(b, 'renderMantenimientosView');
-  assert.equal(v.error, null, `🔴 la pantalla revienta: ${v.error && (v.error.stack || v.error)}`);
-  await vuelo.enCalma();
-  const respirar = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
-  const nodos = () => visibles(v.contenedor);
-  const los = (accion) => nodos().filter((n) => n.dataset && n.dataset.mant === accion);
-  const campo = (nombre) => nodos().find((n) => n.name === nombre || n.id === nombre);
-  const dentroDe = (n, clase) => { while (n && !(n.className || '').split(' ').includes(clase)) n = n._padre; return n; };
-  Object.assign(p, {
-    ctx, nodos, los, campo, respirar, pila,
-    cual: (accion) => los(accion)[0],
-    texto: () => plano(v.contenedor),
-    todo: () => todos(v.contenedor),
-    async pulsar(n) {
-      if (typeof n === 'string') { const cual = los(n)[0]; assert.ok(cual, `🔴 no está «${n}»`); n = cual; }
-      assert.ok(n && !n.disabled, '🔴 no se puede pulsar');
-      n.click();
-      if (p.red === 'lenta') await respirar(); else await vuelo.enCalma();
-    },
-    async subir(bytes, name = 'lista.xlsx', mas = {}) {
-      const entrada = todos(v.contenedor).find((n) => n.tagName === 'INPUT' && n.type === 'file');
-      entrada.files = [{ name, bytes, size: bytes.length, type: '', ...mas }];
-      entrada.disparar('change');
-      if (p.red === 'lenta') await respirar(); else await vuelo.enCalma();
-    },
-    async pegar(...lineas) {
-      if (!campo('lista-pegada')) await p.pulsar('traer-lista');
-      campo('lista-pegada').value = lineas.join('\n');
-      await p.pulsar('leer-texto');
-    },
-    escribir(n, texto) { n.value = texto; n.disparar('input'); campo('name')._padre._padre.disparar('input'); },
-    /** Las filas de un apartado del repaso: `[texto, lo que dice]`, abierto o no. */
-    filas: (clave) => {
-      const caja = clave === 'arreglar' ? nodos().find((n) => n.className === 'lista-repaso__arreglar') : nodos().find((n) => n.dataset && n.dataset.repaso === clave);
-      return caja ? visibles(caja).filter((n) => n.className === 'lista-repaso__fila').map((f) => { const que = f.hijos[0].hijos.map(plano); return que; }) : [];
-    },
-    fila: (texto) => dentroDe(nodos().find((n) => n.className === 'lista-repaso__texto' && plano(n) === texto), 'lista-repaso__fila').hijos[1],
-    bloques: () => nodos().filter((n) => n.dataset && n.dataset.bloque).map((x) => [x.nombre.value, x.filas.hijos.map((f) => f.texto.value)]),
-    puntoDe: (texto) => nodos().find((n) => n.tagName === 'TEXTAREA' && n.value === texto),
-    abierto: (n) => dentroDe(n, 'lista-bloque').plegable.open === true,
-    async guardar(nombre = 'La mía', meses = '12') {
-      campo('name').value = nombre;
-      campo('intervalMonths').value = meses;
-      nodos().find((n) => n.tagName === 'FORM').disparar('submit');
-      await vuelo.enCalma();
-    },
-    async atras() { pila.pop(); for (const fn of (ctx._oyentes.popstate || []).slice()) fn({ state: pila.at(-1) }); await vuelo.enCalma(); },
-    async soltar() { p.red = null; p.contestar(); await vuelo.enCalma(); },
-  });
-  return p;
-}
 const fila = (...celdas) => celdas;
 const hoja = (nombre, ...filas) => ({ nombre, filas: filas.map((f, i) => [i + 1, f]) });
 
@@ -173,10 +73,10 @@ test('SCRUM-2198ax P1 · 🔴 se pega, se repasa en el editor de siempre y no se
   assert.equal(p.campo('lista-pegada').value, '', '🔴 la siguiente empieza con el texto de la que ya se guardó');
 });
 
-test('SCRUM-2198ax P2 · 🔴 un Excel y un CSV se leen al elegirlos; ni PDF ni foto se ofrecen; y sin nada puesto se dice', async () => {
+test('SCRUM-2198ax P2 · 🔴 un Excel y un CSV se leen al elegirlos; las fotos no se ofrecen; y sin nada puesto se dice', async () => {
   const p = await montar();
   await p.pulsar('traer-lista');
-  assert.equal(p.todo().find((n) => n.type === 'file').accept, '.docx,.xlsx,.ods,.csv,.txt');
+  assert.equal(p.todo().find((n) => n.type === 'file').accept, '.pdf,.docx,.xlsx,.ods,.csv,.txt');
   await p.pulsar('leer-texto');
   assert.match(p.texto(), /Pega el texto de tu lista o elige un archivo\./);
   assert.deepEqual(p.leidas, []);
@@ -208,17 +108,17 @@ test('SCRUM-2198ax P4 · 🔴 cada código de error, cada duda y cada motivo de 
   const p = await montar();
   const { ERRORES, DUDAS, APARTADO } = p.ctx.traerLista.textos;
   const de = (f) => fs.readFileSync(path.join(RAIZ, 'src/modules/maintenance/domain', f), 'utf8');
-  const abrir = de('abrirArchivoDeLista.ts');
+  const abrir = ['abrirArchivoDeLista.ts', 'abrirPdf.ts', 'leerPdfEnHilo.ts'].map(de).join('\n'); // los del PDF: SCRUM-2198ay
   const reglas = de('leerListaTraida.ts');
-  const codigos = new Set([...abrir.matchAll(/'((?:pdf|foto|word|excel|archivo|formato|fichero|demasiad[oa]s?|hoja)_[a-z_]+)'/g)].map((m) => m[1]));
+  const codigos = new Set([...abrir.matchAll(/'((?:pdf|foto|word|excel|archivo|formato|fichero|demasiad[oa]s?|hoja|lector)_[a-z_]+)'/g)].map((m) => m[1]));
   const motivos = (tipo) => [...new RegExp(`type ${tipo} = \\{\\s*motivo:([^;]+);`).exec(reglas)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
   assert.ok(codigos.size >= 11, `solo se han encontrado ${codigos.size} códigos`);
-  assert.deepEqual([...codigos].filter((c) => !ERRORES[c]), []);
+  assert.deepEqual([...codigos].filter((c) => !ERRORES[c] && !motivos('Duda').includes(c)), []);
   assert.deepEqual(motivos('Apartado').filter((m) => !APARTADO[m]), []);
   // Lo que impide guardar no va por motivo: lo dice el editor, con lo que haya en cada momento.
   assert.deepEqual(motivos('Duda').filter((m) => !DUDAS[m]).sort(), ['bloque_largo', 'bloque_sin_nombre', 'demasiados_puntos', 'punto_largo']);
   await p.pulsar('traer-lista');
-  for (const [frase, bytes] of [[/Todavía no leemos PDF/, L('%PDF-1.7 hola')], [/Todavía no leemos fotos/, L('\xff\xd8\xff\xe0 foto')], [/No hemos podido abrir el archivo/, L('PK\x03\x04 roto')]]) {
+  for (const [frase, bytes] of [[/No hemos podido abrir este PDF/, L('%PDF-1.7 hola')], [/Todavía no leemos fotos/, L('\xff\xd8\xff\xe0 foto')], [/No hemos podido abrir el archivo/, L('PK\x03\x04 roto')]]) {
     await p.subir(bytes, 'lo-mio');
     assert.match(p.texto(), frase);
     assert.match(p.texto(), /lo-mio/);
@@ -249,7 +149,7 @@ test('SCRUM-2198ax P5 · 🔴 sin conexión no se pierde ni lo pegado ni el arch
   assert.equal(p.campo('lista-pegada').value, 'BOMBA\nMirar fugas');
   // Uno que no cabe no se manda: el servidor lo cortaría sin poder decir qué es.
   const antes = p.leidas.length;
-  for (const [name, type, frase] of [['a.xlsx', '', /pesa/i], ['a.pdf', '', /Todavía no leemos PDF/], ['a.jpg', 'image/jpeg', /Todavía no leemos fotos/]]) {
+  for (const [name, type, frase] of [['a.xlsx', '', /pesa/i], ['a.pdf', '', /Este PDF es demasiado grande/], ['a.jpg', 'image/jpeg', /Todavía no leemos fotos/]]) {
     await p.subir(L('x'), name, { type, size: 1_600_000 });
     assert.match(p.texto(), frase);
   }
