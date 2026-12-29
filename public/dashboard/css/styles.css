@@ -10129,7 +10129,6 @@ body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe
 .lista-traer__dentro { display: grid; gap: 16px; }
 .lista-traer .traer-soltar { margin: 0; }
 .lista-traer__elegido { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 12px; font-size: 14px; overflow-wrap: anywhere; }
-.lista-traer__elegido[hidden] { display: none; }
 .lista-traer .alert { margin: 0; }
 .lista-traer .alert:focus, .lista-repaso .sitios-cliente__error:focus { outline: none; }
 .lista-repaso { display: grid; gap: 12px; }

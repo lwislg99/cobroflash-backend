@@ -43,7 +43,7 @@ aquí», el aviso de que el archivo pesa demasiado, «Cancelar», «Guardar», �
 | `anadir` | Añadir | Botón de cada línea apartada |
 | `anadirComoPunto` | Añadir como punto | Lo que oye quien usa lector de pantalla en ese botón, seguido de la línea |
 | `anadido` | Punto añadido a «{bloque}». | Aviso corto |
-| `sinMarcas` | Líneas a las que hemos quitado la viñeta, el número o las casillas: {n}. | Al final de lo apartado |
+| `sinMarcas` | Líneas a las que hemos quitado la viñeta, el número o las casillas: {n}. | Al final de lo apartado o, si no hay nada apartado, debajo del recuento |
 
 ## 3 · Las dudas que no impiden guardar (`traerLista.js`, `DUDAS`)
 
