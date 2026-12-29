@@ -113,3 +113,43 @@ sin destinatario traen el mismo código y texto. Ningún correo real.
 Postgres local desechable: 1.027 pruebas, 1.027 bien, 0 saltadas. La tanda entera no se ha corrido aquí con esta versión: la corre el CI.
 
 A9: sin fallo que generalice — subida de una dependencia
+
+## SCRUM-2036e · Un tope general de elementos por petición (S5, 29-dic-2026)
+
+**Medido contra:** `origin/main` = `2f28082b3db0da3d4d8e77b993d975b2732d9f17` · 2026-12-29T16:12:26Z
+
+A9: comprobación → `tests/scrum2036e-tope-de-elementos.test.mjs`
+
+(El fallo: se dio por hecho que el aviso de zod se curaba refrescando el lock, sin leer SCRUM-2022b, que ya lo había descartado.)
+
+**Zod no sube, y refrescar el lock no basta.** Se probó la 4.6.7 en local: caen `scrum594` y `scrum712`, que es lo que ya decía SCRUM-2022b
+(`docs/master/SCRUM-2022.md`), porque cambia qué cuenta como «dos decimales» en precios y descuentos. Además, la versión nueva solo protege las
+listas que declaran un tope. Se queda en 4.1.11.
+
+**Qué cambia.** `src/core/http/topeDeElementos.ts`, montado en `src/app.ts` detrás de los parsers: suma los elementos de todas las listas del
+cuerpo, anidadas incluidas, y con más de 20.000 contesta 413 `demasiados_elementos` con el texto de
+`docs/microcopy/2026-12-29-SCRUM-2036-demasiados-datos.md`. Un objeto con más de 1.000 claves cuenta como lista. No se toca ningún esquema ni
+ninguna ruta, ni nada de cobro o emisión. Los avisos firmados de fuera no pasan por él: los de cuerpo crudo van montados antes, y el de WhatsApp
+se salta por su `rawBody`.
+
+**Cuántos elementos manda de verdad lo más grande.** Los importadores mandan el fichero como un texto, no como lista:
+
+| qué | máximo que admite | elementos |
+|---|---|---|
+| importar clientes | 5.000 filas quitadas a mano, 1.000 NIF y las columnas | unos 6.000 |
+| importar productos o proveedores | 5.000 filas quitadas y las columnas | unos 5.000 |
+| actualizar precios | 5.000 marcados, 5.000 quitados y las columnas | unos 10.000 |
+| importar instalaciones | 2.500 filas; los 15.000 detectores van dentro del fichero | unos 2.500 |
+| comprobar columnas del esquema (CI) | 5.000 | 5.000 |
+| albarán · borrar clientes en bloque · cobrar facturas en bloque | 200 · 500 · 100 | los mismos |
+
+Ninguno necesita un tope propio. Las fotos viajan como texto. Sin máximo escrito quedan dos: etiquetar clientes en bloque (uno por cliente marcado)
+y la lista de comprobación de un parte (puntos por elementos); llegar al tope pediría 20.000 clientes marcados, o por ejemplo 40 puntos
+repetidos en 500 detectores.
+
+**Coste**, medido en local: 0,01 ms en un presupuesto de 20 líneas; 1,3 ms en un cuerpo de 1,8 MB que no llega al tope (leer ese JSON cuesta 3,8).
+
+**El mismo arreglo de SCRUM-1199, en presupuestos.** El 400 de validación al crear un presupuesto leía un campo que en Zod 4 no existe y salía sin
+detalle. Ahora lleva los primeros 50. Quedan igual que estaban tres sitios de cobro y emisión (`charges`, `psp` e `invoice`), que no se tocan aquí.
+
+**Qué queda en `npm audit --omit=dev`:** los mismos 8 paquetes (5 altos). Zod sigue saliendo: el tope acota lo que llega a validarse, no quita el aviso.
