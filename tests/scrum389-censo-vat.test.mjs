@@ -114,6 +114,8 @@ const CENSO = {
   'src/modules/jobs/domain/facturableDelTrabajo.ts': { veredicto: 'DOCUMENTO', nota: 'el desglose de UN parte (una llamada por parte) para la selección del «Presupuesto del trabajo»; solo lectura (SCRUM-1980)' },
   // SCRUM-2198an · la factura de la cuota de mantenimiento (permiso del fundador, SCRUM-2198 c.25357): gemela de `facturaDesdeParte`.
   'src/modules/invoicing/domain/facturaDeLaCuota.ts': { veredicto: 'DOCUMENTO', nota: 'el total de UNA factura desde las líneas de UNA cuota y UN periodo, del mismo desglose que se guarda; y el mismo importe antes de emitirla (SCRUM-2198an)' },
+  // SCRUM-2198ar · la lista de lo que toca facturar: el importe de CADA cuota, para elegirla.
+  'src/modules/maintenance/domain/cuotasPorFacturar.ts': { veredicto: 'DOCUMENTO', nota: 'lo que sumará UNA factura de UNA cuota, el mismo importe que comprueba quien la emite; no agrega un periodo ni guarda nada; solo lectura (SCRUM-2198ar)' },
 };
 
 test('SCRUM-389 · SUELO: el extractor ENCUENTRA llamadores', () => {

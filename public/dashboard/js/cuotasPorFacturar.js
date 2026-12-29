@@ -74,7 +74,8 @@
     emitida: 'Emitida', // [PENDIENTE microcopy oficial]
     yaEstaba: 'Ya estaba facturada', // [PENDIENTE microcopy oficial]
     noEmitida: 'No emitida', // [PENDIENTE microcopy oficial]
-    noConsta: 'Se cortó la conexión y no consta que haya salido. Si la repites y ya estaba, no se hace otra.', // [PENDIENTE microcopy oficial]
+    noConsta: 'No consta que haya salido', // [PENDIENTE microcopy oficial]
+    noConstaAyuda: 'Se cortó la conexión. Si la repites y ya estaba emitida, no se hace otra.', // [PENDIENTE microcopy oficial]
     noSeSabe: 'No se sabe si ha salido', // [PENDIENTE microcopy oficial]
     noSeSabeAyuda: 'Se cortó la conexión. Míralo antes de seguir.', // [PENDIENTE microcopy oficial]
     mirar: 'Mirar si ha salido', // [PENDIENTE microcopy oficial]
@@ -134,7 +135,6 @@
     const suma = (cuotas, que) => cuotas.reduce((s, c) => s + centimos(c.amount[que]), 0) / 100;
     /** Del mismo día al mismo día, como lo dice la línea de la factura. */
     const elPeriodo = (c) => poner(TEXTOS.delAl, { desde: enDia(c.periodStart), hasta: enDia(alDiaSiguiente(c.periodEnd)) });
-    const ruta = (id, que) => `/admin/maintenance/instalaciones/${id}/cuota/${que}`;
     const mismoPeriodo = (r, c) => r.periods.find((p) => p.periodStart === c.periodStart && p.periodEnd === c.periodEnd);
 
     function fraseDe(err, respaldo) {
@@ -271,9 +271,9 @@
       const conNombre = (b) => { b.setAttribute('aria-label', `${b.textContent}: ${c.name}`); return b; };
 
       /** «Facturado fuera», «no se cobra» o deshacerlo (`null`). Se queda en su sitio: la lista no se recarga. Devuelve si se guardó. */
-      const cerrar = (closedAs) => apiRequest(ruta(c.id, 'periodos'), { method: 'PUT', body: JSON.stringify({ periodStart: c.periodStart, periodEnd: c.periodEnd, closedAs }) })
+      const cerrar = (closedAs) => apiRequest(`/admin/maintenance/instalaciones/${c.id}/cuota/periodos`, { method: 'PUT', body: JSON.stringify({ periodStart: c.periodStart, periodEnd: c.periodEnd, closedAs }) })
         // Repetirlo no cambia nada, así que si se cortó se mira cómo ha quedado.
-        .catch((err) => { if (!(err && err.handled) && noSeSabe(err)) return apiRequest(ruta(c.id, 'periodos')); throw err; })
+        .catch((err) => { if (!(err && err.handled) && noSeSabe(err)) return apiRequest(`/admin/maintenance/instalaciones/${c.id}/cuota/periodos`); throw err; })
         .then((r) => {
           const p = mismoPeriodo(r, c);
           const queda = p && CIERRES[p.state] ? p.state : null;
@@ -381,7 +381,7 @@
           resultado.appendChild(x);
           return;
         }
-        const rotulo = { cola: TEXTOS.enCola, emitiendo: TEXTOS.emitiendo, mirando: TEXTOS.mirando, emitida: f.yaEstaba ? TEXTOS.yaEstaba : TEXTOS.emitida, no: TEXTOS.noEmitida, duda: TEXTOS.noSeSabe }[f.paso];
+        const rotulo = { cola: TEXTOS.enCola, emitiendo: TEXTOS.emitiendo, mirando: TEXTOS.mirando, emitida: f.yaEstaba ? TEXTOS.yaEstaba : TEXTOS.emitida, no: TEXTOS.noEmitida, duda: f.repetir ? TEXTOS.noConsta : TEXTOS.noSeSabe }[f.paso];
         resultado.appendChild(createElement('span', 'cuotas-paso cuotas-paso--' + f.paso, rotulo));
         if (f.factura) {
           // Mientras se emiten las demás no lleva a la factura: salir de aquí para la serie.
@@ -390,7 +390,7 @@
         }
         if (f.dice) resultado.appendChild(createElement('span', 'mant-segunda', f.dice));
         if (emitiendo) return;
-        if (f.paso === 'duda') resultado.appendChild(boton('mirar', createElement('button', 'mant-crear', TEXTOS.mirar), () => seguirCon([f], mirar)));
+        if (f.paso === 'duda' && !f.repetir) resultado.appendChild(boton('mirar', createElement('button', 'mant-crear', TEXTOS.mirar), () => seguirCon([f], mirar)));
         else if (f.repetir) resultado.appendChild(boton('repetir', createElement('button', 'mant-crear', TEXTOS.repetir), () => seguirCon([f], emitir)));
       }
 
@@ -451,7 +451,7 @@
         f.paso = 'emitiendo';
         pintarFila(f);
         try {
-          const r = await apiRequest(ruta(f.id, 'facturar'), {
+          const r = await apiRequest(`/admin/maintenance/instalaciones/${f.id}/cuota/facturar`, {
             method: 'POST', body: JSON.stringify({ periodStart: f.periodStart, periodEnd: f.periodEnd, total: f.amount.total, updatedAt: f.updatedAt }),
           });
           salio(f, r.factura, false);
@@ -470,9 +470,9 @@
         f.paso = 'mirando';
         pintarFila(f);
         try {
-          const p = mismoPeriodo(await apiRequest(ruta(f.id, 'periodos')), f);
+          const p = mismoPeriodo(await apiRequest(`/admin/maintenance/instalaciones/${f.id}/cuota/periodos`), f);
           if (p && p.invoice) salio(f, p.invoice, false);
-          else if (p && p.state === 'toca') noSalio(f, TEXTOS.noConsta, true);
+          else if (p && p.state === 'toca') Object.assign(f, { paso: 'duda', dice: TEXTOS.noConstaAyuda, repetir: true });
           else noSalio(f, MOTIVOS.cuota_cambiada, false);
         } catch (_e) { Object.assign(f, { paso: 'duda', dice: TEXTOS.noSeSabeAyuda, repetir: false }); }
         return false;

@@ -9678,11 +9678,10 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
 .cuotas-repaso > .cuotas-aviso { margin: 0 0 16px; }
 .mant-cifra--toca { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
 .cuotas-todas { margin: 0 16px; font-weight: 500; }
-.cuotas-todas[hidden], .cuotas-barra[hidden] { display: none; }
 .cuotas-th-casilla { width: 52px; }
-.cuotas-th-periodo { width: 206px; }
+.cuotas-th-periodo { width: 128px; }
 .mant-tabla--cuotas .mant-th-poblacion { width: 12%; }
-.cuotas-th-estado { width: 20%; }
+.cuotas-th-estado { width: 23%; }
 .cuotas-th-importe { width: 112px; }
 .cuotas-th-accion { width: 116px; }
 .cuotas-th-resultado { width: 30%; }
@@ -9721,7 +9720,6 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
 .cuotas-marcha__dice { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .cuotas-marcha > .progress { flex: 1 1 160px; }
 .cuotas-pie { padding: 16px; }
-.cuotas-pie > .cuota-suma[hidden] { display: none; }
 @media (min-width: 641px) and (max-width: 1040px) {
   .mant-filtros--cuotas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mant-filtros--cuotas > .filtro--buscar { grid-column: 1 / -1; }
