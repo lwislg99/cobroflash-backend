@@ -7,6 +7,7 @@
 // El archivo viene de fuera: todo lo que se abre sale de un mismo presupuesto, y lo que no cabe se dice, no se recorta.
 /// <reference path="../../system/domain/importadorClientes/saxen.d.ts" />
 import { Parser } from 'saxen';
+import { sinTildes } from '../../../core/texto/sinTildes';
 import { leerFichero } from '../../system/domain/importadorClientes/motor';
 import {
   contenido, esDeOtroPrograma, FormatoNoAdmitido, indiceDelZip, leerOdsODocx, MUDAS, veces, type Entrada,
@@ -15,8 +16,8 @@ import { decodificarCsv } from '../../system/domain/importarClientes.service';
 import { leerLista, trozosDeTexto, type Borrador, type Trozo } from './leerListaTraida';
 
 /** Las filas de traer instalaciones. En una lista caben 100 puntos: sobra. */
-export const LINEAS_MAX = 2500;
-export const LETRAS_MAX = 200_000;
+const LINEAS_MAX = 2500;
+const LETRAS_MAX = 200_000;
 /** Lo que puede ocupar abierto TODO lo que se lee del archivo. */
 const XML_MAX = 16 * 1024 * 1024;
 const COLUMNAS_MAX = 256;
@@ -104,8 +105,8 @@ function textosDe(xml: string | null): string[] {
 
 /** «C7» → 2. `null` si no lo dice: va detrás de la anterior. */
 function columnaDe(ref: string | undefined): number | null {
-  const letras = /^[A-Z]{1,3}/.exec(ref ?? '')?.[0];
-  return letras ? [...letras].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1 : null;
+  const letras = /^\p{Lu}+/u.exec(ref ?? '')?.[0];
+  return letras && letras.length <= 3 ? [...letras].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1 : null;
 }
 
 function filasDeExcel(xml: string, textos: string[], cuenta: Contador): Trozo[] {
@@ -177,6 +178,9 @@ function hojasDeExcel(zip: Zip): Hoja[] {
 
 // ── Word ─────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Como se llaman por dentro, en inglés y en español: Word guarda «Título 1» como «Ttulo1». */
+const ESTILOS_DE_TITULO = ['heading', 'title', 'titulo', 'ttulo', 'subt'];
+
 /**
  * Los párrafos y las tablas, en el orden del documento. Una tabla dentro de una celda es texto de esa celda, con cada línea por
  * su lado. Lo borrado con control de cambios (`w:delText`) no se lee.
@@ -212,7 +216,7 @@ function trozosDeWord(xml: string, cuenta: Contador): Trozo[] {
       case 'w:gridSpan': if (nivel === 1) ancho = veces(attrs()['w:val']); break;
       case 'w:p': cerrarParrafo(); break; // un cuadro de texto va DENTRO de un párrafo
       case 'w:numPr': conVineta = true; break;
-      case 'w:pStyle': estilo = /^(?:heading|t[ií]?tulo|title|subt)/i.test(attrs()['w:val'] ?? ''); break;
+      case 'w:pStyle': estilo = ESTILOS_DE_TITULO.some((e) => sinTildes(attrs()['w:val'] ?? '').startsWith(e)); break;
       case 'w:r': enTrozo = true; trozoEnNegrita = false; break;
       case 'w:b': if (enTrozo && !['0', 'false'].includes(attrs()['w:val'] ?? '')) trozoEnNegrita = true; break;
       case 'w:t': enTexto = true; break;
@@ -297,7 +301,7 @@ function elegirHoja(hojas: Hoja[], pedida: number | undefined): Borrador & { hoj
 /** Lo que va arriba y abajo de cada página de un Word. No es la lista, pero se enseña. */
 function encabezadosYPies(zip: Zip): Borrador['apartado'] {
   const cuenta = contador();
-  const textos = zip.nombres.filter((n) => /^word\/(?:header|footer)\d*\.xml$/.test(n)).slice(0, HOJAS_MAX)
+  const textos = zip.nombres.filter((n) => (n.startsWith('word/header') || n.startsWith('word/footer')) && n.endsWith('.xml')).slice(0, HOJAS_MAX)
     .flatMap((n) => trozosDeWord(zip.leer(n) ?? '', cuenta).flatMap((t) => t.celdas))
     .flatMap((c) => c.split('\n')).map((c) => c.replace(/\s+/g, ' ').trim()).filter((c) => c !== '');
   return [...new Set(textos)].map((texto) => ({ motivo: 'encabezado_o_pie', lineas: [], texto }));

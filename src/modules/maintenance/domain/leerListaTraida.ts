@@ -45,8 +45,8 @@ export type Borrador = { nombre: string | null; bloques: BloqueLeido[]; dudas: D
 // ── Palabras ─────────────────────────────────────────────────────────────────────────────────────────
 
 const palabras = (s: string) => s.split(' ').filter(Boolean);
-/** Minúsculas, sin tildes y con un solo espacio entre palabras. */
-const norm = (s: string) => (s === '' ? '' : sinTildes(s).replace(/[^a-z0-9]+/g, ' ').trim());
+/** Minúsculas, sin tildes y con un solo espacio entre palabras. La «º» no es una minúscula: «Nº» queda en «n». */
+const norm = (s: string) => (s === '' ? '' : sinTildes(s).replace(/[^\p{Ll}\p{N}]+/gu, ' ').trim());
 const conjunto = (s: string) => new Set(s.split(',').map((x) => x.trim()));
 
 const COLUMNA_PUNTO = conjunto(`punto,puntos,trabajo,trabajos,tarea,tareas,comprobacion,comprobaciones,revision,revisiones,descripcion,operacion,
@@ -72,9 +72,10 @@ const FIRMA = conjunto('firma,firmas,firmado,fdo');
 
 const TITULO_MAX = 60;
 const MARCA = /^[☐☑☒□■❑❒✓✔✗✘_.…[\]()-]+$/;
-const VINETA = /^(?:[•·*▪►●○◦‣☐☑☒□■❑❒✓✔\uF0B7\uF0A7]|\[[ xX]?\]|[-–—](?=[ \p{L}]))\s*/u;
-const NUMERADA = /^(?:(\d{1,3}(?:\.\d{1,3}){0,3}) ?[.)º-]{1,2}(?=[ \p{L}])|(\d{1,3}(?:\.\d{1,3}){1,3})(?= \p{Lu})|(\p{L})\)(?= )) ?/u;
-const SOLO_NUMERO = /^\d{1,3}(?:\.\d{1,3}){0,3}[.)º]?$/;
+/** `\p{Co}` son las viñetas de Word al copiarlas; `\p{Lo}`, la «º» de «1º». */
+const VINETA = /^(?:[•·*▪►●○◦‣☐☑☒□■❑❒✓✔\p{Co}]|\[.?\]|[-–—](?=[ \p{L}]))\s*/u;
+const NUMERADA = /^(?:(\d{1,3}(?:\.\d{1,3}){0,3}) ?[.)\p{Lo}-]{1,2}(?=[ \p{L}])|(\d{1,3}(?:\.\d{1,3}){1,3})(?= \p{Lu})|(\p{L})\)(?= )) ?/u;
+const SOLO_NUMERO = /^\d{1,3}(?:\.\d{1,3}){0,3}[.)\p{Lo}]?$/u;
 
 /** Una línea sin caracteres invisibles: ni se ven al repasar ni los admite la base. */
 const limpia = (s: string) => (s === '' ? '' : s.replace(/\p{Cf}/gu, '').replace(/[\p{Cc}\p{Cs}\s]+/gu, ' ').trim());
@@ -109,7 +110,7 @@ function esDato(texto: string, enLaCabecera: boolean): boolean {
   return enLaCabecera && corte < 0 && DATO_A_SECAS.has(antes[0]) && antes.length <= 8;
 }
 /** Un teléfono, un NIF, un correo o una fecha, sin nada más. */
-const esDatoSuelto = (s: string) => s.length <= 60 && !s.includes(' ') ? /^(?:[A-Za-z]?-?\d{7,8}-?[A-Za-z]?|\+?\d{9,12}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|[^@]+@[^@]+)$/.test(s) : /^[\d +./-]{9,20}$/.test(s);
+const esDatoSuelto = (s: string) => s.length <= 60 && !s.includes(' ') ? /^(?:\p{L}?-?\d{7,8}-?\p{L}?|\+?\d{9,12}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|[^@]+@[^@]+)$/u.test(s) : /^[\d +./-]{9,20}$/.test(s);
 
 // ── De tablas a líneas ───────────────────────────────────────────────────────────────────────────────
 
@@ -261,7 +262,7 @@ function leerTabla(filas: Trozo[], sale: Salida): void {
       const resto = suyas.filter((x) => x !== punto && x !== enBloque && x !== numero);
       if (punto) {
         const nuevas = deCelda(f.n, f.celdas[punto.j], {
-          ...(numero && { num: numero.x.replace(/[.)º]$/, ''), crudo: `${numero.x} ${punto.x}` }), ...(f.titulo && { titulo: f.titulo }),
+          ...(numero && { num: numero.x.replace(/\D$/, ''), crudo: `${numero.x} ${punto.x}` }), ...(f.titulo && { titulo: f.titulo }),
           ...(resto.filter(({ x }) => esCasilla(x)).length >= 2 && { conCasillas: true }),
         });
         const conBloque = c.bloque !== null && punto.j === c.punto;
