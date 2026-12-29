@@ -1889,16 +1889,45 @@
     });
   }
 
-  /** `enfocarId`: la lista de la que se vuelve, o `'nueva'`. */
+  // ── SCRUM-2198ax · Traer la lista de la empresa (`traerLista.js`). Traerla y el editor dejan rastro en el historial: «atrás» vuelve
+  //    a lo pegado, y del editor con algo sin guardar no se sale sin preguntar. ───────────────────────────────────────────────
+  let trayendo = null; // lo pegado y el archivo se quedan aquí hasta guardar la lista o cancelar
+  const enLaLista = () => { const e = window.history && window.history.state; return (e && e.lista) || null; };
+  function soltarRastroDeLista() {
+    if (!enLaLista()) return;
+    try { window.history.replaceState(null, '', direccion()); } catch (_e) { /* sin historial se navega igual */ }
+  }
+  function pintarTraerLista(zona) {
+    turno += 1; // lo que viniera de camino para las listas ya no pinta
+    trayendo = trayendo || window.traerLista({
+      boton, enfocar, poner,
+      cancelar() { trayendo = null; soltarRastroDeLista(); pintarListas(document.getElementById('mant-panel'), 'traer'); },
+      alLeer: (leida, otraHoja) => { apuntarEnHistorial({ lista: 'editor' }); editarLaTraida(leida, otraHoja); },
+    });
+    zona.replaceChildren(trayendo.nodo);
+    trayendo.empezar();
+  }
+  function editarLaTraida(leida, otraHoja) {
+    abrirEditor(document.getElementById('mant-panel'), {
+      id: null, name: (leida.nombre || '').slice(0, 120), intervalMonths: '', maxIntervalMonths: null, items: window.traerLista.items(leida),
+      traida: { leida, otraHoja, alLeer: (otra) => editarLaTraida(otra, otraHoja) },
+    });
+  }
+  function abrirEditor(zona, l) {
+    const { caja, empezar } = editorDeLista(l, (id) => { soltarRastroDeLista(); pintarListas(zona, id || 'nueva'); });
+    zona.replaceChildren(caja);
+    if (window.scrollTo) window.scrollTo(0, 0);
+    empezar();
+  }
+
+  /** `enfocarId`: la lista de la que se vuelve, o `'nueva'` o `'traer'`. */
   function pintarListas(zona, enfocarId) {
+    if (enLaLista() === 'traer' && trayendo) return pintarTraerLista(zona);
     return cargar(zona, () => apiRequest('/admin/maintenance/listas'), ({ deSerie, listas }) => {
-      const editar = (l) => {
-        const { caja, empezar } = editorDeLista(l, (id) => pintarListas(zona, id || 'nueva'));
-        zona.replaceChildren(caja);
-        empezar();
-      };
+      const editar = (l) => { apuntarEnHistorial({ lista: 'editor' }); abrirEditor(zona, l); };
       const cabeza = createElement('div', 'lista-cabeza');
       cabeza.append(createElement('h2', 'mant-titulo', TEXTOS.tusListas), acciones(
+        boton('traer-lista', createElement('button', 'btn btn-secondary', window.traerLista.textos.TEXTOS.titulo), () => { apuntarEnHistorial({ lista: 'traer' }); pintarTraerLista(zona); }),
         boton('lista-vacia', createElement('button', 'btn btn-primary', LISTAS.empezarVacia), () => editar({ id: null, name: '', intervalMonths: '', maxIntervalMonths: null, items: [] })),
       ));
       zona.appendChild(cabeza);
@@ -1933,16 +1962,21 @@
         }
         zona.appendChild(caja);
       });
-      if (enfocarId) enfocar(zona.querySelector(`[data-lista="${enfocarId}"] [data-mant="editar-lista"]`) || zona.querySelector('[data-mant="lista-vacia"]'));
+      if (enfocarId) enfocar(zona.querySelector(`[data-lista="${enfocarId}"] [data-mant="editar-lista"]`) || zona.querySelector(enfocarId === 'traer' ? '[data-mant="traer-lista"]' : '[data-mant="lista-vacia"]') || zona.querySelector('[data-mant="lista-vacia"]'));
     }, TEXTOS.errorListas);
   }
 
   /** El editor, a pantalla completa. `l.id: null` es una lista que aún no existe. `alSalir(id)`: la que ha quedado, si ha quedado alguna. */
   function editorDeLista(l, alSalir) {
     const nueva = l.id === null;
-    let tocada = false;
+    const { traida } = l; // SCRUM-2198ax · recién leída: sin guardarla se pierde, aunque aún no se haya tocado
+    let tocada = Boolean(traida);
+    let retocada = false;
+    let repaso = null;
     hayCambios = () => tocada;
-    const bloques = window.listaPorBloques({ id: nueva ? 'nueva' : l.id, items: l.items, nueva, rotulos: TEXTOS, boton, enfocar, poner, alCambiar: () => { tocada = true; } });
+    hayCambios.deLista = true;
+    const alTocar = () => { tocada = true; retocada = true; if (repaso) repaso.refrescar(); };
+    const bloques = window.listaPorBloques({ id: nueva ? 'nueva' : l.id, items: l.items, nueva, rotulos: TEXTOS, boton, enfocar, poner, alCambiar: alTocar });
 
     const conflicto = createElement('div', 'alert warning mant-conflicto');
     conflicto.setAttribute('role', 'alert');
@@ -1972,7 +2006,7 @@
           if (control) window.uiMarkFieldError(control, form);
         });
         if (!items) return null;
-        const hecho = (guardada) => { window.showToast(TEXTOS.guardado); salir(guardada && guardada.id); };
+        const hecho = (guardada) => { if (traida) trayendo = null; window.showToast(TEXTOS.guardado); salir(guardada && guardada.id); };
         if (nueva) {
           return apiRequest('/admin/maintenance/listas/propias', {
             method: 'POST',
@@ -1995,15 +2029,19 @@
     form.classList.add('lista-form');
     form.insertBefore(bloques.nodo, aviso);
     form.insertBefore(conflicto, pie);
-    form.addEventListener('input', () => { tocada = true; });
+    form.addEventListener('input', alTocar);
 
     const caja = createElement('section', 'customers-card mant-bloque lista-editor');
-    const titulo = createElement('h2', 'mant-ficha-titulo', nueva ? LISTAS.nueva : LISTAS.editar);
+    const titulo = createElement('h2', 'mant-ficha-titulo', traida ? window.traerLista.textos.TEXTOS.repasa : nueva ? LISTAS.nueva : LISTAS.editar);
     caja.appendChild(titulo);
+    if (traida) {
+      repaso = window.traerLista.repaso({ ...traida, bloques, boton, enfocar, poner, rotulos: TEXTOS, haCambiado: () => retocada });
+      caja.appendChild(repaso.nodo);
+    }
     if (usoDe(l)) caja.appendChild(createElement('p', 'lista-uso', usoDe(l)));
     if (!nueva) caja.appendChild(createElement('p', 'mant-ayuda', TEXTOS.listaAyuda));
     caja.appendChild(form);
-    return { caja, empezar: () => enfocar(nueva ? form.querySelector('input') : titulo) };
+    return { caja, empezar: () => enfocar(nueva && !traida ? form.querySelector('input') : titulo) };
   }
 
   // ── SCRUM-2198ar · LAS CUOTAS QUE TOCA FACTURAR, de toda la empresa (`cuotasPorFacturar.js`). El repaso deja rastro en el
@@ -2042,6 +2080,7 @@
     if (!puedoIrme()) return;
     pestana = clave;
     apuntarFiltros();
+    soltarRastroDeLista();
     pintarPestanas().then(() => enfocar(raiz.querySelector(`[data-mant="pestana-${clave}"]`)));
   }
   function pintarPestanas() {
@@ -2077,6 +2116,7 @@
     if (traerDelHistorial()) return pintarTraer(traerDelHistorial());
     if (enElRepaso()) return pintarRepaso();
     cuotas = null; // lo elegido no pasa de una visita a otra
+    if (!enLaLista()) trayendo = null;
     const id = instalacionDelHistorial();
     return id ? pintarFicha(id) : pintarPestanas();
   }
@@ -2086,6 +2126,7 @@
   function alVolver() {
     if (!raiz.isConnected) { window.removeEventListener('popstate', alVolver); return; }
     if (window.location.hash.split('?')[0] !== '#mantenimientos') return;
+    if (hayCambios.deLista && !puedoIrme()) { apuntarEnHistorial({ lista: 'editor' }); return; } // se queda donde estaba
     hayCambios = () => false;
     if (traerDelHistorial()) { pintarTraer(traerDelHistorial()); return; }
     if (enElRepaso()) { pintarRepaso(); return; }

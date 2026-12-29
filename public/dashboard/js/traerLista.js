@@ -1,0 +1,405 @@
+// public/dashboard/js/traerLista.js — SCRUM-2198ax · TRAER LA LISTA DE REVISIÓN DE LA EMPRESA
+//
+// Dos piezas de «Mantenimientos» → «Listas de revisión», que las llama `mantenimientosView.js`:
+//  · `traerLista`: elegir un archivo o pegar el texto. Lo lee `POST /admin/maintenance/listas/leer`, que no guarda nada.
+//  · `traerLista.repaso`: encima del editor de siempre, solo lo que hay que mirar y, plegado, lo que se ha apartado.
+//
+// Lo que trae el archivo es de fuera: se pinta siempre como texto (`createElement`, `textContent` y `value`).
+(function () {
+  'use strict';
+
+  // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md. «Elegir archivo», «o arrástralo hasta aquí», «Leyendo el archivo…» y
+  // lo de que pesa demasiado son los de traer instalaciones; el nombre del bloque y el tope de puntos, los del editor.
+  const TEXTOS = {
+    // [PENDIENTE microcopy oficial] SCRUM-2198ax
+    titulo: 'Traer mi lista',
+    ayuda: 'Elige el archivo o pega el texto. Antes de guardar verás qué hemos leído.',
+    formatos: 'Word (.docx), Excel (.xlsx), .ods o CSV.',
+    pega: 'O pega aquí el texto',
+    pegaAyuda: 'Un punto en cada línea.',
+    leer: 'Leer el texto',
+    leyendo: 'Leyendo…',
+    sinTexto: 'Pega el texto de tu lista o elige un archivo.',
+    otraVez: 'Volver a intentarlo',
+    repasa: 'Repasa tu lista',
+    hemosLeido: 'Hemos leído {resumen}.',
+    ningunPunto: 'No hemos encontrado ningún punto. Mira lo que hemos apartado o escríbelos tú.',
+    hojaDelArchivo: 'Hoja del archivo',
+    leerHoja: 'Leer esta hoja',
+    seguroOtraHoja: '¿Leer otra hoja? Se pierde lo que has cambiado en esta.',
+    porArreglar: 'Arregla esto antes de guardar',
+    porMirar: 'Mira si está bien',
+    ver: 'Ver',
+    verMas: 'Ver {n} más',
+    sinNombre: 'Un bloque no tiene nombre',
+    letrasDeMas: 'Tiene {hay} letras y caben {max}.',
+    sobraUno: 'Sobra 1 punto',
+    sobranVarios: 'Sobran {n} puntos',
+    apartado: 'Lo que hemos apartado',
+    apartadoAyuda: 'No parecen puntos de revisión. Si alguno lo es, añádelo.',
+    anadir: 'Añadir',
+    anadirComoPunto: 'Añadir como punto',
+    anadido: 'Punto añadido a «{bloque}».',
+    sinMarcas: 'Líneas a las que hemos quitado la viñeta, el número o las casillas: {n}.',
+  };
+
+  /** Lo que conviene mirar, por qué. Nada de esto impide guardar. */
+  const DUDAS = {
+    // [PENDIENTE microcopy oficial] SCRUM-2198ax
+    dos_listas: { titulo: 'Dos listas juntas', ayuda: 'Parecen dos listas, una al lado de la otra. Las hemos puesto seguidas.' },
+    columnas_sin_titulo: { titulo: 'Columnas sin título', ayuda: 'Hemos cogido como puntos la columna con más texto. Las demás están en lo apartado.' },
+    titulo_sin_puntos: { titulo: 'Títulos sin puntos debajo', ayuda: 'Los hemos dejado como puntos.' },
+    linea_juntada: { titulo: 'Líneas que hemos juntado', ayuda: 'Parecían una sola frase cortada.' },
+    repetido: { titulo: 'Puntos repetidos', ayuda: 'Los hemos dejado todos.', veces: 'Sale {n} veces.' },
+  };
+
+  const APARTADO = {
+    // [PENDIENTE microcopy oficial] SCRUM-2198ax
+    nombre_de_la_hoja: 'Nombre de la lista',
+    datos_de_la_hoja: 'Datos de cada visita',
+    otra_columna: 'Otras columnas',
+    cabecera: 'Títulos de las columnas',
+    encabezado_o_pie: 'Encabezado y pie de página',
+    casillas: 'Casillas',
+  };
+
+  /** Por qué no se ha podido leer, por el código del servidor. El PDF y la foto, los primeros: son los que van a cambiar. */
+  const ERRORES = {
+    // [PENDIENTE microcopy oficial] SCRUM-2198ax
+    pdf_no_se_lee: 'Todavía no leemos PDF. Ábrelo, copia el texto y pégalo aquí abajo.',
+    foto_no_se_lee: 'Todavía no leemos fotos. Trae la lista en Word o Excel, o escríbela aquí abajo.',
+    word_antiguo: 'Es un Word antiguo (.doc). Ábrelo, guárdalo como .docx y vuelve a elegirlo.',
+    excel_antiguo: 'Es un Excel antiguo (.xls). Ábrelo, guárdalo como .xlsx y vuelve a elegirlo.',
+    archivo_con_contrasena: 'El archivo tiene contraseña. Quítasela y vuelve a elegirlo.',
+    formato_no_admitido: 'Este tipo de archivo no lo podemos leer. Tráelo en Word o Excel, o pega el texto aquí abajo.',
+    fichero_ilegible: 'No hemos podido abrir el archivo. Ábrelo tú, guárdalo otra vez y vuelve a elegirlo, o pega el texto aquí abajo.',
+    fichero_vacio: 'No hemos encontrado nada escrito.',
+    demasiado_texto: 'Es demasiado largo: caben {max} letras. Deja solo la lista y vuelve a probar.',
+    demasiadas_filas: 'Es demasiado largo: caben {max} líneas. Deja solo la lista y vuelve a probar.',
+    hoja_no_valida: 'No encontramos esa hoja. Elige otra.',
+    sin_conexion: 'No hay conexión. Lo que has puesto sigue aquí: vuelve a intentarlo cuando tengas señal.',
+    otro: 'No hemos podido leerla. Lo que has puesto sigue aquí: vuelve a intentarlo.',
+  };
+
+  const FILAS_A_LA_VISTA = 3; // de cada cosa; el resto, con «Ver {n} más»
+  const PESO_MAX = 1536 * 1024 - 1024; // en base64 son los 2 MB que admite el servidor
+  const comun = () => window.abrirImportadorVistaPrevia.comun;
+  const deTraer = () => window.traerInstalaciones.textos.TEXTOS;
+  const miles = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+  const enUnaLinea = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  /** Como compara el servidor los repetidos: sin tildes, sin mayúsculas y sin signos. */
+  const igualado = (s) => enUnaLinea(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+  /** Que el archivo no se pueda leer: repetirlo no lo arregla. */
+  const esDelArchivo = (err) => Boolean(err && err.data && Object.prototype.hasOwnProperty.call(ERRORES, err.data.error));
+  function fraseDelError(err, poner) {
+    const codigo = err && err.data && err.data.error;
+    if (err && err.status === 413) return deTraer().pesaDemasiado;
+    if (!codigo) return err && err.sinRed ? ERRORES.sin_conexion : ERRORES.otro;
+    const frase = esDelArchivo(err) ? ERRORES[codigo] : ERRORES.otro;
+    const { max } = err.data.details || {};
+    return poner(frase, { max: max ? miles(max) : '' });
+  }
+
+  // ── TRAERLA ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** `alLeer(leida)`: ya hay borrador. `cancelar()`: a las listas. Lo pegado y el archivo se quedan aquí hasta que se deje de usar. */
+  function traerLista({ boton, enfocar, poner, cancelar, alLeer }) {
+    const nodo = createElement('section', 'customers-card mant-bloque lista-editor lista-traer');
+    const titulo = createElement('h2', 'mant-ficha-titulo', TEXTOS.titulo);
+    const dentro = createElement('div', 'lista-traer__dentro');
+    let fichero = null; // en base64, para poder repetirlo y para leer otra hoja
+    let ocupado = false;
+
+    const aviso = createElement('p', 'alert error');
+    aviso.setAttribute('role', 'alert');
+    aviso.dataset.mant = 'error-al-leer';
+    aviso.hidden = true;
+    const decir = (texto, detrasDe) => { aviso.textContent = texto; aviso.hidden = false; detrasDe.after(aviso); enfocar(aviso); };
+
+    // El archivo
+    const soltar = createElement('div', 'traer-soltar');
+    const entrada = document.createElement('input');
+    entrada.type = 'file';
+    entrada.accept = '.docx,.xlsx,.ods,.csv,.txt';
+    entrada.hidden = true;
+    const elegir = boton('elegir-lista', createElement('button', 'btn btn-secondary', deTraer().elegir), () => entrada.click());
+    const linea = createElement('p', 'traer-soltar__linea');
+    linea.append(elegir, createElement('span', 'traer-soltar__o', deTraer().arrastra));
+    const elegido = createElement('div', 'lista-traer__elegido');
+    elegido.hidden = true;
+    const suNombre = createElement('strong', '');
+    const repetir = boton('repetir-archivo', createElement('button', 'btn btn-secondary', TEXTOS.otraVez), (b) => leerElArchivo(b));
+    elegido.append(suNombre, repetir);
+    soltar.append(linea, createElement('p', 'traer-nota', TEXTOS.formatos), elegido, entrada);
+    entrada.addEventListener('change', () => { if (entrada.files[0]) abrir(entrada.files[0]); entrada.value = ''; });
+    soltar.addEventListener('dragover', (e) => { e.preventDefault(); soltar.classList.add('traer-soltar--encima'); });
+    soltar.addEventListener('dragleave', () => soltar.classList.remove('traer-soltar--encima'));
+    soltar.addEventListener('drop', (e) => {
+      e.preventDefault();
+      soltar.classList.remove('traer-soltar--encima');
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) abrir(f);
+    });
+
+    // El texto
+    const campo = createElement('div', 'field');
+    const rotulo = createElement('label', '', TEXTOS.pega);
+    const texto = document.createElement('textarea');
+    Object.assign(texto, { id: 'mant-lista-pegada', name: 'lista-pegada', rows: 8 });
+    rotulo.htmlFor = texto.id;
+    const ayuda = createElement('p', 'mant-ayuda', TEXTOS.pegaAyuda);
+    ayuda.id = texto.id + '-ayuda';
+    texto.setAttribute('aria-describedby', ayuda.id);
+    campo.append(rotulo, texto, ayuda);
+
+    const leer = boton('leer-texto', createElement('button', 'btn btn-primary', TEXTOS.leer), (b) => {
+      if (!texto.value.trim()) { decir(TEXTOS.sinTexto, campo); return; }
+      pedir({ texto: texto.value }, b, campo).then((leida) => { if (leida) alLeer(leida); });
+    });
+    const pie = createElement('div', 'sitios-cliente__pie');
+    pie.append(boton('cancelar', createElement('button', 'btn btn-secondary', window.equiposCliente.TEXTOS.cancelar), cancelar), leer);
+    dentro.append(soltar, campo);
+    nodo.append(titulo, createElement('p', 'mant-ayuda', TEXTOS.ayuda), dentro, pie);
+
+    /** Manda a leer. Si no se puede, lo dice detrás de `sitio` y contesta `null`: nada de lo puesto se toca. */
+    function pedir(cuerpo, b, sitio) {
+      if (ocupado) return Promise.resolve(null);
+      ocupado = true;
+      aviso.hidden = true;
+      const antes = b.textContent;
+      b.textContent = TEXTOS.leyendo;
+      dentro.setAttribute('aria-busy', 'true');
+      const soltarla = () => { ocupado = false; b.textContent = antes; b.disabled = false; dentro.removeAttribute('aria-busy'); };
+      b.disabled = true;
+      return window.congelarMientrasGuarda(dentro, () => apiRequest('/admin/maintenance/listas/leer', { method: 'POST', body: JSON.stringify(cuerpo) })).then((leida) => {
+        soltarla();
+        return nodo.isConnected ? leida : null; // se ha ido mientras tanto: no se le abre nada encima
+      }, (err) => {
+        soltarla();
+        repetir.hidden = esDelArchivo(err);
+        if (nodo.isConnected && !(err && err.handled)) decir(fraseDelError(err, poner), sitio);
+        return null;
+      });
+    }
+    function abrir(archivo) {
+      if (ocupado) return;
+      aviso.hidden = true;
+      if (archivo.size > PESO_MAX) {
+        const codigo = /\.pdf$/i.test(archivo.name) ? 'pdf_no_se_lee' : /^image\//.test(archivo.type) ? 'foto_no_se_lee' : null;
+        decir(codigo ? ERRORES[codigo] : deTraer().pesaDemasiado, soltar);
+        return;
+      }
+      const lector = new FileReader();
+      lector.onerror = () => decir(ERRORES.fichero_ilegible, soltar);
+      lector.onload = () => {
+        fichero = comun().base64DeBytes(new Uint8Array(lector.result));
+        suNombre.textContent = archivo.name;
+        elegido.hidden = true;
+        leerElArchivo(elegir);
+      };
+      lector.readAsArrayBuffer(archivo);
+    }
+    function leerElArchivo(b) {
+      const suyo = fichero;
+      pedir({ fichero }, b, soltar).then((leida) => {
+        elegido.hidden = Boolean(leida); // si no ha entrado, se queda a la vista para repetirlo
+        if (leida) alLeer(leida, (hoja) => apiRequest('/admin/maintenance/listas/leer', { method: 'POST', body: JSON.stringify({ fichero: suyo, hoja }) }));
+      });
+    }
+    return { nodo, empezar: () => enfocar(titulo) };
+  }
+
+  // ── REPASARLA ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** Los puntos del borrador como los quiere el editor. Uno sin bloque va sin nombre: se pedirá. */
+  const items = (leida) => leida.bloques.flatMap((b) => b.puntos.map((p) => ({ id: p.id, seccion: b.nombre || '', texto: p.texto, ambito: p.ambito })));
+
+  /**
+   * Lo de encima del editor. `bloques`: el de `listaPorBloques`. `otraHoja(n)`: la promesa de leerla. `alLeer(leida)`: ya está leída.
+   * `haCambiado()`: si se perdería algo al leer otra. `refrescar()` se llama con cada cambio: lo arreglado desaparece.
+   */
+  function repaso({ leida, bloques, boton, enfocar, poner, rotulos, haCambiado, otraHoja, alLeer }) {
+    const nodo = createElement('div', 'lista-repaso');
+    const puntos = leida.bloques.flatMap((b) => b.puntos);
+    const apartado = leida.apartado.map((a) => ({ ...a }));
+    const enteros = new Set(); // lo que se ha pedido ver entero
+
+    const cuanto = createElement('p', 'lista-repaso__cuanto', puntos.length ? poner(TEXTOS.hemosLeido, { resumen: bloques.resumen() }) : TEXTOS.ningunPunto);
+    const zonaDeDudas = createElement('div', 'lista-repaso__dudas');
+    const zonaApartado = createElement('div', '');
+    nodo.append(cuanto);
+    if (otraHoja && leida.hoja && leida.hoja.total > 1) nodo.appendChild(elegirHoja());
+    nodo.append(zonaDeDudas, zonaApartado);
+
+    function elegirHoja() {
+      const caja = createElement('div', 'lista-repaso__hoja');
+      const campo = createElement('div', 'filtro cuota-campo');
+      const cual = document.createElement('select');
+      cual.id = 'mant-hoja';
+      cual.name = 'hoja';
+      cual.className = 'filtro__campo';
+      leida.hoja.nombres.forEach((nombre, i) => { const o = document.createElement('option'); o.value = String(i + 1); o.textContent = nombre; cual.appendChild(o); });
+      cual.value = String(leida.hoja.numero);
+      const rotulo = createElement('label', 'filtro__rotulo', TEXTOS.hojaDelArchivo);
+      rotulo.htmlFor = cual.id;
+      campo.append(rotulo, cual);
+      const mal = createElement('p', 'sitios-cliente__error');
+      mal.setAttribute('role', 'alert');
+      mal.hidden = true;
+      const leer = boton('leer-hoja', createElement('button', 'btn btn-secondary', TEXTOS.leerHoja), () => {
+        if (haCambiado() && !window.confirm(TEXTOS.seguroOtraHoja)) return;
+        mal.hidden = true;
+        leer.textContent = TEXTOS.leyendo;
+        window.congelarMientrasGuarda(caja, () => otraHoja(Number(cual.value))).then((otra) => { if (nodo.isConnected) alLeer(otra); }, (err) => {
+          leer.textContent = TEXTOS.leerHoja;
+          if (err && err.handled) return;
+          mal.textContent = fraseDelError(err, poner);
+          mal.hidden = false;
+          enfocar(mal);
+        });
+      });
+      leer.disabled = true; // es la que se está viendo
+      cual.addEventListener('change', () => { leer.disabled = cual.value === String(leida.hoja.numero); });
+      caja.append(campo, leer, mal);
+      return caja;
+    }
+
+    // ── Qué queda por mirar ─────────────────────────────────────────────────────────────────────────────────────────────
+    /**
+     * A qué puntos lleva una duda: los de sus líneas y, si dice un texto, los que lo dicen. Si habla de un título (dos listas juntas, una
+     * línea juntada que ha quedado de nombre de bloque), al primero de ese bloque. `dice`: lo que se enseña.
+     */
+    const deLaDuda = leida.dudas.map((d) => {
+      const suyas = (x) => x.lineas.some((n) => d.lineas.includes(n));
+      const loDice = (s) => d.texto === undefined || igualado(d.texto) === igualado(s);
+      const suyos = puntos.filter((p) => suyas(p) && loDice(p.texto)).map((p) => ({ p, dice: p.texto }));
+      return suyos.length ? suyos : leida.bloques.filter((b) => b.puntos.length && suyas(b) && loDice(b.nombre)).map((b) => ({ p: b.puntos[0], dice: b.nombre }));
+    });
+    /** Una fila por cosa, solo si sigue así: `{ motivo, texto, dice, ir }`. */
+    function pendientes() {
+      const { NOMBRE_MAX, TEXTO_MAX, PUNTOS_MAX } = window.listaPorBloques.TOPES;
+      const arreglar = [];
+      const mirar = [];
+      const sobran = bloques.cuantos() - PUNTOS_MAX;
+      if (sobran > 0) arreglar.push({ texto: sobran === 1 ? TEXTOS.sobraUno : poner(TEXTOS.sobranVarios, { n: sobran }), dice: rotulos.demasiadosPuntos, ir: () => bloques.irAlUltimo() });
+      bloques.porArreglar().forEach((x) => {
+        const max = x.que === 'nombre' ? NOMBRE_MAX : TEXTO_MAX;
+        arreglar.push(x.hay ? { texto: x.texto, dice: poner(TEXTOS.letrasDeMas, { hay: x.hay, max }), ir: x.ir } : { texto: TEXTOS.sinNombre, dice: '', ir: x.ir });
+      });
+      leida.dudas.forEach((d, i) => {
+        if (!Object.prototype.hasOwnProperty.call(DUDAS, d.motivo)) return;
+        // Si el punto ya no está, o ya dice otra cosa, está mirado.
+        const quedan = deLaDuda[i].filter(({ p }) => { const t = bloques.texto(p.id); return t !== null && igualado(t) === igualado(p.texto); });
+        if (!quedan.length || (d.motivo === 'repetido' && quedan.length < 2)) return;
+        const { veces } = DUDAS[d.motivo];
+        mirar.push({ motivo: d.motivo, texto: quedan[0].dice, dice: veces ? poner(veces, { n: quedan.length }) : '', ir: () => bloques.irAPunto(quedan.at(veces ? -1 : 0).p.id) });
+      });
+      return { arreglar, mirar };
+    }
+
+    function fila({ texto, dice }, accion, rotuloDeAccion, dicho, alPulsar) {
+      const li = createElement('li', 'lista-repaso__fila');
+      const que = createElement('div', 'lista-repaso__que');
+      que.appendChild(createElement('span', 'lista-repaso__texto', enUnaLinea(texto)));
+      if (dice) que.appendChild(createElement('span', 'lista-repaso__dice', dice));
+      const b = boton(accion, createElement('button', 'btn btn-secondary', rotuloDeAccion), alPulsar);
+      b.setAttribute('aria-label', `${dicho}: ${enUnaLinea(texto)}`);
+      li.append(que, b);
+      return li;
+    }
+    /** Las primeras, y un botón para ver las demás. */
+    function filas(clave, todas, hacer) {
+      const lista = createElement('ul', 'lista-repaso__filas');
+      const cuantas = enteros.has(clave) ? todas.length : FILAS_A_LA_VISTA;
+      lista.append(...todas.slice(0, cuantas).map(hacer));
+      if (todas.length > cuantas) {
+        const li = createElement('li', 'lista-repaso__mas');
+        li.appendChild(boton('ver-mas-dudas', createElement('button', 'traer-enlace', poner(TEXTOS.verMas, { n: todas.length - cuantas })), () => {
+          enteros.add(clave);
+          lista.append(...todas.slice(cuantas).map(hacer));
+          li.remove();
+          enfocar(lista.children[cuantas].querySelector('button'));
+        }));
+        lista.appendChild(li);
+      }
+      return lista;
+    }
+    const abiertos = new Set();
+    /** Un apartado que se abre, con cuántas cosas lleva. */
+    function plegado(clave, titulo, n, dentro) {
+      const d = createElement('details', 'lista-repaso__plegado');
+      d.dataset.repaso = clave;
+      d.open = abiertos.has(clave);
+      const s = createElement('summary', 'lista-bloque__cabeza');
+      s.append(createElement('span', 'lista-bloque__nombre', titulo), createElement('span', 'lista-bloque__cuantos', String(n)));
+      d.addEventListener('toggle', () => { if (d.open) abiertos.add(clave); else abiertos.delete(clave); });
+      d.append(s, dentro);
+      return d;
+    }
+    const verla = (f) => fila(f, 'ver-duda', TEXTOS.ver, TEXTOS.ver, f.ir);
+
+    let ultimo = null; // escribiendo un punto no se rehace nada si no ha cambiado lo que queda
+    function refrescar() {
+      const { arreglar, mirar } = pendientes();
+      const ahora = JSON.stringify([arreglar, mirar]);
+      if (ahora === ultimo) return;
+      ultimo = ahora;
+      zonaDeDudas.replaceChildren();
+      if (arreglar.length) {
+        const caja = createElement('section', 'lista-repaso__arreglar');
+        caja.append(createElement('h3', 'lista-repaso__titulo', TEXTOS.porArreglar), filas('arreglar', arreglar, verla));
+        zonaDeDudas.appendChild(caja);
+      }
+      if (mirar.length) {
+        zonaDeDudas.appendChild(createElement('h3', 'lista-repaso__titulo', TEXTOS.porMirar));
+        Object.keys(DUDAS).forEach((motivo) => {
+          const suyas = mirar.filter((f) => f.motivo === motivo);
+          if (!suyas.length) return;
+          const dentro = createElement('div', 'lista-repaso__dentro');
+          dentro.append(createElement('p', 'mant-ayuda', DUDAS[motivo].ayuda), filas(motivo, suyas, verla));
+          zonaDeDudas.appendChild(plegado(motivo, DUDAS[motivo].titulo, suyas.length, dentro));
+        });
+      }
+    }
+
+    // ── Lo apartado ─────────────────────────────────────────────────────────────────────────────────────────────────────
+    const sinSignos = (s) => enUnaLinea(s).replace(/ ?:$/, '');
+    const conMarcasQuitadas = [...puntos.map((p) => [p.original, p.texto]), ...leida.bloques.map((b) => [b.original, b.nombre])]
+      .filter(([original, queda]) => original !== undefined && sinSignos(original) !== sinSignos(queda)).length;
+
+    /** Vuelve como punto detrás del que tenía encima en su papel. */
+    function volverAPonerlo(a) {
+      const encima = puntos.filter((p) => a.lineas.length && p.lineas[0] <= a.lineas[0] && bloques.texto(p.id) !== null).at(-1);
+      const bloque = bloques.meter(enUnaLinea(a.texto), encima && encima.id);
+      if (bloque === null) return; // no caben más: ya se ha dicho
+      apartado.splice(apartado.indexOf(a), 1);
+      window.showToast(poner(TEXTOS.anadido, { bloque }));
+      pintarApartado();
+      enfocar(zonaApartado.querySelector('summary') || cuanto);
+    }
+    function pintarApartado() {
+      zonaApartado.replaceChildren();
+      const marcas = conMarcasQuitadas ? [createElement('p', 'mant-ayuda', poner(TEXTOS.sinMarcas, { n: conMarcasQuitadas }))] : [];
+      if (!apartado.length) { zonaApartado.append(...marcas); return; }
+      const dentro = createElement('div', 'lista-repaso__dentro');
+      dentro.appendChild(createElement('p', 'mant-ayuda', TEXTOS.apartadoAyuda));
+      const motivos = [...new Set([...Object.keys(APARTADO), ...apartado.map((a) => a.motivo)])];
+      motivos.forEach((motivo) => {
+        const suyas = apartado.filter((a) => a.motivo === motivo);
+        if (!suyas.length) return;
+        if (APARTADO[motivo]) dentro.appendChild(createElement('h4', 'lista-repaso__motivo', APARTADO[motivo]));
+        dentro.appendChild(filas('apartado-' + motivo, suyas, (a) => fila(a, 'volver-a-ponerlo', TEXTOS.anadir, TEXTOS.anadirComoPunto, () => volverAPonerlo(a))));
+      });
+      dentro.append(...marcas);
+      zonaApartado.appendChild(plegado('apartado', TEXTOS.apartado, apartado.length, dentro));
+    }
+    if (!puntos.length) abiertos.add('apartado');
+    pintarApartado();
+    refrescar();
+    return { nodo, refrescar };
+  }
+
+  traerLista.repaso = repaso;
+  traerLista.items = items;
+  traerLista.textos = { TEXTOS, DUDAS, APARTADO, ERRORES };
+  window.traerLista = traerLista;
+})();
