@@ -1,6 +1,6 @@
 # Traer la lista de revisión de la empresa
 
-**PENDIENTE de firma** — SCRUM-2198ax. Ningún texto de esta ficha está aprobado todavía.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-29 — SCRUM-2198 comentario 25423.
 
 Solo lo ve el administrador, y solo con el interruptor de mantenimientos encendido en su empresa. Hoy está apagado. «Elegir archivo», «o arrástralo hasta
 aquí», el aviso de que el archivo pesa demasiado, «Cancelar», «Guardar», «Una lista puede tener 100 puntos como mucho.», «{n} puntos en {n} bloques» y

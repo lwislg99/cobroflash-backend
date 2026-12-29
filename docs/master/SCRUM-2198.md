@@ -2026,7 +2026,7 @@ La mitad de pantalla de 2198av. Todo detrás de `MAINTENANCE_ENABLED`, sin servi
 - **«Atrás» en el editor de listas pregunta** si hay algo sin guardar, en cualquier lista: era un límite de 2198au.
 - **Al guardar cualquier lista**, un nombre o un punto demasiado largo, o más de cien, se dicen donde están, antes de llegar al servidor.
 - **Lo que trae el archivo es texto**, nunca HTML: probado con etiquetas en el nombre de la hoja, los bloques, los puntos y lo apartado.
-- **Textos:** PENDIENTES de firma, en `docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md`.
+- **Textos:** firmados (SCRUM-2198 c.25423), en `docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md`.
 - Mutaciones: 29 de 29.
 
 ### Límites

@@ -11,74 +11,86 @@
   // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md. «Elegir archivo», «o arrástralo hasta aquí», «Leyendo el archivo…» y
   // lo de que pesa demasiado son los de traer instalaciones; el nombre del bloque y el tope de puntos, los del editor.
   const TEXTOS = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198ax
-    titulo: 'Traer mi lista',
-    ayuda: 'Elige el archivo o pega el texto. Antes de guardar verás qué hemos leído.',
-    formatos: 'Word (.docx), Excel (.xlsx), .ods o CSV.',
-    pega: 'O pega aquí el texto',
-    pegaAyuda: 'Un punto en cada línea.',
-    leer: 'Leer el texto',
-    leyendo: 'Leyendo…',
-    sinTexto: 'Pega el texto de tu lista o elige un archivo.',
-    otraVez: 'Volver a intentarlo',
-    repasa: 'Repasa tu lista',
-    hemosLeido: 'Hemos leído {resumen}.',
-    ningunPunto: 'No hemos encontrado ningún punto. Mira lo que hemos apartado o escríbelos tú.',
-    hojaDelArchivo: 'Hoja del archivo',
-    leerHoja: 'Leer esta hoja',
-    seguroOtraHoja: '¿Leer otra hoja? Se pierde lo que has cambiado en esta.',
-    porArreglar: 'Arregla esto antes de guardar',
-    porMirar: 'Mira si está bien',
-    ver: 'Ver',
-    verMas: 'Ver {n} más',
-    sinNombre: 'Un bloque no tiene nombre',
-    letrasDeMas: 'Tiene {hay} letras y caben {max}.',
-    sobraUno: 'Sobra 1 punto',
-    sobranVarios: 'Sobran {n} puntos',
-    apartado: 'Lo que hemos apartado',
-    apartadoAyuda: 'No parecen puntos de revisión. Si alguno lo es, añádelo.',
-    anadir: 'Añadir',
-    anadirComoPunto: 'Añadir como punto',
-    anadido: 'Punto añadido a «{bloque}».',
-    sinMarcas: 'Líneas a las que hemos quitado la viñeta, el número o las casillas: {n}.',
+    titulo: 'Traer mi lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    ayuda: 'Elige el archivo o pega el texto. Antes de guardar verás qué hemos leído.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    formatos: 'Word (.docx), Excel (.xlsx), .ods o CSV.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    pega: 'O pega aquí el texto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    pegaAyuda: 'Un punto en cada línea.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    leer: 'Leer el texto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    leyendo: 'Leyendo…', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    sinTexto: 'Pega el texto de tu lista o elige un archivo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    otraVez: 'Volver a intentarlo', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    repasa: 'Repasa tu lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    hemosLeido: 'Hemos leído {resumen}.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    ningunPunto: 'No hemos encontrado ningún punto. Mira lo que hemos apartado o escríbelos tú.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    hojaDelArchivo: 'Hoja del archivo', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    leerHoja: 'Leer esta hoja', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    seguroOtraHoja: '¿Leer otra hoja? Se pierde lo que has cambiado en esta.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    porArreglar: 'Arregla esto antes de guardar', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    porMirar: 'Mira si está bien', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    ver: 'Ver', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    verMas: 'Ver {n} más', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    sinNombre: 'Un bloque no tiene nombre', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    letrasDeMas: 'Tiene {hay} letras y caben {max}.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    sobraUno: 'Sobra 1 punto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    sobranVarios: 'Sobran {n} puntos', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    apartado: 'Lo que hemos apartado', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    apartadoAyuda: 'No parecen puntos de revisión. Si alguno lo es, añádelo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    anadir: 'Añadir', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    anadirComoPunto: 'Añadir como punto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    anadido: 'Punto añadido a «{bloque}».', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    sinMarcas: 'Líneas a las que hemos quitado la viñeta, el número o las casillas: {n}.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
   };
 
   /** Lo que conviene mirar, por qué. Nada de esto impide guardar. */
   const DUDAS = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198ax
-    dos_listas: { titulo: 'Dos listas juntas', ayuda: 'Parecen dos listas, una al lado de la otra. Las hemos puesto seguidas.' },
-    columnas_sin_titulo: { titulo: 'Columnas sin título', ayuda: 'Hemos cogido como puntos la columna con más texto. Las demás están en lo apartado.' },
-    titulo_sin_puntos: { titulo: 'Títulos sin puntos debajo', ayuda: 'Los hemos dejado como puntos.' },
-    linea_juntada: { titulo: 'Líneas que hemos juntado', ayuda: 'Parecían una sola frase cortada.' },
-    repetido: { titulo: 'Puntos repetidos', ayuda: 'Los hemos dejado todos.', veces: 'Sale {n} veces.' },
+    dos_listas: {
+      titulo: 'Dos listas juntas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+      ayuda: 'Parecen dos listas, una al lado de la otra. Las hemos puesto seguidas.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    },
+    columnas_sin_titulo: {
+      titulo: 'Columnas sin título', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+      ayuda: 'Hemos cogido como puntos la columna con más texto. Las demás están en lo apartado.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    },
+    titulo_sin_puntos: {
+      titulo: 'Títulos sin puntos debajo', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+      ayuda: 'Los hemos dejado como puntos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    },
+    linea_juntada: {
+      titulo: 'Líneas que hemos juntado', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+      ayuda: 'Parecían una sola frase cortada.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    },
+    repetido: {
+      titulo: 'Puntos repetidos', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+      ayuda: 'Los hemos dejado todos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+      veces: 'Sale {n} veces.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    },
   };
 
   const APARTADO = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198ax
-    nombre_de_la_hoja: 'Nombre de la lista',
-    datos_de_la_hoja: 'Datos de cada visita',
-    otra_columna: 'Otras columnas',
-    cabecera: 'Títulos de las columnas',
-    encabezado_o_pie: 'Encabezado y pie de página',
-    casillas: 'Casillas',
+    nombre_de_la_hoja: 'Nombre de la lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    datos_de_la_hoja: 'Datos de cada visita', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    otra_columna: 'Otras columnas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    cabecera: 'Títulos de las columnas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    encabezado_o_pie: 'Encabezado y pie de página', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    casillas: 'Casillas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
   };
 
   /** Por qué no se ha podido leer, por el código del servidor. El PDF y la foto, los primeros: son los que van a cambiar. */
   const ERRORES = {
-    // [PENDIENTE microcopy oficial] SCRUM-2198ax
-    pdf_no_se_lee: 'Todavía no leemos PDF. Ábrelo, copia el texto y pégalo aquí abajo.',
-    foto_no_se_lee: 'Todavía no leemos fotos. Trae la lista en Word o Excel, o escríbela aquí abajo.',
-    word_antiguo: 'Es un Word antiguo (.doc). Ábrelo, guárdalo como .docx y vuelve a elegirlo.',
-    excel_antiguo: 'Es un Excel antiguo (.xls). Ábrelo, guárdalo como .xlsx y vuelve a elegirlo.',
-    archivo_con_contrasena: 'El archivo tiene contraseña. Quítasela y vuelve a elegirlo.',
-    formato_no_admitido: 'Este tipo de archivo no lo podemos leer. Tráelo en Word o Excel, o pega el texto aquí abajo.',
-    fichero_ilegible: 'No hemos podido abrir el archivo. Ábrelo tú, guárdalo otra vez y vuelve a elegirlo, o pega el texto aquí abajo.',
-    fichero_vacio: 'No hemos encontrado nada escrito.',
-    demasiado_texto: 'Es demasiado largo: caben {max} letras. Deja solo la lista y vuelve a probar.',
-    demasiadas_filas: 'Es demasiado largo: caben {max} líneas. Deja solo la lista y vuelve a probar.',
-    hoja_no_valida: 'No encontramos esa hoja. Elige otra.',
-    sin_conexion: 'No hay conexión. Lo que has puesto sigue aquí: vuelve a intentarlo cuando tengas señal.',
-    otro: 'No hemos podido leerla. Lo que has puesto sigue aquí: vuelve a intentarlo.',
+    pdf_no_se_lee: 'Todavía no leemos PDF. Ábrelo, copia el texto y pégalo aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    foto_no_se_lee: 'Todavía no leemos fotos. Trae la lista en Word o Excel, o escríbela aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    word_antiguo: 'Es un Word antiguo (.doc). Ábrelo, guárdalo como .docx y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    excel_antiguo: 'Es un Excel antiguo (.xls). Ábrelo, guárdalo como .xlsx y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    archivo_con_contrasena: 'El archivo tiene contraseña. Quítasela y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    formato_no_admitido: 'Este tipo de archivo no lo podemos leer. Tráelo en Word o Excel, o pega el texto aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    fichero_ilegible: 'No hemos podido abrir el archivo. Ábrelo tú, guárdalo otra vez y vuelve a elegirlo, o pega el texto aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    fichero_vacio: 'No hemos encontrado nada escrito.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    demasiado_texto: 'Es demasiado largo: caben {max} letras. Deja solo la lista y vuelve a probar.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    demasiadas_filas: 'Es demasiado largo: caben {max} líneas. Deja solo la lista y vuelve a probar.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    hoja_no_valida: 'No encontramos esa hoja. Elige otra.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    sin_conexion: 'No hay conexión. Lo que has puesto sigue aquí: vuelve a intentarlo cuando tengas señal.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    otro: 'No hemos podido leerla. Lo que has puesto sigue aquí: vuelve a intentarlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
   };
 
   const FILAS_A_LA_VISTA = 3; // de cada cosa; el resto, con «Ver {n} más»

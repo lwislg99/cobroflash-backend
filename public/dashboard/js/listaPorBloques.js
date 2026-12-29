@@ -36,9 +36,8 @@
     faltaNombre: 'Ponle un nombre al bloque.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
     repetido: 'Ya hay un bloque que se llama «{bloque}». Cambia el nombre de uno de los dos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
     vacio: 'Este bloque no tiene puntos. Añade uno o quita el bloque.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
-    // [PENDIENTE microcopy oficial] SCRUM-2198ax · docs/microcopy/2026-12-29-SCRUM-2198-traer-tu-lista.md
-    nombreLargo: 'Este nombre tiene {hay} letras y caben {max}. Acórtalo.',
-    puntoLargo: 'Este punto tiene {hay} letras y caben {max}. Acórtalo o pártelo en dos.',
+    nombreLargo: 'Este nombre tiene {hay} letras y caben {max}. Acórtalo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
+    puntoLargo: 'Este punto tiene {hay} letras y caben {max}. Acórtalo o pártelo en dos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
   };
 
   const PUNTOS_MAX = 100; // los topes de `validarItems`
