@@ -116,7 +116,7 @@ A9: sin fallo que generalice — subida de una dependencia
 
 ## SCRUM-2036e · Un tope general de elementos por petición (S5, 29-dic-2026)
 
-**Medido contra:** `origin/main` = `98b1186255ee4c3f941159d23f3306d2ef14094d` · 2026-12-29T12:00:02Z
+**Medido contra:** `origin/main` = `2f28082b3db0da3d4d8e77b993d975b2732d9f17` · 2026-12-29T16:12:26Z
 
 A9: comprobación → `tests/scrum2036e-tope-de-elementos.test.mjs`
 
