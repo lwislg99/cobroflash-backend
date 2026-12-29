@@ -243,8 +243,8 @@ al cobrar un trabajo diga que no sabe si ha salido cuando se corta la conexión,
 
 - **Con motivo del servidor** se lee ese motivo, en rojo, como antes. Un rechazo sin frase (4xx) sigue también como estaba.
 - **Lo que se manda no cambia**, y la pregunta de antes de cobrar sale siempre.
+- **En la lista**, esta duda dura lo que duraría un error con ese texto (más de 5 s). Los demás avisos ámbar siguen en 3 s.
 - **El botón** vuelve a su rótulo con el importe, como tras cualquier fallo (`scrum1762ao` ③, `scrum2174`).
 - **Pruebas cambiadas:** el caso «cobrar el resto» de `scrum1762az` ① ② y de `scrum1762bj` ① ②.
-
-**Pendiente:** el control de `scrum1986m` (con un corte o un 500 sin motivo, la ficha avisa una vez y no se recarga) cuenta solo avisos en rojo y ahora es
-ámbar. No esperaba la frase, así que no se ha tocado: falta la decisión. En la lista, el aviso flotante ámbar dura 3 s; el rojo de antes duraba al menos 5.
+- **`scrum1986m`** cuenta también los avisos ámbar y sigue exigiendo un solo aviso y ninguna recarga. Lo autoriza el fundador el 29-dic-2026 a las
+  16:55:21.435Z (uuid `1e225d4a-1390-4f60-8066-252a70501f6e`): «sí, que esa prueba del cobro cuente también los avisos en ámbar, y sube el aviso del cobro».

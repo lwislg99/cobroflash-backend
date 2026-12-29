@@ -1,7 +1,7 @@
 # Al cobrar un trabajo, cuando no se sabe si ha salido
 
-**Aprobado por el fundador** el 2026-12-29 — SCRUM-2202 (16:15:32.387Z, ventana del orquestador, uuid
-`4245b0e7-9eee-4b0b-a95a-c72b94e31c76`; sin comentario propio en Jira): «sí, que al cobrar un trabajo diga que no sabe si ha salido cuando se corta la
+**Aprobado por el fundador** el 2026-12-29 — SCRUM-2202 comentario 25409 (16:15:32.387Z, ventana del orquestador, uuid
+`4245b0e7-9eee-4b0b-a95a-c72b94e31c76`): «sí, que al cobrar un trabajo diga que no sabe si ha salido cuando se corta la
 conexión, cambia las pruebas que esperan la frase de antes y súbelo». La frase y el dato de que vio este texto en la tarjeta `cobro-red-cortada-28dic`
 los transmite el orquestador en su encargo.
 

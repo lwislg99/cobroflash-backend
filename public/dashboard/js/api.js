@@ -870,7 +870,8 @@ const TOAST_MS_OK = 3000;
  * opción honesta: el profesional lo lee al ritmo que sea y lo quita cuando termina.
  */
 function duracionToast(msg, kind) {
-  if (kind !== 'error') return TOAST_MS_OK;
+  // SCRUM-2202k · la duda de un cobro dura lo que un error: 3 s no dan para leerla. Los demás avisos, como siempre.
+  if (kind !== 'error' && msg !== ENVIO_NO_SE_SABE.cobro) return TOAST_MS_OK;
   const largo = String(msg == null ? '' : msg).length;
   const necesita = Math.max(TOAST_MS_MIN_ERROR, TOAST_MS_BASE + largo * TOAST_MS_POR_CARACTER);
   return necesita > TOAST_MS_MAX ? null : necesita;
@@ -1076,7 +1077,7 @@ const ENVIO_NO_SE_SABE = {
   presupuestoWhatsApp: 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
   presupuestoCorreo: 'No sabemos si el email ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
   albaran: 'Este envío todavía no está confirmado. Espera unos minutos y vuelve a mirar.',
-  cobro: 'No sabemos si el cobro ha salido. Míralo en Cobros antes de volver a intentarlo.', // SCRUM-2202k · firmada el 29-dic-2026 (docs/microcopy)
+  cobro: 'No sabemos si el cobro ha salido. Míralo en Cobros antes de volver a intentarlo.', // SCRUM-2202k · firmada el 29-dic-2026, SCRUM-2202 comentario 25409
 };
 window.ENVIO_NO_SE_SABE = ENVIO_NO_SE_SABE;
 

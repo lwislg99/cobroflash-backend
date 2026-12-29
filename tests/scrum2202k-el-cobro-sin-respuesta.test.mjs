@@ -15,6 +15,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "if (nextAct.kind === 'cobrar' && envioSinRespuestaClara(err)) avisoDeNoSeSabe", a: "if (nextAct.kind === 'cobrar') avisoDeNoSeSabe", cae: 'SCRUM-2202k · ficha del trabajo: sin respuesta clara, la duda en ámbar; con motivo, el motivo en rojo' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "avisoDeNoSeSabe(setStatus('error', ENVIO_NO_SE_SABE.cobro));", a: "setStatus('error', ENVIO_NO_SE_SABE.cobro);", cae: 'SCRUM-2202k · ficha del trabajo: sin respuesta clara, la duda en ámbar; con motivo, el motivo en rojo' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "if (nextAct.kind === 'cobrar' && envioSinRespuestaClara(err)) avisoDeNoSeSabe", a: 'if (envioSinRespuestaClara(err)) avisoDeNoSeSabe', cae: 'SCRUM-2202k · ficha del trabajo: emitir un albarán no habla de cobros' },
+  { fichero: 'public/dashboard/js/api.js', de: "if (kind !== 'error' && msg !== ENVIO_NO_SE_SABE.cobro) return TOAST_MS_OK;", a: "if (kind !== 'error') return TOAST_MS_OK;", cae: 'SCRUM-2202k · la duda de un cobro dura lo que un error; los demás avisos ámbar, lo de siempre' },
+  { fichero: 'public/dashboard/js/api.js', de: "if (kind !== 'error' && msg !== ENVIO_NO_SE_SABE.cobro) return TOAST_MS_OK;", a: "if (kind !== 'error' && kind !== 'warn') return TOAST_MS_OK;", cae: 'SCRUM-2202k · la duda de un cobro dura lo que un error; los demás avisos ámbar, lo de siempre' },
 ];
 
 const DUDA = 'No sabemos si el cobro ha salido. Míralo en Cobros antes de volver a intentarlo.';
@@ -100,4 +102,17 @@ test('SCRUM-2202k · ficha del trabajo: emitir un albarán no habla de cobros', 
   const p = await abrir('renderJobDetailView', { ...TRABAJO, status: 'en_curso', remaining: { amount: 0, currency: 'EUR' }, siguienteCobro: null, albaranes: [BORRADOR] });
   await p.pulsa(/^Emitir albarán$/, SIN_RED);
   assert.deepEqual(p.dicho(), [['No se pudo completar la acción', 'error']]);
+});
+
+test('SCRUM-2202k · la duda de un cobro dura lo que un error; los demás avisos ámbar, lo de siempre', () => {
+  const { ctx } = cargarDashboard(RAIZ);
+  const dura = ctx.window.duracionToast;
+  const rojo = dura('No se pudo generar el cobro', 'error'); // el aviso que salía antes en este caso
+  assert.ok(rojo >= 5000, '🔴 SUELO');
+  assert.ok(dura(DUDA, 'warn') >= rojo, `🔴 la duda se va en ${dura(DUDA, 'warn')} ms`);
+  assert.equal(dura(DUDA, 'warn'), dura(DUDA, 'error'));
+  const { cobro, ...otras } = ctx.window.ENVIO_NO_SE_SABE;
+  assert.equal(cobro, DUDA);
+  for (const t of [...Object.values(otras), 'Cobro creado — el WhatsApp falló, reenvíalo desde Cobros']) assert.equal(dura(t, 'warn'), 3000, `🔴 «${t}» ya no dura lo de siempre`);
+  assert.equal(dura('✓ Hecho', 'ok'), 3000);
 });
