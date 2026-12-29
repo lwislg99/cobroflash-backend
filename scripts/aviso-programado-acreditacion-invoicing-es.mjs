@@ -106,6 +106,7 @@ export function construirAviso({ resultado, host, ahora, corte = CORTE_CONOCIDOS
     const ids = (xs) => xs.map((f) => f.id).join(', ');
     return {
       limpio: nuevos.length === 0,
+      nuevos: nuevos.map((f) => f.id),
       ciego: false,
       asunto: nuevos.length
         ? `🔴 [YaQu · SCRUM-1097] HALLAZGO — ${nuevos.length} merchant(es) NUEVO(s) acreditado(s), de ${resultado.filas.length} en total`
@@ -284,7 +285,9 @@ export async function ejecutarPasada({ prisma, transportador, remitente, destina
     errorEnvio = e && e.message ? e.message : 'fallo desconocido al enviar';
   }
 
-  const rastro = `${aviso.asunto} · aviso ${avisoEnviado ? 'ENTREGADO' : `NO ENTREGADO (${errorEnvio})`}`;
+  // SCRUM-1814b · el rojo dice CUÁL también en el registro de la tarea, no solo en el correo: solo el número.
+  const cuales = aviso.nuevos?.length ? ` · nuevos: ${aviso.nuevos.join(', ')}` : '';
+  const rastro = `${aviso.asunto}${cuales} · aviso ${avisoEnviado ? 'ENTREGADO' : `NO ENTREGADO (${errorEnvio})`}`;
 
   if (!aviso.ciego && aviso.limpio && !avisoEnviado) {
     // Un "0" que no llegó a nadie no se puede llamar visto (ver cabecera del fichero).

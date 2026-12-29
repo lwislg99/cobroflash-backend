@@ -50,7 +50,7 @@ async function losDos(t, filas, extra = {}) {
     transportador: { sendMail: async (c) => { correo = c; } },
     remitente: 'a@a', destinatario: 'b@b', rutaGuard: RUTA_GUARD, host: 'h/b', ...extra,
   });
-  return { exitGuard, rastro, exitAviso: pasada.exitCode, correo };
+  return { exitGuard, rastro, exitAviso: pasada.exitCode, correo, linea: pasada.rastro };
 }
 
 test('SCRUM-1814 · ROJO: aparece un cuarto comercio que no estaba, y se dice cuál', async (t) => {
@@ -124,4 +124,12 @@ test('SCRUM-1814 · un conocido que declara el SII no se calla en verde: su lín
   assert.equal(r.exitAviso, 0);
   assert.match(r.correo.text, /SII declarado .*id 901/);
   assert.deepEqual(r.rastro.siiDeclarado, [901]);
+});
+
+test('SCRUM-1814b · la línea del registro nombra a los nuevos, y solo a ellos', async (t) => {
+  const conNuevos = await losDos(t, [...CONOCIDOS, fila(904, enMs(DIA)), fila(905, null, { flags: { INVOICING_ES_ENABLED: true } })]);
+  assert.match(conNuevos.linea, / · nuevos: 904, 905 · aviso ENTREGADO$/);
+  const sinNuevos = await losDos(t, CONOCIDOS);
+  assert.doesNotMatch(sinNuevos.linea, /nuevos: /);
+  assert.match(sinNuevos.linea, / · aviso ENTREGADO$/);
 });

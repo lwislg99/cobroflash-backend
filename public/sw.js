@@ -157,6 +157,7 @@ const SHELL = [
   '/dashboard/js/parteOficinaView.js',
   '/dashboard/js/filtroDesplegable.js', // SCRUM-2198
   '/dashboard/js/traerInstalaciones.js', // SCRUM-2198q
+  '/dashboard/js/cuotasPorFacturar.js', // SCRUM-2198ar
   '/dashboard/js/mantenimientosView.js', // SCRUM-2198
   '/dashboard/js/parteTecnicos.js', // SCRUM-2146 · «Técnicos» del parte, elegidos del equipo
   '/dashboard/js/parteVisita.js', // SCRUM-1697 · «Visita n de m» de la cabecera del parte
