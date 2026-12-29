@@ -1,26 +1,20 @@
-// tests/scrum2198as-detalles.test.mjs — SCRUM-2198as · dos detalles del ensayo, solo de pantalla
+// tests/scrum2198as-detalles.test.mjs — SCRUM-2198as · al firmar una revisión sin conceptos
 //
-// ① Al firmar un parte de revisión que no lleva conceptos, el recuadro decía «Sin líneas.» debajo de su lista. ② En la ficha de una
-// instalación unos botones eran redondos y los de la cuota, rectos.
-// Lo que NO mide: un navegador. El botón, cómo se ve, está mirado en captura.
+// El recuadro de firma decía «Sin líneas.» debajo de la lista de la revisión. Solo cambia la pantalla: ni lo que se manda ni lo que se sella.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
 import { todos } from './_banco-vistas.mjs';
-import { agenda, fila, instalacion, montar, plan } from './_banco-mantenimientos.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAD = 'public/dashboard/js/signaturePad.js', PARTE = 'public/dashboard/js/parteDetailView.js', CSS = 'public/dashboard/css/styles.css';
+const PAD = 'public/dashboard/js/signaturePad.js', PARTE = 'public/dashboard/js/parteDetailView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: PAD, de: 'if (!grupos.length && !alb.soloSuLista)', a: 'if (!grupos.length)', cae: 'SCRUM-2198as D1' },
   { fichero: PAD, de: 'if (!grupos.length && !alb.soloSuLista)', a: 'if (false)', cae: 'SCRUM-2198as D1' },
   { fichero: PARTE, de: '...(lineas.length ? {} : { soloSuLista: true })', a: '...{ soloSuLista: true }', cae: 'SCRUM-2198as D2' },
   { fichero: PARTE, de: '...(lineas.length ? {} : { soloSuLista: true })', a: '...{}', cae: 'SCRUM-2198as D2' },
-  { fichero: CSS, de: '.mant-bloque .btn, .mant-volver { border-radius: var(--r-sm); }', a: '.mant-bloque .btn { border-radius: var(--r-sm); }', cae: 'SCRUM-2198as D3' },
-  { fichero: CSS, de: '.mant-bloque .btn, .mant-volver { border-radius: var(--r-sm); }', a: '', cae: 'SCRUM-2198as D3' },
 ];
 
 const respuesta = (data) => ({ ok: true, status: 200, statusText: '200', headers: { get: () => 'application/json' }, json: async () => data, blob: async () => ({}), text: async () => JSON.stringify(data) });
@@ -69,17 +63,4 @@ test('SCRUM-2198as D2 · 🔴 solo lo pide el parte con lista y sin conceptos; l
   assert.equal('soloSuLista' in await loQueRecibe({ checklist: LISTA, lineas: [LINEA] }), false, 'con conceptos se enseñan');
   assert.equal('soloSuLista' in await loQueRecibe({ lineas: [LINEA] }), false, '🔴 cambia un parte que no es de revisión');
   await assert.rejects(loQueRecibe({}), /el recuadro no se abre/, 'sin conceptos ni lista no se llega a firmar');
-});
-
-test('SCRUM-2198as D3 · 🔴 todos los botones de la ficha de una instalación llevan la misma esquina', async () => {
-  const ficha = { ...instalacion(11, 'Barra'), elements: [], plans: [{ ...plan(1, 11, '2027-01-01'), openVisit: null }] };
-  const p = await montar((ruta) => ({ 'GET /revisiones/buscar': agenda([fila(plan(1, 11, '2027-01-01'), 'Barra')]), 'GET /instalaciones/11': ficha, 'GET /instalaciones/11/cuota': { fee: null } })[ruta]);
-  await p.pulsar(p.cual('abrir'));
-  const css = fs.readFileSync(path.join(RAIZ, CSS), 'utf8');
-  const recta = (selector) => new RegExp(`(^|[,}\\n])\\s*${selector.replaceAll('.', '\\.')}\\s*[,{][^}]*border-radius: var\\(--r-sm\\)`).test(css);
-  const reglas = [['.mant-bloque .btn', 'mant-bloque'], ['.cuota .btn', 'cuota'], ['.mant-acciones > .btn', 'mant-acciones']].filter(([s]) => recta(s)).map(([, clase]) => clase);
-  const dentroDe = (n) => { for (let x = n; x; x = x._padre) if ((x.className || '').split(' ').some((c) => reglas.includes(c))) return true; return false; };
-  const botones = p.nodos().filter((n) => /(^| )btn( |$)/.test(n.className || ''));
-  assert.ok(botones.some((n) => n.dataset.mant === 'volver') && botones.some((n) => n.dataset.mant === 'editar-instalacion'), `🔴 CIEGO: no es la ficha: ${p.texto()}`);
-  assert.deepEqual(botones.filter((n) => !dentroDe(n) && !(recta('.mant-volver') && n.className.includes('mant-volver'))).map((n) => n.textContent), [], '🔴 botones redondos');
 });

@@ -1869,3 +1869,34 @@ Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFue
 - 🟠 Salir con el formulario a medio escribir no avisa, como en «Crear visita».
 - 🟠 En la lista, a 1280, cada fila sin visita es más alta: lleva dos botones.
 - **Autorizado por Luis** (29-dic-2026, 16:15:23Z, 88a8bd5a-295d-46fd-894f-2fff9380b9a2): «sí, sube apagado el botón «Ya está hecha» y cambia esa línea de la prueba». Es la línea de la primera fila en `tests/scrum2198i-pantalla-mantenimientos.test.mjs`.
+
+## 2198as · Lo que sacó el ensayo de Mantenimientos
+
+**Puesto:** S0 (ayudante) · **Rama:** `scrum-2198as-lo-que-saco-el-ensayo` · 29-dic-2026
+**Medido contra:** `origin/main` = `c94524df77d7e5dc4c5103765904e179c9e2e905` · 2026-12-29T16:41:49Z
+A9: comprobación → `tests/scrum2198as-borrar-con-revision.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-borrar-con-revision.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-pantalla.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-postgres.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-buscar.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-sin-fecha.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
+
+- **Borrar una instalación** (con `MAINTENANCE_ENABLED`): su revisión sin historial se va con ella, en la misma transacción. Con historial se
+  cancela y se conserva, fuera de todas las listas y del cron. Con una visita sin hacer no se borra (409 `instalacion_con_visita`). Borrar y
+  crear la visita a la vez pasan por el mismo cerrojo: gana uno. Un plan cancelado sin historial ya no impide borrar al cliente.
+- **Apagado**, las mismas consultas en el mismo orden y el mismo resultado, más una lectura del interruptor. Comparado en Postgres contra `main`.
+- **Importar:** una fila saltada dice su alarma y su cliente (`leida`). Los importes salen con coma y las fechas como se escriben aquí.
+- **Buscar** por número de abonado, de serie y dirección. Con 2.500 alarmas, entre 3 y 24 ms más por consulta (de 39-73 a 60-84 ms).
+- **Alarmas sin revisión:** se cuentan y se ven en «Lo que vence» (`sin_fecha`). Si todas tienen, la respuesta es la de antes.
+- **Firmar una revisión sin conceptos** ya no enseña «Sin líneas.». Solo es pantalla: no cambia lo que se manda ni lo que se sella.
+- **Textos: SIN FIRMAR**, en `docs/microcopy/2026-12-29-SCRUM-2198as-lo-que-saco-el-ensayo.md`.
+
+### Límites
+
+- 🟠 La fila de un cliente que no está en YaQu sigue sin decir su alarma: `scrum2198ah` ③ fija sus campos.
+- 🟠 No se busca por los números de serie de los detectores.
+- 🟠 Cualquier equipo sin revisión cuenta como «sin fecha», también una caldera, igual que ya sale en «Instalaciones».
+- 🟠 No se tocan `POST /admin/maintenance` ni `DELETE /admin/maintenance/:id` (el rol va antes que el 404): son las de MANT-1 y las usa el presupuesto.
+- 🟠 No se toca «Fotos: 2» en el PDF, que es el número de la foto: el PDF se hace al pedirlo y cambiaría el papel de partes ya firmados.
