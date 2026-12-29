@@ -10,27 +10,25 @@ import { A, banco, cerrar, empezar, pedirCrudo, poner } from './_banco-cuotas-de
 import { vigilarRed } from './_red-en-calma.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const COTEJO = 'src/modules/maintenance/domain/importarInstalaciones.ts', LECTOR = 'src/modules/maintenance/domain/leerInstalaciones.ts';
-const PANTALLA = 'public/dashboard/js/traerInstalaciones.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: COTEJO, de: '(llevaSuNombre(estado, motivo) &&', a: '(false &&', cae: 'SCRUM-2198as X1' },
-  { fichero: COTEJO, de: '(llevaSuNombre(estado, motivo) &&', a: '(true &&', cae: 'SCRUM-2198as X1' },
-  { fichero: COTEJO, de: "motivo === 'ya_existe' || motivo === 'duplicada", a: "motivo === 'duplicada", cae: 'SCRUM-2198as X1' },
-  { fichero: COTEJO, de: "motivo !== 'cliente_no_encontrado'", a: 'false', cae: 'SCRUM-2198as X1' },
-  { fichero: COTEJO, de: " || motivo === 'duplicada_en_el_fichero');", a: ');', cae: 'SCRUM-2198as X1' },
-  { fichero: LECTOR, de: "nombre: de('nombre', 'sitio', 'direccion')", a: "nombre: de('nombre')", cae: 'SCRUM-2198as X1' },
-  { fichero: LECTOR, de: "cliente: de('cliente', 'nif')", a: "cliente: de('nif', 'cliente')", cae: 'SCRUM-2198as X1' },
-  { fichero: LECTOR, de: 'filas[fila - 1]', a: 'filas[fila]', cae: 'SCRUM-2198as X1' },
-  { fichero: LECTOR, de: '.find((v) => !estaVacia(v))?.slice(0, TEXTO_MAX)', a: '.find((v) => v)?.slice(0, TEXTO_MAX)', cae: 'SCRUM-2198as X1' },
-  { fichero: LECTOR, de: '.find((v) => !estaVacia(v))?.slice(0, TEXTO_MAX)', a: '.find((v) => !estaVacia(v))', cae: 'SCRUM-2198as X1' },
-  { fichero: PANTALLA, de: 'no.nombre || no.cliente;', a: 'no.cliente;', cae: 'SCRUM-2198as X2' },
-  { fichero: PANTALLA, de: 'no.nombre || no.cliente;', a: 'no.nombre;', cae: 'SCRUM-2198as X2' },
-  { fichero: PANTALLA, de: "no.cliente !== quien ? no.cliente : '';", a: "'';", cae: 'SCRUM-2198as X2' },
-  { fichero: PANTALLA, de: "no.cliente !== quien ? no.cliente : '';", a: 'no.cliente;', cae: 'SCRUM-2198as X2' },
-  { fichero: PANTALLA, de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: 'false', cae: 'SCRUM-2198as X3' },
-  { fichero: PANTALLA, de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: '/^\\d+\\.\\d{1,2}$/.test(v)', cae: 'SCRUM-2198as X3' },
-  { fichero: PANTALLA, de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d+$/.test(v)", cae: 'SCRUM-2198as X3' },
-  { fichero: PANTALLA, de: '? enDia(v) : v));', a: '? v : v));', cae: 'SCRUM-2198as X3' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '(llevaSuNombre(estado, motivo) &&', a: '(false &&', cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: '(llevaSuNombre(estado, motivo) &&', a: '(true &&', cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "motivo === 'ya_existe' || motivo === 'duplicada", a: "motivo === 'duplicada", cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: "motivo !== 'cliente_no_encontrado'", a: 'false', cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/importarInstalaciones.ts', de: " || motivo === 'duplicada_en_el_fichero');", a: ');', cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/leerInstalaciones.ts', de: "nombre: de('nombre', 'sitio', 'direccion')", a: "nombre: de('nombre')", cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/leerInstalaciones.ts', de: "cliente: de('cliente', 'nif')", a: "cliente: de('nif', 'cliente')", cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/leerInstalaciones.ts', de: 'filas[fila - 1]', a: 'filas[fila]', cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/leerInstalaciones.ts', de: '.find((v) => !estaVacia(v))?.slice(0, TEXTO_MAX)', a: '.find((v) => v)?.slice(0, TEXTO_MAX)', cae: 'SCRUM-2198as X1' },
+  { fichero: 'src/modules/maintenance/domain/leerInstalaciones.ts', de: '.find((v) => !estaVacia(v))?.slice(0, TEXTO_MAX)', a: '.find((v) => !estaVacia(v))', cae: 'SCRUM-2198as X1' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'no.nombre || no.cliente;', a: 'no.cliente;', cae: 'SCRUM-2198as X2' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'no.nombre || no.cliente;', a: 'no.nombre;', cae: 'SCRUM-2198as X2' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "no.cliente !== quien ? no.cliente : '';", a: "'';", cae: 'SCRUM-2198as X2' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "no.cliente !== quien ? no.cliente : '';", a: 'no.cliente;', cae: 'SCRUM-2198as X2' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: 'false', cae: 'SCRUM-2198as X3' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: '/^\\d+\\.\\d{1,2}$/.test(v)', cae: 'SCRUM-2198as X3' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d{1,2}$/.test(v)", a: "DE_CUOTA.includes(c.rol) && /^\\d+\\.\\d+$/.test(v)", cae: 'SCRUM-2198as X3' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '? enDia(v) : v));', a: '? v : v));', cae: 'SCRUM-2198as X3' },
 ];
 
 test.beforeEach(empezar);

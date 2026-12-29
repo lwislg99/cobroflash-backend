@@ -1877,7 +1877,7 @@ Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFue
 A9: comprobación → `tests/scrum2198as-borrar-con-revision.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198as-borrar-con-revision.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198as-pantalla.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198as-postgres.test.mjs`
+**Skill UI:** cargada (`yaqu-premium-ui`)
 Mutaciones: catálogo → `tests/scrum2198as-excel.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198as-buscar.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198as-sin-fecha.test.mjs`
@@ -1885,13 +1885,13 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 
 - **Borrar una instalación** (con `MAINTENANCE_ENABLED`): su revisión sin historial se va con ella, en la misma transacción. Con historial se
   cancela y se conserva, fuera de todas las listas y del cron. Con una visita sin hacer no se borra (409 `instalacion_con_visita`). Borrar y
-  crear la visita a la vez pasan por el mismo cerrojo: gana uno. Un plan cancelado sin historial ya no impide borrar al cliente.
+  crear la visita a la vez pasan por el mismo cerrojo: gana uno (`tests/scrum2198as-postgres.test.mjs`). Un plan cancelado sin historial ya no impide borrar al cliente.
 - **Apagado**, las mismas consultas en el mismo orden y el mismo resultado, más una lectura del interruptor. Comparado en Postgres contra `main`.
 - **Importar:** una fila saltada dice su alarma y su cliente (`leida`). Los importes salen con coma y las fechas como se escriben aquí.
 - **Buscar** por número de abonado, de serie y dirección. Con 2.500 alarmas, entre 3 y 24 ms más por consulta (de 39-73 a 60-84 ms).
 - **Alarmas sin revisión:** se cuentan y se ven en «Lo que vence» (`sin_fecha`). Si todas tienen, la respuesta es la de antes.
 - **Firmar una revisión sin conceptos** ya no enseña «Sin líneas.». Solo es pantalla: no cambia lo que se manda ni lo que se sella.
-- **Textos: SIN FIRMAR**, en `docs/microcopy/2026-12-29-SCRUM-2198as-lo-que-saco-el-ensayo.md`.
+- **Textos sin firmar:** nueve, marcados en su línea del código. La ficha de `docs/microcopy/` se escribe al firmarlos: el guard de SCRUM-726 no admite una sin firma.
 
 ### Límites
 

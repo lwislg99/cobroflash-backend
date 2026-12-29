@@ -10,23 +10,21 @@ import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const requiere = createRequire(import.meta.url);
-const BORRAR = 'src/modules/maintenance/domain/borrarRevisiones.ts';
-const ADMIN = 'src/modules/system/customerAdmin.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: BORRAR, de: '  await borrarPlanes(tx, merchantId, planes.filter((id) => !hecho.has(id)));\n', a: '', cae: 'SCRUM-2198as B1' },
-  { fichero: BORRAR, de: 'data: { active: false } });', a: 'data: {} });', cae: 'SCRUM-2198as B2' },
-  { fichero: BORRAR, de: '    ...visitas.map((v) => v.maintenancePlanId),\n', a: '', cae: 'SCRUM-2198as B2' },
-  { fichero: BORRAR, de: 'm && !m.deshecha', a: 'm', cae: 'SCRUM-2198as B2' },
-  { fichero: BORRAR, de: '.map((m) => m!.planId)', a: '.map(() => 0)', cae: 'SCRUM-2198as B2' },
-  { fichero: BORRAR, de: '  if ((await visitasAbiertas(tx, merchantId, planes)).size > 0) throw new InstalacionConVisita();\n', a: '', cae: 'SCRUM-2198as B3' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  await borrarPlanes(tx, merchantId, planes.filter((id) => !hecho.has(id)));\n', a: '', cae: 'SCRUM-2198as B1' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'data: { active: false } });', a: 'data: {} });', cae: 'SCRUM-2198as B2' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '    ...visitas.map((v) => v.maintenancePlanId),\n', a: '', cae: 'SCRUM-2198as B2' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'm && !m.deshecha', a: 'm', cae: 'SCRUM-2198as B2' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '.map((m) => m!.planId)', a: '.map(() => 0)', cae: 'SCRUM-2198as B2' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  if ((await visitasAbiertas(tx, merchantId, planes)).size > 0) throw new InstalacionConVisita();\n', a: '', cae: 'SCRUM-2198as B3' },
   { fichero: 'src/modules/system/app/routes/customersAdmin.routes.ts', de: ' || err instanceof InstalacionConVisita', a: '', cae: 'SCRUM-2198as B3' },
-  { fichero: BORRAR, de: '  if (!suya) return false;\n', a: '', cae: 'SCRUM-2198as B4' },
-  { fichero: ADMIN, de: '  if (await mantenimientosEncendidos(merchantId)) {', a: '  if (true) {', cae: 'SCRUM-2198as B5' },
-  { fichero: BORRAR, de: '  if (!(await mantenimientosEncendidos(merchantId, tx))) return [];\n', a: '', cae: 'SCRUM-2198as B5' },
-  { fichero: ADMIN, de: '  cuenta.mantenimientos -= cancelados.length;\n', a: '', cae: 'SCRUM-2198as B6' },
-  { fichero: BORRAR, de: 'customerId, active: false }, select', a: 'customerId }, select', cae: 'SCRUM-2198as B6' },
-  { fichero: BORRAR, de: '  return planes.filter((id) => !hecho.has(id));\n', a: '  return planes;\n', cae: 'SCRUM-2198as B6' },
-  { fichero: BORRAR, de: '  if (!planes.every((id) => siguen.has(id))) return false;\n', a: '', cae: 'SCRUM-2198as B7' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  if (!suya) return false;\n', a: '', cae: 'SCRUM-2198as B4' },
+  { fichero: 'src/modules/system/customerAdmin.ts', de: '  if (await mantenimientosEncendidos(merchantId)) {', a: '  if (true) {', cae: 'SCRUM-2198as B5' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  if (!(await mantenimientosEncendidos(merchantId, tx))) return [];\n', a: '', cae: 'SCRUM-2198as B5' },
+  { fichero: 'src/modules/system/customerAdmin.ts', de: '  cuenta.mantenimientos -= cancelados.length;\n', a: '', cae: 'SCRUM-2198as B6' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'customerId, active: false }, select', a: 'customerId }, select', cae: 'SCRUM-2198as B6' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  return planes.filter((id) => !hecho.has(id));\n', a: '  return planes;\n', cae: 'SCRUM-2198as B6' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  if (!planes.every((id) => siguen.has(id))) return false;\n', a: '', cae: 'SCRUM-2198as B7' },
 ];
 
 const A = 7, B = 8, CLI = 31, OTRO = 32;

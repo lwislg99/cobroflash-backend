@@ -9,18 +9,17 @@ import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 delete process.env.MAINTENANCE_ENABLED;
-const FILTROS = 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: FILTROS, de: "f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? '' : f.externalRef ?? ''", a: "''", cae: 'SCRUM-2198as S1' },
-  { fichero: FILTROS, de: "f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? '' : f.externalRef ?? ''", a: "f.externalRef ?? ''", cae: 'SCRUM-2198as S2' },
-  { fichero: FILTROS, de: "f.serialNumber ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
-  { fichero: FILTROS, de: "f.location ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
-  { fichero: FILTROS, de: "suSitio?.address ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
-  { fichero: FILTROS, de: '!conRevision.has(i.id)', a: 'true', cae: 'SCRUM-2198as S3' },
-  { fichero: FILTROS, de: 'const sinFecha = opciones.estado.splice(ESTADO.indexOf(\'sin_fecha\'), 1)[0].n;', a: 'const sinFecha = 0;', cae: 'SCRUM-2198as S3' },
-  { fichero: FILTROS, de: '...(sinFecha > 0 && { sinFecha })', a: 'sinFecha', cae: 'SCRUM-2198as S4' },
-  { fichero: FILTROS, de: "(f.vence !== '' || !(puesto.desde || puesto.hasta)) && ", a: '', cae: 'SCRUM-2198as S4' },
-  { fichero: FILTROS, de: "f.plan ? [codigo(f.tecnicos ? 'con' : 'sin')] : []", a: "[codigo(f.tecnicos ? 'con' : 'sin')]", cae: 'SCRUM-2198as S4' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? '' : f.externalRef ?? ''", a: "''", cae: 'SCRUM-2198as S1' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? '' : f.externalRef ?? ''", a: "f.externalRef ?? ''", cae: 'SCRUM-2198as S2' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "f.serialNumber ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "f.location ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "suSitio?.address ?? '', ", a: '', cae: 'SCRUM-2198as S1' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '!conRevision.has(i.id)', a: 'true', cae: 'SCRUM-2198as S3' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'const sinFecha = opciones.estado.splice(ESTADO.indexOf(\'sin_fecha\'), 1)[0].n;', a: 'const sinFecha = 0;', cae: 'SCRUM-2198as S3' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '...(sinFecha > 0 && { sinFecha })', a: 'sinFecha', cae: 'SCRUM-2198as S4' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "(f.vence !== '' || !(puesto.desde || puesto.hasta)) && ", a: '', cae: 'SCRUM-2198as S4' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: "f.plan ? [codigo(f.tecnicos ? 'con' : 'sin')] : []", a: "[codigo(f.tecnicos ? 'con' : 'sin')]", cae: 'SCRUM-2198as S4' },
 ];
 
 const A = 7, B = 8;

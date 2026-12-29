@@ -481,17 +481,16 @@ if (typeof window !== 'undefined') window.equiposCliente = EQUIPOS_CLIENTE;
 /**
  * SCRUM-2198as · LO QUE SE VA CON UNA INSTALACIÓN: sus detectores, su revisión y su cuota. Solo con los mantenimientos encendidos en
  * esa empresa; apagados no se pide nada y la pregunta es la de siempre.
- * Ficha: docs/microcopy/2026-12-29-SCRUM-2198as-lo-que-saco-el-ensayo.md. TEXTOS SIN FIRMAR.
  */
 const BORRAR_INSTALACION = {
   TEXTOS: {
-    tambien: 'También se borra: {que}.',
-    unDetector: '1 detector',
-    variosDetectores: '{n} detectores',
-    unaRevision: 'su revisión',
-    variasRevisiones: 'sus revisiones',
-    cuota: 'su cuota',
-    conVisita: 'Esta instalación tiene una visita sin hacer. Termínala o archívala en Trabajos y vuelve a intentarlo.',
+    tambien: 'También se borra: {que}.', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    unDetector: '1 detector', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    variosDetectores: '{n} detectores', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    unaRevision: 'su revisión', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    variasRevisiones: 'sus revisiones', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    cuota: 'su cuota', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    conVisita: 'Esta instalación tiene una visita sin hacer. Termínala o archívala en Trabajos y vuelve a intentarlo.', // [PENDIENTE microcopy oficial] SCRUM-2198as
   },
   /** La ficha y la cuota de la instalación. Un detector cuelga de otra y no tiene cuota: no se pide. */
   async leer(id) {

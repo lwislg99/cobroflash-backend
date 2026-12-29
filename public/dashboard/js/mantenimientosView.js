@@ -158,7 +158,7 @@
     aPuntoDetalle: 'Vence en los próximos 30 días', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     masAdelante: 'Más adelante', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     pausada: 'En pausa', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
-    sinFecha: 'Sin fecha', // SIN FIRMAR (SCRUM-2198as). docs/microcopy/2026-12-29-SCRUM-2198as-lo-que-saco-el-ensayo.md
+    sinFecha: 'Sin fecha', // [PENDIENTE microcopy oficial] SCRUM-2198as
     conVisita: 'Con visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     sinVisita: 'Sin visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     elPropietario: 'El propietario', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
@@ -174,7 +174,7 @@
     ningunaVencida: 'Ninguna vencida', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     cuantasAPunto: '{n} a punto', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     cuantasMasAdelante: '{n} más adelante', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
-    cuantasSinFecha: '{n} sin fecha', // SIN FIRMAR (SCRUM-2198as). docs/microcopy/2026-12-29-SCRUM-2198as-lo-que-saco-el-ensayo.md
+    cuantasSinFecha: '{n} sin fecha', // [PENDIENTE microcopy oficial] SCRUM-2198as
     verUna: 'Ver 1 revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     verVarias: 'Ver {n} revisiones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     verUnaInstalacion: 'Ver 1 instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)

@@ -9,12 +9,11 @@ import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
 import { todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAD = 'public/dashboard/js/signaturePad.js', PARTE = 'public/dashboard/js/parteDetailView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PAD, de: 'if (!grupos.length && !alb.soloSuLista)', a: 'if (!grupos.length)', cae: 'SCRUM-2198as D1' },
-  { fichero: PAD, de: 'if (!grupos.length && !alb.soloSuLista)', a: 'if (false)', cae: 'SCRUM-2198as D1' },
-  { fichero: PARTE, de: '...(lineas.length ? {} : { soloSuLista: true })', a: '...{ soloSuLista: true }', cae: 'SCRUM-2198as D2' },
-  { fichero: PARTE, de: '...(lineas.length ? {} : { soloSuLista: true })', a: '...{}', cae: 'SCRUM-2198as D2' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (!grupos.length && !alb.soloSuLista)', a: 'if (!grupos.length)', cae: 'SCRUM-2198as D1' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (!grupos.length && !alb.soloSuLista)', a: 'if (false)', cae: 'SCRUM-2198as D1' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '...(lineas.length ? {} : { soloSuLista: true })', a: '...{ soloSuLista: true }', cae: 'SCRUM-2198as D2' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '...(lineas.length ? {} : { soloSuLista: true })', a: '...{}', cae: 'SCRUM-2198as D2' },
 ];
 
 const respuesta = (data) => ({ ok: true, status: 200, statusText: '200', headers: { get: () => 'application/json' }, json: async () => data, blob: async () => ({}), text: async () => JSON.stringify(data) });

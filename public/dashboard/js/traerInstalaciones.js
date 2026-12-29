@@ -1098,7 +1098,7 @@
         if (nuevo) dice.push({ clave: 's-nuevo', texto: SITIOS.enLaFila, valor: [...new Set([nuevo.name, nuevo.address, nuevo.postalCode, nuevo.city])].filter(Boolean).join(', ') });
         const ya = f.estado === 'completar' ? f.instalacion : null; // ya estaba: solo se le pone la cuota
         if (ya) dice.push({ clave: 's-cuota', texto: CUOTAS.seCompleta });
-        const no = f.leida || { nombre: '', cliente: deQuien.get(f.fila) || '' }; // las que no se crean, como las llama el Excel
+        const no = f.leida || { nombre: '', cliente: deQuien.get(f.fila) || '' }; // las que no se crean, como las llama su archivo
         const quien = c ? c.name : ya ? ya.name : no.nombre || no.cliente;
         const donde = ya ? (ya.customerName !== ya.name ? ya.customerName : '') : c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : no.cliente !== quien ? no.cliente : '';
         return { f, monton, dice, quien, donde, busca: llano([f.fila, quien, donde, c && c.contractRef, c && c.externalRef].filter(Boolean).join(' ')) };

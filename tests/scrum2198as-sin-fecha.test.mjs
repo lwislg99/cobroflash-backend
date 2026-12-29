@@ -5,13 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agenda, fila, instalacion, montar, OPCIONES, plan, plano } from './_banco-mantenimientos.mjs';
 
-const VISTA = 'public/dashboard/js/mantenimientosView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "if (r.sinFecha || elegidas.has('sin_fecha')) cifra", a: 'cifra', cae: 'SCRUM-2198as F1' },
-  { fichero: VISTA, de: "if (k === 'estado' && (r.sinFecha || d.elegidos.has('sin_fecha')))", a: 'if (false)', cae: 'SCRUM-2198as F2' },
-  { fichero: VISTA, de: 'if (r.sinFecha) barra.hidden = false;', a: '', cae: 'SCRUM-2198as F3' },
-  { fichero: VISTA, de: 'hayFiltros(clave) ? sinResultados() : vacia()', a: 'sinResultados()', cae: 'SCRUM-2198as F3' },
-  { fichero: VISTA, de: 'if (r.active === false || !r.nextDueOn) return;', a: 'if (r.active === false) return;', cae: 'SCRUM-2198as F2' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (r.sinFecha || elegidas.has('sin_fecha')) cifra", a: 'cifra', cae: 'SCRUM-2198as F1' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (k === 'estado' && (r.sinFecha || d.elegidos.has('sin_fecha')))", a: 'if (false)', cae: 'SCRUM-2198as F2' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (r.sinFecha) barra.hidden = false;', a: '', cae: 'SCRUM-2198as F3' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'hayFiltros(clave) ? sinResultados() : vacia()', a: 'sinResultados()', cae: 'SCRUM-2198as F3' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (r.active === false || !r.nextDueOn) return;', a: 'if (r.active === false) return;', cae: 'SCRUM-2198as F2' },
 ];
 const SIN = { ...plan(null, 13, null), title: '', estado: 'sin_fecha', city: 'Getafe', address: null, technicians: [], installation: instalacion(13, 'Azotea') };
 const abrir = (responde) => montar((ruta, search) => {
