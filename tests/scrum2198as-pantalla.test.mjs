@@ -9,12 +9,15 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/customerDetailView.js', de: '    if (window.appMantenimientosEncendidos === true) {', a: '    if (true) {', cae: 'SCRUM-2198as P1' },
-  { fichero: 'public/dashboard/js/customerDetailView.js', de: '    if (!que.length) return firmada;\n', a: '', cae: 'SCRUM-2198as P2' },
+  { fichero: 'public/dashboard/js/customerDetailView.js', de: 'const suyo = [que.length && ', a: 'const suyo = [', cae: 'SCRUM-2198as P2' },
   { fichero: 'public/dashboard/js/customerDetailView.js', de: '      cuota && T.cuota,\n', a: '', cae: 'SCRUM-2198as P2' },
   { fichero: 'public/dashboard/js/customerDetailView.js', de: 'ficha.parentId ? null : (await', a: 'false ? null : (await', cae: 'SCRUM-2198as P2' },
   { fichero: 'public/dashboard/js/customerDetailView.js', de: '      if (suyo.visita) avisar(BORRAR_INSTALACION.TEXTOS.conVisita);\n      else if', a: '      if', cae: 'SCRUM-2198as P3' },
   { fichero: 'public/dashboard/js/customerDetailView.js', de: "      if (err && err.code === 'instalacion_con_visita') { avisar(BORRAR_INSTALACION.TEXTOS.conVisita); return; }", a: '     ', cae: 'SCRUM-2198as P3' },
   { fichero: 'public/dashboard/js/customerDetailView.js', de: '      if (!(err && err.handled)) avisar(window.mensajeParaPersona(err, T.generico));\n    });\n  }\n\n  function quitar', a: "      quitar(q, b);\n    });\n  }\n\n  function quitar", cae: 'SCRUM-2198as P4' },
+  { fichero: 'public/dashboard/js/customerDetailView.js', de: 'ficha.plans.length - hechas, hechas', a: 'ficha.plans.length, hechas', cae: 'SCRUM-2198as P5' },
+  { fichero: 'public/dashboard/js/customerDetailView.js', de: ', hechas && T.seConservan]', a: ']', cae: 'SCRUM-2198as P5' },
+  { fichero: 'public/dashboard/js/customerDetailView.js', de: '${id}?historial=1`', a: '${id}`', cae: 'SCRUM-2198as P5' },
 ];
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,11 +28,12 @@ const ficha = (extra = {}) => ({ id: 41, parentId: null, elements: [], plans: []
 
 /** Abre «Equipos» y pulsa «Eliminar». `rutas`: qué contesta cada una. */
 async function eliminar({ encendidos = true, rutas = {}, borrado = { status: 204 } } = {}) {
-  const peticiones = [], preguntas = [];
+  const peticiones = [], preguntas = [], urls = [];
   const contesta = (status, cuerpo) => ({ ok: status < 400, status, headers: { get: () => 'application/json' }, json: async () => structuredClone(cuerpo), text: async () => JSON.stringify(cuerpo ?? null) });
   const fetch = async (url, o = {}) => {
     const cual = `${String(o.method || 'GET').toUpperCase()} ${new URL(String(url), 'http://banco').pathname}`;
     peticiones.push(cual);
+    urls.push(String(url));
     if (cual === 'DELETE /admin/customers/5/equipos/41') return contesta(borrado.status, borrado.cuerpo);
     if (cual === 'GET /admin/customers/5/equipos') return contesta(200, { equipos: [{ id: 41, type: 'Alarma', name: 'Alarma $& bar' }] });
     const r = rutas[cual.replace('/admin/maintenance/instalaciones', '')];
@@ -48,7 +52,7 @@ async function eliminar({ encendidos = true, rutas = {}, borrado = { status: 204
   b.click();
   await espera();
   const aviso = todos(card).find((n) => n.dataset && n.dataset.rol === 'aviso-equipos');
-  return { peticiones, preguntas, b, aviso: aviso.hidden ? '' : aviso.textContent, T: banco.ctx.borrarInstalacion.TEXTOS };
+  return { peticiones, preguntas, urls, b, aviso: aviso.hidden ? '' : aviso.textContent, T: banco.ctx.borrarInstalacion.TEXTOS };
 }
 const FICHA_Y_CUOTA = ['GET /admin/maintenance/instalaciones/41', 'GET /admin/maintenance/instalaciones/41/cuota'];
 
@@ -80,4 +84,15 @@ test('SCRUM-2198as P4 · si no se puede mirar qué se pierde, no se borra', asyn
   const r = await eliminar({ rutas: { 'GET /41': { status: 500, cuerpo: { error: 'internal_error' } } } });
   assert.deepEqual([r.preguntas, r.peticiones, r.b.disabled], [[], [FICHA_Y_CUOTA[0]], false]);
   assert.equal(r.aviso, 'No se ha podido completar la acción. Vuelve a intentarlo.');
+});
+
+test('SCRUM-2198as P5 · la revisión con historial no se anuncia como borrada: se dice que lo hecho se conserva', async () => {
+  const con = (f, fee) => eliminar({ rutas: { 'GET /41': ficha(f), 'GET /41/cuota': { fee } } });
+  const dice = (suyo) => [FIRMADA.replace('bar"? ', () => `bar"? ${suyo} `)];
+  const hecha = { id: 1, hasHistory: true }, nueva = { id: 2, hasHistory: false };
+  const r = await con({ elements: elementos(2), plans: [hecha] }, { id: 9 });
+  assert.deepEqual(r.preguntas, dice('También se borra: 2 detectores y su cuota. Sus revisiones hechas se conservan.'));
+  assert.ok(r.urls.some((u) => u.endsWith('/instalaciones/41?historial=1')), '🔴 no pide el historial: el servidor no lo manda');
+  assert.deepEqual((await con({ plans: [hecha] }, null)).preguntas, dice('Sus revisiones hechas se conservan.'));
+  assert.deepEqual((await con({ plans: [hecha, nueva] }, null)).preguntas, dice('También se borra: su revisión. Sus revisiones hechas se conservan.'));
 });

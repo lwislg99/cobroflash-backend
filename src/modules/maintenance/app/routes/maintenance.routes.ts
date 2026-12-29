@@ -29,6 +29,7 @@ import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHi
 import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
 import { cerrarPeriodo, CIERRES, conLaCuotaSujeta, leerPeriodos } from '../../domain/periodosDeCuota'; // SCRUM-2198an
 import { emitirPeriodo, loQueTocaFacturar, verPeriodos } from '../../../invoicing/domain/facturaDeLaCuota'; // SCRUM-2198an
+import { conHistorial } from '../../domain/borrarRevisiones'; // SCRUM-2198as
 import { fichaDeInstalaciones, quienEsCadaFila } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
@@ -345,7 +346,7 @@ async function exigirSitio(tx: Prisma.TransactionClient, merchantId: number, cus
 }
 
 /** La ficha entera: la instalación, sus detectores y sus planes. */
-async function fichaDeInstalacion(merchantId: number, id: number) {
+async function fichaDeInstalacion(merchantId: number, id: number, diceHistorial = false) {
   const [instalacion] = await instalacionesConNombres({ merchantId, id });
   if (!instalacion) throw noEncontrado();
   const [elements, planes, zona] = await Promise.all([
@@ -354,7 +355,8 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
     zonaDeLaEmpresa(merchantId),
   ]);
   const visitas = await visitasAbiertas(prisma, merchantId, planes.map((p) => p.id));
-  return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null })) };
+  const hecho = diceHistorial ? await conHistorial(prisma, merchantId, instalacion.customerId, planes.map((p) => p.id)) : null;
+  return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, ...(hecho && { hasHistory: hecho.has(p.id) }) })) };
 }
 
 // GET /admin/maintenance/instalaciones — las de la empresa, con sus filtros
@@ -364,10 +366,10 @@ router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async 
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
 });
 
-// GET /admin/maintenance/instalaciones/:id — su ficha
+// GET /admin/maintenance/instalaciones/:id — su ficha. Con `?historial=1`, qué revisiones se conservan si se borra (SCRUM-2198as)
 router.get('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    return res.json(await fichaDeInstalacion(req.merchantId, idDeLaRuta(req.params.id)));
+    return res.json(await fichaDeInstalacion(req.merchantId, idDeLaRuta(req.params.id), req.query.historial === '1'));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones/:id', err); }
 });
 

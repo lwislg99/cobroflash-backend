@@ -15,6 +15,8 @@ const requiere = createRequire(import.meta.url);
 /** Piden el banco: no las ve el meta-guard. Se corren a mano con `LIBRO_PG_URL`. */
 export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  await conElCerrojo(tx, merchantId);\n  const suya', a: '  const suya', cae: 'CONTRA POSTGRES' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'hasHistory: hecho.has(p.id)', a: 'hasHistory: false', cae: 'CONTRA POSTGRES' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: ", req.query.historial === '1')", a: ', true)', cae: 'CONTRA POSTGRES' },
 ];
 
 const cargar = () => import('../dist/core/db/prisma.js');
@@ -68,6 +70,9 @@ test('CONTRA POSTGRES: borrar una instalación contra «Crear visita», en los d
       };
       try {
         const una = await montar('Una');
+        /** Lo que dice la ficha de sus revisiones, pidiéndoselo o sin pedírselo. */
+        const historial = async ({ inst }, q = '') => (await pedir('GET', `/admin/maintenance/instalaciones/${inst.id}${q}`)).cuerpo.plans.map((p) => p.hasHistory);
+        assert.deepEqual([await historial(una, '?historial=1'), await historial(una)], [[false], [undefined]]);
         const [borrada, tarde] = await enFila(una.borrar, una.visita);
         assert.deepEqual([borrada.status, tarde.status], [204, 404]);
         assert.deepEqual([await prisma.maintenancePlan.count({ where: { merchantId } }), await prisma.job.count({ where: { merchantId } }), await prisma.equipment.count({ where: { merchantId } })], [0, 0, 0]);
@@ -80,6 +85,7 @@ test('CONTRA POSTGRES: borrar una instalación contra «Crear visita», en los d
 
         // Terminada la visita, la revisión se conserva cancelada y no sale en ninguna lista.
         await prisma.job.update({ where: { id: creada.cuerpo.jobId }, data: { status: 'terminado' } });
+        assert.deepEqual([await historial(dos, '?historial=1'), await historial(dos)], [[true], [undefined]], '🔴 la pregunta diría que se borra lo que se conserva');
         assert.equal((await dos.borrar()).status, 204);
         const queda = await prisma.maintenancePlan.findUnique({ where: { id: dos.plan.id } });
         assert.deepEqual([queda.active, queda.equipmentId], [false, null]);

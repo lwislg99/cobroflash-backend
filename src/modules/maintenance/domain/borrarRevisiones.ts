@@ -22,7 +22,7 @@ const conElCerrojo = (tx: Prisma.TransactionClient, merchantId: number) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(${INSTALACIONES_LOCK_NS}::int, ${merchantId}::int)`;
 
 /** De estos planes de un cliente, los que tienen algo hecho: cualquier visita, o una revisión de fuera que no se deshizo. */
-async function conHistorial(tx: Pick<Prisma.TransactionClient, 'job' | 'customerEvent'>, merchantId: number, customerId: number, planes: number[]) {
+export async function conHistorial(tx: Pick<Prisma.TransactionClient, 'job' | 'customerEvent'>, merchantId: number, customerId: number, planes: number[]) {
   const visitas = await tx.job.findMany({ where: { merchantId, maintenancePlanId: { in: planes } }, select: { maintenancePlanId: true } });
   const deFuera = await tx.customerEvent.findMany({ where: { merchantId, customerId, type: REVISION_DE_FUERA }, select: { meta: true } });
   return new Set([

@@ -484,30 +484,32 @@ if (typeof window !== 'undefined') window.equiposCliente = EQUIPOS_CLIENTE;
  */
 const BORRAR_INSTALACION = {
   TEXTOS: {
-    tambien: 'También se borra: {que}.', // [PENDIENTE microcopy oficial] SCRUM-2198as
-    unDetector: '1 detector', // [PENDIENTE microcopy oficial] SCRUM-2198as
-    variosDetectores: '{n} detectores', // [PENDIENTE microcopy oficial] SCRUM-2198as
-    unaRevision: 'su revisión', // [PENDIENTE microcopy oficial] SCRUM-2198as
-    variasRevisiones: 'sus revisiones', // [PENDIENTE microcopy oficial] SCRUM-2198as
-    cuota: 'su cuota', // [PENDIENTE microcopy oficial] SCRUM-2198as
-    conVisita: 'Esta instalación tiene una visita sin hacer. Termínala o archívala en Trabajos y vuelve a intentarlo.', // [PENDIENTE microcopy oficial] SCRUM-2198as
+    tambien: 'También se borra: {que}.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    unDetector: '1 detector', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    variosDetectores: '{n} detectores', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    unaRevision: 'su revisión', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    variasRevisiones: 'sus revisiones', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    cuota: 'su cuota', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    seConservan: 'Sus revisiones hechas se conservan.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    conVisita: 'Esta instalación tiene una visita sin hacer. Termínala o archívala en Trabajos y vuelve a intentarlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
   },
-  /** La ficha y la cuota de la instalación. Un detector cuelga de otra y no tiene cuota: no se pide. */
+  /** La ficha y la cuota de la instalación. Una revisión con historial no se borra: se cancela y se conserva. Un detector cuelga de otra y no tiene cuota: no se pide. */
   async leer(id) {
-    const ficha = await apiRequest(`/admin/maintenance/instalaciones/${id}`);
+    const ficha = await apiRequest(`/admin/maintenance/instalaciones/${id}?historial=1`);
+    const hechas = ficha.plans.filter((p) => p.hasHistory).length;
     const cuota = ficha.parentId ? null : (await apiRequest(`/admin/maintenance/instalaciones/${id}/cuota`)).fee;
-    return { detectores: ficha.elements.length, revisiones: ficha.plans.length, cuota: Boolean(cuota), visita: ficha.plans.some((p) => p.openVisit) };
+    return { detectores: ficha.elements.length, revisiones: ficha.plans.length - hechas, hechas, cuota: Boolean(cuota), visita: ficha.plans.some((p) => p.openVisit) };
   },
   /** La pregunta firmada, con lo suyo detrás del nombre. Sin nada suyo, la firmada tal cual. */
-  pregunta(firmada, { detectores, revisiones, cuota }) {
+  pregunta(firmada, { detectores, revisiones, hechas, cuota }) {
     const T = BORRAR_INSTALACION.TEXTOS;
     const que = [
       detectores && (detectores === 1 ? T.unDetector : T.variosDetectores.replace('{n}', detectores)),
       revisiones && (revisiones === 1 ? T.unaRevision : T.variasRevisiones),
       cuota && T.cuota,
     ].filter(Boolean);
-    if (!que.length) return firmada;
-    return firmada.replace('"{nombre}"?', () => `"{nombre}"? ${T.tambien.replace('{que}', new Intl.ListFormat('es').format(que))}`);
+    const suyo = [que.length && T.tambien.replace('{que}', new Intl.ListFormat('es').format(que)), hechas && T.seConservan].filter(Boolean);
+    return firmada.replace('"{nombre}"?', () => ['"{nombre}"?', ...suyo].join(' '));
   },
 };
 if (typeof window !== 'undefined') window.borrarInstalacion = BORRAR_INSTALACION;

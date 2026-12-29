@@ -1891,7 +1891,9 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 - **Buscar** por número de abonado, de serie y dirección. Con 2.500 alarmas, entre 3 y 24 ms más por consulta (de 39-73 a 60-84 ms).
 - **Alarmas sin revisión:** se cuentan y se ven en «Lo que vence» (`sin_fecha`). Si todas tienen, la respuesta es la de antes.
 - **Firmar una revisión sin conceptos** ya no enseña «Sin líneas.». Solo es pantalla: no cambia lo que se manda ni lo que se sella.
-- **Textos sin firmar:** nueve, marcados en su línea del código. La ficha de `docs/microcopy/` se escribe al firmarlos: el guard de SCRUM-726 no admite una sin firma.
+- **La pregunta de borrar** nombra los detectores, la revisión y la cuota que se van, solo si los hay. Una revisión con historial no se nombra ahí:
+  se dice que sus revisiones hechas se conservan. La pantalla lo sabe por `hasHistory`, que la ficha manda solo si se le pide (`?historial=1`), con la misma regla que decide al borrar.
+- **Textos:** APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414), en `docs/microcopy/2026-12-29-SCRUM-2198-lo-que-saco-el-ensayo.md`.
 
 ### Límites
 
@@ -1900,3 +1902,6 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 - 🟠 Cualquier equipo sin revisión cuenta como «sin fecha», también una caldera, igual que ya sale en «Instalaciones».
 - 🟠 No se tocan `POST /admin/maintenance` ni `DELETE /admin/maintenance/:id` (el rol va antes que el 404): son las de MANT-1 y las usa el presupuesto.
 - 🟠 No se toca «Fotos: 2» en el PDF, que es el número de la foto: el PDF se hace al pedirlo y cambiaría el papel de partes ya firmados.
+- 🟠 Una visita archivada sin hacerse también cuenta como historial: la revisión se conserva y la pregunta dice lo mismo.
+- 🟠 Un plan activo que se quedó sin instalación antes de este cambio sigue impidiendo borrar a su cliente hasta que se cancele.
+- 🟠 Una instalación con cuota facturada no se borra (409 `instalacion_con_facturas`), y la pantalla lo dice con el error genérico.
