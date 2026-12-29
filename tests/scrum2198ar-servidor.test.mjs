@@ -169,7 +169,7 @@ test('SCRUM-2198ar S5 · 🔴 las consultas no crecen con las instalaciones, y s
   try {
     for (const where of [{ merchantId: { gt: 1 } }, { batteryIncluded: null }]) {
       modulo.leerPeriodos = (db, ...x) => db.maintenanceFee.findFirst({ where }).then(() => deVerdad(db, ...x));
-      if (modulo.leerPeriodos === deVerdad) assert.fail('CIEGO: no se ha podido cambiar');
+      assert.notEqual(modulo.leerPeriodos, deVerdad, 'CIEGO: no se ha podido cambiar');
       assert.equal((await pedir('/cuotas')).status, 500, JSON.stringify(where));
     }
   } finally { modulo.leerPeriodos = deVerdad; console.error = callar; }
