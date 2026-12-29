@@ -842,8 +842,8 @@ jobs:
   # envejeció porque la magnitud que describe CRECE con cada guard nuevo, y nadie la volvió a
   # medir. Lo que la sustituye no es otra cifra fija, es el paso «¿cuánto ha tardado?» del final.
   #
-  # ⚠️ SIN SECRETOS: no toca ninguna base. Muta ficheros de `tests/` y corre `node --test` sobre
-  #    el guard que declara, nada más.
+  # ⚠️ SIN SECRETOS. Muta ficheros del checkout y corre `node --test` sobre el guard que declara. La única base que
+  #    ve es el Postgres DESECHABLE de su propio runner, el mismo que la tanda (SCRUM-1620c).
   #
   # CÓDIGOS: 1 algún guard MUDO (falla el job) · 2 no supo medir (ciego, también falla) · 3 no
   # pudo restaurar un fichero. El 3 es el grave y lo grita: hay que mirar el árbol a mano.
@@ -917,6 +917,22 @@ jobs:
       group: ${{ github.event_name == 'pull_request' && format('lento-meta-{0}-{1}', matrix.parte, (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 'a' || 'b') || format('lento-meta-{0}-run-{1}', matrix.parte, github.run_id) }}
       queue: max
 
+    # SCRUM-1620c · Hay guards que solo corren contra un Postgres. Sin él salían SALTADOS y sus mutaciones, CIEGAS (las 11 de
+    # `scrum2198ai-postgres`, 28-dic-2026). Puerto dinámico y health-check: los motivos, en `tanda-trozos`.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       # ── SCRUM-765 · ESTE JOB CORRE LOS MISMOS GUARDS QUE LA TANDA, Y NECESITA SU MISMO ÁRBOL ──
       #
@@ -983,6 +999,18 @@ jobs:
       - name: Compilar (tsc)
         run: npm run build
 
+      # Va antes de la marca de arranque: montar la base no gasta presupuesto de mutaciones.
+      - name: Banco desechable para los guards que piden base
+        env:
+          PGPORT_HOST: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          test -n "$PGPORT_HOST" || { echo "🔴 no se pudo leer el puerto del servicio: no se toca ninguna base"; exit 1; }
+          psql "postgresql://postgres@127.0.0.1:$PGPORT_HOST/postgres" -c 'CREATE DATABASE yaqu_libro_test'
+          npx prisma migrate diff --from-empty \
+            --to-schema-datamodel prisma/schema.prisma --script > "$RUNNER_TEMP/esquema.sql"
+          test -s "$RUNNER_TEMP/esquema.sql" || { echo "🔴 el esquema salió VACÍO: no se aplica nada a ciegas"; exit 1; }
+          psql "postgresql://postgres@127.0.0.1:$PGPORT_HOST/yaqu_libro_test" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/esquema.sql"
+
       # El reloj se toma AQUÍ y no dentro del paso siguiente a propósito: si `meta:mutaciones`
       # falla, ese paso no llega a escribir nada, y justo entonces es cuando interesa saber
       # cuánto llevaba. Una medición que sólo existe cuando todo va bien no mide nada.
@@ -993,6 +1021,7 @@ jobs:
         env:
           META_PARTE: ${{ matrix.parte }}/7
           META_SALIDA_EN: meta-partes/parte-${{ matrix.parte }}.json
+          LIBRO_PG_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/yaqu_libro_test
         run: npm run meta:mutaciones
 
       # El resumen de la parte, para `meta-veredicto`. `always()`: el que más interesa es el de la
