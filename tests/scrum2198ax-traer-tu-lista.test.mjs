@@ -21,7 +21,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/traerLista.js', de: "entrada.accept = '.docx,.xlsx,.ods,.csv,.txt';", a: "entrada.accept = '.docx,.xlsx,.ods,.csv,.txt,.pdf';", cae: 'SCRUM-2198ax P2' },
   { fichero: 'public/dashboard/js/traerLista.js', de: "que.appendChild(createElement('span', 'lista-repaso__texto', enUnaLinea(texto)));", a: "que.innerHTML = '<span>' + enUnaLinea(texto) + '</span>';", cae: 'SCRUM-2198ax P3' },
   { fichero: 'public/dashboard/js/traerLista.js', de: "    word_antiguo: 'Es", a: "    word_viejo: 'Es", cae: 'SCRUM-2198ax P4' },
-  { fichero: 'public/dashboard/js/traerLista.js', de: "    casillas: 'Casillas',\n", a: '', cae: 'SCRUM-2198ax P4' },
+  { fichero: 'public/dashboard/js/traerLista.js', de: "    casillas: 'Casillas',", a: "    casilla: 'Casillas',", cae: 'SCRUM-2198ax P4' },
   { fichero: 'public/dashboard/js/traerLista.js', de: 'repetir.hidden = esDelArchivo(err);', a: '', cae: 'SCRUM-2198ax P4' },
   { fichero: 'public/dashboard/js/traerLista.js', de: 'elegido.hidden = Boolean(leida);', a: 'elegido.hidden = true;', cae: 'SCRUM-2198ax P5' },
   { fichero: 'public/dashboard/js/traerLista.js', de: 'if (archivo.size > PESO_MAX) {', a: 'if (false) {', cae: 'SCRUM-2198ax P5' },
