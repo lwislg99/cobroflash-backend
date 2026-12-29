@@ -22,7 +22,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (!elegido && !cuota.faltaElPrimerDia) return null;', a: 'if (!elegido) return null;', cae: 'SCRUM-2198ar S3' },
   { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: "p.state === 'toca' && p !== elegido", a: "p.state === 'toca'", cae: 'SCRUM-2198ar S3' },
   { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'return ERROR_TIPO_IVA_NO_EMITIBLE;', a: 'return null;', cae: 'SCRUM-2198ar S3' },
-  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (!hayLineasFacturables(lineas)) return ERROR_SIN_LINEAS;', a: '', cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'exigirLineasFacturables(lineas); // el portón de quien emite, no otra cuenta', a: '', cae: 'SCRUM-2198ar S3' },
   { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: "c.billWhen === 'tras_revision'", a: "c.billWhen === 'al_acabar'", cae: 'SCRUM-2198ar S3' },
   { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'throw new Error(`cuotasPorFacturar: no entiende la condición de ${k}`);', a: 'return true;', cae: 'SCRUM-2198ar S5' },
   { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (!(k in f)) throw new Error(`cuotasPorFacturar: no se ha leído la columna ${k}`);', a: '', cae: 'SCRUM-2198ar S5' },

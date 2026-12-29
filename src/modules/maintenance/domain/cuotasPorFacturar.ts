@@ -10,7 +10,7 @@ import { prisma } from '../../../core/db/prisma';
 import { ERROR_CAUSA_LINEA_NO_EMITIBLE } from '../../../core/validation/causaLineaEmitible';
 import { ERROR_TIPO_IVA_NO_EMITIBLE, tipoIvaNoEmitible } from '../../../core/validation/tiposIvaEmitibles';
 import { loQueTocaFacturar } from '../../invoicing/domain/facturaDeLaCuota';
-import { ERROR_SIN_LINEAS, hayLineasFacturables } from '../../invoicing/domain/lineasFacturables';
+import { ERROR_SIN_LINEAS, esErrorSinLineas, exigirLineasFacturables } from '../../invoicing/domain/lineasFacturables';
 import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import { REVISION_DE_FUERA } from '../../system/customerEvents.service';
 import { COLUMNAS_DE_PLAN, SOLO_REVISIONES } from './agendaRevisiones';
@@ -96,7 +96,12 @@ const CUAL_SE_ENSENA = ['toca', 'de_otro_ritmo', 'esperando_revision', 'sin_plan
 /** Lo que impide facturar esta cuota, con los mismos códigos que da la ruta que emite. Aquí solo avisa: quien decide es ella. */
 function loQueLeFalta(cuota: Leida, lineas: Linea[]): string | null {
   if (cuota.faltaElPrimerDia) return 'falta_primer_dia';
-  if (!hayLineasFacturables(lineas)) return ERROR_SIN_LINEAS;
+  try {
+    exigirLineasFacturables(lineas); // el portón de quien emite, no otra cuenta
+  } catch (e) {
+    if (esErrorSinLineas(e)) return ERROR_SIN_LINEAS;
+    throw e;
+  }
   if (tipoIvaNoEmitible(lineas) !== null) return ERROR_TIPO_IVA_NO_EMITIBLE;
   return lineas.some((l) => l.causa != null) ? ERROR_CAUSA_LINEA_NO_EMITIBLE : null;
 }

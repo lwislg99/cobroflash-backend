@@ -4,8 +4,8 @@
 
 Se pintan en `public/dashboard/js/cuotasPorFacturar.js`, en la pestaña «Cuotas» de «Mantenimientos». Solo la ve el administrador, y solo con el
 interruptor de mantenimientos encendido en su empresa. Hoy está apagado. «Cancelar», «← Volver», «Elige», «Instalación y cliente», «Población»,
-«Estado», «Acción», los órdenes y «Hace {n} días» ya estaban firmados. Los motivos por los que no se factura una cuota son los de
-`2026-12-28-SCRUM-2198-factura-de-la-cuota.md`. Los de la empresa que no puede facturar ninguna son los de las demás facturas.
+«Estado», «Acción», los órdenes y «Hace {n} días» ya estaban firmados. Los motivos por los que no se factura una cuota son los
+firmados con la factura de la cuota. Los de la empresa que no puede facturar ninguna son los de las demás facturas.
 
 En `public/dashboard/js/mantenimientosView.js`:
 
