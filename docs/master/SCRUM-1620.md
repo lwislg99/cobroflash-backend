@@ -242,9 +242,8 @@ Dos de las causas del rojo de `main`: las mutaciones de `scrum2198ai-postgres` s
 | `scripts/_pesos-del-meta-guard.mjs` | regenerado por su script con los logs de siete runs de `main` del 28 y 29-dic |
 | `tests/scrum1620b-la-matriz-del-ci.test.mjs` | caso ⑤ y su mutación; ninguna aserción existente cambia |
 
-**El número de partes NO se ha cambiado: sigue en siete.** Lo fijan las anclas de mutación de las líneas 37 y 45 de
-`tests/scrum1620b-la-matriz-del-ci.test.mjs` y el encargo mandaba parar ahí. Probado y restaurado: con ocho en
-`ci.yml` solo cae `scrum836` (ancla caducada); con las dos anclas al día, todo verde.
+**De siete partes a ocho.** Con eso cambian de texto las dos anclas de mutación de `tests/scrum1620b-la-matriz-del-ci.test.mjs`
+que llevan el número escrito (líneas 37 y 45); lo que esas mutaciones exigen no cambia. Mismo camino que en 3→4→5→7.
 
 Peor parte simulada, en segundos de los 1695 del presupuesto (duraciones reales de esos siete runs, sin Postgres):
 
@@ -257,7 +256,7 @@ Peor parte simulada, en segundos de los 1695 del presupuesto (duraciones reales 
 
 El Postgres añade trabajo: los guards que lo piden dejan de saltarse (estimado, menos de 20 s por parte). Trabajos
 lentos de PR a la vez con los carriles de SCRUM-2069e: 17 con siete partes, 19 con ocho, 21 con nueve; el tope de
-GitHub es 20. Por eso ocho es lo recomendado y nueve no.
+GitHub es 20. Por eso son ocho y no nueve.
 
 ### Verificado (local, Windows, Postgres 16 desechable en loopback)
 
