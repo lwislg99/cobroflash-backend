@@ -9719,7 +9719,7 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
 .cuotas-numero--abre:focus-visible { outline: none; border-radius: var(--r-sm); box-shadow: var(--ring); }
 .cuotas-marcha:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 12px; }
 .cuotas-marcha__dice { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-.cuotas-marcha__dice:focus { outline: none; }
+.cuotas-marcha > .cuotas-marcha__dice:focus-visible { outline: none; box-shadow: none; }
 .cuotas-marcha > .progress { flex: 1 1 160px; }
 .cuotas-pie { padding: 16px; }
 @media (min-width: 641px) and (max-width: 1040px) {
