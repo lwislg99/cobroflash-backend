@@ -6017,6 +6017,7 @@ td :is([data-parte-cambiado], [data-parte-emision-confirmar]) { white-space: nor
 .parte-salida-albaran { width: 100%; margin-top: 12px; }
 .parte-salida-pdf { margin: 12px 0; }
 .parte-salida-pdf > .btn { width: 100%; min-height: 44px; }
+.parte-salida-pdf > .alert { margin: 8px 0 0; } /* SCRUM-2202i · el aviso del envío, separado de su botón (spacing.sm) */
 /* ══ fin S4 · SCRUM-1952 ══ */
 /* ══ S4 · SCRUM-1745 · LA HOJA DEL ALBARÁN Y LOS MODALES DE TRABAJOS, AL PULGAR (≤ 768 px) ══
    Medido en yaqu.app a 390 (recorrido H6 de SCRUM-1686, fila 29): en la hoja «Editar albarán» el
