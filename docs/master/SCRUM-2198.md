@@ -1770,7 +1770,7 @@ Para facturar aún no hay pantalla. En la de la cuota (2198ak) cambian dos aviso
 ## 2198ar · Las cuotas que toca facturar, de toda la empresa
 
 **Puesto:** ayudante del orquestador · **Rama:** `scrum-2198ar-cuotas-por-facturar` · 29-dic-2026
-**Medido contra:** `origin/main` = `05edef6a02cea74d6a2d5c444bebcac4015da5fa` · 2026-12-29T10:22:31Z
+**Medido contra:** `origin/main` = `05edef6a02cea74d6a2d5c444bebcac4015da5fa` · 2026-12-29T10:25:18Z
 A9: comprobación → `tests/scrum2198ar-servidor.test.mjs`
 A9: comprobación → `tests/scrum2198ar-pantalla.test.mjs`
 A9: comprobación → `tests/scrum2198ar-postgres.test.mjs`
