@@ -2074,7 +2074,7 @@ este ordenador el lector gratuito de fotos tesseract.js con nuestra IA». Aquí 
 ## 2198ay · «Traer mi lista» ofrece PDF (pantalla)
 
 **Puesto:** S2 · **Rama:** `scrum-2198ay-pdf-en-la-pantalla`, con 2198aw y 2198ax dentro · 29-dic-2026
-**Medido contra:** `origin/main` = `856b88218f15152f8b42f692cbce6f57a5eebb92` · 2026-12-29T20:03:31Z
+**Medido contra:** `origin/main` = `774849c6887d1430f12d94c92ac631c9bb429603` · 2026-12-29T20:09:41Z
 A9: comprobación → `tests/scrum2198ay-pdf-en-la-pantalla.test.mjs`
 Mutaciones: catálogo → `tests/scrum2198ay-pdf-en-la-pantalla.test.mjs`
 **Skill UI:** cargada (`yaqu-premium-ui`)
