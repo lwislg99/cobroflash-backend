@@ -1886,6 +1886,8 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 - **Borrar una instalación** (con `MAINTENANCE_ENABLED`): su revisión sin historial se va con ella, en la misma transacción. Con historial se
   cancela y se conserva, fuera de todas las listas y del cron. Con una visita sin hacer no se borra (409 `instalacion_con_visita`). Borrar y
   crear la visita a la vez pasan por el mismo cerrojo: gana uno (`tests/scrum2198as-postgres.test.mjs`). Un plan cancelado sin historial ya no impide borrar al cliente.
+- **A la vez que otra cosa:** antes de tocar nada se sujetan sus trabajos, sus planes y la instalación, en el orden en que los cogen la firma de un parte y
+  la fusión de clientes, que no pasan por el cerrojo. Si la instalación ya no es de ese cliente, se deshace todo y es un 404. Un plan solo se borra si sigue siendo de ese cliente.
 - **Apagado**, las mismas consultas en el mismo orden y el mismo resultado, más una lectura del interruptor. Comparado en Postgres contra `main`.
 - **Importar:** una fila saltada dice su alarma y su cliente (`leida`). Los importes salen con coma y las fechas como se escriben aquí.
 - **Buscar** por número de abonado, de serie y dirección. Con 2.500 alarmas, entre 3 y 24 ms más por consulta (de 39-73 a 60-84 ms).
@@ -1907,3 +1909,5 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 - 🟠 Una instalación con cuota facturada no se borra (409 `instalacion_con_facturas`), y la pantalla lo dice con el error genérico.
 - 🟠 La caja de buscar sigue diciendo «Alarma, cliente o contrato», aunque ya busca también por abonado, serie y dirección: `scrum514` exige ese texto por su ficha del 27-dic.
 - La prueba contra Postgres va declarada en el inventario de lo que no corre sin banco (`scrum419`): pieza nueva, SCRUM-1656 c.25120.
+- 🟠 La fecha de la última revisión traída del Excel (`lastDoneOn`) no cuenta como historial: decidido por el orquestador.
+- 🟠 Lo que se conserva de una instalación borrada todavía no se puede consultar en ninguna pantalla: decidido por el orquestador.

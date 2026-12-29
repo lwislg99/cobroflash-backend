@@ -893,12 +893,18 @@ export async function desligarYBorrarEquipo(
   return count > 0;
 }
 
+/** SCRUM-2198as · la instalación ha dejado de ser de este cliente con sus revisiones ya retiradas. */
+class YaNoEsSuya extends Error {}
+
 /** Borra un equipo: o se desliga y se borra todo, o no cambia nada. */
 export async function borrarEquipo(merchantId: number, customerId: number, equipoId: number) {
   // SCRUM-2198as · con los mantenimientos encendidos, antes se retiran sus revisiones. Apagados, el borrado es el de siempre: la línea de abajo.
   if (await mantenimientosEncendidos(merchantId)) {
-    return prisma.$transaction(async (tx) => (await retirarSusRevisiones(tx, merchantId, customerId, equipoId))
-      && desligarYBorrarEquipo(tx as any, merchantId, customerId, equipoId));
+    return prisma.$transaction(async (tx) => {
+      if (!(await retirarSusRevisiones(tx, merchantId, customerId, equipoId))) return false;
+      if (!(await desligarYBorrarEquipo(tx as any, merchantId, customerId, equipoId))) throw new YaNoEsSuya(); // y se deshace lo retirado
+      return true;
+    }).catch((err) => { if (err instanceof YaNoEsSuya) return false; throw err; });
   }
   return prisma.$transaction((tx) => desligarYBorrarEquipo(tx as any, merchantId, customerId, equipoId));
 }

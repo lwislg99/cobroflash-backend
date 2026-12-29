@@ -11,7 +11,7 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const requiere = createRequire(import.meta.url);
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  await borrarPlanes(tx, merchantId, planes.filter((id) => !hecho.has(id)));\n', a: '', cae: 'SCRUM-2198as B1' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  await borrarPlanes(tx, merchantId, customerId, planes.filter((id) => !hecho.has(id)));\n', a: '', cae: 'SCRUM-2198as B1' },
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'data: { active: false } });', a: 'data: {} });', cae: 'SCRUM-2198as B2' },
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '    ...visitas.map((v) => v.maintenancePlanId),\n', a: '', cae: 'SCRUM-2198as B2' },
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'm && !m.deshecha', a: 'm', cae: 'SCRUM-2198as B2' },
@@ -25,10 +25,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'customerId, active: false }, select', a: 'customerId }, select', cae: 'SCRUM-2198as B6' },
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  return planes.filter((id) => !hecho.has(id));\n', a: '  return planes;\n', cae: 'SCRUM-2198as B6' },
   { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: '  if (!planes.every((id) => siguen.has(id))) return false;\n', a: '', cae: 'SCRUM-2198as B7' },
+  { fichero: 'src/modules/maintenance/domain/borrarRevisiones.ts', de: 'deleteMany({ where: { merchantId, customerId, id:', a: 'deleteMany({ where: { merchantId, id:', cae: 'SCRUM-2198as B8' },
+  { fichero: 'src/modules/system/customerAdmin.ts', de: ' throw new YaNoEsSuya();', a: ' return false;', cae: 'SCRUM-2198as B8' },
 ];
 
 const A = 7, B = 8, CLI = 31, OTRO = 32;
-let db = {}, log = [], alBloquear = null, encendido = true;
+let db = {}, log = [], alBloquear = null, alLeerEventos = null, encendido = true;
 const casa = (f, where = {}) => Object.entries(where).every(([k, v]) => {
   if (v && typeof v === 'object' && 'in' in v) return v.in.includes(f[k]);
   if (v && typeof v === 'object' && 'not' in v) return (f[k] ?? null) !== v.not;
@@ -37,7 +39,7 @@ const casa = (f, where = {}) => Object.entries(where).every(([k, v]) => {
 const TABLAS = ['customer', 'equipment', 'maintenancePlan', 'job', 'albaran', 'parteTrabajo', 'maintenanceFee', 'maintenanceFeePeriod', 'customerEvent',
   'customerSite', 'quoteRequest', 'quote', 'invoice', 'attachment', 'whatsAppMessage', 'emailMessage'];
 const deLaTabla = (t) => {
-  const pone = (metodo, hacer) => [`${t}.${metodo}`, (args = {}) => { log.push(`${t}.${metodo}`); return hacer(args); }];
+  const pone = (metodo, hacer) => [`${t}.${metodo}`, (args = {}) => { log.push(`${t}.${metodo}`); if (t === 'customerEvent' && metodo === 'findMany') alLeerEventos?.(); return hacer(args); }];
   const filas = (where) => db[t].filter((f) => casa(f, where));
   return Object.fromEntries([
     pone('findFirst', ({ where }) => filas(where)[0] ?? null), pone('findMany', ({ where }) => filas(where)), pone('count', ({ where }) => filas(where).length),
@@ -71,7 +73,7 @@ function sembrar(extra = {}) {
   ];
   db.maintenancePlan = [plan(10, 1), plan(11, 5), plan(12, 1, { merchantId: B })];
   Object.assign(db, structuredClone(extra));
-  log = []; alBloquear = null; encendido = true;
+  log = []; alBloquear = null; alLeerEventos = null; encendido = true;
 }
 async function pedir(metodo, ruta) {
   const app = express();
@@ -131,6 +133,7 @@ test('SCRUM-2198as B3 · con una visita sin hacer no se borra nada, y lo dice co
 test('SCRUM-2198as B4 · pedirla por la ficha de otro cliente es un 404 y su revisión sigue', async () => {
   sembrar();
   assert.equal((await quitar(1, OTRO)).status, 404);
+  assert.ok(!log.some((l) => /(update|delete)Many$/.test(l)), 'ni se intenta');
   assert.deepEqual(planes(), [[10, 1, true], [11, 5, true], [12, 1, true]]);
 });
 
@@ -174,4 +177,19 @@ test('SCRUM-2198as B7 · si alguien reanuda el plan mientras se borra el cliente
   alBloquear = () => { db.maintenancePlan[0].active = true; };
   const r = await pedir('DELETE', `/${CLI}`);
   assert.deepEqual([r.status, r.json.motivos, db.customer.length], [409, ['tiene_mantenimientos'], 2]);
+});
+
+test('SCRUM-2198as B8 · si el cliente se fusiona mientras se borra, sus revisiones se van al que queda y no se borra ninguna', async () => {
+  const mover = () => { for (const t of ['maintenancePlan', 'equipment', 'customerEvent']) db[t].forEach((f) => { if (f.merchantId === A && f.customerId === CLI) f.customerId = OTRO; }); };
+  // El cliente: la segunda vez que se miran, ya con el cerrojo, los planes se leyeron suyos y lo hecho ya es del otro.
+  sembrar({ equipment: [], customerEvent: [], maintenancePlan: [plan(10, null, { active: false })] });
+  let veces = 0;
+  alLeerEventos = () => { if (++veces === 2) mover(); };
+  await pedir('DELETE', `/${CLI}`);
+  assert.deepEqual([veces, db.maintenancePlan.map((p) => [p.id, p.customerId])], [2, [[10, OTRO]]], '🔴 se borra la revisión de un cliente que ya es otro');
+  // La instalación: si al ir a borrarla ya no es suya, se deshace todo.
+  sembrar({ job: [visita(90, 10, 'terminado')] });
+  alLeerEventos = mover;
+  assert.equal((await quitar()).status, 404);
+  assert.deepEqual(planes(), [[10, 1, true], [11, 5, true], [12, 1, true]], '🔴 dice que no la ha borrado y se ha llevado su revisión');
 });
