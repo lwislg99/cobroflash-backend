@@ -10,7 +10,7 @@ import { prisma } from '../../../core/db/prisma';
 import { diaNaturalEn } from '../../../core/zonaDelMerchant';
 import { sinTildes } from '../../../core/texto/sinTildes';
 import {
-  aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, revisionesParaFuera, SOLO_REVISIONES, sigueAbierta, VISITA_ABIERTA,
+  aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, REFERENCIA_NUESTRA, revisionesParaFuera, SOLO_REVISIONES, sigueAbierta, VISITA_ABIERTA,
   zonaDeLaEmpresa,
 } from './agendaRevisiones';
 import { cuotasPendientes, ESTADO_DE_CUOTA, loQueImpideATodas } from './cuotasPorFacturar'; // SCRUM-2198ar
@@ -107,15 +107,20 @@ async function instalacionesParaFiltrar(where: { merchantId: number; parentId: n
   const [filas, sitios] = await Promise.all([
     prisma.equipment.findMany({
       where, orderBy: { id: 'asc' },
-      select: { id: true, name: true, type: true, contractRef: true, customerId: true, customerSiteId: true, customer: { select: { name: true, billingCity: true } } },
+      select: { id: true, name: true, type: true, contractRef: true, customerId: true, customerSiteId: true, externalRef: true, serialNumber: true, location: true, customer: { select: { name: true, billingCity: true } } },
     }),
-    prisma.customerSite.findMany({ where: { merchantId: where.merchantId }, select: { id: true, city: true } }),
+    prisma.customerSite.findMany({ where: { merchantId: where.merchantId }, select: { id: true, city: true, address: true } }),
   ]);
-  const ciudad = new Map(sitios.map((s) => [s.id, s.city]));
-  return filas.map(({ customer, ...f }) => ({
-    ...f, customerName: customer.name, city: poblacion(ciudad.get(f.customerSiteId as number), customer.billingCity),
-    buscable: [f.name, customer.name, f.contractRef ?? ''].map(sinTildes),
-  }));
+  const porId = new Map(sitios.map((s) => [s.id, s]));
+  return filas.map(({ customer, ...f }) => {
+    const suSitio = porId.get(f.customerSiteId as number);
+    return {
+      ...f, customerName: customer.name, city: poblacion(suSitio?.city, customer.billingCity),
+      // `location` también trae direcciones: las del Excel que no tenían sitio. La referencia que pone YaQu no la ve nadie.
+      buscable: [suSitio?.address ?? '', f.location ?? '', f.serialNumber ?? '', f.externalRef?.startsWith(REFERENCIA_NUESTRA) ? '' : f.externalRef ?? '',
+        f.name, customer.name, f.contractRef ?? ''].map(sinTildes),
+    };
+  });
 }
 const contiene = (q: string | undefined) => (fila: { buscable: string[] }) => !q || fila.buscable.some((t) => t.includes(q));
 const pagina = <F>(filas: F[], n: number) => filas.slice((n - 1) * POR_PAGINA, n * POR_PAGINA);
