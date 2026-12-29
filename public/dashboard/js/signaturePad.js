@@ -296,7 +296,8 @@
         if (ultimo && ultimo.rotulo === rotulo) ultimo.filas.push(l);
         else grupos.push({ rotulo, filas: [l] });
       }
-      if (!grupos.length) grupos.push({ rotulo: '', filas: [] });
+      // SCRUM-2198as · `alb.soloSuLista`: un parte de revisión sin conceptos. Lo que se firma es su lista, que ya va arriba en `datos`.
+      if (!grupos.length && !alb.soloSuLista) grupos.push({ rotulo: '', filas: [] });
       grupos.forEach((g) => {
         if (g.rotulo) {
           const cabecera = document.createElement('p');

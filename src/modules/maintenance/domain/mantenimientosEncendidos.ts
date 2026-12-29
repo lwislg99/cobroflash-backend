@@ -2,8 +2,9 @@
 import { prisma } from '../../../core/db/prisma';
 import { isFlagEnabled } from '../../../core/flags';
 
-export async function mantenimientosEncendidos(merchantId: number): Promise<boolean> {
-  const merchant = await prisma.merchant.findUnique({
+/** `db`: la transacción de quien pregunta, si está dentro de una. */
+export async function mantenimientosEncendidos(merchantId: number, db: Pick<typeof prisma, 'merchant'> = prisma): Promise<boolean> {
+  const merchant = await db.merchant.findUnique({
     where: { id: merchantId },
     select: { id: true, country: true, flags: true },
   });

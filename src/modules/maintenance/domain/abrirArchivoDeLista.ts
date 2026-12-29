@@ -65,7 +65,7 @@ function abrirZip(b: Buffer): Zip | null {
     },
   };
 }
-const sinPrefijo = (nombre: string) => nombre.slice(nombre.indexOf(':') + 1);
+const sinPrefijo = (nombre: string) => nombre.replace(/^[^:]*:/, '');
 
 /** Va contando lo leído: una celda repetida mil veces también ocupa. */
 function contador() {

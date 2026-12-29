@@ -31,7 +31,7 @@ type Lector = Pick<Prisma.TransactionClient, 'customer' | 'customerSite' | 'equi
 type LectorDelLote = Pick<Prisma.TransactionClient, 'customerSite' | 'equipment' | 'maintenancePlan' | 'maintenanceFee' | 'maintenanceFeePeriod' | 'job' | 'parteTrabajo' | 'albaran'>;
 export type PlanLeido = Plan<RolInstalacion, InstalacionLeida>;
 /** `mesesSiNoDice`: cada cuánto se revisa lo que el Excel no dice. Lo contesta la persona; sin eso, esas filas van sin plan. */
-export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean; cuota: RespuestasDeCuota; listas: { meses: number; checklistId: number }[] };
+export type Contexto = { hoy: string; zona: string; mesesSiNoDice: number | null; crearSitios: boolean; cuota: RespuestasDeCuota; listas: { meses: number; checklistId: number }[]; leida: (fila: number) => { nombre: string; cliente: string } };
 /** SCRUM-2198at · Con qué lista se revisa lo de esos meses. `elegida: null`: falta contestarlo. */
 type PreguntaDeLista = { meses: number; filas: number; opciones: { id: number; name: string }[]; elegida: number | null };
 type SitioNuevo = { name: string; address: string | null; postalCode: string | null; city: string | null };
@@ -55,6 +55,8 @@ export type FilaCotejada = DondeEsta & {
   crea: LoQueNace | null; instalacionId: number | null;
   /** SCRUM-2198ap · La cuota que pone esta fila. Con `completar`, en la instalación que ya estaba, que es `instalacion`. */
   cuota?: CuotaQueNace; instalacion?: { name: string; customerName: string };
+  /** SCRUM-2198as · En las que no se crean, cómo las llama el Excel. */
+  leida?: { nombre: string; cliente: string };
 };
 type Instalacion = {
   fila: number; ref: string; customerId: number; customerSiteId: number | null; sitioNuevo: SitioNuevo | null; name: string; location: string | null; contractRef: string | null;
@@ -66,6 +68,12 @@ type Instalacion = {
 /** Sin tildes, mayúsculas, espacios ni signos: «Bar Sol, S.L.» = «BAR SOL SL». */
 const igualado = (v: string | null | undefined) => normalizarCabecera(v ?? '') || (v ?? '').trim().toLowerCase();
 const junto = (...v: (string | null | undefined)[]) => v.filter(Boolean).join(', ');
+/**
+ * En cuáles hay que decirlo: en las saltadas que son una alarma (no en un total ni en una fila vacía) y en las que no entran.
+ * La del cliente que no se encuentra no: su cliente ya va en `clientesNoEncontrados`, y su forma está sujeta (SCRUM-2198ah).
+ */
+const llevaSuNombre = (estado: 'rechazada' | 'ignorada', motivo: string | null) =>
+  (estado === 'rechazada' ? motivo !== 'cliente_no_encontrado' : motivo === 'ya_existe' || motivo === 'duplicada_en_el_fichero');
 /** De esos datos de la fila, los que traen algo. */
 const conAlgo = <K extends keyof InstalacionLeida>(d: InstalacionLeida, ...cuales: K[]): K[] => cuales.filter((k) => d[k] !== null && d[k] !== '');
 type SinColumnas = Omit<FilaCotejada, 'columnas' | 'dudas'> & { dudas: Duda[]; roles?: readonly string[] };
@@ -209,7 +217,7 @@ export async function cotejar(db: Lector, merchantId: number, plan: PlanLeido, c
   const sinSusColumnas = plan.filas.map((f): SinColumnas => {
     const dudas = [...f.dudas];
     const no = (estado: 'rechazada' | 'ignorada', motivo: string | null, instalacionId: number | null = null, roles?: readonly string[]): SinColumnas =>
-      ({ fila: f.fila, estado, motivo, dudas, crea: null, instalacionId, roles });
+      ({ fila: f.fila, estado, motivo, dudas, crea: null, instalacionId, roles, ...(llevaSuNombre(estado, motivo) && { leida: ctx.leida(f.fila) }) });
     if (f.estado !== 'importar' || f.datos === null) return no(f.estado === 'rechazada' ? 'rechazada' : 'ignorada', f.motivo, null, f.roles);
     const d = f.datos;
 

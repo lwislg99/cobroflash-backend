@@ -25,7 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: "if (clave !== '' && ps.length > 1) dudas.push", a: "if (clave !== '' && ps.length > 9) dudas.push", cae: 'SCRUM-2198av R4' },
   { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: 'if (p.texto.length > TEXTO_PUNTO_MAX) dudas.push', a: 'if (false) dudas.push', cae: 'SCRUM-2198av R5' },
   { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: 'if (puntos.length > PUNTOS_MAX) dudas.push', a: 'if (false) dudas.push', cae: 'SCRUM-2198av R5' },
-  { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: 'corte >= 0 || enLaCabecera || antes.length === 1', a: 'true', cae: 'SCRUM-2198av R6' },
+  { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: 'conDosPuntos || enLaCabecera || antes.length === 1', a: 'true', cae: 'SCRUM-2198av R6' },
   { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: "      if (otras.length > 0) sale.apartado.push({ motivo: 'otra_columna', lineas: [f.n], texto: otras.map(({ x }) => x).join(' · ') });\n", a: '', cae: 'SCRUM-2198av R7' },
   { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: "...(l.crudo !== l.texto && { original: l.crudo })", a: '', cae: 'SCRUM-2198av R7' },
   { fichero: 'src/modules/maintenance/domain/leerListaTraida.ts', de: "if (!separadas) dudas.push({ motivo: 'dos_listas', lineas: [filas[i].n], impide: false });", a: '', cae: 'SCRUM-2198av R8' },
@@ -153,9 +153,10 @@ test('SCRUM-2198av R7 · NADA se pierde: con 3.000 hojas al azar, cada palabra d
     }));
     const b = leerLista(trozos);
     assert.deepEqual(loQueFalta(trozos, b), [], JSON.stringify(trozos));
-    if (b.bloques.length > 0) conPuntos++;
+    const hay = items(b);
+    conPuntos += hay.length > 0 ? 1 : 0;
     // Y si no dice que algo lo impide, se puede guardar tal cual.
-    if (b.bloques.length > 0 && !b.dudas.some((d) => d.impide)) assert.equal(validarItems(items(b)).ok, true, JSON.stringify(b));
+    assert.ok(hay.length === 0 || b.dudas.some((d) => d.impide) || validarItems(hay).ok, JSON.stringify(b));
   }
   assert.ok(conPuntos > 2000, `CONTROL: ${conPuntos} hojas con puntos`);
   const t = trozosDeTexto('BOMBA\nMirar fugas');

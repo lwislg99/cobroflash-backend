@@ -323,6 +323,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   'scrum1762ar-postgres.test.mjs': 1,
   // SCRUM-2198x: quitar un tiempo y su rastro, los dos o ninguno: quien deshace el borrado es el motor.
   'scrum2198x-postgres.test.mjs': 1,
+  // SCRUM-2198au: archivar una lista mientras se crea una revisión con ella, o mientras entra un Excel que la usa; quien hace esperar es el motor.
+  // Los 5 de la ruta en memoria corren siempre en scrum2198au-archivar.
+  'scrum2198au-postgres.test.mjs': 3,
   // SCRUM-2198af: una persona reabre la visita vieja mientras otra crea la nueva; que quede una sola abierta lo decide el cerrojo del motor.
   'scrum2198af-postgres.test.mjs': 1,
   // SCRUM-2198g: dos visitas firmadas a la vez, cada una con media lista; quien hace esperar a la segunda es el motor.
@@ -342,6 +345,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2198ar: que lo que da la lista de cuotas (fechas, importes y versión, pasados por el motor) sea lo que acepta quien factura. Sólo el
   // desechable: crea y borra merchants y EMITE facturas. Los 8 en memoria corren siempre en scrum2198ar-servidor.
   'scrum2198ar-postgres.test.mjs': 2,
+  // SCRUM-2198as: borrar una instalación a la vez que se le crea una visita, se firma su parte o se fusiona su cliente: lo decide el motor. Sólo el
+  // desechable: crea y borra merchants. Los casos en memoria corren siempre en scrum2198as-borrar-con-revision.
+  'scrum2198as-postgres.test.mjs': 3,
   // SCRUM-2198at: dos envíos a la vez y el tope de listas, que los decide el cerrojo de la base, y el recorrido Excel → parte → PDF con la lista propia.
   // Sólo el desechable: crea y borra merchants. Lo que no pide base corre siempre en scrum2198at-lista-propia.
   'scrum2198at-postgres.test.mjs': 2,
