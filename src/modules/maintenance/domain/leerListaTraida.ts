@@ -44,6 +44,7 @@ export type Borrador = { nombre: string | null; bloques: BloqueLeido[]; dudas: D
 
 // ── Palabras ─────────────────────────────────────────────────────────────────────────────────────────
 
+const enLineas = (s: string) => s.split(/\r\n|\r|\n/);
 const palabras = (s: string) => s.split(' ').filter(Boolean);
 /** Minúsculas, sin tildes y con un solo espacio entre palabras. La «º» no es una minúscula: «Nº» queda en «n». */
 const norm = (s: string) => (s === '' ? '' : sinTildes(s).replace(/[^\p{Ll}\p{N}]+/gu, ' ').trim());
@@ -100,14 +101,15 @@ function sinCasillas(linea: string): { texto: string; quitado: string; palabras:
 
 /** ¿Es de lo que se rellena en cada visita: cliente, fecha, firma…? */
 function esDato(texto: string, enLaCabecera: boolean): boolean {
-  const corte = texto.indexOf(':');
-  const antes = palabras(norm(corte < 0 ? texto : texto.slice(0, corte)));
+  const [, rotulo, valor] = /^([^:]*)(?::(.*))?$/s.exec(texto)!; // «Cliente: Bar Sol». Sin dos puntos, `valor` no está
+  const conDosPuntos = valor !== undefined;
+  const antes = palabras(norm(rotulo));
   if (antes.length === 0) return false;
   if (FIRMA.has(antes[0]) && antes.length <= 8) return true;
   const soloDe = (...listas: Set<string>[]) => antes.length <= 6 && antes.every((x) => ENLACE.has(x) || listas.some((l) => l.has(x)));
-  if (soloDe(DATO) && antes.some((x) => DATO.has(x))) return corte >= 0 || enLaCabecera || antes.length === 1;
-  if (corte >= 0 && texto.slice(corte + 1).trim() !== '' && soloDe(DATO, SITIO)) return true;
-  return enLaCabecera && corte < 0 && DATO_A_SECAS.has(antes[0]) && antes.length <= 8;
+  if (soloDe(DATO) && antes.some((x) => DATO.has(x))) return conDosPuntos || enLaCabecera || antes.length === 1;
+  if (conDosPuntos && valor.trim() !== '' && soloDe(DATO, SITIO)) return true;
+  return enLaCabecera && !conDosPuntos && DATO_A_SECAS.has(antes[0]) && antes.length <= 8;
 }
 /** Un teléfono, un NIF, un correo o una fecha, sin nada más. */
 const esDatoSuelto = (s: string) => s.length <= 60 && !s.includes(' ') ? /^(?:\p{L}?-?\d{7,8}-?\p{L}?|\+?\d{9,12}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|[^@]+@[^@]+)$/u.test(s) : /^[\d +./-]{9,20}$/.test(s);
@@ -143,7 +145,7 @@ function linea(n: number, crudo: string, mas: Partial<Linea> = {}): Linea {
 }
 /** Las líneas de una celda, cada una por su lado. */
 const deCelda = (n: number, celda: string, mas: Partial<Linea> = {}): Linea[] =>
-  celda.split(/\r\n|\r|\n/).filter((l) => limpia(l) !== '').map((l, i) => linea(n, l, { seguida: i > 0, ...(i === 0 ? mas : {}) }));
+  enLineas(celda).filter((l) => limpia(l) !== '').map((l, i) => linea(n, l, { seguida: i > 0, ...(i === 0 ? mas : {}) }));
 
 type Columnas = { punto: number; bloque: number | null; numero: number | null; desde: number; hasta: number };
 
@@ -278,7 +280,7 @@ function leerTabla(filas: Trozo[], sale: Salida): void {
 }
 
 /** Una fila que es un trozo de página: varias celdas con varias líneas cada una. Se lee celda a celda, sin cruzarlas. */
-const esMaqueta = (f: Trozo) => f.celdas.filter((c) => c.split('\n').filter((l) => limpia(l) !== '').length >= 3).length >= 2;
+const esMaqueta = (f: Trozo) => f.celdas.filter((c) => enLineas(c).filter((l) => limpia(l) !== '').length >= 3).length >= 2;
 
 // ── De líneas a borrador ─────────────────────────────────────────────────────────────────────────────
 
@@ -421,7 +423,7 @@ export function leerLista(trozos: Trozo[]): Borrador {
 
 /** Un texto pegado. Lo copiado de una hoja de cálculo trae tabuladores: entonces son filas, y si no, líneas. */
 export function trozosDeTexto(texto: string): Trozo[] {
-  const lineas = texto.split(/\r\n|\r|\n/);
+  const lineas = enLineas(texto);
   const escritas = lineas.filter((l) => l.trim() !== '');
   const enTabla = escritas.filter((l) => l.includes('\t')).length * 2 > escritas.length;
   return lineas.map((l, i) => (enTabla ? { n: i + 1, celdas: l.split('\t'), tabla: 1 } : { n: i + 1, celdas: [l] }));
