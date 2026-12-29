@@ -209,3 +209,20 @@ Un rechazo claro del servidor sigue en rojo en los tres.
 
 **Pendiente:** si la ventana del presupuesto rápido ya se ha cerrado, esa duda sale en el aviso flotante, y ahí sigue en rojo: lo exige
 `scrum1762bf` ⑨.
+
+## 29-dic-2026 · SCRUM-2202i · Un «no» seguro del presupuesto no se cuenta como duda, y el aviso del parte respira
+
+**Rama:** `scrum-2202i-el-no-seguro` · 29-dic-2026
+**Medido contra:** `origin/main` = `b89f2909a6c3dac9239397480356ad72c61b6399` · 2026-12-29T09:53:02Z
+A9: comprobación → `tests/scrum2202i-el-no-seguro.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202i-el-no-seguro.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; el rojo y el ámbar son los que ya existen; ni un texto nuevo; la separación es `spacing.sm` de DESIGN.md)
+
+- **Presupuesto por WhatsApp:** cuando la puerta de envíos (`corteDeEnvioACliente`) no lo deja salir, se sabe que no ha salido. La ruta contesta
+  `whatsapp_no_salio` y la ficha y la hoja de revisar y enviar lo pintan en rojo; la ficha ofrece otra vez «Reintentar WhatsApp». La constancia no cambia.
+- **Frase:** «No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS o llámale.», la que ya da el albarán en ese mismo caso
+  (`SEND_FAILURE_MESSAGES`). Sin texto nuevo.
+- **La duda sigue igual:** `whatsapp_send_failed` en el presupuesto es «no se sabe», en ámbar y sin reintentar.
+- **Parte firmado:** el aviso del envío queda a 8 px de su botón (antes, 0), medido en un navegador a 390 y a 1280. No cambia nada más de esa caja.
+
+**Pendiente:** el rechazo claro del proveedor sigue con la frase de la duda en el presupuesto. Lo exige `scrum1465b`, y cambiarlo lo decide el fundador.

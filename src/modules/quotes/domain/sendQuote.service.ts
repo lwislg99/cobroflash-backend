@@ -28,7 +28,8 @@ export type SendQuoteResult =
         | 'pending_approval' | 'demo_safe_numbers' | 'wa_opt_out'
         | 'daily_cap' | 'customer_daily_cap' | 'whatsapp_send_failed'
         | 'ventana_cerrada'; // SCRUM-195: se decidió NO mandar, no es que fallara
-      error?: unknown };
+      error?: unknown;
+      seguroQueNo?: true }; // SCRUM-2202i: no llegó a intentarse. Sin esto, `whatsapp_send_failed` es «no se sabe»
 
 export async function sendQuoteWhatsAppToCustomer(
   quoteId: number,
@@ -71,14 +72,14 @@ export async function sendQuoteWhatsAppToCustomer(
 
   // SCRUM-1915 · el botón de emergencia del merchant y el silencio de este cliente, ANTES de nada que
   // prepare el envío. El merchant ya viene leído entero (con `flags`). Cortado → fila failed con su
-  // motivo y el error genérico de siempre (sin texto nuevo, como `baja_no_comprobable`).
+  // motivo y el error genérico de siempre, marcado como un no seguro (SCRUM-2202i).
   const corte = await corteDeEnvioACliente({ merchantId: quote.merchantId, customerId: quote.customerId, merchant: quote.merchant });
   if (corte) {
     await registrarCorteDeWhatsApp({
       merchantId: quote.merchantId, customerId: quote.customerId, to, motivo: corte, type: 'service',
       relatedType: 'quote', relatedId: quote.id,
     });
-    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: corte };
+    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: corte, seguroQueNo: true };
   }
 
   // A5.5 (ciclo cero-plantillas): ventana abierta → TEXTO de sesión (0 €, texto
