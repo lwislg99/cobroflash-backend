@@ -1666,29 +1666,6 @@ gateados de `scrum419`. Ninguna deja de comprobar nada.
 - 🟠 No queda apuntado quién cambió la cuota ni cuánto valía antes.
 - 🟠 Con «atrás» del navegador se sale sin preguntar por los cambios, como en el editor de listas.
 
-## 2198ao · Apuntar una revisión hecha a distancia o en papel (mitad pantalla)
-
-**Puesto:** S2 · **Rama:** `scrum-2198ao-revision-de-fuera-en-pantalla` · 28-dic-2026
-**Medido contra:** `origin/scrum-2198am-revision-de-fuera` = `b645383e413642696d1283fbd8ffb198b68374ca` · 2026-12-28T19:34:39Z
-A9: comprobación → `tests/scrum2198ao-revision-de-fuera-pantalla.test.mjs`
-Mutaciones: catálogo → `tests/scrum2198ao-revision-de-fuera-pantalla.test.mjs`
-
-Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFuera.js`. `mantenimientosView.js` solo la llama. Todo detrás de `MAINTENANCE_ENABLED`.
-
-- **«Ya está hecha»**, junto a «Crear visita», en «Lo que vence» y en la ficha. Con visita puesta no sale; en pausa, solo en la ficha. En el móvil, desde la lista, sube en una hoja.
-- **«Revisiones hechas»**, plegada bajo cada revisión de la ficha. Se pide al abrirla. Lo apuntado a mano dice que no lleva firma y no enlaza a ningún documento.
-- **No se apunta dos veces:** la clave del envío nace al abrir el formulario y no cambia al reintentar.
-- **«No se ha apuntado» solo se dice si no salió del aparato.** Si salió y no hay respuesta clara (`envioSinRespuestaClara`), se dice en ámbar que no se sabe y que volver a pulsar no la apunta dos veces (texto del comentario 25382). Con el formulario ya cerrado, solo que no se sabe.
-- **Tras apuntarla desde la lista**, la lista se vuelve a pedir: con la fecha nueva va en otro sitio, o fuera del filtro.
-- **La hoja del móvil ya no se queda encima de otra pantalla.** Cuelga del `body`, y con «atrás» seguía ahí. Le pasaba ya a «Crear visita»; arreglado en las dos.
-- **Botones de la ficha a radio 8**, también los que ya había: con los nuevos al lado se veían dos formas.
-- **Textos:** APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374), en `docs/microcopy/2026-12-28-SCRUM-2198-revision-de-fuera.md`.
-
-### Límites
-
-- 🟠 Sin cobertura no se guarda para luego: se queda escrito en el formulario mientras siga abierto.
-- 🟠 Salir con el formulario a medio escribir no avisa, como en «Crear visita».
-- 🟠 En la lista, a 1280, cada fila sin visita es más alta: lleva dos botones.
 ## 2198ap · La cuota de mantenimiento, desde el mismo Excel
 
 **Puesto:** S4 · **Rama:** `scrum-2198ap-cuotas-desde-el-excel` · 28-dic-2026
@@ -1867,3 +1844,28 @@ quitando los dos, cae. Cada sitio hace además algo que el otro no hace, y eso n
 
 - 🟠 No comprobado en CI. El meta-guard de `main` tiene además otros rojos que esta rama no toca: `scrum2198ai-postgres` pide un Postgres que ese
   trabajo no tiene (11 declaraciones sin poder juzgar) y las partes 1 y 6 se quedan sin tiempo (29 sin juzgar).
+
+## 2198ao · Apuntar una revisión hecha a distancia o en papel (mitad pantalla)
+
+**Puesto:** S2 · **Rama:** `scrum-2198ao-revision-de-fuera-en-pantalla` · 28-dic-2026
+**Medido contra:** `origin/scrum-2198am-revision-de-fuera` = `b645383e413642696d1283fbd8ffb198b68374ca` · 2026-12-28T19:34:39Z
+A9: comprobación → `tests/scrum2198ao-revision-de-fuera-pantalla.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ao-revision-de-fuera-pantalla.test.mjs`
+
+Pone en pantalla las tres rutas de 2198am, en `public/dashboard/js/revisionDeFuera.js`. `mantenimientosView.js` solo la llama. Todo detrás de `MAINTENANCE_ENABLED`.
+
+- **«Ya está hecha»**, junto a «Crear visita», en «Lo que vence» y en la ficha. Con visita puesta no sale; en pausa, solo en la ficha. En el móvil, desde la lista, sube en una hoja.
+- **«Revisiones hechas»**, plegada bajo cada revisión de la ficha. Se pide al abrirla. Lo apuntado a mano dice que no lleva firma y no enlaza a ningún documento.
+- **No se apunta dos veces:** la clave del envío nace al abrir el formulario y no cambia al reintentar.
+- **«No se ha apuntado» solo se dice si no salió del aparato.** Si salió y no hay respuesta clara (`envioSinRespuestaClara`), se dice en ámbar que no se sabe y que volver a pulsar no la apunta dos veces (texto del comentario 25382). Con el formulario ya cerrado, solo que no se sabe.
+- **Tras apuntarla desde la lista**, la lista se vuelve a pedir: con la fecha nueva va en otro sitio, o fuera del filtro.
+- **La hoja del móvil ya no se queda encima de otra pantalla.** Cuelga del `body`, y con «atrás» seguía ahí. Le pasaba ya a «Crear visita»; arreglado en las dos.
+- **Botones de la ficha a radio 8**, también los que ya había: con los nuevos al lado se veían dos formas.
+- **Textos:** APROBADO por el orquestador por delegación del fundador el 28-dic-2026 (SCRUM-2198 comentario 25374), en `docs/microcopy/2026-12-28-SCRUM-2198-revision-de-fuera.md`.
+
+### Límites
+
+- 🟠 Sin cobertura no se guarda para luego: se queda escrito en el formulario mientras siga abierto.
+- 🟠 Salir con el formulario a medio escribir no avisa, como en «Crear visita».
+- 🟠 En la lista, a 1280, cada fila sin visita es más alta: lleva dos botones.
+- **Autorizado por Luis** (29-dic-2026, 16:15:23Z, 88a8bd5a-295d-46fd-894f-2fff9380b9a2): «sí, sube apagado el botón «Ya está hecha» y cambia esa línea de la prueba». Es la línea de la primera fila en `tests/scrum2198i-pantalla-mantenimientos.test.mjs`.
