@@ -28,7 +28,7 @@ const FIRMAS = ['\xd0\xcf\x11\xe0', '%PDF', '{\\rtf', '\xff\xd8\xff', '\x89PNG',
 // EMPIEZA y solo con etiquetas conocidas: un CSV puede empezar por «<» («<Nombre>») o llevar HTML en una celda.
 const ES_MARCADO = /^\s*<(?:!doctype|!--|\?xml|(?:html|head|body|meta|style|table|div|center|font)[\s>])/i;
 
-function esDeOtroPrograma(bytes: Buffer): boolean {
+export function esDeOtroPrograma(bytes: Buffer): boolean {
   const s = bytes.toString('latin1', 0, 12);
   return FIRMAS.some((f) => s.startsWith(f))
     || (s.startsWith('RIFF') && s.slice(8) === 'WEBP')
@@ -37,10 +37,10 @@ function esDeOtroPrograma(bytes: Buffer): boolean {
     || ES_MARCADO.test(bytes.toString('utf8', 0, 1024)); // `\s` se salta también el BOM
 }
 
-type Entrada = { metodo: number; comprimido: number; posicion: number };
+export type Entrada = { metodo: number; comprimido: number; posicion: number };
 
 /** El índice del ZIP, por nombre; `null` si no se deja leer. */
-function indiceDelZip(b: Buffer): Map<string, Entrada> | null {
+export function indiceDelZip(b: Buffer): Map<string, Entrada> | null {
   const fin = b.lastIndexOf('PK\x05\x06', undefined, 'latin1');
   if (fin < 0) return null;
   try {
@@ -58,10 +58,10 @@ function indiceDelZip(b: Buffer): Map<string, Entrada> | null {
   }
 }
 
-function contenido(b: Buffer, e: Entrada): string {
+export function contenido(b: Buffer, e: Entrada, tope = MAX_XML): string {
   const ini = e.posicion + 30 + b.readUInt16LE(e.posicion + 26) + b.readUInt16LE(e.posicion + 28);
   const crudo = b.subarray(ini, ini + e.comprimido);
-  return (e.metodo === 0 ? crudo : inflateRawSync(crudo, { maxOutputLength: MAX_XML })).toString('utf8');
+  return (e.metodo === 0 ? crudo : inflateRawSync(crudo, { maxOutputLength: tope })).toString('utf8');
 }
 
 /**
@@ -111,8 +111,8 @@ export function nombresDeHojasXlsx(bytes: Buffer): string[] | null {
 }
 
 // Lo que cuelga de una celda sin ser su texto: el comentario (.ods) y la copia para programas viejos (.docx).
-const MUDAS = new Set(['office:annotation', 'mc:Fallback']);
-const veces = (v: string | undefined): number => Math.max(1, Math.trunc(Number(v)) || 1);
+export const MUDAS = new Set(['office:annotation', 'mc:Fallback']);
+export const veces = (v: string | undefined): number => Math.max(1, Math.trunc(Number(v)) || 1);
 
 /**
  * Filas y celdas con sus repeticiones. Lo VACÍO se apunta y solo se escribe si detrás hay algo: LibreOffice

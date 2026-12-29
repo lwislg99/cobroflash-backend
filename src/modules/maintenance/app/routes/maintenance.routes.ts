@@ -31,6 +31,7 @@ import { cerrarPeriodo, CIERRES, conLaCuotaSujeta, leerPeriodos } from '../../do
 import { emitirPeriodo, loQueTocaFacturar, verPeriodos } from '../../../invoicing/domain/facturaDeLaCuota'; // SCRUM-2198an
 import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
+import { leerListaTraida, ListaIlegible } from '../../domain/abrirArchivoDeLista'; // SCRUM-2198av
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
 import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
 import { loteValido } from '../../../system/domain/borradoEnBloque';
@@ -250,6 +251,22 @@ router.post('/listas/propias', soloConMantenimientos, requireRole('admin'), asyn
     });
     return res.status(creada ? 201 : 200).json(serializeLista(fila));
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/listas/propias', err); }
+});
+
+// SCRUM-2198av · Pegada o en un archivo (base64), nunca las dos cosas.
+const listaTraidaSchema = z.union([
+  z.strictObject({ texto: z.string().min(1) }),
+  z.strictObject({ fichero: z.string().min(1), hoja: z.number().int().positive().max(INT_COLUMNA_MAX).optional() }),
+]);
+
+// POST /admin/maintenance/listas/leer — lee la lista que trae la empresa y devuelve un borrador para repasar. No guarda nada
+router.post('/listas/leer', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await leerListaTraida(leer(listaTraidaSchema, req.body)));
+  } catch (err) {
+    if (err instanceof ListaIlegible) return res.status(400).json({ error: err.codigo, ...(err.max && { details: { max: err.max } }) });
+    return contestarFallo(res, 'POST /admin/maintenance/listas/leer', err);
+  }
 });
 
 // PUT /admin/maintenance/listas/:id — editar la copia: sube su versión

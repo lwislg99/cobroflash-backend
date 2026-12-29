@@ -181,9 +181,9 @@ export function itemsDeFabrica(plantilla: PlantillaDeFabrica): PuntoDeLista[] {
 // ── VALIDACIÓN CERRADA ─────────────────────────────────────────────────────────────────────────────
 // Devuelve un código y dónde está el fallo, sin frase: qué lee la persona lo decide quien pinta.
 
-const PUNTOS_MAX = 100;
-const SECCION_MAX = 40;
-const TEXTO_PUNTO_MAX = 160;
+export const PUNTOS_MAX = 100;
+export const SECCION_MAX = 40;
+export const TEXTO_PUNTO_MAX = 160;
 const NOTA_MAX = 500;
 const PIEZAS_MAX = 100;
 const PIEZA_MAX = 160;
