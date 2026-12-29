@@ -1272,6 +1272,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'revisionDeFuera.js', // SCRUM-2198ao
   'cuotasPorFacturar.js', // SCRUM-2198ar
   'listaPorBloques.js', // SCRUM-2198au
+  'traerLista.js', // SCRUM-2198ax
   'mantenimientosView.js', // SCRUM-2198
   'margenCatalogo.js',
   'modalHeader.js',
@@ -1382,6 +1383,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'revisionDeFuera.js', despues: 'mantenimientosView.js', motivo: 'SCRUM-2198ao: «Ya está hecha» y «Revisiones hechas»' },
   { antes: 'cuotasPorFacturar.js', despues: 'mantenimientosView.js', motivo: 'SCRUM-2198ar: los nombres de los estados del filtro, y la pestaña «Cuotas»' },
   { antes: 'listaPorBloques.js', despues: 'mantenimientosView.js', motivo: 'SCRUM-2198au: los bloques y los puntos del editor de listas' },
+  { antes: 'traerLista.js', despues: 'mantenimientosView.js', motivo: 'SCRUM-2198ax: traer la lista de revisión de la empresa' },
   { antes: 'traerInstalaciones.js', despues: 'mantenimientosView.js', motivo: 'SCRUM-2198q: «Traer de un Excel» se abre desde «Mantenimientos»' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
   // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al

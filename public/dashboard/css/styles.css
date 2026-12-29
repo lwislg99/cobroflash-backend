@@ -10123,3 +10123,42 @@ body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe
   .lista-editor .field > input, .lista-editor .field > select, .lista-editor .field > textarea { font-size: 16px; } /* con menos, el iPhone hace zoom al escribir */
   .lista-form > .sitios-cliente__pie > .btn { flex: 1 1 0; justify-content: center; }
 }
+
+/* ── SCRUM-2198ax · Traer la lista de revisión de la empresa (`traerLista.js`) ── */
+.lista-editor .field > input, .lista-editor .field > textarea { scroll-margin-block: 80px 96px; } /* el pie se queda pegado abajo */
+.lista-traer__dentro { display: grid; gap: 16px; }
+.lista-traer .traer-soltar { margin: 0; }
+.lista-traer__elegido { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.lista-traer .alert { margin: 0; }
+.lista-traer .alert:focus, .lista-repaso .sitios-cliente__error:focus { outline: none; }
+.lista-repaso { display: grid; gap: 12px; }
+.lista-repaso > div:empty { display: none; }
+.lista-repaso__cuanto { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.lista-repaso__cuanto:focus { outline: none; }
+.lista-repaso__hoja { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.lista-repaso__hoja > .filtro { flex: 0 1 320px; min-width: 0; }
+.lista-repaso__hoja > .sitios-cliente__error { flex-basis: 100%; margin: 0; }
+.lista-repaso__dudas { display: grid; gap: 8px; }
+.lista-repaso__titulo { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.lista-repaso__dudas > .lista-repaso__titulo { margin-top: 4px; }
+.lista-repaso__arreglar { padding: 12px 14px 4px; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--bg); }
+.lista-repaso__arreglar > .lista-repaso__titulo { color: var(--danger-ink); }
+.lista-repaso__plegado { min-width: 0; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--surface); }
+.lista-repaso__plegado[open] > .lista-bloque__cabeza::after { margin-top: 4px; transform: rotate(-135deg); }
+.lista-repaso__plegado > .lista-bloque__cabeza { display: flex; }
+.lista-repaso__dentro { padding: 10px 14px 6px; border-top: 1px solid var(--neutral-200); }
+.lista-repaso .mant-ayuda { margin: 0 0 6px; }
+.lista-repaso__motivo { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.lista-repaso__filas { margin: 0; padding: 0; list-style: none; }
+.lista-repaso__fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.lista-repaso__fila + li { border-top: 1px solid var(--neutral-200); }
+.lista-repaso__fila > .btn { flex-shrink: 0; }
+.lista-repaso__que { min-width: 0; }
+.lista-repaso__texto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.lista-repaso__dice { display: block; margin-top: 2px; font-size: 13px; color: var(--body); }
+@media (max-width: 768px) {
+  .lista-repaso__hoja > .filtro { flex: 1 1 100%; }
+  .lista-repaso__hoja > .btn { width: 100%; }
+  .lista-cabeza > .mant-acciones { width: 100%; }
+  .lista-cabeza > .mant-acciones > .btn { flex: 1 1 0; justify-content: center; }
+}
