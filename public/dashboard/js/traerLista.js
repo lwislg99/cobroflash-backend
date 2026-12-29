@@ -13,7 +13,7 @@
   const TEXTOS = {
     titulo: 'Traer mi lista', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     ayuda: 'Elige el archivo o pega el texto. Antes de guardar verás qué hemos leído.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
-    formatos: 'PDF, Word (.docx), Excel (.xlsx), .ods o CSV.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    formatos: 'PDF, Word (.docx), Excel (.xlsx), .ods o CSV.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
     pega: 'O pega aquí el texto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     pegaAyuda: 'Un punto en cada línea.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     leer: 'Leer el texto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
@@ -45,24 +45,24 @@
   /** Lo que conviene mirar, por qué. Nada de esto impide guardar. Primero, lo que puede faltar. */
   const DUDAS = {
     pdf_incompleto: {
-      titulo: 'El PDF parece incompleto', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-      ayuda: 'Puede faltar el final de la lista. Compárala con tu PDF o vuelve a descargarlo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      titulo: 'El PDF parece incompleto', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+      ayuda: 'Puede faltar el final de la lista. Compárala con tu PDF o vuelve a descargarlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
     },
     paginas_sin_texto: {
-      titulo: 'Páginas sin leer', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-      ayuda: 'No hay texto en estas páginas: {texto}. Si son una foto o un escaneado, escribe tú sus puntos.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      titulo: 'Páginas sin leer', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+      ayuda: 'No hay texto en estas páginas: {texto}. Si son una foto o un escaneado, escribe tú sus puntos.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
     },
     letras_sin_leer: {
-      titulo: 'Líneas con letras sin leer', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-      ayuda: 'Compáralas con tu PDF y escribe lo que falte.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      titulo: 'Líneas con letras sin leer', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+      ayuda: 'Compáralas con tu PDF y escribe lo que falte.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
     },
     dos_columnas: {
-      titulo: 'Hoja con dos columnas', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-      ayuda: 'Hemos puesto primero los puntos de la izquierda y luego los de la derecha.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      titulo: 'Hoja con dos columnas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+      ayuda: 'Hemos puesto primero los puntos de la izquierda y luego los de la derecha.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
     },
     bloque_dudoso: {
-      titulo: 'Bloques que hay que comprobar', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-      ayuda: 'No está claro qué puntos van en cada uno.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+      titulo: 'Bloques que hay que comprobar', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+      ayuda: 'No está claro qué puntos van en cada uno.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
       cadaBloque: true,
     },
     dos_listas: {
@@ -95,19 +95,19 @@
     cabecera: 'Títulos de las columnas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     encabezado_o_pie: 'Encabezado y pie de página', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     casillas: 'Casillas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
-    texto_de_lado: 'Texto escrito de lado', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    nota_o_formulario: 'Notas y campos rellenados', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    sin_colocar: 'Líneas que no hemos sabido colocar', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    texto_de_lado: 'Texto escrito de lado', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    nota_o_formulario: 'Notas y campos rellenados', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    sin_colocar: 'Líneas que no hemos sabido colocar', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
   };
 
   /** Por qué no se ha podido leer, por el código del servidor. La foto va a cambiar. */
   const ERRORES = {
-    pdf_no_se_lee: 'No hemos podido abrir este PDF. Ábrelo tú, copia el texto y pégalo aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    pdf_sin_texto: 'Este PDF es una foto o un escaneado, sin texto que podamos leer. Trae la lista en Word o Excel, o escríbela aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    pdf_demasiado_grande: 'Este PDF es demasiado grande. Ábrelo, copia solo la lista y pégala aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    demasiadas_paginas: 'El PDF tiene demasiadas páginas: caben {max}. Deja solo las de la lista y vuelve a elegirlo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    lector_ocupado: 'Ahora mismo estamos leyendo otros PDF. Espera un momento y vuelve a intentarlo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
-    lector_no_disponible: 'Ahora mismo no podemos leer PDF. Vuelve a intentarlo más tarde, o copia el texto y pégalo aquí abajo.', // [PENDIENTE microcopy oficial] SCRUM-2198ay
+    pdf_no_se_lee: 'No hemos podido abrir este PDF. Ábrelo tú, copia el texto y pégalo aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    pdf_sin_texto: 'Este PDF es una foto o un escaneado, sin texto que podamos leer. Trae la lista en Word o Excel, o escríbela aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    pdf_demasiado_grande: 'Este PDF es demasiado grande. Ábrelo, copia solo la lista y pégala aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    demasiadas_paginas: 'El PDF tiene demasiadas páginas: caben {max}. Deja solo las de la lista y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    lector_ocupado: 'Ahora mismo estamos leyendo otros PDF. Espera un momento y vuelve a intentarlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
+    lector_no_disponible: 'Ahora mismo no podemos leer PDF. Vuelve a intentarlo más tarde, o copia el texto y pégalo aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25426)
     foto_no_se_lee: 'Todavía no leemos fotos. Trae la lista en Word o Excel, o escríbela aquí abajo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     word_antiguo: 'Es un Word antiguo (.doc). Ábrelo, guárdalo como .docx y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)
     excel_antiguo: 'Es un Excel antiguo (.xls). Ábrelo, guárdalo como .xlsx y vuelve a elegirlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25423)

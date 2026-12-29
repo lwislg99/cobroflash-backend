@@ -1,6 +1,6 @@
 # Traer la lista de revisión en PDF
 
-**PENDIENTE de firma** — SCRUM-2198ay. Ningún texto de esta ficha está aprobado todavía.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-29 — SCRUM-2198 comentario 25426.
 
 Solo lo ve el administrador, en «Traer mi lista», y solo con el interruptor de mantenimientos encendido en su empresa. Hoy está apagado. Todos viven en
 `public/dashboard/js/traerLista.js`. El primero y `pdf_no_se_lee` sustituyen a los que se firmaron cuando el PDF no se podía leer (SCRUM-2198 c.25423).

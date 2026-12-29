@@ -2090,7 +2090,7 @@ La mitad de pantalla de 2198aw. Todo detrás de `MAINTENANCE_ENABLED`; el lector
 - **Con el lector ocupado o sin lector** sale «Volver a intentarlo»: no es culpa del archivo. En los demás, no.
 - El banco de pantalla de 2198ax pasa a `tests/_banco-traer-lista.mjs`, que usan las dos pruebas. Los PDF de la prueba son de verdad, hechos en el momento, y pasan
   por la ruta real.
-- **Textos:** 20 PENDIENTES de firma, en `docs/microcopy/2026-12-29-SCRUM-2198-lista-en-pdf.md`. Dos sustituyen a otros ya firmados.
+- **Textos:** 20, firmados (SCRUM-2198 c.25426), en `docs/microcopy/2026-12-29-SCRUM-2198-lista-en-pdf.md`. Dos sustituyen a otros ya firmados.
 - Mutaciones: 12 de 12, y las 29 de 2198ax.
 
 ### Límites
