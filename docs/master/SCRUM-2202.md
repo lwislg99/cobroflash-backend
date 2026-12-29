@@ -226,3 +226,25 @@ Mutaciones: catálogo → `tests/scrum2202i-el-no-seguro.test.mjs`
 - **Parte firmado:** el aviso del envío queda a 8 px de su botón (antes, 0), medido en un navegador a 390 y a 1280. No cambia nada más de esa caja.
 
 **Pendiente:** el rechazo claro del proveedor sigue con la frase de la duda en el presupuesto. Lo exige `scrum1465b`, y cambiarlo lo decide el fundador.
+
+## 29-dic-2026 · SCRUM-2202k · Al cobrar un trabajo, sin respuesta clara se dice que no se sabe
+
+**Puesto:** S5 · **Rama:** `scrum-2202k-cobro-sin-respuesta` · 29-dic-2026
+**Medido contra:** `origin/main` = `2f28082b3db0da3d4d8e77b993d975b2732d9f17` · 2026-12-29T16:24:25Z
+A9: comprobación → `tests/scrum2202k-el-cobro-sin-respuesta.test.mjs`
+Mutaciones: catálogo → `tests/scrum2202k-el-cobro-sin-respuesta.test.mjs`
+**Skill UI:** cargada (yaqu-premium-ui; el ámbar es el `.alert.warning` y el aviso flotante `warn` que ya existen; ni un estilo nuevo)
+
+**Decidido por el fundador** el 29-dic-2026 a las 16:15:32.387Z, en la ventana del orquestador (uuid `4245b0e7-9eee-4b0b-a95a-c72b94e31c76`): «sí, que
+al cobrar un trabajo diga que no sabe si ha salido cuando se corta la conexión, cambia las pruebas que esperan la frase de antes y súbelo».
+
+«Cobrar el resto», en la ficha del trabajo y en la lista de trabajos. Con la conexión cortada, el plazo vencido o un fallo del servidor sin motivo dice, en
+ámbar, «No sabemos si el cobro ha salido. Míralo en Cobros antes de volver a intentarlo.» Texto: `docs/microcopy/2026-12-29-SCRUM-2202-cobro-sin-respuesta.md`.
+
+- **Con motivo del servidor** se lee ese motivo, en rojo, como antes. Un rechazo sin frase (4xx) sigue también como estaba.
+- **Lo que se manda no cambia**, y la pregunta de antes de cobrar sale siempre.
+- **El botón** vuelve a su rótulo con el importe, como tras cualquier fallo (`scrum1762ao` ③, `scrum2174`).
+- **Pruebas cambiadas:** el caso «cobrar el resto» de `scrum1762az` ① ② y de `scrum1762bj` ① ②.
+
+**Pendiente:** el control de `scrum1986m` (con un corte o un 500 sin motivo, la ficha avisa una vez y no se recarga) cuenta solo avisos en rojo y ahora es
+ámbar. No esperaba la frase, así que no se ha tocado: falta la decisión. En la lista, el aviso flotante ámbar dura 3 s; el rojo de antes duraba al menos 5.

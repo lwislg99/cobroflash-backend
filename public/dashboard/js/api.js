@@ -1076,6 +1076,7 @@ const ENVIO_NO_SE_SABE = {
   presupuestoWhatsApp: 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
   presupuestoCorreo: 'No sabemos si el email ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
   albaran: 'Este envío todavía no está confirmado. Espera unos minutos y vuelve a mirar.',
+  cobro: 'No sabemos si el cobro ha salido. Míralo en Cobros antes de volver a intentarlo.', // SCRUM-2202k · firmada el 29-dic-2026 (docs/microcopy)
 };
 window.ENVIO_NO_SE_SABE = ENVIO_NO_SE_SABE;
 
