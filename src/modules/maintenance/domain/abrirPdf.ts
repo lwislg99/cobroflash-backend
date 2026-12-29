@@ -5,7 +5,7 @@
 import { tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import type { Colocado } from './colocarPdf';
-import type { EncargoAlHilo, RespuestaDelHilo } from './leerPdfEnHilo';
+import { ARCHIVO_DEL_HILO, type EncargoAlHilo, type RespuestaDelHilo } from './leerPdfEnHilo';
 
 const PAGINAS_MAX = 20;
 const TROZOS_MAX = 20_000;
@@ -28,7 +28,7 @@ export async function abrirPdf(
   const deDesarrollo = __filename.endsWith('.ts');
   let hilo: Worker | null = null, reloj: NodeJS.Timeout | undefined;
   try {
-    hilo = new Worker(require.resolve('./leerPdfEnHilo'), {
+    hilo = new Worker(ARCHIVO_DEL_HILO, {
       workerData: encargo, transferList: [encargo.bytes.buffer as ArrayBuffer],
       env: { TEMP: tmpdir(), TMPDIR: tmpdir() }, // las claves del servidor no entran en el hilo
       execArgv: deDesarrollo ? ['-r', 'ts-node/register/transpile-only'] : [],

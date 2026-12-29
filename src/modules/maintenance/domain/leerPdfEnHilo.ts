@@ -75,4 +75,6 @@ async function leer({ bytes, paginasMax, trozosMax, letrasMax }: EncargoAlHilo):
   }
 }
 
-void leer(workerData as EncargoAlHilo).then((r) => parentPort?.postMessage(r));
+/** El propio archivo: `abrirPdf.ts` lo importa para saber cuál arrancar. Importado, no hace nada. */
+export const ARCHIVO_DEL_HILO = __filename;
+if (parentPort && (workerData as EncargoAlHilo | null)?.paginasMax) void leer(workerData as EncargoAlHilo).then((r) => parentPort?.postMessage(r));
