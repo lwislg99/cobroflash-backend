@@ -1898,3 +1898,34 @@ Todo detrás de `MAINTENANCE_ENABLED`, sin pantalla y sin cambios de base de dat
 - 🟠 La pantalla de traer instalaciones aún no pinta `preguntasDeLista`: con dos listas del mismo plazo, vuelve a analizar y no avanza. No crea nada.
 - 🟠 Ninguna ruta archiva una lista: las que se crean ocupan sitio en el tope.
 - 🟠 Dos copias de serie dejadas a mano en el mismo plazo, sin ninguna propia, siguen como antes: esas filas entran sin revisión y se dice.
+
+## 2198av · Leer la lista de revisión que trae una empresa (mitad servidor)
+
+**Puesto:** S4 · **Rama:** `scrum-2198av-leer-la-lista` · 29-dic-2026
+**Medido contra:** `origin/main` = `e2cbba9493dd66936d596a119ea80f185bb54b6e` · 2026-12-29T17:48:21Z
+A9: comprobación → `tests/scrum2198av-leer-la-lista.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198av-leer-la-lista.test.mjs`
+
+Una lista pegada, o en Excel, CSV, .ods o Word, sale convertida en un borrador de bloques y puntos para repasar. Con reglas, sin IA. Detrás de
+`MAINTENANCE_ENABLED`, sin pantalla, sin base de datos y sin dependencias nuevas.
+
+- **`POST /admin/maintenance/listas/leer`** `{ texto }` o `{ fichero (base64), hoja? }`. Solo administrador. **No guarda nada:** guardar sigue siendo `POST /listas/propias`.
+  Contesta `{ nombre, bloques, dudas, apartado, origen, hoja }`. Cada punto trae `id` y `ambito` ya como los pide `validarItems`, y sus `lineas`.
+- **Nada se pierde en silencio.** Cada línea acaba en un punto, un bloque o lo apartado, con su número. Lo prueban 3.000 hojas al azar.
+- **Lo dudoso se queda como punto, y se dice.** Una duda con `impide: true` es algo que `validarItems` rechazaría. Repetidos: se dejan. Largos o de más: no se recortan.
+- **Word**: párrafos y tablas en su orden; el encabezado y el pie, aparte. Es un lector propio (`abrirArchivoDeLista.ts`): los importadores leen como antes.
+  De `odsYDocx.ts` solo se exportan piezas, y abrir una pieza admite un tope menor.
+- **Dos listas lado a lado**: se leen una detrás de otra si repiten los títulos de las columnas, o si hay un título encima de cada una. Sin una columna vacía en medio, se pregunta.
+- **Libro con varias hojas**: la primera con dos puntos o más. Se dice cuáles hay, y con `hoja` se pide otra.
+- **Lo que no se lee dice qué es**: `pdf_no_se_lee`, `foto_no_se_lee`, `word_antiguo`, `excel_antiguo`, `archivo_con_contrasena`, `formato_no_admitido`.
+- **Topes**: 2.500 líneas, 200.000 letras, y uno para el archivo entero ya abierto. Lo que no cabe se rechaza con su código.
+- Medido con listas inventadas, fuera del repositorio: 51 de 51 puntos en los formatos que se leen, y 42 de 42 en otras seis escritas antes que las reglas, con una línea de más.
+- Ruta nueva en `scripts/_sin-consumir-declarados.json`: ninguna pantalla la llama aún.
+
+### Límites
+
+- 🟠 Las listas de medir y las reglas son de la misma mano, y todas cortas y limpias: la cifra sale favorable. Faltan papeles de verdad, en blanco.
+- 🟠 Una frase suelta de instrucciones («Marque cada casilla…») queda como punto sin bloque: hay que quitarla o darle nombre.
+- 🟠 Todo en mayúsculas y sin dos puntos, los títulos no se distinguen: sale todo en un bloque sin nombre.
+- 🟠 En .ods no se miran las casillas unidas: un título que solo se distinga por eso queda como punto.
+- 🟠 No se leen los cuadros de texto ni los comentarios de Excel, ni las notas al pie o los comentarios de Word, y no se avisa. Una fecha de Excel sale como número.
