@@ -13,6 +13,7 @@ import {
   aFecha, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, POR_PAGINA, revisionesParaFuera, SOLO_REVISIONES, sigueAbierta, VISITA_ABIERTA,
   zonaDeLaEmpresa,
 } from './agendaRevisiones';
+import { cuotasPendientes, ESTADO_DE_CUOTA, loQueImpideATodas } from './cuotasPorFacturar'; // SCRUM-2198ar
 
 /** `vencida` incluye a las que pasan del máximo: quien pide las vencidas las quiere todas. */
 export const ESTADO = ['pasa_del_maximo', 'vencida', 'a_punto', 'mas_adelante', 'en_pausa'] as const;
@@ -230,6 +231,42 @@ export async function buscarRevisiones(merchantId: number, ahora: Date, puesto: 
       // La del sitio. La de la ficha del cliente es la de facturar: puede no ser donde está la alarma.
       return { ...vista, estado: f.estado, city: f.city, address: vista.installation?.site?.address?.trim() || null, technicians: f.tecnicos ?? [] };
     }),
+    opciones,
+  };
+}
+
+// ── SCRUM-2198ar · LAS CUOTAS QUE TOCA FACTURAR ──────────────────────────────────────────────────────
+
+type DeCuotas = Puesto<'estado' | 'clientes' | 'poblaciones'> & Comunes & { desde?: string | undefined; hasta?: string | undefined; orden: (typeof ORDEN)[number] };
+
+/**
+ * Las instalaciones con una cuota pendiente, cada una con el periodo que toca. Las fechas son las del primer día de ese periodo, y con
+ * ellas puestas no salen las que aún no dicen desde cuándo se cobran. Sin pedir otro orden, primero lo que toca, y de eso lo más atrasado.
+ */
+export async function buscarCuotas(merchantId: number, puesto: DeCuotas) {
+  const zona = await zonaDeLaEmpresa(merchantId);
+  const [pendientes, instalaciones] = await Promise.all([cuotasPendientes(merchantId, zona), instalacionesParaFiltrar({ merchantId, parentId: null })]);
+  const filas = instalaciones.flatMap((i) => { const cuota = pendientes.get(i.id); return cuota ? [{ ...cuota, i, buscable: i.buscable }] : []; });
+  const empresa = filas.length > 0 ? await loQueImpideATodas(merchantId, filas[0].i.id) : { blockedBy: null, currency: null };
+  const porPoblacion = opcionesDeTexto(filas.map((f) => f.i.city));
+  const { desde, hasta, orden } = puesto;
+  const enFecha = ({ periodStart: dia }: { periodStart: string | null }) => (!desde && !hasta) || (dia !== null && (!desde || dia >= desde) && (!hasta || dia <= hasta));
+  const { quedan, opciones } = filtrar(filas.filter(contiene(puesto.q)).filter(enFecha), {
+    estado: { fijas: ESTADO_DE_CUOTA, de: (f) => [codigo(f.estado)] },
+    clientes: { de: (f) => [{ valor: String(f.i.customerId), nombre: f.i.customerName }] },
+    poblaciones: { de: (f) => porPoblacion(f.i.city) },
+  }, {
+    estado: puesto.estado, clientes: puesto.clientes, poblaciones: elegidosDeTexto(puesto.poblaciones, porPoblacion),
+  }, { clientes: puesto.clienteTexto, poblaciones: puesto.poblacionTexto });
+  const cuando = (f: (typeof quedan)[number]) => f.sortOn ?? f.periodStart ?? '';
+  quedan.sort((a, b) => ESTADO_DE_CUOTA.indexOf(a.estado) - ESTADO_DE_CUOTA.indexOf(b.estado) || (cuando(a) < cuando(b) ? -1 : Number(cuando(a) > cuando(b))) || a.i.id - b.i.id);
+  if (orden === 'cliente') quedan.sort((a, b) => ordenEs.compare(a.i.customerName, b.i.customerName) || a.i.customerId - b.i.customerId);
+  if (orden === 'poblacion') quedan.sort((a, b) => porNombre(porPoblacion(a.i.city)[0], porPoblacion(b.i.city)[0]));
+  return {
+    hoy: diaNaturalEn(new Date(), zona), porPagina: POR_PAGINA, total: quedan.length, ...empresa,
+    cuotas: pagina(quedan, puesto.pagina).map(({ i, buscable: _buscable, sortOn: _sortOn, ...cuota }) => ({
+      id: i.id, name: i.name, customerId: i.customerId, customerName: i.customerName, city: i.city, contractRef: i.contractRef, ...cuota,
+    })),
     opciones,
   };
 }
