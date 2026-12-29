@@ -1813,3 +1813,34 @@ botón de emitir está apagado. Se puede repasar y marcar. Todo va detrás de `M
 - 🟠 Al recargar la página se pierde lo elegido. Lo ya emitido deja de salir en la lista.
 - 🟠 No avisa antes de emitir si al cliente le faltan datos fiscales: la ruta que emite tampoco lo mira.
 - 🟠 Si no hay red, «no consta que haya salido» puede leerse antes de que el servidor acabe. Por eso no dice «no ha salido».
+## 2198aq · Cuatro mutaciones que no tumbaban su prueba
+
+**Puesto:** S5 · **Rama:** `scrum-2198aq-mutaciones-que-no-caen` · 29-dic-2026
+**Medido contra:** `origin/main` = `05edef6a02cea74d6a2d5c444bebcac4015da5fa` · 2026-12-29T10:44:17Z
+A9: comprobación → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ae-firmar-sin-cobertura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198j-lista-en-pantalla.test.mjs`
+
+Solo pruebas: no cambia nada de YaQu. El meta-guard de `main` daba mudas cuatro declaraciones. No es intermitente: mudas en las tres pasadas de CI
+leídas y en las tres repeticiones locales de cada una.
+
+En las cuatro, la protección se da ahora desde **dos sitios**, y el caso que las mataba solo miraba lo que cubren los dos. Quitando solo lo declarado, pasa;
+quitando los dos, cae. Cada sitio hace además algo que el otro no hace, y eso no lo miraba el caso declarado:
+
+| se quita | por qué no caía | quién la mata ahora |
+|---|---|---|
+| `alGuardar` (2198j) | desde 2198ae, `alCambiar` ya activa las firmas al contestar | ⑨ nuevo: la firma lleva la huella de lo guardado |
+| `haySinGuardar` (2198j) | desde 2198ae, `soloFaltaLaLista` pone su propio aviso | ⑨ nuevo: con una pieza a medio escribir, se avisa |
+| la lectura que falla con el recuadro abierto (2198ae ㉑) | `decirElRechazoAqui` (1762bn) también lo apunta, pero solo con un rechazo | ㉓ nuevo: la firma **entra** y falla la lectura |
+| no leer con el recuadro abierto (2198ae ㉒) | la lectura fallaba justo al cerrar, y `decirElRechazoAqui` (1762bn) lo decía detrás | ㉒: se mira al cerrar, con esa lectura aún sin contestar |
+
+- Las dos de 2198ae nacieron mudas: su rama ya llevaba 1762bn. Las dos de 2198j se quedaron mudas al entrar 2198ae.
+- Dos declaraciones más: la mitad de `alGuardar` que activa las firmas cuando lo contestado llega de otro móvil, y la guarda de `decirElRechazoAqui`,
+  que es la que ㉑ vigila de verdad.
+- Ninguna mutación quitada, y ninguna aserción cambiada: en ㉒ la que había se comprueba también antes de que falle la lectura.
+- Mutaciones: `scrum2198j`, de 16 de 18 a 19 de 19. `scrum2198ae`, de 31 de 33 a 34 de 34 (el «antes» de este, leído en CI).
+
+### Límites
+
+- 🟠 No comprobado en CI. El meta-guard de `main` tiene además otros rojos que esta rama no toca: `scrum2198ai-postgres` pide un Postgres que ese
+  trabajo no tiene (11 declaraciones sin poder juzgar) y las partes 1 y 6 se quedan sin tiempo (29 sin juzgar).
