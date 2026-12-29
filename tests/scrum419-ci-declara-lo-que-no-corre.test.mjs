@@ -342,6 +342,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2198ar: que lo que da la lista de cuotas (fechas, importes y versión, pasados por el motor) sea lo que acepta quien factura. Sólo el
   // desechable: crea y borra merchants y EMITE facturas. Los 8 en memoria corren siempre en scrum2198ar-servidor.
   'scrum2198ar-postgres.test.mjs': 2,
+  // SCRUM-2198at: dos envíos a la vez y el tope de listas, que los decide el cerrojo de la base, y el recorrido Excel → parte → PDF con la lista propia.
+  // Sólo el desechable: crea y borra merchants. Lo que no pide base corre siempre en scrum2198at-lista-propia.
+  'scrum2198at-postgres.test.mjs': 2,
   // SCRUM-2198p: tres guardados que han leído la misma lista y escriben a la vez; que no casen lo decide el motor.
   'scrum2198p-postgres.test.mjs': 1,
   // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
