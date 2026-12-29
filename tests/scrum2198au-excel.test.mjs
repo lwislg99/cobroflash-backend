@@ -11,16 +11,15 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { vigilarRed } from './_red-en-calma.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TRAER = 'public/dashboard/js/traerInstalaciones.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: TRAER, de: 'if (sinLista) crear.disabled = true;', a: '', cae: 'SCRUM-2198au X1' },
-  { fichero: TRAER, de: 'zona.append(...deLista.map(preguntaDeLista));', a: '', cae: 'SCRUM-2198au X1' },
-  { fichero: TRAER, de: '...(listaDe.size > 0 && { listas:', a: '...(false && { listas:', cae: 'SCRUM-2198au X1' },
-  { fichero: TRAER, de: '          listaDe.set(m, suya);\n', a: '          listaDe = new Map([[m, suya]]);\n', cae: 'SCRUM-2198au X2' },
-  { fichero: TRAER, de: '            listaDe = antes;\n', a: '', cae: 'SCRUM-2198au X3' },
-  { fichero: TRAER, de: '            q.marcar(elegida);\n            if (!(err', a: '            if (!(err', cae: 'SCRUM-2198au X3' },
-  { fichero: TRAER, de: '        listaDe = new Map();\n        deCuota', a: '        deCuota', cae: 'SCRUM-2198au X3' },
-  { fichero: TRAER, de: '...(listaDe.size > 0 && { listas:', a: '...({ listas:', cae: 'SCRUM-2198au X4' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'if (sinLista) crear.disabled = true;', a: '', cae: 'SCRUM-2198au X1' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: 'zona.append(...deLista.map(preguntaDeLista));', a: '', cae: 'SCRUM-2198au X1' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '...(listaDe.size > 0 && { listas:', a: '...(false && { listas:', cae: 'SCRUM-2198au X1' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '          listaDe.set(m, suya);\n', a: '          listaDe = new Map([[m, suya]]);\n', cae: 'SCRUM-2198au X2' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '            listaDe = antes;\n', a: '', cae: 'SCRUM-2198au X3' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '            q.marcar(elegida);\n            if (!(err', a: '            if (!(err', cae: 'SCRUM-2198au X3' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '        listaDe = new Map();\n        deCuota', a: '        deCuota', cae: 'SCRUM-2198au X3' },
+  { fichero: 'public/dashboard/js/traerInstalaciones.js', de: '...(listaDe.size > 0 && { listas:', a: '...({ listas:', cae: 'SCRUM-2198au X4' },
 ];
 
 test.beforeEach(empezar);

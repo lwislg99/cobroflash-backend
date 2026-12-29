@@ -6,29 +6,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { montar as banco, plano } from './_banco-mantenimientos.mjs';
 
-const VISTA = 'public/dashboard/js/mantenimientosView.js';
-const BLOQUES = 'public/dashboard/js/listaPorBloques.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "return apiRequest('/admin/maintenance/listas/propias', {", a: "return apiRequest('/admin/maintenance/listas', {", cae: 'SCRUM-2198au P1' },
-  { fichero: BLOQUES, de: 'if (!seccion && !filas.length) continue;', a: '', cae: 'SCRUM-2198au P1' },
-  { fichero: BLOQUES, de: "if (nueva && !porBloque.size) nuevoBloque('', []).plegable.open = true;", a: '', cae: 'SCRUM-2198au P1' },
-  { fichero: BLOQUES, de: 'if (!seccion) return no(b, TEXTOS.faltaNombre, b.nombre);', a: '', cae: 'SCRUM-2198au P2' },
-  { fichero: BLOQUES, de: 'if (nombres.has(seccion)) return no(', a: 'if (false) return no(', cae: 'SCRUM-2198au P2' },
-  { fichero: BLOQUES, de: 'if (!filas.length) return no(b, TEXTOS.vacio, b.nombre);', a: '', cae: 'SCRUM-2198au P2' },
-  { fichero: BLOQUES, de: 'const no = (b, frase, control) => { b.plegable.open = true; mal', a: 'const no = (b, frase, control) => { mal', cae: 'SCRUM-2198au P2' },
-  { fichero: BLOQUES, de: 'porBloque.forEach((puntos, nombre) => nuevoBloque(nombre, puntos));', a: 'porBloque.forEach((puntos, nombre) => { nuevoBloque(nombre, puntos).plegable.open = true; });', cae: 'SCRUM-2198au P3' },
-  { fichero: BLOQUES, de: 'if (cuantos() >= PUNTOS_MAX) {', a: 'if (false) {', cae: 'SCRUM-2198au P3' },
-  { fichero: BLOQUES, de: 'caja.insertBefore(b, dir < 0 ? todos[i - 1] : todos[i + 1].nextSibling);', a: 'caja.insertBefore(b, todos[0]);', cae: 'SCRUM-2198au P4' },
-  { fichero: BLOQUES, de: 'destino.filas.appendChild(fila);', a: 'fila.remove();', cae: 'SCRUM-2198au P4' },
-  { fichero: BLOQUES, de: "    function cambiado() { if (cerrarMover) cerrarMover(); refrescar(); alCambiar(); }", a: '    function cambiado() { if (cerrarMover) cerrarMover(); refrescar(); }', cae: 'SCRUM-2198au P5' },
-  { fichero: BLOQUES, de: "if (n && !window.confirm(", a: 'if (false && !window.confirm(', cae: 'SCRUM-2198au P5' },
-  { fichero: BLOQUES, de: "      usados.add('propio-' + n);\n", a: '', cae: 'SCRUM-2198au P5' },
-  { fichero: VISTA, de: 'const sinUso = l.usedBy && l.usedBy.installations === 0;', a: 'const sinUso = true;', cae: 'SCRUM-2198au P6' },
-  { fichero: VISTA, de: "if (usoDe(l)) caja.appendChild(createElement('p', 'lista-uso', usoDe(l)));", a: '', cae: 'SCRUM-2198au P6' },
-  { fichero: VISTA, de: 'if (!window.confirm(poner(LISTAS.seguroArchivar, { lista: l.name }))) return;', a: '', cae: 'SCRUM-2198au P7' },
-  { fichero: VISTA, de: 'if (uso) pintarListas(zona, l.id);', a: '', cae: 'SCRUM-2198au P7' },
-  { fichero: VISTA, de: "if (err && err.code === 'demasiadas_listas') return poner(LISTAS.demasiadas, { max: (err.data.details || {}).max });", a: '', cae: 'SCRUM-2198au P8' },
-  { fichero: VISTA, de: 'if (err && err.status === 404) throw window.errorParaPersona(LISTAS.yaNoEsta);', a: '', cae: 'SCRUM-2198au P8' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "return apiRequest('/admin/maintenance/listas/propias', {", a: "return apiRequest('/admin/maintenance/listas', {", cae: 'SCRUM-2198au P1' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (!seccion && !filas.length) continue;', a: '', cae: 'SCRUM-2198au P1' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: "if (nueva && !porBloque.size) nuevoBloque('', []).plegable.open = true;", a: '', cae: 'SCRUM-2198au P1' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (!seccion) return no(b, TEXTOS.faltaNombre, b.nombre);', a: '', cae: 'SCRUM-2198au P2' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (nombres.has(seccion)) return no(', a: 'if (false) return no(', cae: 'SCRUM-2198au P2' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (!filas.length) return no(b, TEXTOS.vacio, b.nombre);', a: '', cae: 'SCRUM-2198au P2' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'const no = (b, frase, control) => { b.plegable.open = true; mal', a: 'const no = (b, frase, control) => { mal', cae: 'SCRUM-2198au P2' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'porBloque.forEach((puntos, nombre) => nuevoBloque(nombre, puntos));', a: 'porBloque.forEach((puntos, nombre) => { nuevoBloque(nombre, puntos).plegable.open = true; });', cae: 'SCRUM-2198au P3' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'if (cuantos() >= PUNTOS_MAX) {', a: 'if (false) {', cae: 'SCRUM-2198au P3' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'caja.insertBefore(b, dir < 0 ? todos[i - 1] : todos[i + 1].nextSibling);', a: 'caja.insertBefore(b, todos[0]);', cae: 'SCRUM-2198au P4' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: 'destino.filas.appendChild(fila);', a: 'fila.remove();', cae: 'SCRUM-2198au P4' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: "    function cambiado() { if (cerrarMover) cerrarMover(); refrescar(); alCambiar(); }", a: '    function cambiado() { if (cerrarMover) cerrarMover(); refrescar(); }', cae: 'SCRUM-2198au P5' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: "if (n && !window.confirm(", a: 'if (false && !window.confirm(', cae: 'SCRUM-2198au P5' },
+  { fichero: 'public/dashboard/js/listaPorBloques.js', de: "      usados.add('propio-' + n);\n", a: '', cae: 'SCRUM-2198au P5' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'const sinUso = l.usedBy && l.usedBy.installations === 0;', a: 'const sinUso = true;', cae: 'SCRUM-2198au P6' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (usoDe(l)) caja.appendChild(createElement('p', 'lista-uso', usoDe(l)));", a: '', cae: 'SCRUM-2198au P6' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (!window.confirm(poner(LISTAS.seguroArchivar, { lista: l.name }))) return;', a: '', cae: 'SCRUM-2198au P7' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (uso) pintarListas(zona, l.id);', a: '', cae: 'SCRUM-2198au P7' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: "if (err && err.code === 'demasiadas_listas') return poner(LISTAS.demasiadas, { max: (err.data.details || {}).max });", a: '', cae: 'SCRUM-2198au P8' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'if (err && err.status === 404) throw window.errorParaPersona(LISTAS.yaNoEsta);', a: '', cae: 'SCRUM-2198au P8' },
 ];
 
 const punto = (id, seccion, texto = `Se mira ${id}`, ambito = 'instalacion') => ({ id, seccion, texto, ambito });

@@ -12,17 +12,16 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 const requiere = createRequire(import.meta.url);
 delete process.env.MAINTENANCE_ENABLED; // el interruptor lo decide el negocio del banco
 
-const RUTAS = 'src/modules/maintenance/app/routes/maintenance.routes.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RUTAS, de: "router.post('/listas/:id/archivar', soloConMantenimientos, requireRole('admin'),", a: "router.post('/listas/:id/archivar', requireRole('admin'),", cae: 'SCRUM-2198au A1' },
-  { fichero: RUTAS, de: "router.post('/listas/:id/archivar', soloConMantenimientos, requireRole('admin'),", a: "router.post('/listas/:id/archivar', soloConMantenimientos,", cae: 'SCRUM-2198au A1' },
-  { fichero: RUTAS, de: 'if (!suya) throw noEncontrado();\n      if (suya.archivedAt)', a: 'if (suya?.archivedAt)', cae: 'SCRUM-2198au A2' },
-  { fichero: RUTAS, de: 'findFirst({ where: { id, merchantId }, select: { archivedAt: true } })', a: 'findFirst({ where: { id }, select: { archivedAt: true } })', cae: 'SCRUM-2198au A2' },
-  { fichero: RUTAS, de: 'if (suya.archivedAt) return suya; // el segundo toque, o el reintento de uno que sí llegó\n', a: '', cae: 'SCRUM-2198au A3' },
-  { fichero: RUTAS, de: "if (uso.installations > 0) throw new Rechazo(409, { error: 'lista_en_uso', details: uso });", a: '', cae: 'SCRUM-2198au A4' },
-  { fichero: RUTAS, de: 'if (uso.installations > 0) throw', a: 'if (uso.installations - uso.paused > 0) throw', cae: 'SCRUM-2198au A4' },
-  { fichero: RUTAS, de: 'where: { merchantId, checklistId: { in: ids } }, select: { checklistId: true, active: true }', a: 'where: { checklistId: { in: ids } }, select: { checklistId: true, active: true }', cae: 'SCRUM-2198au A5' },
-  { fichero: RUTAS, de: 'usedBy: uso(l.id)', a: 'usedBy: uso(listas[0].id)', cae: 'SCRUM-2198au A5' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.post('/listas/:id/archivar', soloConMantenimientos, requireRole('admin'),", a: "router.post('/listas/:id/archivar', requireRole('admin'),", cae: 'SCRUM-2198au A1' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.post('/listas/:id/archivar', soloConMantenimientos, requireRole('admin'),", a: "router.post('/listas/:id/archivar', soloConMantenimientos,", cae: 'SCRUM-2198au A1' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'if (!suya) throw noEncontrado();\n      if (suya.archivedAt)', a: 'if (suya?.archivedAt)', cae: 'SCRUM-2198au A2' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'findFirst({ where: { id, merchantId }, select: { archivedAt: true } })', a: 'findFirst({ where: { id }, select: { archivedAt: true } })', cae: 'SCRUM-2198au A2' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'if (suya.archivedAt) return suya; // el segundo toque, o el reintento de uno que sí llegó\n', a: '', cae: 'SCRUM-2198au A3' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "if (uso.installations > 0) throw new Rechazo(409, { error: 'lista_en_uso', details: uso });", a: '', cae: 'SCRUM-2198au A4' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'if (uso.installations > 0) throw', a: 'if (uso.installations - uso.paused > 0) throw', cae: 'SCRUM-2198au A4' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { merchantId, checklistId: { in: ids } }, select: { checklistId: true, active: true }', a: 'where: { checklistId: { in: ids } }, select: { checklistId: true, active: true }', cae: 'SCRUM-2198au A5' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'usedBy: uso(l.id)', a: 'usedBy: uso(listas[0].id)', cae: 'SCRUM-2198au A5' },
 ];
 
 const A = 7, B = 8, APAGADA = 9;
