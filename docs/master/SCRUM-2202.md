@@ -241,12 +241,14 @@ Cierra lo que SCRUM-2202i dejó pendiente.
 
 | Qué pasó | Código | Se lee |
 |---|---|---|
-| WhatsApp lo rechazó, o no se llegó a mandar | `whatsapp_no_salio` | «No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS o llámale.» |
-| No hubo respuesta | `whatsapp_send_failed` | «No sabemos si el WhatsApp ha salido…», como hasta ahora |
+| WhatsApp lo rechazó | `whatsapp_no_salio` | «No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS o llámale.» |
+| No hubo respuesta, o no se llegó a mandar | `whatsapp_send_failed` | «No sabemos si el WhatsApp ha salido…», como hasta ahora |
 | Baja, topes y cuenta demo | los suyos | sus frases de siempre |
 
 - **Con dos intentos (texto y plantilla):** si uno quedó sin respuesta, no se sabe, aunque el otro traiga un motivo.
 - **Una repetición** contesta lo que se sabe del primero.
 - **Pantallas:** sin tocar. La ficha y la hoja de la lista lo pintan en rojo, y la ficha ofrece reintentar; el presupuesto rápido lo dice en su aviso flotante.
 - **Sin textos nuevos.** Es la frase del diccionario compartido; ficha: `docs/microcopy/2026-10-06-SCRUM-1465-envio-que-no-sale.md`.
-- **Prueba cambiada:** `scrum1465b`, sólo en los casos del rechazo y de «no llegamos a mandarlo», y el doble de «no contesta», que ahora lleva su `desenlace`.
+- **Prueba cambiada:** `scrum1465b`, sólo en los casos del rechazo. Los dobles de «dice que no» y «no contesta» llevan ahora su `desenlace`, como los envíos de verdad.
+- **Pendiente de decisión:** cuando no se llega a mandar se sigue leyendo la frase de la duda. Lo que corta la puerta de envíos sigue como lo dejó
+  SCRUM-2202i.

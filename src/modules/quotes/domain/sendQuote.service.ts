@@ -20,6 +20,9 @@ import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM
 import { comoAcaboElWhatsApp, unEnvioCadaVez } from '../../messaging/domain/unEnvioCadaVez'; // SCRUM-2202
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
+/** SCRUM-2202j · lo que la reserva guarda de un rechazo de WhatsApp, para que quien esperaba conteste lo mismo. */
+const RECHAZADO = 'rechazado';
+
 export type SendQuoteResult =
   | { ok: true; sent: true; to: string; quoteId: number }
   | { ok: false; sent: false; reason: typeof ERROR_VERSION_NO_VIGENTE; rechazo: ReturnType<typeof rechazoDelEnvioSustituido> } // SCRUM-1444m
@@ -129,24 +132,25 @@ export async function sendQuoteWhatsAppToCustomer(
       sinPlantilla: opciones.sinPlantilla === true, // SCRUM-195
       log: { customerId: quote.customerId, relatedType: 'quote', relatedId: quote.id }, // WA-0b
     });
-    return { como: comoAcaboElWhatsApp(resultado), resultado, motivo: resultado.reason };
+    return { como: comoAcaboElWhatsApp(resultado), resultado, motivo: resultado.desenlace === RECHAZADO ? RECHAZADO : resultado.reason };
   });
   // Ya hay uno igual: si salió, se contesta lo mismo que contestó él, y su apunte ya está hecho.
   if (envio.repetido && envio.elPrimero === 'salio') return { ok: true, sent: true, to, quoteId: quote.id };
   const result = envio.repetido ? { ok: false, reason: envio.motivo, error: 'envio_repetido' } : envio.resultado;
-  // SCRUM-2202j · cómo acabó ESTE envío, o el primero si es una repetición. Con dos intentos (texto y plantilla), si uno
-  // quedó sin respuesta la duda manda sobre el motivo del otro.
-  const como = envio.repetido ? envio.elPrimero : comoAcaboElWhatsApp(envio.resultado);
+  // SCRUM-2202j · sólo el rechazo de WhatsApp es un no seguro; la repetición lo sabe por el motivo que dejó el primero. Y con dos
+  // intentos (texto y plantilla), si uno quedó sin respuesta la duda manda sobre el motivo del otro.
+  const enDuda = !envio.repetido && comoAcaboElWhatsApp(envio.resultado) === 'sin_respuesta';
+  const rechazado = (envio.repetido ? envio.motivo : envio.resultado.desenlace) === RECHAZADO;
 
   if (!result.ok) {
     const reason = (result as { reason?: string }).reason;
-    if (como !== 'sin_respuesta' && (reason === 'demo_safe_numbers' || reason === 'wa_opt_out' ||
+    if (!enDuda && (reason === 'demo_safe_numbers' || reason === 'wa_opt_out' ||
         reason === 'daily_cap' || reason === 'customer_daily_cap' ||
         reason === 'ventana_cerrada')) { // SCRUM-195: motivo propio, con su copy aprobado
       return { ok: false, sent: false, reason };
     }
     console.error('[sendQuote] Error de Meta API:', (result as { error?: unknown }).error);
-    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: (result as { error?: unknown }).error, ...(como === 'no_salio' ? { seguroQueNo: true as const } : {}) };
+    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: (result as { error?: unknown }).error, ...(rechazado ? { seguroQueNo: true as const } : {}) };
   }
 
   // SCRUM-1465 · EL MENSAJE YA SALIÓ. Lo que sigue es el apunte, y un apunte que falla no convierte

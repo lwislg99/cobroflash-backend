@@ -6,7 +6,7 @@ La delegación de microcopy es la permanente de `docs/equipo/limites-del-fundado
 
 ## Textos aprobados, literales
 
-Meta no contesta a tiempo:
+Meta no contesta a tiempo, o no llegamos a mandarlo:
 
 > No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.
 
@@ -18,10 +18,9 @@ El cliente está dado de baja:
 
 > El WhatsApp no ha salido: este cliente pidió no recibir tus mensajes por WhatsApp. Envíale el enlace por email o SMS.
 
-## Cambio del 29-dic-2026 (SCRUM-2202i y SCRUM-2202j)
+## Cambio del 29-dic-2026 (SCRUM-2202j)
 
-La primera frase se firmó también para «Meta dice que no» y «no llegamos a mandarlo». Ya no se usa en esos dos casos: se sabe que no ha
-salido, y se lee la frase del diccionario compartido, sin texto nuevo: «No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS
+La primera frase se firmó también para «Meta dice que no». Ya no se usa en ese caso: se sabe que no ha salido, y se lee la frase del diccionario compartido, sin texto nuevo: «No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS
 o llámale.»
 
 Lo pidió Luis el 29-dic-2026 a las 16:12:39Z (uuid 1518e370-7542-4c36-a085-71d8be2cc231, transmitido por el orquestador): «sí, que el

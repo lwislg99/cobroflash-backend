@@ -92,9 +92,10 @@ import { eliminarPresupuesto, ERROR_PRESUPUESTO_FACTURADO, ERROR_PRESUPUESTO_ACE
  * cotización») y aquí no hace falta: «Hemos guardado tu …» lo dice la pantalla que acaba de
  * guardarlo, que es la única que lo sabe. Esta ruta sólo recibe un id.
  *
- * `noSeSabe` es para cuando Meta no contestó: el mensaje puede haber salido, y decir «no ha
- * salido, reinténtalo» se lo manda dos veces al cliente. Si se sabe que no salió (Meta dijo que
- * no, SCRUM-2202j; o no llegamos a mandarlo, SCRUM-2202i), la ruta contesta `whatsapp_no_salio`.
+ * `noSeSabe` es para cuando Meta no contestó a tiempo o no llegamos a mandarlo. Si no contestó, el
+ * mensaje puede haber salido: decir «no ha salido, reinténtalo» se lo manda dos veces al cliente.
+ * Si Meta dijo que no (SCRUM-2202j) o lo cortó la puerta de envíos (SCRUM-2202i), la ruta contesta
+ * `whatsapp_no_salio`.
  */
 const ENVIO_NO_SALIO = {
   noSeSabe: 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
@@ -819,7 +820,7 @@ router.post('/:id/send-whatsapp', async (req, res) => {
         case 'demo_safe_numbers':
           return res.status(200).json(sendFailureBody(result.reason));
         default:
-          // SCRUM-2202i y 2202j · se cortó antes de intentarlo, o WhatsApp lo rechazó: es un no, no una duda. Código propio,
+          // SCRUM-2202i y 2202j · lo cortó la puerta de envíos, o WhatsApp lo rechazó: es un no, no una duda. Código propio,
           // porque en el presupuesto `whatsapp_send_failed` es «no se sabe», y la frase que ya da el albarán.
           if (result.seguroQueNo) {
             return res.status(200).json({ ...sendFailureBody('whatsapp_send_failed', { detail: result.error }), error: 'whatsapp_no_salio' });

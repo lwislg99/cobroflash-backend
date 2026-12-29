@@ -13,11 +13,12 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: "...(como === 'no_salio' ? { seguroQueNo: true as const } : {})", a: '', cae: 'SCRUM-2202j · la ruta: rechazado es que no ha salido; sin respuesta, que no se sabe' },
-  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: "...(como === 'no_salio' ? { seguroQueNo: true as const } : {})", a: 'seguroQueNo: true as const', cae: 'SCRUM-2202j · la ruta: rechazado es que no ha salido; sin respuesta, que no se sabe' },
-  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: "if (como !== 'sin_respuesta' && (reason", a: 'if ((reason', cae: 'SCRUM-2202j · texto y plantilla: si uno quedó sin respuesta, no se sabe, diga lo que diga el otro' },
-  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: 'const como = envio.repetido ? envio.elPrimero :', a: "const como = envio.repetido ? 'no_salio' :", cae: 'SCRUM-2202j · la repetición contesta lo que se sabe del primero' },
-  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: 'const como = envio.repetido ? envio.elPrimero :', a: "const como = envio.repetido ? 'sin_respuesta' :", cae: 'SCRUM-2202j · la repetición contesta lo que se sabe del primero' },
+  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: '...(rechazado ? { seguroQueNo: true as const } : {})', a: '', cae: 'SCRUM-2202j · la ruta: rechazado es que no ha salido; sin respuesta, que no se sabe' },
+  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: '...(rechazado ? { seguroQueNo: true as const } : {})', a: 'seguroQueNo: true as const', cae: 'SCRUM-2202j · la ruta: rechazado es que no ha salido; sin respuesta, que no se sabe' },
+  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: 'if (!enDuda && (reason', a: 'if ((reason', cae: 'SCRUM-2202j · texto y plantilla: si uno quedó sin respuesta, no se sabe, diga lo que diga el otro' },
+  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: 'envio.resultado.desenlace) === RECHAZADO;', a: "(envio.resultado.desenlace === 'sin_respuesta' ? '' : RECHAZADO)) === RECHAZADO;", cae: 'SCRUM-2202j · si no se llegó a mandar, se contesta lo de siempre' },
+  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: 'motivo: resultado.desenlace === RECHAZADO ? RECHAZADO : resultado.reason', a: 'motivo: resultado.reason', cae: 'SCRUM-2202j · la repetición contesta lo que se sabe del primero' },
+  { fichero: 'src/modules/quotes/domain/sendQuote.service.ts', de: '(envio.repetido ? envio.motivo : envio.resultado.desenlace) === RECHAZADO', a: '(envio.repetido || envio.resultado.desenlace === RECHAZADO)', cae: 'SCRUM-2202j · si no se llegó a mandar, se contesta lo de siempre' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "const noSeSabe = data.error === 'whatsapp_send_failed';", a: 'const noSeSabe = true;', cae: 'SCRUM-2202j · ficha: rechazado en rojo y con reintentar; sin respuesta, en ámbar y sin él' },
   { fichero: 'public/dashboard/js/quotesView.js', de: "body.error === 'whatsapp_send_failed' ? \"warning\" : \"error\"", a: '"warning"', cae: 'SCRUM-2202j · hoja de la lista: rechazado en rojo; sin respuesta, en ámbar' },
   { fichero: 'public/dashboard/js/homeView.js', de: 'showToast(sendResult.message || avisoQqGuardadoNoHaSalido(), true);', a: 'showToast(textoQqGuardadoEnvioIncierto(), true);', cae: 'SCRUM-2202j · presupuesto rápido: cada caso se lee con su frase' },
@@ -80,6 +81,14 @@ test('SCRUM-2202j · texto y plantilla: si uno quedó sin respuesta, no se sabe,
   for (const reason of ['daily_cap', 'customer_daily_cap']) {
     assert.deepEqual(dice(await mandar({ ok: false, via: 'template', reason, desenlace: 'sin_respuesta' })), ES_DUDA);
     assert.equal((await mandar({ ok: false, via: 'template', reason })).cuerpo.error, reason, '🔴 CONTROL: el tope solo sigue diciendo que es el tope');
+  }
+});
+
+test('SCRUM-2202j · si no se llegó a mandar, se contesta lo de siempre', async () => {
+  for (const contesta of [{ ok: false, via: 'template', reason: 'not_configured' }, { ok: false, via: 'template', error: 'parado', desenlace: 'no_enviado' }]) {
+    reiniciar(contesta);
+    assert.deepEqual((await Promise.all([pedir(), pedir()])).map(dice), [ES_DUDA, ES_DUDA]);
+    assert.equal(E.salidas, 1, '🔴 CIEGO: no ha habido repetición');
   }
 });
 
