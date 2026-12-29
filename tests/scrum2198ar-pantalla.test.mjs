@@ -6,29 +6,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HOY, montar, plano, respirar } from './_banco-mantenimientos.mjs';
 
-const VISTA = 'public/dashboard/js/cuotasPorFacturar.js';
-const MARCO = 'public/dashboard/js/mantenimientosView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "...(c.estado === 'toca' ? [suCasilla] : [])", a: '...[suCasilla]', cae: 'SCRUM-2198ar V1' },
-  { fichero: VISTA, de: 'enDia(alDiaSiguiente(c.periodEnd))', a: 'enDia(c.periodEnd)', cae: 'SCRUM-2198ar V1' },
-  { fichero: MARCO, de: 'cuotas = null; // lo elegido', a: '// lo elegido', cae: 'SCRUM-2198ar V2' },
-  { fichero: VISTA, de: "if (c.estado === 'toca') elegidas.set(c.id, c); else elegidas.delete(c.id); }\n              seVen", a: '}\n              seVen', cae: 'SCRUM-2198ar V2' },
-  { fichero: VISTA, de: 'b.disabled = Boolean(bloqueo);', a: '', cae: 'SCRUM-2198ar V3' },
-  { fichero: VISTA, de: 'if (bloqueo) caja.appendChild(avisoDeBloqueo());', a: '', cae: 'SCRUM-2198ar V3' },
-  { fichero: VISTA, de: 'const sigue = await hacer(f);', a: 'const sigue = hacer(f);', cae: 'SCRUM-2198ar V4' },
-  { fichero: VISTA, de: 'total: f.amount.total, updatedAt', a: 'total: f.amount.base, updatedAt', cae: 'SCRUM-2198ar V4' },
-  { fichero: VISTA, de: 'if (hayQueParar || !nodo.isConnected) break;', a: 'if (!nodo.isConnected) break;', cae: 'SCRUM-2198ar V5' },
-  { fichero: VISTA, de: 'if (hayQueParar || !nodo.isConnected) break;', a: 'if (hayQueParar) break;', cae: 'SCRUM-2198ar V5' },
-  { fichero: VISTA, de: 'if (noSeSabe(err)) { await mirar(f); return false; }', a: 'if (noSeSabe(err)) return emitir(f);', cae: 'SCRUM-2198ar V6' },
-  { fichero: VISTA, de: 'if (noSeSabe(err)) { await mirar(f); return false; }', a: 'if (noSeSabe(err)) { await mirar(f); return true; }', cae: 'SCRUM-2198ar V6' },
-  { fichero: VISTA, de: 'if (p && p.invoice) salio(f, p.invoice, false);\n          else if', a: 'if', cae: 'SCRUM-2198ar V6' },
-  { fichero: VISTA, de: "catch (_e) { Object.assign(f, { paso: 'duda'", a: "catch (_e) { Object.assign(f, { paso: 'cola'", cae: 'SCRUM-2198ar V6' },
-  { fichero: VISTA, de: 'if (ya) { salio(f, ya, true); return true; }', a: '', cae: 'SCRUM-2198ar V7' },
-  { fichero: VISTA, de: 'return !DE_LA_EMPRESA.includes(err.code) && err.status < 500;', a: 'return true;', cae: 'SCRUM-2198ar V7' },
-  { fichero: VISTA, de: 'elegidas.delete(f.id); // intentada', a: '// intentada', cae: 'SCRUM-2198ar V7' },
-  { fichero: VISTA, de: 'if (marcado) elegidas.delete(c.id);', a: '', cae: 'SCRUM-2198ar V8' },
-  { fichero: VISTA, de: 'if (queda !== closedAs) throw', a: 'if (false) throw', cae: 'SCRUM-2198ar V8' },
-  { fichero: VISTA, de: 'if (repaso) { repaso.parar(); return repaso.nodo; }', a: '', cae: 'SCRUM-2198ar V5' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: "...(c.estado === 'toca' ? [suCasilla] : [])", a: '...[suCasilla]', cae: 'SCRUM-2198ar V1' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'enDia(alDiaSiguiente(c.periodEnd))', a: 'enDia(c.periodEnd)', cae: 'SCRUM-2198ar V1' },
+  { fichero: 'public/dashboard/js/mantenimientosView.js', de: 'cuotas = null; // lo elegido', a: '// lo elegido', cae: 'SCRUM-2198ar V2' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: "if (c.estado === 'toca') elegidas.set(c.id, c); else elegidas.delete(c.id); }\n              seVen", a: '}\n              seVen', cae: 'SCRUM-2198ar V2' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'b.disabled = Boolean(bloqueo);', a: '', cae: 'SCRUM-2198ar V3' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (bloqueo) caja.appendChild(avisoDeBloqueo());', a: '', cae: 'SCRUM-2198ar V3' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'const sigue = await hacer(f);', a: 'const sigue = hacer(f);', cae: 'SCRUM-2198ar V4' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'total: f.amount.total, updatedAt', a: 'total: f.amount.base, updatedAt', cae: 'SCRUM-2198ar V4' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (hayQueParar || !nodo.isConnected) break;', a: 'if (!nodo.isConnected) break;', cae: 'SCRUM-2198ar V5' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (hayQueParar || !nodo.isConnected) break;', a: 'if (hayQueParar) break;', cae: 'SCRUM-2198ar V5' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (noSeSabe(err)) { await mirar(f); return false; }', a: 'if (noSeSabe(err)) return emitir(f);', cae: 'SCRUM-2198ar V6' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (noSeSabe(err)) { await mirar(f); return false; }', a: 'if (noSeSabe(err)) { await mirar(f); return true; }', cae: 'SCRUM-2198ar V6' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (p && p.invoice) salio(f, p.invoice, false);\n          else if', a: 'if', cae: 'SCRUM-2198ar V6' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: "catch (_e) { Object.assign(f, { paso: 'duda'", a: "catch (_e) { Object.assign(f, { paso: 'cola'", cae: 'SCRUM-2198ar V6' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (ya) { salio(f, ya, true); return true; }', a: '', cae: 'SCRUM-2198ar V7' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'return !DE_LA_EMPRESA.includes(err.code) && err.status < 500;', a: 'return true;', cae: 'SCRUM-2198ar V7' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'elegidas.delete(f.id); // intentada', a: '// intentada', cae: 'SCRUM-2198ar V7' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (marcado) elegidas.delete(c.id);', a: '', cae: 'SCRUM-2198ar V8' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (queda !== closedAs) throw', a: 'if (false) throw', cae: 'SCRUM-2198ar V8' },
+  { fichero: 'public/dashboard/js/cuotasPorFacturar.js', de: 'if (repaso) { repaso.parar(); return repaso.nodo; }', a: '', cae: 'SCRUM-2198ar V5' },
 ];
 
 const V1 = '2026-12-01T10:00:00.000Z';
@@ -36,7 +34,12 @@ const cuota = (id, name, extra = {}) => ({
   id, name, customerId: 5, customerName: 'Los Olivos', city: 'Getafe', contractRef: null, estado: 'toca', state: extra.estado || 'toca', periodStart: '2026-01-01', periodEnd: '2026-12-31',
   dueOn: '2025-12-25', alsoDue: 0, amount: { base: '100.00', vat: '21.00', total: '121.00' }, updatedAt: V1, ...extra,
 });
-const OPCIONES = { estado: [['toca', 3], ['falta_algo', 1], ['esperando_revision', 1], ['aun_no', 1]].map(([valor, n]) => ({ valor, nombre: valor, n })), clientes: [], poblaciones: [] };
+const OPCIONES = { estado: [
+  ['toca', 3],
+  ['falta_algo', 1],
+  ['esperando_revision', 1],
+  ['aun_no', 1],
+].map(([valor, n]) => ({ valor, nombre: valor, n })), clientes: [], poblaciones: [] };
 const TRES = () => [cuota(1, 'Tienda'), cuota(2, 'Nave', { amount: { base: '50.10', vat: '10.52', total: '60.62' } }), cuota(3, 'Portal')];
 const PERIODO = { periodStart: '2026-01-01', periodEnd: '2026-12-31' };
 const ficha = (state, invoice = null, extra = {}) => ({ today: HOY, blockedBy: null, amount: { base: '100.00', vat: '21.00', total: '121.00', currency: 'EUR' }, updatedAt: V1, periods: [{ ...PERIODO, state, dueOn: null, sortOn: null, invoice }], ...extra });

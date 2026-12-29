@@ -13,27 +13,24 @@ import { abrirElCandado } from './_candado-de-la-cuota.mjs';
 
 abrirElCandado();
 
-const LISTA = 'src/modules/maintenance/domain/cuotasPorFacturar.ts';
-const FILTROS = 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts';
-const RUTAS = 'src/modules/maintenance/app/routes/maintenance.routes.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RUTAS, de: "router.get('/cuotas', soloConMantenimientos, requireRole('admin'),", a: "router.get('/cuotas', requireRole('admin'), soloConMantenimientos,", cae: 'SCRUM-2198ar S1' },
-  { fichero: RUTAS, de: "router.get('/cuotas', soloConMantenimientos, requireRole('admin'),", a: "router.get('/cuotas', soloConMantenimientos,", cae: 'SCRUM-2198ar S1' },
-  { fichero: RUTAS, de: '!desde || !hasta || desde <= hasta', a: 'true', cae: 'SCRUM-2198ar S1' },
-  { fichero: FILTROS, de: 'zona), instalacionesParaFiltrar({ merchantId, parentId: null })', a: 'zona), instalacionesParaFiltrar({ parentId: null } as any)', cae: 'SCRUM-2198ar S2' },
-  { fichero: LISTA, de: "'toca', 'de_otro_ritmo', 'esperando_revision',", a: "'esperando_revision', 'de_otro_ritmo', 'toca',", cae: 'SCRUM-2198ar S3' },
-  { fichero: LISTA, de: 'if (!elegido && !cuota.faltaElPrimerDia) return null;', a: 'if (!elegido) return null;', cae: 'SCRUM-2198ar S3' },
-  { fichero: LISTA, de: "p.state === 'toca' && p !== elegido", a: "p.state === 'toca'", cae: 'SCRUM-2198ar S3' },
-  { fichero: LISTA, de: 'return ERROR_TIPO_IVA_NO_EMITIBLE;', a: 'return null;', cae: 'SCRUM-2198ar S3' },
-  { fichero: LISTA, de: 'if (!hayLineasFacturables(lineas)) return ERROR_SIN_LINEAS;', a: '', cae: 'SCRUM-2198ar S3' },
-  { fichero: LISTA, de: "c.billWhen === 'tras_revision'", a: "c.billWhen === 'al_acabar'", cae: 'SCRUM-2198ar S3' },
-  { fichero: LISTA, de: 'throw new Error(`cuotasPorFacturar: no entiende la condición de ${k}`);', a: 'return true;', cae: 'SCRUM-2198ar S5' },
-  { fichero: LISTA, de: 'if (!(k in f)) throw new Error(`cuotasPorFacturar: no se ha leído la columna ${k}`);', a: '', cae: 'SCRUM-2198ar S5' },
-  { fichero: FILTROS, de: '(!desde || dia >= desde)', a: '(!desde || dia > desde)', cae: 'SCRUM-2198ar S6' },
-  { fichero: FILTROS, de: '(!hasta || dia <= hasta)', a: '(!hasta || dia < hasta)', cae: 'SCRUM-2198ar S6' },
-  { fichero: FILTROS, de: '(dia !== null && ', a: '(dia === null || ', cae: 'SCRUM-2198ar S6' },
-  { fichero: FILTROS, de: 'ESTADO_DE_CUOTA.indexOf(a.estado) - ESTADO_DE_CUOTA.indexOf(b.estado) || ', a: '', cae: 'SCRUM-2198ar S7' },
-  { fichero: LISTA, de: 'DE_UNA_CUOTA.includes(blockedBy) ? null : blockedBy', a: 'blockedBy', cae: 'SCRUM-2198ar S8' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.get('/cuotas', soloConMantenimientos, requireRole('admin'),", a: "router.get('/cuotas', requireRole('admin'), soloConMantenimientos,", cae: 'SCRUM-2198ar S1' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "router.get('/cuotas', soloConMantenimientos, requireRole('admin'),", a: "router.get('/cuotas', soloConMantenimientos,", cae: 'SCRUM-2198ar S1' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: '!desde || !hasta || desde <= hasta', a: 'true', cae: 'SCRUM-2198ar S1' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'zona), instalacionesParaFiltrar({ merchantId, parentId: null })', a: 'zona), instalacionesParaFiltrar({ parentId: null } as any)', cae: 'SCRUM-2198ar S2' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: "'toca', 'de_otro_ritmo', 'esperando_revision',", a: "'esperando_revision', 'de_otro_ritmo', 'toca',", cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (!elegido && !cuota.faltaElPrimerDia) return null;', a: 'if (!elegido) return null;', cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: "p.state === 'toca' && p !== elegido", a: "p.state === 'toca'", cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'return ERROR_TIPO_IVA_NO_EMITIBLE;', a: 'return null;', cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (!hayLineasFacturables(lineas)) return ERROR_SIN_LINEAS;', a: '', cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: "c.billWhen === 'tras_revision'", a: "c.billWhen === 'al_acabar'", cae: 'SCRUM-2198ar S3' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'throw new Error(`cuotasPorFacturar: no entiende la condición de ${k}`);', a: 'return true;', cae: 'SCRUM-2198ar S5' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'if (!(k in f)) throw new Error(`cuotasPorFacturar: no se ha leído la columna ${k}`);', a: '', cae: 'SCRUM-2198ar S5' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '(!desde || dia >= desde)', a: '(!desde || dia > desde)', cae: 'SCRUM-2198ar S6' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '(!hasta || dia <= hasta)', a: '(!hasta || dia < hasta)', cae: 'SCRUM-2198ar S6' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: '(dia !== null && ', a: '(dia === null || ', cae: 'SCRUM-2198ar S6' },
+  { fichero: 'src/modules/maintenance/domain/filtrosDeMantenimiento.ts', de: 'ESTADO_DE_CUOTA.indexOf(a.estado) - ESTADO_DE_CUOTA.indexOf(b.estado) || ', a: '', cae: 'SCRUM-2198ar S7' },
+  { fichero: 'src/modules/maintenance/domain/cuotasPorFacturar.ts', de: 'DE_UNA_CUOTA.includes(blockedBy) ? null : blockedBy', a: 'blockedBy', cae: 'SCRUM-2198ar S8' },
 ];
 
 const HOY = '2026-12-28';
@@ -188,7 +185,12 @@ test('SCRUM-2198ar S6 · filtra por fechas (también solo «desde»), por estado
   assert.deepEqual(await da('?estado=falta_algo,aun_no'), [sinDia, bar]);
   assert.deepEqual([await da('?q=nandu'), await da('?q=c-' + abril), await da('?poblaciones='), await da('?poblacionTexto=lega')], [[bar], [abril], [bar], [abril]]);
   const cuentas = (await lista('?estado=toca&q=olivos')).opciones.estado.map((o) => [o.valor, o.n]);
-  assert.deepEqual(cuentas, [['toca', 2], ['falta_algo', 1], ['esperando_revision', 0], ['aun_no', 0]], 'cada filtro cuenta con los demás, no consigo mismo');
+  assert.deepEqual(cuentas, [
+    ['toca', 2],
+    ['falta_algo', 1],
+    ['esperando_revision', 0],
+    ['aun_no', 0],
+  ], 'cada filtro cuenta con los demás, no consigo mismo');
 });
 
 test('SCRUM-2198ar S7 · primero lo que toca, y de eso lo más atrasado; o por cliente; de 200 en 200', async () => {
