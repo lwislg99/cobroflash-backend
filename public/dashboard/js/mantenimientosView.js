@@ -149,7 +149,7 @@
     visita: 'Visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     tipo: 'Tipo', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     buscar: 'Buscar', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
-    queBuscar: 'Alarma, cliente, abonado o dirección', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    queBuscar: 'Alarma, cliente o contrato', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     masFiltros: 'Más filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     masFiltrosPuestos: 'Más filtros · {n}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     menosFiltros: 'Menos filtros', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)

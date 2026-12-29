@@ -28,6 +28,3 @@ En `public/dashboard/js/mantenimientosView.js`.
 |---|---|
 | `sinFecha` | Sin fecha |
 | `cuantasSinFecha` | {n} sin fecha |
-| `queBuscar` | Alarma, cliente, abonado o dirección |
-
-`queBuscar` sustituye al texto firmado en el comentario 25190.
