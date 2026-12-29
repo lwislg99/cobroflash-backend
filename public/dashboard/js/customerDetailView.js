@@ -479,6 +479,42 @@ const EQUIPOS_CLIENTE = {
 if (typeof window !== 'undefined') window.equiposCliente = EQUIPOS_CLIENTE;
 
 /**
+ * SCRUM-2198as · LO QUE SE VA CON UNA INSTALACIÓN: sus detectores, su revisión y su cuota. Solo con los mantenimientos encendidos en
+ * esa empresa; apagados no se pide nada y la pregunta es la de siempre.
+ */
+const BORRAR_INSTALACION = {
+  TEXTOS: {
+    tambien: 'También se borra: {que}.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    unDetector: '1 detector', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    variosDetectores: '{n} detectores', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    unaRevision: 'su revisión', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    variasRevisiones: 'sus revisiones', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    cuota: 'su cuota', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    seConservan: 'Sus revisiones hechas se conservan.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+    conVisita: 'Esta instalación tiene una visita sin hacer. Termínala o archívala en Trabajos y vuelve a intentarlo.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
+  },
+  /** La ficha y la cuota de la instalación. Una revisión con historial no se borra: se cancela y se conserva. Un detector cuelga de otra y no tiene cuota: no se pide. */
+  async leer(id) {
+    const ficha = await apiRequest(`/admin/maintenance/instalaciones/${id}?historial=1`);
+    const hechas = ficha.plans.filter((p) => p.hasHistory).length;
+    const cuota = ficha.parentId ? null : (await apiRequest(`/admin/maintenance/instalaciones/${id}/cuota`)).fee;
+    return { detectores: ficha.elements.length, revisiones: ficha.plans.length - hechas, hechas, cuota: Boolean(cuota), visita: ficha.plans.some((p) => p.openVisit) };
+  },
+  /** La pregunta firmada, con lo suyo detrás del nombre. Sin nada suyo, la firmada tal cual. */
+  pregunta(firmada, { detectores, revisiones, hechas, cuota }) {
+    const T = BORRAR_INSTALACION.TEXTOS;
+    const que = [
+      detectores && (detectores === 1 ? T.unDetector : T.variosDetectores.replace('{n}', detectores)),
+      revisiones && (revisiones === 1 ? T.unaRevision : T.variasRevisiones),
+      cuota && T.cuota,
+    ].filter(Boolean);
+    const suyo = [que.length && T.tambien.replace('{que}', new Intl.ListFormat('es').format(que)), hechas && T.seConservan].filter(Boolean);
+    return firmada.replace('"{nombre}"?', () => ['"{nombre}"?', ...suyo].join(' '));
+  },
+};
+if (typeof window !== 'undefined') window.borrarInstalacion = BORRAR_INSTALACION;
+
+/**
  * Pinta la pestaña en `card`, con la forma y las clases de «Sitios» (`sitios-cliente__*`), sin hoja
  * nueva: alta y edición en el mismo formulario encima de la lista; borrar, solo admin y preguntando
  * (como «Documentos»). Todo con `textContent`: los datos los escribe el profesional.
@@ -575,7 +611,28 @@ function montarEquiposDelCliente(card, customerId, viva) {
   }
 
   function borrar(q, nombre, b) {
+    if (window.appMantenimientosEncendidos === true) { mirarYBorrar(q, nombre, b); return; }
     if (!window.confirm(E.rellenar(T.confirmarBorrar, { nombre }))) return;
+    quitar(q, b);
+  }
+
+  /** SCRUM-2198as · con los mantenimientos encendidos se mira antes qué se va con ella, y con una visita sin hacer ni se pregunta. */
+  function mirarYBorrar(q, nombre, b) {
+    b.disabled = true;
+    avisar('');
+    BORRAR_INSTALACION.leer(q.id).then((suyo) => {
+      if (!viva()) return;
+      b.disabled = false;
+      if (suyo.visita) avisar(BORRAR_INSTALACION.TEXTOS.conVisita);
+      else if (window.confirm(E.rellenar(BORRAR_INSTALACION.pregunta(T.confirmarBorrar, suyo), { nombre }))) quitar(q, b);
+    }, (err) => {
+      if (!viva()) return;
+      b.disabled = false;
+      if (!(err && err.handled)) avisar(window.mensajeParaPersona(err, T.generico));
+    });
+  }
+
+  function quitar(q, b) {
     b.disabled = true;
     avisar('');
     apiRequest(`/admin/customers/${customerId}/equipos/${q.id}`, { method: 'DELETE' }).then(() => {
@@ -584,6 +641,7 @@ function montarEquiposDelCliente(card, customerId, viva) {
       if (!viva()) return;
       b.disabled = false;
       if (err && err.handled) return;
+      if (err && err.code === 'instalacion_con_visita') { avisar(BORRAR_INSTALACION.TEXTOS.conVisita); return; } // SCRUM-2198as: se creó mientras se preguntaba
       avisar(window.mensajeParaPersona(err, T.generico));
     });
   }

@@ -176,6 +176,7 @@
     aPuntoDetalle: 'Vence en los próximos 30 días', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     masAdelante: 'Más adelante', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     pausada: 'En pausa', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    sinFecha: 'Sin fecha', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
     conVisita: 'Con visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     sinVisita: 'Sin visita', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     elPropietario: 'El propietario', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
@@ -191,6 +192,7 @@
     ningunaVencida: 'Ninguna vencida', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     cuantasAPunto: '{n} a punto', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     cuantasMasAdelante: '{n} más adelante', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    cuantasSinFecha: '{n} sin fecha', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414)
     verUna: 'Ver 1 revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     verVarias: 'Ver {n} revisiones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     verUnaInstalacion: 'Ver 1 instalación', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
@@ -514,7 +516,7 @@
   };
   /** El servidor manda códigos donde no hay un nombre escrito por nadie: el nombre lo pone la pantalla. */
   const NOMBRES = {
-    estado: { pasa_del_maximo: FILTROS.plazoSuperado, vencida: FILTROS.vencida, a_punto: FILTROS.aPunto, mas_adelante: FILTROS.masAdelante, en_pausa: FILTROS.pausada, ...window.cuotasPorFacturar.estados },
+    estado: { pasa_del_maximo: FILTROS.plazoSuperado, vencida: FILTROS.vencida, a_punto: FILTROS.aPunto, mas_adelante: FILTROS.masAdelante, en_pausa: FILTROS.pausada, sin_fecha: FILTROS.sinFecha, ...window.cuotasPorFacturar.estados },
     visita: { sin: FILTROS.sinVisita, con: FILTROS.conVisita },
     tecnicos: { 0: FILTROS.elPropietario },
     poblaciones: { '': FILTROS.sinPoblacion },
@@ -672,19 +674,21 @@
         if (d.alResponder) { d.alResponder(); return; } // las fechas no tienen opciones, pero su hoja dice cuántas hay
         const suyas = (r.opciones && r.opciones[k]) || [];
         const lista = suyas.map((o) => ({ valor: String(o.valor), nombre: nombreDe(k, String(o.valor), o.nombre), detalle: k === 'estado' ? DETALLES[o.valor] : '', n: o.n }));
+        if (k === 'estado' && (r.sinFecha || d.elegidos.has('sin_fecha'))) lista.push({ valor: 'sin_fecha', nombre: FILTROS.sinFecha, detalle: '', n: r.sinFecha || 0 }); // solo si hay
         lista.forEach((o) => { if (d.elegidos.has(o.valor)) d.elegidos.set(o.valor, o.nombre); });
         d.ponerOpciones(lista);
       });
       pintarPuestos();
       cuerpo.replaceChildren();
       barra.hidden = !r.total && !hayFiltros(clave);
+      if (r.sinFecha) barra.hidden = false; // hay alarmas, aunque a ninguna se le haya puesto fecha
       if (barra.hidden) { cuerpo.appendChild(vacia()); return; }
       const caja = createElement('div', 'data-card mant-caja');
       const cabecera = createElement('div', 'mant-cabecera');
       cabecera.append(cifras(r, soloEstado, f.elegidos.estado), quitar);
       caja.appendChild(cabecera);
       cuerpo.appendChild(caja);
-      if (!r.total) { caja.appendChild(sinResultados()); return; }
+      if (!r.total) { caja.appendChild(hayFiltros(clave) ? sinResultados() : vacia()); return; }
       if (ordenes) {
         const orden = createElement('select', 'mant-orden');
         orden.setAttribute('aria-label', FILTROS.ordenar);
@@ -787,6 +791,7 @@
     abre.title = [nombre, i.customerName, direccion, r.city].filter(Boolean).join(' · '); // en la fila se recorta
     const cuando = r.active === false
       ? createElement('span', 'badge badge-slate', TEXTOS.enPausa)
+      : !r.nextDueOn ? createElement('span', 'mant-cuanto', FILTROS.sinFecha) // una instalación sin ninguna revisión: su ficha se abre y se le pone
       : createElement('span', 'mant-cuanto' + (r.nextDueOn < hoy ? ' mant-cuanto--vencida' : ''), cuantoFalta(r.nextDueOn, hoy));
     const visita = celda('mant-td-visita');
     const accion = celda('mant-td-accion');
@@ -804,7 +809,7 @@
         accion.appendChild(botonDeVisita(r, nombre));
         return;
       }
-      if (r.active === false) return;
+      if (r.active === false || !r.nextDueOn) return;
       const raya = createElement('span', 'mant-raya', '–');
       raya.setAttribute('role', 'img');
       raya.setAttribute('aria-label', FILTROS.sinVisita);
@@ -849,7 +854,7 @@
     };
     pintarVisita();
     fila.append(
-      celda('mant-td-cuando', cuando, createElement('span', 'mant-segunda', enDia(r.nextDueOn))),
+      celda('mant-td-cuando', cuando, r.nextDueOn && createElement('span', 'mant-segunda', enDia(r.nextDueOn))),
       celda('mant-td-quien', abre, clienteYPoblacion(i.customerName, r.city)),
       celda('mant-td-poblacion', r.city || '', direccion && createElement('span', 'mant-segunda mant-una-linea', direccion)),
       celda('mant-td-revision', createElement('span', '', r.title), r.estado === 'pasa_del_maximo' && createElement('span', 'badge badge-red mant-superado', FILTROS.plazoSuperado)),
@@ -866,7 +871,7 @@
     const elegidas = filtros.vence.elegidos.estado;
     const caja = createElement('div', 'mant-cuentas');
     const cifra = (k, texto) => {
-      const o = ((r.opciones && r.opciones.estado) || []).find((x) => x.valor === k);
+      const o = k === 'sin_fecha' ? { n: r.sinFecha || 0 } : ((r.opciones && r.opciones.estado) || []).find((x) => x.valor === k);
       const n = o ? o.n : 0;
       const puesta = elegidas.has(k);
       const b = boton('estado', createElement('button', `mant-cifra mant-cifra--${k}` + (n ? '' : ' mant-cifra--cero') + (elegidas.size && !puesta ? ' mant-cifra--apagada' : ''), texto(n)), () => soloEstado(k));
@@ -877,6 +882,7 @@
     cifra('vencida', (n) => (n ? (n === 1 ? FILTROS.unaVencida : poner(FILTROS.variasVencidas, { n })) : FILTROS.ningunaVencida));
     cifra('a_punto', (n) => poner(FILTROS.cuantasAPunto, { n }));
     cifra('mas_adelante', (n) => poner(FILTROS.cuantasMasAdelante, { n }));
+    if (r.sinFecha || elegidas.has('sin_fecha')) cifra('sin_fecha', (n) => poner(FILTROS.cuantasSinFecha, { n }));
     return caja;
   }
 

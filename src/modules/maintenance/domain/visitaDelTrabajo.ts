@@ -45,7 +45,7 @@ export async function instalacionDelTrabajo(job: { merchantId: number; equipment
 }
 
 /** Cerrojo por empresa (1759): quién cuelga de quién, qué plan hay y qué visita tiene se mira y se escribe sin que otro cambie entre medias. */
-const INSTALACIONES_LOCK_NS = 1759;
+export const INSTALACIONES_LOCK_NS = 1759;
 
 /**
  * Al volver a poner en curso una visita terminada: ¿se ha creado otra mientras tanto? Coge el MISMO cerrojo que «Crear

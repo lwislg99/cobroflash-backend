@@ -244,6 +244,10 @@ const BORRADOS_DECLARADOS = [
   'src/modules/maintenance/domain/importarInstalaciones.ts::equipment.deleteMany#1',
   'src/modules/maintenance/domain/importarInstalaciones.ts::equipment.deleteMany#2',
   'src/modules/maintenance/domain/importarInstalaciones.ts::maintenancePlan.deleteMany#1',
+  // SCRUM-2198as · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es el jefe quien borra a mano una instalación o un
+  // cliente: sus planes de REVISIÓN sin historial se van con ella (F1 del ensayo). No es el plan de la cuenta. Sin cron ni trial.
+  // Alta de piezas nuevas en la lista: SCRUM-1656 c.25120.
+  'src/modules/maintenance/domain/borrarRevisiones.ts::maintenancePlan.deleteMany#1',
   // SCRUM-2198u · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es ese mismo «Deshacer» manual, con los
   // sitios que creó esa importación y nadie ha editado ni usa. Encargo: frase del fundador del 27-dic-2026 (SCRUM-1656).
   'src/modules/maintenance/domain/importarInstalaciones.ts::customerSite.deleteMany#1',

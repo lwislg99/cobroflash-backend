@@ -9605,7 +9605,7 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
   .mant-cifra { white-space: nowrap; }
   .mant-cifra--vencida, .mant-cuentas__total { margin-right: auto; }
   .mant-orden { order: 1; max-width: 142px; margin-right: -4px; text-overflow: ellipsis; }
-  .mant-cifra--a_punto, .mant-cifra--mas_adelante { order: 3; font-size: 14px; }
+  .mant-cifra--a_punto, .mant-cifra--mas_adelante, .mant-cifra--sin_fecha { order: 3; font-size: 14px; }
   .mant-quitar { order: 4; margin-left: auto; }
   .mant-buscar::placeholder { font-size: 15px; }
   .mant-acciones { margin-top: 12px; }
