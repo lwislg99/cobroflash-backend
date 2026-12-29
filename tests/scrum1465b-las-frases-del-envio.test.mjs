@@ -6,7 +6,8 @@
 // tres pantallas la pintan tal cual (el presupuesto rápido, la ficha y la lista). Firmadas por el
 // orquestador en SCRUM-1465 (c.18357, y D re-firmada en c.18371):
 //
-//   A · no se sabe si salió  (Meta dice que no, no contesta, o no llegamos a mandarlo)
+//   A · no se sabe si salió  (Meta no contesta)
+//   N · no ha salido         (Meta dice que no, o no llegamos a mandarlo) — SCRUM-2202j
 //   C · tope diario del negocio
 //   D · tope diario por cliente
 //   E · el cliente está dado de baja
@@ -44,6 +45,10 @@ const { SEND_FAILURE_MESSAGES } = requiere('../dist/lib/sendOutcome.js');
 
 const TEL = '34000000001';
 const A = 'No sabemos si el WhatsApp ha salido. Pregúntale a tu cliente antes de volver a enviarlo.';
+// SCRUM-2202j · cambiado con el sí de Luis, 29-dic-2026 16:12:39Z, uuid 1518e370-7542-4c36-a085-71d8be2cc231, transmitido por el
+// orquestador: «sí, que el presupuesto diga que no ha salido cuando WhatsApp lo rechaza, cambia la prueba que espera la frase de la
+// duda y súbelo». Antes, estos casos esperaban la frase A. La N es la que ya daba el albarán (`SEND_FAILURE_MESSAGES`).
+const N = 'No se pudo enviar por WhatsApp. Copia el enlace y mándaselo por SMS o llámale.';
 const C = 'El WhatsApp no ha salido: has alcanzado el tope diario de mensajes. Vuelve a intentarlo mañana o envía el enlace por email.';
 const E = 'El WhatsApp no ha salido: este cliente pidió no recibir tus mensajes por WhatsApp. Envíale el enlace por email o SMS.';
 const D = 'El WhatsApp no ha salido: YaQu limita los mensajes diarios a un mismo cliente para no saturarlo. Vuelve a intentarlo mañana o envía el enlace por email.';
@@ -106,7 +111,7 @@ const laBaja = { 'customer.findMany': () => [{ phone: TEL, mobile: null }] };
 const elTopeDelNegocio = { 'whatsAppMessage.count': (a) => (a?.where?.customerId ? 0 : 100) };
 const elTopePorCliente = { 'whatsAppMessage.count': (a) => (a?.where?.customerId ? 3 : 0) };
 const metaDiceQueNo = { ok: false, via: 'template', error: { error: { message: '(#131026) Message undeliverable', code: 131026 } } };
-const metaNoContesta = { ok: false, via: 'template', error: 'timeout of 10000ms exceeded' };
+const metaNoContesta = { ok: false, via: 'template', error: 'timeout of 10000ms exceeded', desenlace: 'sin_respuesta' };
 
 test('SCRUM-1465 · frases · SUELO: sin nada que lo impida el WhatsApp sale y no hay frase de fallo', async () => {
   const r = await enviar();
@@ -127,10 +132,10 @@ test('SCRUM-1465 · frases · C: con el tope diario del negocio se lee la frase 
   assert.equal(r.cuerpo.message, C);
 });
 
-test('SCRUM-1465 · frases · 🔴 A: Meta dice que no → la persona NO lee el texto de Meta', async () => {
+test('SCRUM-1465 · frases · 🔴 N: Meta dice que no → la persona NO lee el texto de Meta', async () => {
   const r = await enviar({ meta: metaDiceQueNo });
-  noSalio(r, 'whatsapp_send_failed');
-  assert.equal(r.cuerpo.message, A);
+  noSalio(r, 'whatsapp_no_salio');
+  assert.equal(r.cuerpo.message, N);
   assert.ok(!r.cuerpo.message.includes('131026') && !r.cuerpo.message.includes('undeliverable'),
     '🔴 el texto de Meta, en inglés y con su código, ha llegado a la frase que lee el profesional');
   assert.deepEqual(r.cuerpo.detail, metaDiceQueNo.error, '🔴 el motivo de Meta se ha PERDIDO: tiene que seguir en `detail`');
@@ -145,12 +150,12 @@ test('SCRUM-1465 · frases · 🔴 A: Meta no contesta a tiempo → no se afirma
     '🔴 se manda reintentar un envío que puede haber salido: el cliente lo recibiría dos veces');
 });
 
-test('SCRUM-1465 · frases · A: si no llegamos a mandarlo ya no se dice que «WhatsApp rechazó el envío»', async () => {
+test('SCRUM-1465 · frases · N: si no llegamos a mandarlo ya no se dice que «WhatsApp rechazó el envío»', async () => {
   const r = await enviar({ meta: { ok: false, via: 'template', reason: 'not_configured' } });
-  noSalio(r, 'whatsapp_send_failed');
+  noSalio(r, 'whatsapp_no_salio');
   // La frase entera, por identidad: antes aquí se leía «…WhatsApp rechazó el envío…», y WhatsApp
   // no había rechazado nada.
-  assert.equal(r.cuerpo.message, A, '🔴 se culpa a WhatsApp de un envío que no llegó a intentarse');
+  assert.equal(r.cuerpo.message, N, '🔴 se culpa a WhatsApp de un envío que no llegó a intentarse');
 });
 
 test('SCRUM-1465 · frases · 🔴 las tres frases no llevan la palabra del documento, tampoco con un negocio de México', async () => {
@@ -159,7 +164,7 @@ test('SCRUM-1465 · frases · 🔴 las tres frases no llevan la palabra del docu
     (await enviar({ respuestas: elTopeDelNegocio, pais: 'MX' })).cuerpo.message,
     (await enviar({ meta: metaDiceQueNo, pais: 'MX' })).cuerpo.message,
   ];
-  assert.deepEqual(leidas, [E, C, A], '🔴 la frase cambia con el país: algo la está componiendo con la palabra del documento');
+  assert.deepEqual(leidas, [E, C, N], '🔴 la frase cambia con el país: algo la está componiendo con la palabra del documento');
   // Control del detector: ve la palabra de los dos países cuando está (SCRUM-237).
   assert.match('Hemos guardado tu presupuesto', /presupuesto|cotizaci/i);
   assert.match('Hemos guardado tu cotización', /presupuesto|cotizaci/i);

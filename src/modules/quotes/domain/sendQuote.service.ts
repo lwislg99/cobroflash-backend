@@ -29,7 +29,7 @@ export type SendQuoteResult =
         | 'daily_cap' | 'customer_daily_cap' | 'whatsapp_send_failed'
         | 'ventana_cerrada'; // SCRUM-195: se decidió NO mandar, no es que fallara
       error?: unknown;
-      seguroQueNo?: true }; // SCRUM-2202i: no llegó a intentarse. Sin esto, `whatsapp_send_failed` es «no se sabe»
+      seguroQueNo?: true }; // SCRUM-2202i y 2202j: se cortó antes, o WhatsApp lo rechazó. Sin esto, `whatsapp_send_failed` es «no se sabe»
 
 export async function sendQuoteWhatsAppToCustomer(
   quoteId: number,
@@ -134,16 +134,19 @@ export async function sendQuoteWhatsAppToCustomer(
   // Ya hay uno igual: si salió, se contesta lo mismo que contestó él, y su apunte ya está hecho.
   if (envio.repetido && envio.elPrimero === 'salio') return { ok: true, sent: true, to, quoteId: quote.id };
   const result = envio.repetido ? { ok: false, reason: envio.motivo, error: 'envio_repetido' } : envio.resultado;
+  // SCRUM-2202j · cómo acabó ESTE envío, o el primero si es una repetición. Con dos intentos (texto y plantilla), si uno
+  // quedó sin respuesta la duda manda sobre el motivo del otro.
+  const como = envio.repetido ? envio.elPrimero : comoAcaboElWhatsApp(envio.resultado);
 
   if (!result.ok) {
     const reason = (result as { reason?: string }).reason;
-    if (reason === 'demo_safe_numbers' || reason === 'wa_opt_out' ||
+    if (como !== 'sin_respuesta' && (reason === 'demo_safe_numbers' || reason === 'wa_opt_out' ||
         reason === 'daily_cap' || reason === 'customer_daily_cap' ||
-        reason === 'ventana_cerrada') { // SCRUM-195: motivo propio, con su copy aprobado
+        reason === 'ventana_cerrada')) { // SCRUM-195: motivo propio, con su copy aprobado
       return { ok: false, sent: false, reason };
     }
     console.error('[sendQuote] Error de Meta API:', (result as { error?: unknown }).error);
-    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: (result as { error?: unknown }).error };
+    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: (result as { error?: unknown }).error, ...(como === 'no_salio' ? { seguroQueNo: true as const } : {}) };
   }
 
   // SCRUM-1465 · EL MENSAJE YA SALIÓ. Lo que sigue es el apunte, y un apunte que falla no convierte
