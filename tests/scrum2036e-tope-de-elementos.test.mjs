@@ -18,18 +18,17 @@ const requiere = createRequire(import.meta.url);
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { pasaDelTope, TOPE_DE_ELEMENTOS: TOPE, CLAVES_DE_UNA_FICHA } = requiere('../dist/core/http/topeDeElementos.js');
 const AVISO = 'Has enviado demasiados datos de una vez. Divídelo en partes más pequeñas.';
-const FUENTE = 'src/core/http/topeDeElementos.ts';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: FUENTE, de: 'cuenta > tope', a: 'cuenta >= tope', cae: 'SCRUM-2036e T1' },
-  { fichero: FUENTE, de: '    for (const v of dentro) apuntar(v);\n', a: '', cae: 'SCRUM-2036e T1' },
-  { fichero: FUENTE, de: ' || dentro.length > CLAVES_DE_UNA_FICHA', a: '', cae: 'SCRUM-2036e T1' },
-  { fichero: FUENTE, de: 'dentro === actual || dentro.length > CLAVES_DE_UNA_FICHA', a: 'true', cae: 'SCRUM-2036e T1' },
-  { fichero: FUENTE, de: ' && !ArrayBuffer.isView(v)', a: '', cae: 'SCRUM-2036e T1' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: 'cuenta > tope', a: 'cuenta >= tope', cae: 'SCRUM-2036e T1' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: '    for (const v of dentro) apuntar(v);\n', a: '', cae: 'SCRUM-2036e T1' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: ' || dentro.length > CLAVES_DE_UNA_FICHA', a: '', cae: 'SCRUM-2036e T1' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: 'dentro === actual || dentro.length > CLAVES_DE_UNA_FICHA', a: 'true', cae: 'SCRUM-2036e T1' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: ' && !ArrayBuffer.isView(v)', a: '', cae: 'SCRUM-2036e T1' },
   { fichero: 'src/app.ts', de: 'app.use(topeDeElementos);', a: '', cae: 'SCRUM-2036e T2' },
-  { fichero: FUENTE, de: '(req as { rawBody?: unknown }).rawBody !== undefined || ', a: '', cae: 'SCRUM-2036e T3' },
-  { fichero: FUENTE, de: 'TOPE_DE_ELEMENTOS = 20_000', a: 'TOPE_DE_ELEMENTOS = 10_000', cae: 'SCRUM-2036e T4' },
-  { fichero: FUENTE, de: '    message:', a: '    mensaje:', cae: 'SCRUM-2036e T6' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: '(req as { rawBody?: unknown }).rawBody !== undefined || ', a: '', cae: 'SCRUM-2036e T3' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: 'TOPE_DE_ELEMENTOS = 20_000', a: 'TOPE_DE_ELEMENTOS = 10_000', cae: 'SCRUM-2036e T4' },
+  { fichero: 'src/core/http/topeDeElementos.ts', de: '    message:', a: '    mensaje:', cae: 'SCRUM-2036e T6' },
 ];
 
 // ── por HTTP, contra la app real. Antes del primer test: con `--test-force-exit`, un `await` entre dos deja sin correr los de abajo ──
@@ -119,7 +118,7 @@ test('SCRUM-2036e T4 · 🔴 cada importador, con el fichero más grande que adm
   assert.deepEqual([dos.status, dos.json], [409, { error: 'fichero_distinto' }], 'ha llegado al importador, que mira la huella');
 });
 
-test('SCRUM-2036e T5 · un cuerpo grande contra una lista sin tope: UN rechazo, sin validar y sin gastar memoria', async () => {
+test('SCRUM-2036e T5 · lo que pasa del tope se rechaza una vez y no llega a validarse', async () => {
   const esquemas = requiere('../dist/core/validation/schemas.js');
   const cuerpo = { name: 'A', tags: lista(100_000) };
   v8.setFlagsFromString('--expose_gc');
