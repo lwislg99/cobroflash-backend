@@ -1948,6 +1948,7 @@ La mitad de pantalla de 2198at. Todo detrás de `MAINTENANCE_ENABLED`, sin cambi
 - **Dice cuántas instalaciones usan la lista**, y cuántas de ellas en pausa: `GET /listas` añade `usedBy: { installations, paused }` a cada lista propia.
 - **`POST /admin/maintenance/listas/:id/archivar`**, por empresa y solo administrador. 200 `{ id, archivedAt }`; repetirlo contesta lo mismo. Si la usa alguna
   instalación, `409 lista_en_uso { installations, paused }`. Pone `archivedAt` y no borra nada. Una en pausa también cuenta: se reanuda con un botón.
+  La revisión que se conserva de una instalación borrada (2198as) no cuenta.
 - **Dentro de los dos cerrojos**, el de los planes (1759) y el de las listas (1758): ni un alta ni un Excel le cuelgan una revisión entre contarlas y archivarla.
   Comprobado contra Postgres en los dos sentidos.
 - **Quién mira `archivedAt`:** la lista de listas, el tope de veinte, copiar, editar, crear un plan y el Excel. No lo miran la visita ni el filtro por nombre, así

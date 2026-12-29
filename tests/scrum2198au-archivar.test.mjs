@@ -20,13 +20,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'if (suya.archivedAt) return suya; // el segundo toque, o el reintento de uno que sí llegó\n', a: '', cae: 'SCRUM-2198au A3' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: "if (uso.installations > 0) throw new Rechazo(409, { error: 'lista_en_uso', details: uso });", a: '', cae: 'SCRUM-2198au A4' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'if (uso.installations > 0) throw', a: 'if (uso.installations - uso.paused > 0) throw', cae: 'SCRUM-2198au A4' },
-  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { merchantId, checklistId: { in: ids } }, select: { checklistId: true, active: true }', a: 'where: { checklistId: { in: ids } }, select: { checklistId: true, active: true }', cae: 'SCRUM-2198au A5' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'where: { merchantId, checklistId: { in: ids }, equipmentId', a: 'where: { checklistId: { in: ids }, equipmentId', cae: 'SCRUM-2198au A5' },
+  { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'checklistId: { in: ids }, equipmentId: { not: null } }', a: 'checklistId: { in: ids } }', cae: 'SCRUM-2198au A4' },
   { fichero: 'src/modules/maintenance/app/routes/maintenance.routes.ts', de: 'usedBy: uso(l.id)', a: 'usedBy: uso(listas[0].id)', cae: 'SCRUM-2198au A5' },
 ];
 
 const A = 7, B = 8, APAGADA = 9;
 let T, borrados;
-const casa = (f, where) => Object.entries(where).every(([k, c]) => (c !== null && typeof c === 'object' ? c.in.includes(f[k]) : f[k] === c));
+const casa = (f, where) => Object.entries(where).every(([k, c]) => (c !== null && typeof c === 'object' ? ('in' in c ? c.in.includes(f[k]) : f[k] !== c.not) : f[k] === c));
 const elige = (f, select) => f && Object.fromEntries(Object.keys(select).map((k) => [k, structuredClone(f[k] ?? null)]));
 const doble = {
   'merchant.findUnique': ({ where }) => ({ id: where.id, country: 'ES', timezone: null, flags: where.id === APAGADA ? {} : { MAINTENANCE_ENABLED: true } }),
@@ -64,7 +65,7 @@ const lista = (id, merchantId = A) => ({
   id, merchantId, name: `Lista ${id}`, equipmentType: null, intervalMonths: 12, maxIntervalMonths: null, standardRef: null, standardDate: null, version: 1,
   items: [{ id: 'uno', seccion: 'Equipo', texto: 'Se mira', ambito: 'instalacion' }], archivedAt: null, updatedAt: new Date(0),
 });
-const plan = (checklistId, active = true, merchantId = A) => ({ id: 100 + T.maintenancePlan.length, merchantId, checklistId, active });
+const plan = (checklistId, active = true, merchantId = A) => ({ id: 100 + T.maintenancePlan.length, merchantId, checklistId, active, equipmentId: 500 + T.maintenancePlan.length });
 const archivada = (id) => T.maintenanceChecklist.find((l) => l.id === id).archivedAt;
 
 test.beforeEach(() => {
@@ -108,7 +109,7 @@ test('SCRUM-2198au A4 · 🔴 si la usa una instalación, 409 y dice cuántas; u
   T.maintenancePlan = T.maintenancePlan.filter((p) => !p.active);
   assert.deepEqual(await archivar(1), [409, { error: 'lista_en_uso', details: { installations: 1, paused: 1 } }]);
   assert.equal(archivada(1), null);
-  T.maintenancePlan = [plan(2)]; // la usa otra lista
+  T.maintenancePlan = [plan(2), { ...plan(1, false), equipmentId: null }]; // otra lista, y la revisión que se conserva de una instalación borrada
   assert.equal((await archivar(1))[0], 200);
 });
 

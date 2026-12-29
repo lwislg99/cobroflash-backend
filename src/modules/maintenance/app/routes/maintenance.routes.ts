@@ -179,10 +179,11 @@ const editarListaSchema = z.strictObject({
 
 /**
  * SCRUM-2198au · Cuántas instalaciones usan cada lista, y cuántas de ellas en pausa. Una en pausa también la usa: se reanuda con un
- * botón y su próxima visita sale de ahí. Hay un plan por instalación y lista.
+ * botón y su próxima visita sale de ahí. Hay un plan por instalación y lista. El que se conserva de una instalación borrada (2198as) ya no
+ * cuelga de ninguna: no cuenta.
  */
 async function usoDeListas(db: Pick<Prisma.TransactionClient, 'maintenancePlan'>, merchantId: number, ids: number[]) {
-  const planes = await db.maintenancePlan.findMany({ where: { merchantId, checklistId: { in: ids } }, select: { checklistId: true, active: true } });
+  const planes = await db.maintenancePlan.findMany({ where: { merchantId, checklistId: { in: ids }, equipmentId: { not: null } }, select: { checklistId: true, active: true } });
   return (id: number) => {
     const suyos = planes.filter((p) => p.checklistId === id);
     return { installations: suyos.length, paused: suyos.filter((p) => !p.active).length };
