@@ -9673,6 +9673,95 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
   .cuota > .mant-acciones > .btn, .cuota-form > .btn { flex: 1 1 130px; justify-content: center; justify-self: stretch; }
 }
 
+/* SCRUM-2198ar · las cuotas que toca facturar: la lista con casillas, lo elegido abajo y el repaso con su resultado por fila. */
+.mant-filtros--cuotas { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.mant-pantalla .cuotas-aviso { margin: 0 16px 12px; border-radius: var(--r-sm); }
+.cuotas-repaso > .cuotas-aviso { margin: 0 0 16px; }
+.mant-cifra--toca { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
+.cuotas-todas { margin: 0 16px; font-weight: 500; }
+.cuotas-th-casilla { width: 52px; }
+.cuotas-th-periodo { width: 128px; }
+.mant-tabla--cuotas .mant-th-poblacion { width: 12%; }
+.cuotas-th-estado { width: 23%; }
+.cuotas-th-importe { width: 112px; }
+.cuotas-th-accion { width: 116px; }
+.cuotas-th-resultado { width: 30%; }
+.mant-tabla .cuotas-th-importe, .mant-tabla .cuotas-td-importe { text-align: right; }
+.cuotas-td-periodo, .cuotas-td-importe { font-variant-numeric: tabular-nums; }
+.cuotas-td-importe { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.mant-tabla--cuotas td.cuotas-td-casilla { padding: 0; }
+.cuotas-casilla { position: relative; z-index: 1; justify-content: center; width: 52px; min-height: 52px; } /* encima de «abrir», que ocupa la fila entera */
+.mant-tabla .cuotas-tr--elegida, .mant-tabla .cuotas-tr--elegida:hover { background: var(--brand-tint); }
+.cuotas-estado { font-weight: 600; color: var(--ink); }
+.cuotas-estado--aun_no, .cuotas-estado--cerrada { font-weight: 500; color: var(--muted); }
+.cuotas-estado--falta_algo { color: var(--danger-ink); }
+.cuotas-marcar { padding-top: 8px; }
+.cuotas-marcar > p { margin: 0 0 8px; }
+.cuotas-marcar__motivo { max-width: 70ch; font-size: 14px; font-weight: 600; color: var(--ink); }
+.cuotas-marcar > .mant-acciones { justify-content: flex-start; margin-top: 12px; }
+.cuotas-barra { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding: 10px 16px; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--surface); }
+.cuotas-barra__dice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0 auto 0 0; font-size: 14px; color: var(--body); font-variant-numeric: tabular-nums; }
+.cuotas-barra__total { font-size: 20px; color: var(--ink); }
+.cuotas-barra .btn, .cuotas-repaso .btn { border-radius: var(--r-sm); }
+.cuotas-repaso > .mant-ficha-titulo { margin: 0 0 4px; }
+.cuotas-repaso > .mant-ayuda { margin: 0 0 16px; font-size: 14px; }
+.cuotas-nombre { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.cuotas-td-resultado:has(.cuota-fila__quitar) { text-align: right; }
+.cuotas-td-resultado > .mant-crear { margin-top: 6px; }
+.cuotas-paso { display: block; font-weight: 600; color: var(--ink); }
+.cuotas-paso--cola, .cuotas-paso--emitiendo, .cuotas-paso--mirando { font-weight: 500; color: var(--muted); }
+.cuotas-paso--emitida, .cuotas-paso--ya { color: var(--ok-ink); }
+.cuotas-paso--no { color: var(--danger-ink); }
+.cuotas-paso--duda { color: #92400e; }
+.cuotas-numero { font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--body); }
+.mant-pantalla .cuotas-numero--abre { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; color: var(--brand-tint-ink); cursor: pointer; }
+.cuotas-numero--abre:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cuotas-numero--abre:focus-visible { outline: none; border-radius: var(--r-sm); box-shadow: var(--ring); }
+.cuotas-marcha:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 12px; }
+.cuotas-marcha__dice { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cuotas-marcha > .cuotas-marcha__dice:focus-visible { outline: none; box-shadow: none; }
+.cuotas-marcha > .progress { flex: 1 1 160px; }
+.cuotas-pie { padding: 16px; }
+@media (min-width: 641px) and (max-width: 1040px) {
+  .mant-filtros--cuotas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mant-filtros--cuotas > .filtro--buscar { grid-column: 1 / -1; }
+  .mant-filtros--cuotas > :nth-child(n + 2) { grid-column: span 2; }
+}
+@media (max-width: 1180px) {
+  .mant-tabla--cuotas:not(.mant-tabla--repaso) .mant-tr { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 0; padding: 12px 14px 12px 4px; }
+  .mant-tabla--cuotas .mant-tr > .cuotas-td-casilla { grid-column: 1; grid-row: 1 / span 3; }
+  .cuotas-casilla { width: 44px; min-height: 44px; margin-top: -10px; }
+  .mant-tabla--cuotas:not(.mant-tabla--repaso) .mant-tr > .mant-td-quien, .mant-tabla--cuotas .mant-tr > .cuotas-td-estado { grid-column: 2; padding-right: 12px; }
+  .mant-tabla--cuotas:not(.mant-tabla--repaso) .mant-tr > .cuotas-td-periodo { grid-column: 2; font-size: 13px; }
+  .mant-tabla--cuotas .mant-tr > .cuotas-td-estado { font-size: 13px; }
+  .mant-tabla--cuotas:not(.mant-tabla--repaso) .mant-tr > .cuotas-td-importe { grid-column: 3; grid-row: 1; }
+  .mant-tabla--cuotas .mant-tr > .mant-td-accion { grid-column: 3; grid-row: 2 / span 2; align-self: end; }
+  .mant-tabla--cuotas .mant-tr > .mant-td-accion:empty { display: none; }
+  .mant-tabla--repaso .mant-tr > .cuotas-td-importe { grid-column: 2; grid-row: 1; }
+  .mant-tabla--repaso .mant-tr > .mant-td-quien, .mant-tabla--repaso .mant-tr > .cuotas-td-periodo { grid-column: 1; }
+  .mant-tabla--repaso .mant-tr > .cuotas-td-periodo { font-size: 13px; }
+  .mant-tabla--repaso .mant-tr > .cuotas-td-resultado:has(.cuota-fila__quitar) { grid-column: 2; grid-row: 2; align-self: end; }
+  .mant-tabla--repaso .mant-tr > .cuotas-td-resultado:has(.cuotas-paso) { margin-top: 6px; }
+  .cuotas-paso { display: inline; margin-right: 8px; }
+  .cuotas-td-resultado > .mant-crear { display: block; }
+}
+@media (max-width: 640px) {
+  .mant-filtros--cuotas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .mant-filtros--cuotas > .filtro:last-child { grid-column: span 3; }
+  .mant-cifra--toca { margin-right: auto; }
+  .mant-cifra--falta_algo, .mant-cifra--esperando_revision, .mant-cifra--aun_no { order: 3; font-size: 14px; }
+  .mant-pantalla .cuotas-aviso { margin: 0 14px 12px; }
+  .cuotas-repaso > .cuotas-aviso { margin: 0 0 16px; }
+  .cuotas-todas { margin: 0 14px 4px; }
+  .cuotas-barra { margin-inline: -4px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .cuotas-barra__dice { flex-basis: 100%; justify-content: space-between; }
+  .cuotas-barra > .btn-primary { flex: 1; justify-content: center; }
+  .cuotas-marcha > .btn { flex: 1 1 100%; justify-content: center; }
+  .cuotas-marcar { padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .cuotas-marcar .btn { flex: 1 1 100%; justify-content: center; border-radius: var(--r-sm); }
+  .cuotas-marcar > .mant-acciones { flex-direction: column; }
+}
+
 /* SCRUM-2198q · «Traer de un Excel» (`traerInstalaciones.js`). Botones y cajas a radio 8, como el resto de «Mantenimientos»:
    Luis no quiere pastillas aquí. Los campos son los de `filtroDesplegable.js`. */
 .filtro__lista--unica .filtro__casilla { border-color: transparent; background: none; order: 3; }

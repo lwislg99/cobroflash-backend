@@ -1766,3 +1766,50 @@ Para facturar aún no hay pantalla. En la de la cuota (2198ak) cambian dos aviso
 - 🟠 Con «tras la revisión», una cuota más frecuente que las revisiones deja periodos esperando. Al guardarla no se avisa.
 - 🟠 Quien abra el candado añade una prueba de que no sale ninguno de los dos recordatorios: la de ahora solo mira que el fichero use los periodos.
 - 🟠 Las tres rutas aún no las usa ninguna pantalla: están en `scripts/_sin-consumir-declarados.json`.
+
+## 2198ar · Las cuotas que toca facturar, de toda la empresa
+
+**Puesto:** ayudante del orquestador · **Rama:** `scrum-2198ar-cuotas-por-facturar` · 29-dic-2026
+**Medido contra:** `origin/main` = `05edef6a02cea74d6a2d5c444bebcac4015da5fa` · 2026-12-29T10:25:18Z
+A9: comprobación → `tests/scrum2198ar-servidor.test.mjs`
+A9: comprobación → `tests/scrum2198ar-pantalla.test.mjs`
+A9: comprobación → `tests/scrum2198ar-postgres.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ar-servidor.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198ar-pantalla.test.mjs`
+**Skill UI:** cargada (`yaqu-premium-ui`)
+
+Las tres mutaciones que piden un Postgres delante están en `MUTACIONES_CON_BASE`, en `tests/scrum2198ar-postgres.test.mjs`. Se comprobaron a mano: caen.
+
+🔴 **SIGUE SIN EMITIR PARA NADIE.** `LOS_RECORDATORIOS_LAS_EXCLUYEN` no se toca: el servidor contesta `facturacion_no_disponible`, la pantalla lo dice arriba y el
+botón de emitir está apagado. Se puede repasar y marcar. Todo va detrás de `MAINTENANCE_ENABLED`, que está apagado.
+
+- **`GET /admin/maintenance/cuotas`**, solo lectura: cada instalación con un periodo, el más atrasado de los que tocan; si no toca ninguno, qué le pasa. Con el
+  interruptor apagado da 404 antes de mirar el rol; solo el administrador; de 200 en 200; por texto, estado, población, cliente y fechas (también solo «desde»).
+- **Qué toca lo decide `leerPeriodos`**, la misma lectura de quien factura, sin cambiarla. Se le da la empresa ya leída en cinco consultas como mucho. Si un día pide una
+  columna o una condición que aquí no está, la lista falla en vez de enseñar un estado equivocado.
+- **Pestaña «Cuotas»:** se filtra mientras se escribe, se eligen varias con su total y se repasan. Lo elegido aguanta los filtros y el «atrás».
+- **Una factura por instalación, en serie**, con la ruta que ya había y lo que se estaba viendo: periodo, total y versión. No hay emisión en bloque en el servidor.
+- **Se puede parar** entre una y otra. Salir de la pantalla también para.
+- **Solo se sigue con las demás si lo que falla es de ESA cuota.** Con cualquier otra respuesta la serie se para, y las que quedan siguen elegidas.
+- **Si no se sabe si salió**, se vuelve a leer su periodo, la serie se para y se ofrece repetir a mano. Repetirla no hace dos: el servidor contesta cuál tiene.
+- **«Ya facturado fuera de YaQu» y «No se cobra»**, en su fila, sin recargar y con «Deshacer».
+- No avisa a nadie y no hay nada automático. Sin cambios de esquema ni en el camino de emisión.
+- Medido con 2.500 instalaciones en Postgres local: 0,2 s la lista y cada filtro. Con todas las cuotas mensuales desde hace cinco años, 1 s.
+  Con las 2.500 del mismo cliente y revisiones de fuera, 0,2 s (eran 2 s): a cada instalación se le dan solo los apuntes de sus planes.
+- Textos, firmados en SCRUM-2198 comentario 25399: `docs/microcopy/2026-12-29-SCRUM-2198-cuotas-por-facturar.md`.
+
+**Pruebas que ya existían y a las que solo se añade:** las listas de `scrum389`, `scrum419` y `_banco-vistas`; y las tres rutas de la cuota pasan a `retiradas` en
+`scripts/_sin-consumir-declarados.json`, porque ya las usa una pantalla.
+
+### Límites
+
+- 🟠 Sale un periodo por instalación. Con varios atrasados se dice cuántos más hay, y se facturan volviendo a la lista.
+- 🟠 Si toca un periodo y hay otro MÁS ANTIGUO que no se puede facturar (espera su revisión, o es de antes de cambiar cada cuánto se cobra), el antiguo no se ve
+  aquí hasta que se factura o se marca el que toca. El servidor sí lo da al pedir los periodos de esa instalación, pero ninguna pantalla lo pinta.
+- 🟠 Marcar y deshacer no llevan versión. Antes de deshacer se vuelve a leer, y si la marca ya no es la que se puso no se quita. Quedan dos huecos: que otra persona
+  la cambie entre esa lectura y el guardado, o que haya puesto la misma. Marcar no lo mira antes: gana lo último que se guarda. Una factura no se pisa nunca.
+- 🟠 «Elegir las que se ven» son las cargadas: con más de 200, «Ver más» antes.
+- 🟠 Al marcar una, las cifras de arriba no cambian hasta volver a pedir la lista.
+- 🟠 Al recargar la página se pierde lo elegido. Lo ya emitido deja de salir en la lista.
+- 🟠 No avisa antes de emitir si al cliente le faltan datos fiscales: la ruta que emite tampoco lo mira.
+- 🟠 Si no hay red, «no consta que haya salido» puede leerse antes de que el servidor acabe. Por eso no dice «no ha salido».
