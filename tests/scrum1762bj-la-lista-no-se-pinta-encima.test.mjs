@@ -90,7 +90,9 @@ const CASOS = {
   técnicos: { pulsar: async (p) => { await p.clic(/^Técnicos$/); await p.marcar('checkbox'); await p.clic(/^Guardar$/); }, manda: 'PATCH /admin/jobs/9', bien: /^✓ Técnicos: Nuria$/, mal: GUARDAR },
   // «Pasar» no tiene aviso al salir bien, ni antes ni ahora.
   'pasar a otro técnico': { rol: 'tecnico', pulsar: async (p) => { await p.clic(/^Pasar a otro técnico$/); await p.marcar('radio'); await p.clic(/^Pasar$/); }, manda: 'POST /admin/jobs/9/pasar', bien: null, mal: GUARDAR },
-  'cobrar el resto': { job: { status: 'terminado', totalAceptado: 100, remaining: { amount: 100, currency: 'EUR' }, total: { amount: 100, currency: 'EUR' } }, pulsar: (p) => p.clic(/Cobrar el resto/), manda: 'POST /admin/jobs/9/collect-rest', bien: /^💰 Enlace de cobro enviado/, mal: /^No se pudo generar el cobro/ },
+  // SCRUM-2202k · sin respuesta clara. Fundador, 29-dic-2026 16:15:32.387Z, uuid 4245b0e7-9eee-4b0b-a95a-c72b94e31c76: «sí, que al cobrar un trabajo diga que no sabe
+  // si ha salido cuando se corta la conexión, cambia las pruebas que esperan la frase de antes y súbelo».
+  'cobrar el resto': { job: { status: 'terminado', totalAceptado: 100, remaining: { amount: 100, currency: 'EUR' }, total: { amount: 100, currency: 'EUR' } }, pulsar: (p) => p.clic(/Cobrar el resto/), manda: 'POST /admin/jobs/9/collect-rest', bien: /^💰 Enlace de cobro enviado/, mal: /^No sabemos si el cobro ha salido\. Míralo en Cobros antes de volver a intentarlo\.$/ },
 };
 async function mandar(cual, contesta) {
   const c = CASOS[cual];

@@ -1675,6 +1675,7 @@ function jobRow(j, container, equipo) {
         const firmado = data && typeof window.textoDeErrorDeFacturar === 'function'
           ? window.textoDeErrorDeFacturar(data, null) : null;
         if (firmado && firmado !== data.message) showToast(firmado, 'error');
+        else if (envioSinRespuestaClara(err)) showToast(ENVIO_NO_SE_SABE.cobro, 'warn'); // SCRUM-2202k · puede haber salido
         else avisoDeFallo('No se pudo generar el cobro', err);
         // SCRUM-1986m · los plazos ya no son los de esta fila: se recarga, para no volver a preguntar con otro importe.
         if (err && err.status === 409 && err.code === 'trabajo_cambiado' && b.isConnected !== false) { refresh(); return; }
