@@ -2004,3 +2004,37 @@ Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
 - La prueba contra Postgres va declarada en el inventario de lo que no corre sin banco (`scrum419`): pieza nueva, SCRUM-1656 c.25120.
 - 🟠 La fecha de la última revisión traída del Excel (`lastDoneOn`) no cuenta como historial: decidido por el orquestador.
 - 🟠 Lo que se conserva de una instalación borrada todavía no se puede consultar en ninguna pantalla: decidido por el orquestador.
+
+
+## 2198aw · Leer también listas en PDF (mitad servidor, apagado)
+
+**Puesto:** S4 · **Rama:** `scrum-2198aw-lista-en-pdf`, encima de la de 2198av · 29-dic-2026
+**Medido contra:** `origin/main` = `a618eb64f3a0f44dd0c3aa43cfe4949ece47fb33` · 2026-12-29T19:11:15Z
+A9: comprobación → `tests/scrum2198aw-lista-en-pdf.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198aw-lista-en-pdf.test.mjs`
+
+Autorización del fundador para la dependencia (29-dic-2026, SCRUM-2198 c.25420): «sí, añade a YaQu el lector gratuito de PDF pdfjs-dist, apagado, y prueba en
+este ordenador el lector gratuito de fotos tesseract.js con nuestra IA». Aquí entra solo lo primero, detrás de `MAINTENANCE_ENABLED`.
+
+- **La misma ruta**, `POST /admin/maintenance/listas/leer` con `{ fichero }`, admite un PDF con texto. Contesta lo mismo, con `origen: 'pdf'` y
+  `renglones: { leidos, sinColocar }`. En un PDF, `lineas` son los renglones del papel contados desde el principio.
+- **Dependencia**: `pdfjs-dist` 6.5.438, versión exacta, Apache-2.0. Arrastra una opcional nativa para dibujar (`@napi-rs/canvas`, MIT) que aquí no se usa ni se carga.
+  Pesan 37 y 38 MB. La auditoría no añade ningún aviso a los que ya había en `main`.
+- **Se carga solo al leer un PDF, en un hilo aparte** (`leerPdfEnHilo.ts`), con topes de tiempo, memoria, páginas (20), trozos y letras. Lo que se pasa se corta
+  y se dice. No se ejecuta nada del archivo, no se pide nada fuera y el hilo no recibe las claves del servidor. Dos a la vez; al siguiente, `lector_ocupado` (503).
+- **La colocación** (`colocarPdf.ts`) rehace renglones, celdas y columnas por su sitio en la hoja; qué es bloque y qué punto lo dicen las reglas de 2198av, a las que
+  se añaden títulos de columna («elemento revisado», «qué se hace»…) y el aviso de que una línea no sigue a la anterior.
+- **Nada se pierde en silencio**: encabezados y pies repetidos, texto escrito de lado y lo escrito en formularios o notas salen apartados. Si un renglón no acabara en
+  ningún sitio, saldría como `sin_colocar`. Lo prueban 400 hojas al azar.
+- **Lo que no está claro se pregunta**: `dos_columnas`, `bloque_dudoso`, `paginas_sin_texto`, `letras_sin_leer`, `pdf_incompleto`.
+- **Lo que no se lee dice qué es**: `pdf_sin_texto`, `archivo_con_contrasena`, `demasiadas_paginas`, `pdf_demasiado_grande`, `pdf_no_se_lee`, `lector_no_disponible`.
+- Medido fuera del repositorio con hojas inventadas, **a la primera y sin haberlas visto**: 257 de 283 puntos en doce hojas, 74 de 97 en otras tres y, ya corregido, 206 de
+  220 en diez nuevas (174 en su bloque). Con lo aprendido salen los 759 puntos de las 37 hojas del banco, pero esa cifra ya no es a ciegas.
+
+### Límites
+
+- 🟠 Las hojas de medir son inventadas. Faltan papeles de verdad, en blanco.
+- 🟠 Las frases sueltas (instrucciones, lema de la empresa, «Conforme») quedan como puntos de más: unas dos o tres por hoja, que hay que quitar.
+- 🟠 No se miran las rayas de las tablas: se deduce por los huecos. Un nombre de bloque escrito abajo de sus puntos se pregunta.
+- 🟠 Un papel escaneado con texto invisible debajo se lee con los fallos de ese texto, y no se avisa. Lo escrito fuera de la hoja no se lee.
+- 🟠 Un PDF estropeado por dentro, con su final en su sitio, puede leerse a medias sin aviso.

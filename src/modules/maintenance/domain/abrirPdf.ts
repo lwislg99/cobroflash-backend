@@ -2,6 +2,7 @@
 //
 // Abre un PDF en un hilo aparte y devuelve su texto con el sitio de cada trozo. El servidor no se para mientras tanto: si el
 // archivo tarda o pide demasiada memoria, se corta el hilo y se dice.
+import { tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import type { Colocado } from './colocarPdf';
 import type { EncargoAlHilo, RespuestaDelHilo } from './leerPdfEnHilo';
@@ -29,7 +30,7 @@ export async function abrirPdf(
   try {
     hilo = new Worker(require.resolve('./leerPdfEnHilo'), {
       workerData: encargo, transferList: [encargo.bytes.buffer as ArrayBuffer],
-      env: {}, // las claves del servidor no entran en el hilo
+      env: { TEMP: tmpdir(), TMPDIR: tmpdir() }, // las claves del servidor no entran en el hilo
       execArgv: deDesarrollo ? ['-r', 'ts-node/register/transpile-only'] : [],
       resourceLimits: { maxOldGenerationSizeMb: MEMORIA_DEL_HILO_MB, maxYoungGenerationSizeMb: 32 },
       stdout: true, stderr: true, // lo que imprima el lector no va al registro: puede llevar texto del archivo
