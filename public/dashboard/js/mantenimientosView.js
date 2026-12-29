@@ -680,7 +680,7 @@
         orden.addEventListener('change', () => { f.orden = orden.value; aplicar().then(() => enfocar(cuerpo.querySelector('.mant-orden'))); });
         cabecera.appendChild(orden);
       }
-      const anadir = pintarLista(caja, r);
+      const anadir = pintarLista(caja, r, pedir);
       let pagina = 1;
       if (r.total <= r.porPagina) return;
       const mas = botonVerMas(() => lee(pagina + 1).then((otra) => {
@@ -759,7 +759,7 @@
     return linea;
   }
 
-  function filaDeRevision(r, hoy) {
+  function filaDeRevision(r, hoy, recargar) {
     const i = r.installation || {};
     const nombre = i.name || r.title;
     const fila = createElement('tr', 'mant-tr');
@@ -791,13 +791,18 @@
       raya.setAttribute('role', 'img');
       raya.setAttribute('aria-label', FILTROS.sinVisita);
       visita.appendChild(raya);
-      const crear = boton('crear-visita', createElement('button', 'mant-crear', VISITA.crear), () => {
-        crear.disabled = true;
+      /** Lo que se abre desde la fila: una hoja en el móvil; si no, justo debajo. Una cosa cada vez. */
+      const enSuHueco = (b, titulo, llenar) => {
+        const botones = [crear, hecha];
+        botones.forEach((x) => { x.disabled = true; });
         const hueco = createElement('div', 'mant-visita__alta');
         let quitarHueco;
-        const cancelar = () => { quitarHueco(); crear.disabled = false; crear.focus(); };
-        if (window.innerWidth <= 640) quitarHueco = window.hojaInferior({ titulo: VISITA.crear, debajo: [nombre, i.customerName].filter(Boolean).join(' · '), contenido: [hueco], alCerrar: cancelar }).cerrar;
-        else {
+        const cancelar = () => { quitarHueco(); botones.forEach((x) => { x.disabled = false; }); b.focus(); };
+        if (window.innerWidth <= 640) {
+          const hoja = window.hojaInferior({ titulo, debajo: [nombre, i.customerName].filter(Boolean).join(' · '), contenido: [hueco], alCerrar: cancelar });
+          quitarHueco = () => { window.removeEventListener('popstate', hoja.cerrar); hoja.cerrar(); };
+          window.addEventListener('popstate', hoja.cerrar); // cuelga del `body`: con «atrás» se quedaría encima de la otra pantalla
+        } else {
           const debajo = createElement('tr', 'mant-tr-alta');
           const suCelda = celda('mant-td-alta', hueco);
           suCelda.colSpan = 6;
@@ -805,6 +810,9 @@
           fila.after(debajo);
           quitarHueco = () => debajo.remove();
         }
+        llenar(hueco, () => quitarHueco(), cancelar);
+      };
+      const crear = boton('crear-visita', createElement('button', 'mant-crear', VISITA.crear), () => enSuHueco(crear, VISITA.crear, (hueco, quitarHueco, cancelar) => {
         altaDeVisita(hueco, r, (nueva, yaEstaba) => {
           r.openVisit = nueva;
           r.technicians = nueva.tecnicos || [];
@@ -813,9 +821,13 @@
           window.showToast(yaEstaba ? VISITA.yaTenia : VISITA.creada, yaEstaba ? 'warn' : undefined);
           enfocar(accion.querySelector('button'));
         }, cancelar);
-      });
+      }));
+      const hecha = window.revisionDeFuera.boton(nombre, 'mant-accion rfuera-abrir', () => enSuHueco(hecha, window.revisionDeFuera.titulo, (hueco, quitarHueco, cancelar) => {
+        const quitarYRecargar = () => { quitarHueco(); recargar(fila); };
+        abrirDeFuera(hueco, r, quitarYRecargar, quitarYRecargar, cancelar, quitarHueco);
+      }));
       crear.setAttribute('aria-label', `${VISITA.crear}: ${nombre}`);
-      accion.appendChild(crear);
+      accion.append(crear, hecha);
     };
     pintarVisita();
     fila.append(
@@ -861,10 +873,19 @@
       error: TEXTOS.errorVence,
       vacia: () => vacio(TEXTOS.nadaQueVenza, TEXTOS.nadaQueVenzaAyuda, acciones(botonDeTraer(),
         boton('ir-instalaciones', createElement('button', 'btn btn-primary', TEXTOS.irAInstalaciones), () => irAPestana('instalaciones')))),
-      pintarLista(caja, r) {
+      pintarLista(caja, r, pedir) {
         const { t, cuerpo } = tabla([['mant-th-cuando', FILTROS.vence], ['', FILTROS.instalacionYCliente], ['mant-th-poblacion', FILTROS.poblacion],
           ['mant-th-revision', FILTROS.revision], ['mant-th-visita', FILTROS.visita], ['mant-th-accion', FILTROS.accion, true]]);
-        const anadir = (de) => cuerpo.append(...de.revisiones.map((x) => filaDeRevision(x, de.hoy)));
+        /** Con la fecha nueva esta revisión va en otro sitio, o fuera del filtro: se vuelve a pedir y se sigue por donde se iba. */
+        const recargar = (fila) => {
+          const n = [...cuerpo.children].indexOf(fila);
+          pedir().then(() => {
+            const filas = zona.querySelectorAll('.mant-tr');
+            const sigue = filas[Math.min(n, filas.length - 1)];
+            enfocar((sigue || zona).querySelector('.mant-abre, .mant-cifra'));
+          });
+        };
+        const anadir = (de) => cuerpo.append(...de.revisiones.map((x) => filaDeRevision(x, de.hoy, recargar)));
         anadir(r);
         caja.appendChild(t);
         return anadir;
@@ -889,7 +910,7 @@
   }
 
   /** La visita que ya hay, con su botón para abrirla; o «Crear visita». Nunca las dos: solo cabe una abierta. */
-  function visitaDe(plan, deQue) {
+  function visitaDe(plan, deQue, alCambiar, recargar) {
     const caja = createElement('div', 'mant-visita');
     const pintar = () => {
       caja.replaceChildren();
@@ -899,22 +920,40 @@
         caja.append(dice, botonDeVisita(plan, deQue));
         return;
       }
-      if (!plan.active) return;
       const hueco = createElement('div', 'mant-visita__alta');
+      const hecha = window.revisionDeFuera.boton(deQue, 'mant-accion rfuera-abrir', () => {
+        const botones = [...caja.children].filter((x) => x !== hueco);
+        botones.forEach((x) => { x.hidden = true; });
+        abrirDeFuera(hueco, plan, (nuevo) => { plan.hechasALaVista = true; alCambiar({ ...nuevo, hechasALaVista: true }, 'ya-hecha'); }, recargar,
+          () => { hueco.replaceChildren(); botones.forEach((x) => { x.hidden = false; }); hecha.focus(); });
+      });
+      if (!plan.active) { caja.append(hecha, hueco); return; } // en pausa no se crea visita, pero la que se hizo se apunta
       const crear = boton('crear-visita', createElement('button', 'btn btn-secondary', VISITA.crear), () => {
         crear.hidden = true;
+        hecha.hidden = true;
         altaDeVisita(hueco, plan, (visita, yaEstaba) => {
           plan.openVisit = visita;
           pintar();
           window.showToast(yaEstaba ? VISITA.yaTenia : VISITA.creada, yaEstaba ? 'warn' : undefined);
           enfocar(caja.querySelector('button'));
-        }, () => { hueco.replaceChildren(); crear.hidden = false; crear.focus(); });
+        }, () => { hueco.replaceChildren(); crear.hidden = false; hecha.hidden = false; crear.focus(); });
       });
       crear.setAttribute('aria-label', `${VISITA.crear}: ${deQue}`);
-      caja.append(crear, hueco);
+      caja.append(crear, hecha, hueco);
     };
     pintar();
     return caja;
+  }
+
+  /** SCRUM-2198ao · apuntar la que se hizo a distancia o en papel (`revisionDeFuera.js`). `alSalir`: antes de ir a la visita. */
+  function abrirDeFuera(hueco, plan, alApuntar, recargar, cancelar, alSalir) {
+    return window.revisionDeFuera.abrir(hueco, plan, {
+      hoy: hoyEnLaEmpresa(), alApuntar, recargar, cancelar, textos: VISITA,
+      verVisita: (jobId) => boton('ver-visita', createElement('button', 'mant-accion mant-accion--ver', VISITA.ver), () => {
+        if (alSalir) alSalir();
+        window.renderAppView('jobs-detail', { jobId });
+      }),
+    });
   }
 
   const FALLOS_DE_VISITA = { plan_paused: 'pausada', invalid_assignee: 'noPuedeIr', not_found: 'yaNoEsta', installation_not_found: 'yaNoEsta' };
@@ -1231,6 +1270,9 @@
   function pintarPlanes(zona, ficha) {
     const caja = createElement('section', 'customers-card mant-bloque');
     zona.appendChild(caja);
+    // Solo este bloque: en el de la cuota puede haber algo a medio escribir.
+    const recargar = () => apiRequest(`/admin/maintenance/instalaciones/${ficha.id}`).then((f) => { ficha.plans = f.plans; pintar(); },
+      (err) => { if (!(err && err.handled)) window.showToast(window.mensajeParaPersona(err, equipos().generico), 'error'); });
     const pintar = () => {
       caja.replaceChildren();
       caja.appendChild(createElement('h3', 'mant-titulo', TEXTOS.revisiones));
@@ -1240,7 +1282,7 @@
         ficha.plans = ficha.plans.map((x) => (x.id === nuevo.id ? { ...x, ...nuevo } : x)); // al guardar no vuelve la visita: se conserva
         pintar();
         enfocar(caja.querySelector(`[data-plan="${nuevo.id}"] [data-mant="${accion}"]`));
-      })));
+      }, recargar)));
       if (ficha.plans.length) caja.appendChild(lista);
       const hueco = createElement('div', '');
       const anadir = boton('anadir-revision', createElement('button', ficha.plans.length ? 'btn btn-secondary' : 'btn btn-primary', TEXTOS.anadirRevision), () => {
@@ -1257,7 +1299,7 @@
     pintar();
   }
 
-  function filaDePlan(p, alCambiar) {
+  function filaDePlan(p, alCambiar, recargar) {
     const li = createElement('li', 'sitios-cliente__fila');
     li.dataset.plan = String(p.id);
     const titulo = createElement('div', 'sitios-cliente__nombre mant-plan-titulo', p.title);
@@ -1293,7 +1335,10 @@
         .catch((err) => { if (!(err && err.handled)) window.showToast(fraseDelFallo(err), 'error'); });
     });
     acciones.append(cambiar, alternar);
-    li.append(visitaDe(p, p.title), acciones, hueco);
+    li.append(visitaDe(p, p.title, alCambiar, recargar), acciones, hueco, window.revisionDeFuera.hechas(p, {
+      alDeshacer: (nuevo) => alCambiar(nuevo, 'ya-hecha'), recargar,
+      verTrabajo: (jobId) => window.renderAppView('jobs-detail', { jobId }),
+    }));
     return li;
   }
 

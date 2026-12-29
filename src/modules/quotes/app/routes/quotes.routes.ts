@@ -306,7 +306,8 @@ router.post('/create', async (req, res) => {
     if (err?.name === 'ZodError') {
       return res.status(400).json({
         error: 'validation_error',
-        details: err.errors,
+        // SCRUM-1199 · `issues`, no `errors`: en Zod 4 `err.errors` no existe y la clave no viajaba. Con tope: cada línea mala trae las suyas.
+        details: err.issues.slice(0, 50),
       });
     }
     // SCRUM-2013 · el trabajo del adicional se borró mientras esperábamos su cerrojo.

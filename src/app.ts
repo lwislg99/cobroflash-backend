@@ -4,6 +4,7 @@ import fs from 'fs'; // SCRUM-224b: leer UNA vez el HTML del dashboard para sell
 
 import { outboxDir } from './core/storage/dirs'; // SCRUM-72: invoicesDir ya no se sirve como estático
 import { jsonError } from './core/http/jsonError';
+import { topeDeElementos } from './core/http/topeDeElementos'; // SCRUM-2036e
 import { cspSoloInforme } from './core/http/csp';
 import { notFoundPageHtml, AVISOS_CSS, rutaDeAviso, cacheDelAviso, type HojaDeAviso } from './core/http/publicNotFound';
 import { isFlagEnabled } from './core/flags';
@@ -215,6 +216,7 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ extended: true }));
 app.use(jsonError);
+app.use(topeDeElementos); // SCRUM-2036e: con el cuerpo ya leído y antes de cualquier ruta que lo valide
 
 // Static
 // SCRUM-72: el estático de /invoices se ELIMINA (exponía facturas y presupuestos sin auth,
