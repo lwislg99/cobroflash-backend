@@ -479,6 +479,41 @@ const EQUIPOS_CLIENTE = {
 if (typeof window !== 'undefined') window.equiposCliente = EQUIPOS_CLIENTE;
 
 /**
+ * SCRUM-2198as · LO QUE SE VA CON UNA INSTALACIÓN: sus detectores, su revisión y su cuota. Solo con los mantenimientos encendidos en
+ * esa empresa; apagados no se pide nada y la pregunta es la de siempre.
+ * Ficha: docs/microcopy/2026-12-29-SCRUM-2198as-lo-que-saco-el-ensayo.md. TEXTOS SIN FIRMAR.
+ */
+const BORRAR_INSTALACION = {
+  TEXTOS: {
+    tambien: 'También se borra: {que}.',
+    unDetector: '1 detector',
+    variosDetectores: '{n} detectores',
+    unaRevision: 'su revisión',
+    variasRevisiones: 'sus revisiones',
+    cuota: 'su cuota',
+    conVisita: 'Esta instalación tiene una visita sin hacer. Termínala o archívala en Trabajos y vuelve a intentarlo.',
+  },
+  /** La ficha y la cuota de la instalación. Un detector cuelga de otra y no tiene cuota: no se pide. */
+  async leer(id) {
+    const ficha = await apiRequest(`/admin/maintenance/instalaciones/${id}`);
+    const cuota = ficha.parentId ? null : (await apiRequest(`/admin/maintenance/instalaciones/${id}/cuota`)).fee;
+    return { detectores: ficha.elements.length, revisiones: ficha.plans.length, cuota: Boolean(cuota), visita: ficha.plans.some((p) => p.openVisit) };
+  },
+  /** La pregunta firmada, con lo suyo detrás del nombre. Sin nada suyo, la firmada tal cual. */
+  pregunta(firmada, { detectores, revisiones, cuota }) {
+    const T = BORRAR_INSTALACION.TEXTOS;
+    const que = [
+      detectores && (detectores === 1 ? T.unDetector : T.variosDetectores.replace('{n}', detectores)),
+      revisiones && (revisiones === 1 ? T.unaRevision : T.variasRevisiones),
+      cuota && T.cuota,
+    ].filter(Boolean);
+    if (!que.length) return firmada;
+    return firmada.replace('"{nombre}"?', () => `"{nombre}"? ${T.tambien.replace('{que}', new Intl.ListFormat('es').format(que))}`);
+  },
+};
+if (typeof window !== 'undefined') window.borrarInstalacion = BORRAR_INSTALACION;
+
+/**
  * Pinta la pestaña en `card`, con la forma y las clases de «Sitios» (`sitios-cliente__*`), sin hoja
  * nueva: alta y edición en el mismo formulario encima de la lista; borrar, solo admin y preguntando
  * (como «Documentos»). Todo con `textContent`: los datos los escribe el profesional.
@@ -574,8 +609,25 @@ function montarEquiposDelCliente(card, customerId, viva) {
     });
   }
 
+  /** SCRUM-2198as · con los mantenimientos encendidos se mira antes qué se va con ella, y con una visita sin hacer ni se pregunta. */
   function borrar(q, nombre, b) {
-    if (!window.confirm(E.rellenar(T.confirmarBorrar, { nombre }))) return;
+    if (window.appMantenimientosEncendidos !== true) { preguntarYBorrar(q, nombre, b, T.confirmarBorrar); return; }
+    b.disabled = true;
+    avisar('');
+    BORRAR_INSTALACION.leer(q.id).then((suyo) => {
+      if (!viva()) return;
+      b.disabled = false;
+      if (suyo.visita) avisar(BORRAR_INSTALACION.TEXTOS.conVisita);
+      else preguntarYBorrar(q, nombre, b, BORRAR_INSTALACION.pregunta(T.confirmarBorrar, suyo));
+    }, (err) => {
+      if (!viva()) return;
+      b.disabled = false;
+      if (!(err && err.handled)) avisar(window.mensajeParaPersona(err, T.generico));
+    });
+  }
+
+  function preguntarYBorrar(q, nombre, b, pregunta) {
+    if (!window.confirm(E.rellenar(pregunta, { nombre }))) return;
     b.disabled = true;
     avisar('');
     apiRequest(`/admin/customers/${customerId}/equipos/${q.id}`, { method: 'DELETE' }).then(() => {
@@ -584,6 +636,7 @@ function montarEquiposDelCliente(card, customerId, viva) {
       if (!viva()) return;
       b.disabled = false;
       if (err && err.handled) return;
+      if (err && err.code === 'instalacion_con_visita') { avisar(BORRAR_INSTALACION.TEXTOS.conVisita); return; } // SCRUM-2198as: se creó mientras se preguntaba
       avisar(window.mensajeParaPersona(err, T.generico));
     });
   }

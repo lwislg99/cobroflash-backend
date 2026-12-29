@@ -14,6 +14,8 @@ import { desligarClienteEnBorrado } from '../messaging/domain/registroDeEnvios';
 import { diaExiste } from '../../core/zonaDelMerchant'; // SCRUM-1833b: solo se importa
 import { reservarNumeroDeCliente } from './numeroDeCliente'; // SCRUM-1906
 import { quitarSilencio, type BaseDelSilencio } from '../../core/envios/silencio'; // SCRUM-2041b: la puerta se usa, no se cambia
+import { mantenimientosEncendidos } from '../maintenance/domain/mantenimientosEncendidos'; // SCRUM-2198as
+import { canceladosSinHistorial, quitarCancelados, retirarSusRevisiones } from '../maintenance/domain/borrarRevisiones'; // SCRUM-2198as
 
 // SCRUM-1905: exportada para que el alta de los importadores (`altaConNumero`) nazca con su token
 // igual que la del panel, con el MISMO generador (un cliente importado es un cliente entero).
@@ -652,7 +654,7 @@ export async function contarLoQueSeBorra(
   },
   merchantId: number,
   id: number,
-): Promise<{ motivos: MotivoDeBloqueo[]; cuenta: CuentaDelBorrado }> {
+): Promise<{ motivos: MotivoDeBloqueo[]; cuenta: CuentaDelBorrado; cancelados?: number[] }> {
   const delCliente = { where: { merchantId, customerId: id } };
   const cuenta: CuentaDelBorrado = {
     documentos: await tx.attachment.count({ where: { merchantId, entityType: 'customer', entityId: id } }),
@@ -666,13 +668,17 @@ export async function contarLoQueSeBorra(
     partes: await tx.parteTrabajo.count(delCliente),
     mantenimientos: await tx.maintenancePlan.count(delCliente),
   };
+  // SCRUM-2198as · los planes cancelados sin historial no lo impiden: se van con el cliente. Sin planes no se pregunta nada, y con
+  // `MAINTENANCE_ENABLED` apagado no hay ninguno.
+  const cancelados = cuenta.mantenimientos > 0 ? await canceladosSinHistorial(tx as any, merchantId, id) : [];
+  cuenta.mantenimientos -= cancelados.length;
   const motivos: MotivoDeBloqueo[] = [];
   if (cuenta.facturas > 0) motivos.push('tiene_facturas');
   if (cuenta.presupuestos > 0) motivos.push('tiene_presupuestos');
   if (cuenta.trabajos > 0) motivos.push('tiene_trabajos');
   if (cuenta.partes > 0) motivos.push('tiene_partes');
   if (cuenta.mantenimientos > 0) motivos.push('tiene_mantenimientos');
-  return { motivos, cuenta };
+  return { motivos, cuenta, ...(cancelados.length > 0 && { cancelados }) };
 }
 
 /** La lectura previa del modal «Eliminar cliente»: `null` si el cliente no es de este comercio. No escribe. */
@@ -714,8 +720,11 @@ export async function borrarClienteYSusDocumentos(
   // facturas no se borra (409): el MISMO contador que la lectura previa del modal.
   const cliente = await tx.customer.findFirst({ where: { id, merchantId }, select: { id: true } });
   if (!cliente) return { count: 0 };
-  const { motivos, cuenta } = await contarLoQueSeBorra(tx, merchantId, id);
+  const { motivos, cuenta, cancelados } = await contarLoQueSeBorra(tx, merchantId, id);
   if (motivos.length > 0) throw new BorradoBloqueado(motivos, cuenta);
+  if (cancelados && !(await quitarCancelados(tx as any, merchantId, id, cancelados))) {
+    throw new BorradoBloqueado(['tiene_mantenimientos'], { ...cuenta, mantenimientos: cancelados.length }); // SCRUM-2198as · alguien lo reanudó entre medias
+  }
   const equipos: Array<{ id: number }> = await tx.equipment.findMany({ where: { merchantId, customerId: id }, select: { id: true } });
   for (const e of equipos) await desligarYBorrarEquipo(tx, merchantId, id, e.id);
   // ③ SCRUM-1868a · lo que apunta a `customers` sin `onDelete` (RESTRICT), antes de su fila. Los sitios
@@ -886,5 +895,10 @@ export async function desligarYBorrarEquipo(
 
 /** Borra un equipo: o se desliga y se borra todo, o no cambia nada. */
 export async function borrarEquipo(merchantId: number, customerId: number, equipoId: number) {
+  // SCRUM-2198as · con los mantenimientos encendidos, antes se retiran sus revisiones. Apagados, el borrado es el de siempre: la línea de abajo.
+  if (await mantenimientosEncendidos(merchantId)) {
+    return prisma.$transaction(async (tx) => (await retirarSusRevisiones(tx, merchantId, customerId, equipoId))
+      && desligarYBorrarEquipo(tx as any, merchantId, customerId, equipoId));
+  }
   return prisma.$transaction((tx) => desligarYBorrarEquipo(tx as any, merchantId, customerId, equipoId));
 }
