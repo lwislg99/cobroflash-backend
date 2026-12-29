@@ -17,7 +17,8 @@ import {
   aFecha, agendaDeRevisiones, COLUMNAS_DE_PLAN, instalacionesConNombres, planParaFuera, SOLO_REVISIONES, sumarMeses,
   venceElDia, visitasAbiertas, zonaDeLaEmpresa,
 } from '../../domain/agendaRevisiones';
-import { buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { buscarCuotas, buscarRevisiones, ESTADO, listaDeInstalaciones, ORDEN, VISITA } from '../../domain/filtrosDeMantenimiento'; // SCRUM-2198o
+import { ESTADO_DE_CUOTA } from '../../domain/cuotasPorFacturar'; // SCRUM-2198ar
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { escribirAsignados, normalizarAsignados, principalDe, type ClienteDeAsignacion } from '../../../jobs/domain/asignacionDeTrabajo'; // SCRUM-2198h
 import { normalizarJobDireccion } from '../../../jobs/domain/jobDireccion';
@@ -528,6 +529,17 @@ router.put('/instalaciones/:id/cuota/periodos', soloConMantenimientos, requireRo
     });
     return res.json(await loQueTocaFacturar(merchantId, id));
   } catch (err) { return contestarFallo(res, 'PUT /admin/maintenance/instalaciones/:id/cuota/periodos', err); }
+});
+
+// ── SCRUM-2198ar · LAS CUOTAS QUE TOCA FACTURAR, DE TODA LA EMPRESA. Solo lee: cada factura se pide aparte, con la ruta de arriba. ──
+const cuotasSchema = z.strictObject({ ...comunes, estado: deEstos(ESTADO_DE_CUOTA), desde: dia.optional(), hasta: dia.optional(), orden: z.enum(ORDEN).default('vence') })
+  .refine(({ desde, hasta }) => !desde || !hasta || desde <= hasta, { path: ['desde'] });
+
+// GET /admin/maintenance/cuotas — cada instalación con su periodo pendiente, y con los filtros de las otras listas
+router.get('/cuotas', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await buscarCuotas(req.merchantId, leer(cuotasSchema, filtrosDe(req))));
+  } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/cuotas', err); }
 });
 
 const planSchema = z.strictObject({

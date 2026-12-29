@@ -1,6 +1,6 @@
 // public/dashboard/js/mantenimientosView.js — SCRUM-2198i · LA PANTALLA «MANTENIMIENTOS»
 //
-// Tres pestañas: lo que vence, las instalaciones y las listas de revisión. La ficha de una instalación se abre aquí
+// Cuatro pestañas: lo que vence, las cuotas que toca facturar, las instalaciones y las listas de revisión. La ficha de una instalación se abre aquí
 // dentro. Todo sale de `/admin/maintenance/…` (`maintenance.routes.ts`), que es solo del administrador y con
 // `MAINTENANCE_ENABLED` apagado contesta 404: quien decide si esta vista se abre es `app.js`, no este fichero.
 //
@@ -15,6 +15,7 @@
     pestanas: 'Mantenimientos', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     vence: 'Lo que vence', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     instalaciones: 'Instalaciones', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
+    cuotas: 'Cuotas', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25399)
     listas: 'Listas de revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     volver: '← Volver', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
     verMas: 'Ver más', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25124)
@@ -140,6 +141,7 @@
   const FILTROS = {
     estado: 'Estado', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     vence: 'Vence', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
+    empieza: 'El periodo empieza', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25399)
     cliente: 'Cliente', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     poblacion: 'Población', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
     revision: 'Revisión', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25190)
@@ -490,10 +492,11 @@
       { k: 'visita', rotulo: 'visita', extra: true },
     ],
     instalaciones: [POBLACION, CLIENTE, { k: 'tipos', rotulo: 'tipo' }],
+    cuotas: [{ k: 'estado', rotulo: 'estado' }, { k: 'fechas', rotulo: 'empieza' }, POBLACION, CLIENTE],
   };
   /** El servidor manda códigos donde no hay un nombre escrito por nadie: el nombre lo pone la pantalla. */
   const NOMBRES = {
-    estado: { pasa_del_maximo: FILTROS.plazoSuperado, vencida: FILTROS.vencida, a_punto: FILTROS.aPunto, mas_adelante: FILTROS.masAdelante, en_pausa: FILTROS.pausada },
+    estado: { pasa_del_maximo: FILTROS.plazoSuperado, vencida: FILTROS.vencida, a_punto: FILTROS.aPunto, mas_adelante: FILTROS.masAdelante, en_pausa: FILTROS.pausada, ...window.cuotasPorFacturar.estados },
     visita: { sin: FILTROS.sinVisita, con: FILTROS.conVisita },
     tecnicos: { 0: FILTROS.elPropietario },
     poblaciones: { '': FILTROS.sinPoblacion },
@@ -502,7 +505,8 @@
   const ORDENES = { vence: FILTROS.porUrgencia, poblacion: FILTROS.porPoblacion, cliente: FILTROS.porCliente };
   const nombreDe = (k, valor, suyo) => (NOMBRES[k] && NOMBRES[k][valor]) || suyo || valor;
   const sinFiltros = () => ({ q: '', orden: 'vence', elegidos: {}, escritos: {}, fechas: { desde: '', hasta: '' } });
-  let filtros = { vence: sinFiltros(), instalaciones: sinFiltros() };
+  const todosSinFiltros = () => Object.fromEntries(Object.keys(DEFINICION).map((clave) => [clave, sinFiltros()]));
+  let filtros = todosSinFiltros();
   const estaPuesto = (f, { k }) => (k === 'fechas' ? Boolean(f.fechas.desde || f.fechas.hasta)
     : Boolean((f.elegidos[k] && f.elegidos[k].size) || (f.escritos[k] && f.escritos[k].texto)));
   const hayFiltros = (clave) => Boolean(filtros[clave].q) || DEFINICION[clave].some((d) => estaPuesto(filtros[clave], d));
@@ -530,7 +534,7 @@
     try { window.history.replaceState(window.history.state, '', direccion()); } catch (_e) { /* se filtra igual */ }
   }
   function leerDireccion() {
-    filtros = { vence: sinFiltros(), instalaciones: sinFiltros() };
+    filtros = todosSinFiltros();
     pestana = 'vence';
     const [, detras] = String(window.location.hash || '').split('?');
     const pares = (detras || '').split('&').map((p) => p.split('='));
@@ -543,7 +547,7 @@
       if (v === undefined || (!v && k !== 'poblaciones')) return; // `poblaciones=` a secas son las que no tienen
       if (k === 'q') f.q = claro(v);
       if (k === 'orden' && Object.prototype.hasOwnProperty.call(ORDENES, v)) f.orden = v;
-      if ((k === 'desde' || k === 'hasta') && pestana === 'vence' && /^\d{4}-\d{2}-\d{2}$/.test(v)) f.fechas[k] = v;
+      if ((k === 'desde' || k === 'hasta') && DEFINICION[pestana].some((d) => d.k === 'fechas') && /^\d{4}-\d{2}-\d{2}$/.test(v)) f.fechas[k] = v;
       const deTexto = DEFINICION[pestana].find((d) => d.texto === k);
       if (deTexto) f.escritos[deTexto.k] = { texto: claro(v) };
       // El nombre llega con la primera respuesta; hasta entonces, la opción se llama como su valor.
@@ -659,7 +663,7 @@
       if (barra.hidden) { cuerpo.appendChild(vacia()); return; }
       const caja = createElement('div', 'data-card mant-caja');
       const cabecera = createElement('div', 'mant-cabecera');
-      cabecera.append(cifras(r, soloEstado), quitar);
+      cabecera.append(cifras(r, soloEstado, f.elegidos.estado), quitar);
       caja.appendChild(cabecera);
       cuerpo.appendChild(caja);
       if (!r.total) { caja.appendChild(sinResultados()); return; }
@@ -1952,8 +1956,37 @@
     return form;
   }
 
+  // ── SCRUM-2198ar · LAS CUOTAS QUE TOCA FACTURAR, de toda la empresa (`cuotasPorFacturar.js`). El repaso deja rastro en el
+  //    historial, como traer un archivo, así que «atrás» vuelve a la lista con lo elegido. ───────────────────────────────
+  let cuotas = null;
+  const enElRepaso = () => { const e = window.history && window.history.state; return Boolean(e && e.repaso); };
+  function lasCuotas() {
+    cuotas = cuotas || window.cuotasPorFacturar({
+      listaConFiltros, tabla, celda, boton, vacio, acciones, poner, enDia, cuantoFalta, clienteYPoblacion, enfocar, abrirInstalacion,
+      rotulos: {
+        volver: TEXTOS.volver, elegir: CUOTA.elige, instalacionYCliente: FILTROS.instalacionYCliente, poblacion: FILTROS.poblacion, estado: FILTROS.estado,
+        accion: FILTROS.accion, ordenes: ORDENES, cancelar: equipos().cancelar, noGuardado: fraseDelFallo,
+      },
+      irARepaso() { apuntarEnHistorial({ repaso: true }); pintarRepaso(); },
+      volver() {
+        apuntarEnHistorial(null);
+        pintarPestanas().then(() => enfocar(raiz.querySelector('[data-mant="repasar"]') || raiz.querySelector('[role="tab"]')));
+      },
+    });
+    return cuotas;
+  }
+  function pintarRepaso() {
+    const nodo = lasCuotas().elRepaso();
+    if (!nodo) { apuntarEnHistorial(null); return pintarPestanas(); }
+    turno += 1; // lo que viniera de camino para la lista ya no pinta
+    raiz.replaceChildren(nodo);
+    if (window.scrollTo) window.scrollTo(0, 0);
+    enfocar(nodo.querySelector('h2'));
+    return undefined;
+  }
+
   // ── LAS PESTAÑAS ─────────────────────────────────────────────────────────────────────────────────────────────────
-  const PESTANAS = { vence: pintarVence, instalaciones: pintarInstalaciones, listas: pintarListas };
+  const PESTANAS = { vence: pintarVence, cuotas: (zona) => lasCuotas().pintarLista(zona), instalaciones: pintarInstalaciones, listas: pintarListas };
 
   function irAPestana(clave) {
     if (!puedoIrme()) return;
@@ -1992,6 +2025,8 @@
     window.removeEventListener('popstate', alVolver);
     window.addEventListener('popstate', alVolver);
     if (traerDelHistorial()) return pintarTraer(traerDelHistorial());
+    if (enElRepaso()) return pintarRepaso();
+    cuotas = null; // lo elegido no pasa de una visita a otra
     const id = instalacionDelHistorial();
     return id ? pintarFicha(id) : pintarPestanas();
   }
@@ -2003,6 +2038,7 @@
     if (window.location.hash.split('?')[0] !== '#mantenimientos') return;
     hayCambios = () => false;
     if (traerDelHistorial()) { pintarTraer(traerDelHistorial()); return; }
+    if (enElRepaso()) { pintarRepaso(); return; }
     const id = instalacionDelHistorial();
     if (id) pintarFicha(id); else pintarPestanas();
   }
