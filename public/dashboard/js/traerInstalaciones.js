@@ -166,6 +166,15 @@
     noSabemosSiQuito: 'No sabemos si se han quitado. Pulsa otra vez «Deshacer esta importación» y verás lo que queda.', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25140)
   };
 
+  // Ficha: docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md. Solo con varias listas del mismo plazo.
+  const CUAL_LISTA = {
+    cadaMes: '¿Con qué lista haces la revisión de cada mes?', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    cadaMeses: '¿Con qué lista haces la revisión de cada {n} meses?', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    unaFila: 'Vale para 1 fila.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    variasFilas: 'Vale para {n} filas.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+    antesElige: 'Antes, elige la lista de revisión.', // APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25421)
+  };
+
   // Ficha: docs/microcopy/2026-12-27-SCRUM-2198-importaciones-anteriores.md.
   const NUEVOS = {
     cuandoFue: 'El {fecha} a las {hora}', // APROBADO por el orquestador el 27-dic-2026 (SCRUM-2198 comentario 25147)
@@ -380,6 +389,9 @@
   const detectores = (n) => cuantos(n, TEXTOS.unDetector, TEXTOS.variosDetectores);
   const revisiones = (n) => cuantos(n, TEXTOS.unaRevision, TEXTOS.variasRevisiones);
   const cuotas = (n) => cuantos(n, CUOTAS.una, CUOTAS.varias);
+  /** Lo que se enseña de una columna: el archivo guarda «12.1» y «2026-06-30». Con tres cifras tras el punto no se sabe qué es, y se deja. */
+  const muestrasDe = (c) => c.muestras.map((v) => (DE_CUOTA.includes(c.rol) && /^\d+\.\d{1,2}$/.test(v) ? Number(v).toFixed(2).replace('.', ',')
+    : /^\d{4}-\d{2}-\d{2}$/.test(v) ? enDia(v) : v));
   const enEuros = (n) => window.fmtMoneyEs(Number(n), 'EUR');
   const alDiaSiguiente = (ymd) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
   const lineaDeSitios = (n, uno, varios) => (n ? [createElement('p', 'traer-dice', cuantos(n, uno, varios))] : []);
@@ -450,6 +462,7 @@
     let meses = null; // null sin contestar · un número · SIN_REVISION
     let crearSitios = false; // la casilla de «Revisar»
     let deCuota = { ...SIN_CONTESTAR }; // lo contestado de las cuotas, para todo el archivo (SCRUM-2198ap)
+    let listaDe = new Map(); // meses → la lista elegida, si hay varias de ese plazo (SCRUM-2198au)
     let previa = null; // lo que contestó `analizar` con estas columnas
     let comprobado = null; // y lo que se le mandó: es lo que se crea, aunque después se haya tocado un campo
     let final = guardado && guardado.paso === 4 ? guardado : null;
@@ -629,6 +642,7 @@
         nFilas = r.filas.length;
         filaCabecera = r.mapeo.filaCabecera;
         meses = null;
+        listaDe = new Map();
         deCuota = { ...SIN_CONTESTAR };
         previa = null;
         columnas = r.columnas.map((c) => ({ cabecera: c.cabecera, muestras: c.muestras, pregunta: PREGUNTAS[c.pregunta] ? c.pregunta : null, origen: c.origen, rol: c.rol, contestada: false }));
@@ -649,7 +663,8 @@
       if (conRol('cada_factura').length) cuota.meses = null;
       return { cuota, ...(decimal && { decimal }) };
     };
-    const cuerpoDelPlan = () => ({ mapeo: mapeo(), mesesSiNoDice: typeof meses === 'number' ? meses : null, ...loDeLasCuotas() });
+    const cuerpoDelPlan = () => ({ mapeo: mapeo(), mesesSiNoDice: typeof meses === 'number' ? meses : null, ...loDeLasCuotas(),
+      ...(listaDe.size > 0 && { listas: [...listaDe].map(([m, checklistId]) => ({ meses: m, checklistId })) }) });
 
     function pintarColumnas() {
       const h = createElement('h3', 'traer-subtitulo', TEXTOS.queEsCadaColumna);
@@ -672,7 +687,7 @@
         const dice = createElement('div', 'traer-columna__dice');
         dice.append(createElement('span', 'traer-columna__letra', poner(TEXTOS.columna, { letra: comun().letraColumna(i) })),
           createElement('span', 'traer-columna__titulo', c.cabecera || TEXTOS.sinTitulo),
-          createElement('span', 'traer-columna__muestras', c.muestras.length ? c.muestras.slice(0, 3).join(' · ') : TEXTOS.columnaVacia));
+          createElement('span', 'traer-columna__muestras', c.muestras.length ? muestrasDe(c).slice(0, 3).join(' · ') : TEXTOS.columnaVacia));
         const mal = createElement('p', 'traer-mal');
         mal.id = `traer-mal-${i}`;
         const elegido = new Map([[c.rol, ROLES[c.rol]]]);
@@ -713,7 +728,7 @@
           if (!q || q.firma !== firma) { // solo se rehace si cambian las respuestas: repintarla quitaría el foco
             const nueva = pregunta({
               texto: poner(TEXTOS[PREGUNTAS[c.pregunta].texto], { titulo: titulo(c, i) }),
-              ayuda: c.muestras.length ? poner(TEXTOS.porEjemplo, { muestras: c.muestras.slice(0, 3).join(' · ') }) : '',
+              ayuda: c.muestras.length ? poner(TEXTOS.porEjemplo, { muestras: muestrasDe(c).slice(0, 3).join(' · ') }) : '',
               nombre: 'traer-p-' + i,
               respuestas,
               contestar(rol) { c.rol = rol; c.contestada = true; alCambiar(); },
@@ -744,7 +759,7 @@
       function pintarLasDeCuota() {
         const hay = conImportes().length > 0;
         const radios = (cual, texto, ayuda, respuestas) => pregunta({ texto, ayuda, nombre: 'traer-cuota-' + cual, respuestas, contestar(v) { deCuota[cual] = v; alCambiar(); } });
-        const ejemplo = conImportes().map((c) => c.muestras[0]).join(' · ');
+        const ejemplo = conImportes().map((c) => muestrasDe(c)[0]).join(' · ');
         const todas = {
           conIva: [hay, () => radios('conIva', CUOTAS.llevanIva, poner(TEXTOS.porEjemplo, { muestras: ejemplo }), [[true, CUOTAS.conIva], [false, CUOTAS.sinIva]])],
           iva: [hay && !conRol('iva').length, () => radios('iva', CUOTAS.queIva, TEXTOS.cadaCuantoAyuda, window.tiposDeIva.TIPOS_ES.map((n) => [n / 100, poner(CUOTAS.iva, { iva: n })]))],
@@ -835,14 +850,14 @@
       const fila = createElement('div', 'traer-respuestas');
       const mal = createElement('p', 'traer-mal traer-mal--error');
       mal.id = nombre + '-mal';
-      const radios = respuestas.map(([valor, clave]) => {
+      const radios = respuestas.map(([valor, clave, literal]) => {
         const etiqueta = createElement('label', 'traer-respuesta');
         const radio = document.createElement('input');
         radio.type = 'radio';
         radio.name = nombre;
         radio.value = String(valor);
         radio.addEventListener('change', () => { mal.textContent = ''; contestar(valor); });
-        etiqueta.append(radio, createElement('span', '', TEXTOS[clave] || clave)); // o la frase entera, si lleva algo dentro
+        etiqueta.append(radio, createElement('span', '', literal || TEXTOS[clave] || clave)); // o la frase entera, si lleva algo dentro
         fila.appendChild(etiqueta);
         return radio;
       });
@@ -877,6 +892,8 @@
       const nCuotas = r.crear.cuotas || 0, enLasTuyas = r.crear.cuotasEnLasQueYaEstan || 0;
       const deLasCuotas = r.preguntasDeCuota;
       const sinContestar = Boolean(deLasCuotas && deLasCuotas.faltaContestar.length);
+      const deLista = r.preguntasDeLista || [];
+      const sinLista = deLista.some((p) => p.elegida === null);
       const resumen = createElement('section', 'data-card traer-caja traer-resumen');
       const dice = createElement('div', 'traer-resumen__dice');
       dice.appendChild(createElement('h3', 'traer-cuantas', n ? cuantos(n, TEXTOS.seCrearanUna, TEXTOS.seCrearanVarias) : nCuotas ? cuantos(nCuotas, CUOTAS.soloUna, CUOTAS.soloVarias) : sinContestar ? CUOTAS.antesContesta : TEXTOS.noSeCreaNinguna));
@@ -894,8 +911,9 @@
         const crear = boton('crear', createElement('button', 'btn btn-primary', n ? cuantos(n, TEXTOS.crearUna, TEXTOS.crearVarias) : cuantos(nCuotas, CUOTAS.ponerUna, CUOTAS.ponerVarias)), ejecutar);
         crear.disabled = faltanListas;
         if (sinContestar) crear.disabled = true; // el servidor tampoco lo haría
-        if (faltanListas || sinContestar) {
-          const porque = createElement('p', 'traer-nota traer-porque', [sinContestar && CUOTAS.antesContesta, faltanListas && TEXTOS.antesLasListas].filter(Boolean).join(' '));
+        if (sinLista) crear.disabled = true;
+        if (faltanListas || sinContestar || sinLista) {
+          const porque = createElement('p', 'traer-nota traer-porque', [sinContestar && CUOTAS.antesContesta, sinLista && CUAL_LISTA.antesElige, faltanListas && TEXTOS.antesLasListas].filter(Boolean).join(' '));
           porque.id = 'traer-porque';
           crear.setAttribute('aria-describedby', porque.id);
           dice.appendChild(porque);
@@ -905,6 +923,7 @@
       resumen.append(dice, pie);
       zona.appendChild(resumen);
       if (deLasCuotas) zona.append(...preguntasDeLasCuotas(deLasCuotas));
+      zona.append(...deLista.map(preguntaDeLista));
       if (faltanListas) zona.appendChild(bloqueDeListas(r.faltanListas));
       if (r.clientesNoEncontrados.length) zona.appendChild(bloqueDeClientes(r.clientesNoEncontrados));
       const deSitioNuevo = r.filas.filter((f) => f.estado === 'importar' && (f.crea.newSite || f.dudas.some((d) => d.motivo === 'sitio_no_encontrado'))).length;
@@ -1024,6 +1043,39 @@
       if (hasta) una('hasta', hasta, poner(CUOTAS.queDiaEs, { fecha: enDia(hasta.ejemplo) }), [['cubierto', poner(CUOTAS.cubierto, { dia: enDia(alDiaSiguiente(hasta.ejemplo)) })], ['empieza', poner(CUOTAS.empieza, { dia: enDia(hasta.ejemplo) })]]);
       return bloques;
     }
+    /** Con varias listas del mismo plazo no elige YaQu. Contestarla vuelve a comprobar; si no se puede, se queda como estaba. */
+    function preguntaDeLista({ meses: m, filas, opciones, elegida }) {
+      const caja = createElement('section', 'data-card traer-caja traer-bloque');
+      const ayuda = createElement('p', 'traer-nota traer-nota--corta', cuantos(filas, CUAL_LISTA.unaFila, CUAL_LISTA.variasFilas));
+      const nombre = 'traer-lista-' + m;
+      const q = pregunta({
+        texto: m === 1 ? CUAL_LISTA.cadaMes : poner(CUAL_LISTA.cadaMeses, { n: m }), ayuda: '', nombre,
+        respuestas: opciones.map((o) => [o.id, '', o.name]),
+        contestar(suya) {
+          if (ocupado) { q.marcar(elegida); return; }
+          quitarError();
+          const antes = new Map(listaDe);
+          listaDe.set(m, suya);
+          const soltar = esperar(ayuda, TEXTOS.comprobando);
+          const mio = ++pedida;
+          comprobar().then(() => {
+            if (mio !== pedida) return;
+            ocupado = false;
+            pintar(3);
+            enfocar([...zona.querySelectorAll('input')].find((c) => c.name === nombre && c.checked) || zona.querySelector('h3'));
+          }).catch((err) => {
+            listaDe = antes;
+            if (mio !== pedida) return;
+            soltar();
+            q.marcar(elegida);
+            if (!(err && err.handled)) decirError(fraseDelError(err, TEXTOS.errorComprobar), q.nodo);
+          });
+        },
+      });
+      q.marcar(elegida);
+      caja.append(q.nodo, ayuda);
+      return caja;
+    }
     /** Marcarla o desmarcarla vuelve a comprobar: se crea lo que se ve. Si no se ha podido, se queda como estaba. */
     function bloqueDeSitios(n) {
       const caja = bloque(cuantos(n, SITIOS.unaSinSitio, SITIOS.variasSinSitio), SITIOS.ayuda);
@@ -1076,7 +1128,7 @@
     const montonDe = (f) => (f.estado === 'rechazada' ? 'no_entra' : f.estado === 'ignorada' ? 'se_salta' : f.dudas.some((d) => AVISOS[d.motivo]) ? 'aviso' : 'entra');
 
     function listaDeFilas(r) {
-      const deQuien = new Map(); // las que no entran no traen datos: de quién son solo se sabe por aquí
+      const deQuien = new Map(); // las de un cliente que no se encuentra: de quién son solo se sabe por aquí
       r.clientesNoEncontrados.forEach((c) => c.filas.forEach((n) => deQuien.set(n, c.cliente || c.nif)));
       // La letra va siempre: dos columnas pueden llamarse igual. El título lo escribió la persona: es texto, nunca HTML.
       const enQueColumnas = (de) => (de.columnas || []).map((i) => {
@@ -1095,8 +1147,9 @@
         if (nuevo) dice.push({ clave: 's-nuevo', texto: SITIOS.enLaFila, valor: [...new Set([nuevo.name, nuevo.address, nuevo.postalCode, nuevo.city])].filter(Boolean).join(', ') });
         const ya = f.estado === 'completar' ? f.instalacion : null; // ya estaba: solo se le pone la cuota
         if (ya) dice.push({ clave: 's-cuota', texto: CUOTAS.seCompleta });
-        const quien = c ? c.name : ya ? ya.name : deQuien.get(f.fila) || '';
-        const donde = ya ? (ya.customerName !== ya.name ? ya.customerName : '') : c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : '';
+        const no = f.leida || { nombre: '', cliente: deQuien.get(f.fila) || '' }; // las que no se crean, como las llama su archivo
+        const quien = c ? c.name : ya ? ya.name : no.nombre || no.cliente;
+        const donde = ya ? (ya.customerName !== ya.name ? ya.customerName : '') : c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : no.cliente !== quien ? no.cliente : '';
         return { f, monton, dice, quien, donde, busca: llano([f.fila, quien, donde, c && c.contractRef, c && c.externalRef].filter(Boolean).join(' ')) };
       }).sort((a, b) => MONTONES.indexOf(a.monton) - MONTONES.indexOf(b.monton) || a.f.fila - b.f.fila);
 

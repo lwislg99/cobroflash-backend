@@ -3420,6 +3420,8 @@
         }, []),
         // SCRUM-1977 · que el cliente VEA el parte antes de firmar: lo demás que imprime su PDF.
         datos: datosDelParteParaFirmar(parte),
+        // SCRUM-2198as · sin conceptos solo se llega aquí con una lista contestada (`parteVacio`): no se dice «Sin líneas.» debajo de ella.
+        ...(lineas.length ? {} : { soloSuLista: true }), // no viaja con la firma
         // SCRUM-307 · y si lo escrito en la ficha no está todo guardado, se dice ANTES de trazar.
         aviso: o.hayCambioSinGuardar === true ? TEXTOS.cambioSinGuardarAlFirmar : '',
         ...(o.soloFaltaLaLista === true ? { aviso: TEXTOS.listaSinGuardarAlFirmar } : {}),

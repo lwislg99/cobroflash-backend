@@ -1898,3 +1898,109 @@ Todo detrás de `MAINTENANCE_ENABLED`, sin pantalla y sin cambios de base de dat
 - 🟠 La pantalla de traer instalaciones aún no pinta `preguntasDeLista`: con dos listas del mismo plazo, vuelve a analizar y no avanza. No crea nada.
 - 🟠 Ninguna ruta archiva una lista: las que se crean ocupan sitio en el tope.
 - 🟠 Dos copias de serie dejadas a mano en el mismo plazo, sin ninguna propia, siguen como antes: esas filas entran sin revisión y se dice.
+
+## 2198av · Leer la lista de revisión que trae una empresa (mitad servidor)
+
+**Puesto:** S4 · **Rama:** `scrum-2198av-leer-la-lista` · 29-dic-2026
+**Medido contra:** `origin/main` = `e2cbba9493dd66936d596a119ea80f185bb54b6e` · 2026-12-29T17:48:21Z
+A9: comprobación → `tests/scrum2198av-leer-la-lista.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198av-leer-la-lista.test.mjs`
+
+Una lista pegada, o en Excel, CSV, .ods o Word, sale convertida en un borrador de bloques y puntos para repasar. Con reglas, sin IA. Detrás de
+`MAINTENANCE_ENABLED`, sin pantalla, sin base de datos y sin dependencias nuevas.
+
+- **`POST /admin/maintenance/listas/leer`** `{ texto }` o `{ fichero (base64), hoja? }`. Solo administrador. **No guarda nada:** guardar sigue siendo `POST /listas/propias`.
+  Contesta `{ nombre, bloques, dudas, apartado, origen, hoja }`. Cada punto trae `id` y `ambito` ya como los pide `validarItems`, y sus `lineas`.
+- **Nada se pierde en silencio.** Cada línea acaba en un punto, un bloque o lo apartado, con su número. Lo prueban 3.000 hojas al azar.
+- **Lo dudoso se queda como punto, y se dice.** Una duda con `impide: true` es algo que `validarItems` rechazaría. Repetidos: se dejan. Largos o de más: no se recortan.
+- **Word**: párrafos y tablas en su orden; el encabezado y el pie, aparte. Es un lector propio (`abrirArchivoDeLista.ts`): los importadores leen como antes.
+  De `odsYDocx.ts` solo se exportan piezas, y abrir una pieza admite un tope menor.
+- **Dos listas lado a lado**: se leen una detrás de otra si repiten los títulos de las columnas, o si hay un título encima de cada una. Sin una columna vacía en medio, se pregunta.
+- **Libro con varias hojas**: la primera con dos puntos o más. Se dice cuáles hay, y con `hoja` se pide otra.
+- **Lo que no se lee dice qué es**: `pdf_no_se_lee`, `foto_no_se_lee`, `word_antiguo`, `excel_antiguo`, `archivo_con_contrasena`, `formato_no_admitido`.
+- **Topes**: 2.500 líneas, 200.000 letras, y uno para el archivo entero ya abierto. Lo que no cabe se rechaza con su código.
+- Medido con listas inventadas, fuera del repositorio: 51 de 51 puntos en los formatos que se leen, y 42 de 42 en otras seis escritas antes que las reglas, con una línea de más.
+- Ruta nueva en `scripts/_sin-consumir-declarados.json`: ninguna pantalla la llama aún.
+
+### Límites
+
+- 🟠 Las listas de medir y las reglas son de la misma mano, y todas cortas y limpias: la cifra sale favorable. Faltan papeles de verdad, en blanco.
+- 🟠 Una frase suelta de instrucciones («Marque cada casilla…») queda como punto sin bloque: hay que quitarla o darle nombre.
+- 🟠 Todo en mayúsculas y sin dos puntos, los títulos no se distinguen: sale todo en un bloque sin nombre.
+- 🟠 En .ods no se miran las casillas unidas: un título que solo se distinga por eso queda como punto.
+- 🟠 No se leen los cuadros de texto ni los comentarios de Excel, ni las notas al pie o los comentarios de Word, y no se avisa. Una fecha de Excel sale como número.
+## 2198au · El editor de las listas de revisión
+
+**Puesto:** S2 · **Rama:** `scrum-2198au-editor-de-listas` · 29-dic-2026
+**Medido contra:** `origin/main` = `a618eb64f3a0f44dd0c3aa43cfe4949ece47fb33` · 2026-12-29T18:26:06Z
+A9: comprobación → `tests/scrum2198au-pantalla.test.mjs`
+A9: comprobación → `tests/scrum2198au-archivar.test.mjs`
+A9: comprobación → `tests/scrum2198au-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198au-pantalla.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198au-archivar.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198au-excel.test.mjs`
+
+La mitad de pantalla de 2198at. Todo detrás de `MAINTENANCE_ENABLED`, sin cambios de base de datos. No cambia cómo se guarda, se firma o se imprime un parte.
+
+- **«Empezar una vacía»**, en «Mantenimientos» → «Listas de revisión». Crea con `POST /listas/propias`. Junto a ese botón cabe luego el de traer la suya.
+- **El editor va por bloques cerrados**, con cuántos puntos lleva cada uno: con cien puntos no sale una lista gigante. Se añaden, se renombran, se ordenan y se
+  quitan bloques; un punto se cambia de bloque y conserva su `id`. Vive en `public/dashboard/js/listaPorBloques.js`, aparte, para poder usarlo con otra entrada.
+- **Dice cuántas instalaciones usan la lista**, y cuántas de ellas en pausa: `GET /listas` añade `usedBy: { installations, paused }` a cada lista propia.
+- **`POST /admin/maintenance/listas/:id/archivar`**, por empresa y solo administrador. 200 `{ id, archivedAt }`; repetirlo contesta lo mismo. Si la usa alguna
+  instalación, `409 lista_en_uso { installations, paused }`. Pone `archivedAt` y no borra nada. Una en pausa también cuenta: se reanuda con un botón.
+  La revisión que se conserva de una instalación borrada (2198as) no cuenta.
+- **Dentro de los dos cerrojos**, el de los planes (1759) y el de las listas (1758): ni un alta ni un Excel le cuelgan una revisión entre contarlas y archivarla.
+  Comprobado contra Postgres en los dos sentidos.
+- **Quién mira `archivedAt`:** la lista de listas, el tope de veinte, copiar, editar, crear un plan y el Excel. No lo miran la visita ni el filtro por nombre, así
+  que lo que ya cuelga de una lista sigue leyéndola.
+- **El Excel** pinta `preguntasDeLista` en «Revisar» y manda `listas` al analizar y al ejecutar. Sin contestar no se puede crear.
+- **Textos:** firmados el 2026-12-29 (SCRUM-2198 comentario 25421), en `docs/microcopy/2026-12-29-SCRUM-2198-editor-de-listas.md`.
+- Mutaciones: 20 de 20 en la pantalla, 9 de 9 en la ruta, 8 de 8 en el Excel y 2 de 2 contra Postgres, estas a mano.
+
+### Límites
+
+- 🟠 Una lista archivada no se puede recuperar desde la pantalla, y archivar no queda en el historial.
+- 🟠 «Atrás» del móvil con el editor abierto sale sin preguntar y pierde lo escrito, como antes.
+- 🟠 Los puntos no se ordenan dentro de su bloque: el que se mueve va al final del otro.
+- 🟠 Dos listas con el mismo nombre no se distinguen en la pregunta del Excel.
+## 2198as · Lo que sacó el ensayo de Mantenimientos
+
+**Puesto:** S0 (ayudante) · **Rama:** `scrum-2198as-lo-que-saco-el-ensayo` · 29-dic-2026
+**Medido contra:** `origin/main` = `a618eb64f3a0f44dd0c3aa43cfe4949ece47fb33` · 2026-12-29T18:16:43Z
+A9: comprobación → `tests/scrum2198as-borrar-con-revision.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-borrar-con-revision.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-pantalla.test.mjs`
+**Skill UI:** cargada (`yaqu-premium-ui`)
+Mutaciones: catálogo → `tests/scrum2198as-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-buscar.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-sin-fecha.test.mjs`
+Mutaciones: catálogo → `tests/scrum2198as-detalles.test.mjs`
+
+- **Borrar una instalación** (con `MAINTENANCE_ENABLED`): su revisión sin historial se va con ella, en la misma transacción. Con historial se
+  cancela y se conserva, fuera de todas las listas y del cron. Con una visita sin hacer no se borra (409 `instalacion_con_visita`). Borrar y
+  crear la visita a la vez pasan por el mismo cerrojo: gana uno (`tests/scrum2198as-postgres.test.mjs`). Un plan cancelado sin historial ya no impide borrar al cliente.
+- **A la vez que otra cosa:** antes de tocar nada se sujetan sus trabajos, sus planes y la instalación, en el orden en que los cogen la firma de un parte y
+  la fusión de clientes, que no pasan por el cerrojo. Si la instalación ya no es de ese cliente, se deshace todo y es un 404. Un plan solo se borra si sigue siendo de ese cliente.
+- **Apagado**, las mismas consultas en el mismo orden y el mismo resultado, más una lectura del interruptor. Comparado en Postgres contra `main`.
+- **Importar:** una fila saltada dice su alarma y su cliente (`leida`). Los importes salen con coma y las fechas como se escriben aquí.
+- **Buscar** por número de abonado, de serie y dirección. Con 2.500 alarmas, entre 3 y 24 ms más por consulta (de 39-73 a 60-84 ms).
+- **Alarmas sin revisión:** se cuentan y se ven en «Lo que vence» (`sin_fecha`). Si todas tienen, la respuesta es la de antes.
+- **Firmar una revisión sin conceptos** ya no enseña «Sin líneas.». Solo es pantalla: no cambia lo que se manda ni lo que se sella.
+- **La pregunta de borrar** nombra los detectores, la revisión y la cuota que se van, solo si los hay. Una revisión con historial no se nombra ahí:
+  se dice que sus revisiones hechas se conservan. La pantalla lo sabe por `hasHistory`, que la ficha manda solo si se le pide (`?historial=1`), con la misma regla que decide al borrar.
+- **Textos:** APROBADO por el orquestador por delegación del fundador el 29-dic-2026 (SCRUM-2198 comentario 25414), en `docs/microcopy/2026-12-29-SCRUM-2198-lo-que-saco-el-ensayo.md`.
+
+### Límites
+
+- 🟠 La fila de un cliente que no está en YaQu sigue sin decir su alarma: `scrum2198ah` ③ fija sus campos.
+- 🟠 No se busca por los números de serie de los detectores.
+- 🟠 Cualquier equipo sin revisión cuenta como «sin fecha», también una caldera, igual que ya sale en «Instalaciones».
+- 🟠 No se tocan `POST /admin/maintenance` ni `DELETE /admin/maintenance/:id` (el rol va antes que el 404): son las de MANT-1 y las usa el presupuesto.
+- 🟠 No se toca «Fotos: 2» en el PDF, que es el número de la foto: el PDF se hace al pedirlo y cambiaría el papel de partes ya firmados.
+- 🟠 Una visita archivada sin hacerse también cuenta como historial: la revisión se conserva y la pregunta dice lo mismo.
+- 🟠 Un plan activo que se quedó sin instalación antes de este cambio sigue impidiendo borrar a su cliente hasta que se cancele.
+- 🟠 Una instalación con cuota facturada no se borra (409 `instalacion_con_facturas`), y la pantalla lo dice con el error genérico.
+- 🟠 La caja de buscar sigue diciendo «Alarma, cliente o contrato», aunque ya busca también por abonado, serie y dirección: `scrum514` exige ese texto por su ficha del 27-dic.
+- La prueba contra Postgres va declarada en el inventario de lo que no corre sin banco (`scrum419`): pieza nueva, SCRUM-1656 c.25120.
+- 🟠 La fecha de la última revisión traída del Excel (`lastDoneOn`) no cuenta como historial: decidido por el orquestador.
+- 🟠 Lo que se conserva de una instalación borrada todavía no se puede consultar en ninguna pantalla: decidido por el orquestador.

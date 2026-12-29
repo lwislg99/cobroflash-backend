@@ -29,8 +29,10 @@ import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHi
 import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
 import { cerrarPeriodo, CIERRES, conLaCuotaSujeta, leerPeriodos } from '../../domain/periodosDeCuota'; // SCRUM-2198an
 import { emitirPeriodo, loQueTocaFacturar, verPeriodos } from '../../../invoicing/domain/facturaDeLaCuota'; // SCRUM-2198an
-import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
+import { conHistorial } from '../../domain/borrarRevisiones'; // SCRUM-2198as
+import { fichaDeInstalaciones, quienEsCadaFila } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
+import { leerListaTraida, ListaIlegible } from '../../domain/abrirArchivoDeLista'; // SCRUM-2198av
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
 import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
 import { loteValido } from '../../../system/domain/borradoEnBloque';
@@ -175,6 +177,19 @@ const editarListaSchema = z.strictObject({
   items: z.unknown().optional(),
 }).refine((b) => Object.keys(b).length > 1, { message: 'nada_que_cambiar' });
 
+/**
+ * SCRUM-2198au · Cuántas instalaciones usan cada lista, y cuántas de ellas en pausa. Una en pausa también la usa: se reanuda con un
+ * botón y su próxima visita sale de ahí. Hay un plan por instalación y lista. El que se conserva de una instalación borrada (2198as) ya no
+ * cuelga de ninguna: no cuenta.
+ */
+async function usoDeListas(db: Pick<typeof prisma, 'maintenancePlan'>, merchantId: number, ids: number[]) {
+  const planes = await db.maintenancePlan.findMany({ where: { merchantId, checklistId: { in: ids }, equipmentId: { not: null } }, select: { checklistId: true, active: true } });
+  return (id: number) => {
+    const suyos = planes.filter((p) => p.checklistId === id);
+    return { installations: suyos.length, paused: suyos.filter((p) => !p.active).length };
+  };
+}
+
 // GET /admin/maintenance/listas — las de serie y las de la empresa
 router.get('/listas', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
@@ -183,7 +198,8 @@ router.get('/listas', soloConMantenimientos, requireRole('admin'), async (req, r
       orderBy: { id: 'asc' },
       select: COLUMNAS_DE_LISTA,
     });
-    return res.json({ deSerie, listas: listas.map(serializeLista) });
+    const uso = await usoDeListas(prisma, req.merchantId, listas.map((l) => l.id));
+    return res.json({ deSerie, listas: listas.map((l) => ({ ...serializeLista(l), usedBy: uso(l.id) })) });
   } catch (err) {
     console.error('[GET /admin/maintenance/listas]', err);
     return res.status(500).json({ error: 'internal_error' });
@@ -252,6 +268,22 @@ router.post('/listas/propias', soloConMantenimientos, requireRole('admin'), asyn
   } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/listas/propias', err); }
 });
 
+// SCRUM-2198av · Pegada o en un archivo (base64), nunca las dos cosas.
+const listaTraidaSchema = z.union([
+  z.strictObject({ texto: z.string().min(1) }),
+  z.strictObject({ fichero: z.string().min(1), hoja: z.number().int().positive().max(INT_COLUMNA_MAX).optional() }),
+]);
+
+// POST /admin/maintenance/listas/leer — lee la lista que trae la empresa y devuelve un borrador para repasar. No guarda nada
+router.post('/listas/leer', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    return res.json(await leerListaTraida(leer(listaTraidaSchema, req.body)));
+  } catch (err) {
+    if (err instanceof ListaIlegible) return res.status(400).json({ error: err.codigo, ...(err.max && { details: { max: err.max } }) });
+    return contestarFallo(res, 'POST /admin/maintenance/listas/leer', err);
+  }
+});
+
 // PUT /admin/maintenance/listas/:id — editar la copia: sube su versión
 router.put('/listas/:id', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
@@ -284,6 +316,27 @@ router.put('/listas/:id', soloConMantenimientos, requireRole('admin'), async (re
     console.error('[PUT /admin/maintenance/listas/:id]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
+});
+
+// POST /admin/maintenance/listas/:id/archivar — SCRUM-2198au: deja de salir y de ocupar sitio. No se borra: lo ya hecho la nombra
+router.post('/listas/:id/archivar', soloConMantenimientos, requireRole('admin'), async (req, res) => {
+  try {
+    const id = idDeLaRuta(req.params.id);
+    const merchantId = req.merchantId;
+    // Dentro del cerrojo de los planes (1759): ni un alta ni un Excel le cuelgan uno entre contarlos y archivarla. Y del de las listas.
+    const archivada = await conCerrojo(merchantId, async (tx: Prisma.TransactionClient) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${COPIA_DE_LISTA_LOCK_NS}::int, ${merchantId}::int)`;
+      const suya = await tx.maintenanceChecklist.findFirst({ where: { id, merchantId }, select: { archivedAt: true } });
+      if (!suya) throw noEncontrado();
+      if (suya.archivedAt) return suya; // el segundo toque, o el reintento de uno que sí llegó
+      const uso = (await usoDeListas(tx, merchantId, [id]))(id);
+      if (uso.installations > 0) throw new Rechazo(409, { error: 'lista_en_uso', details: uso });
+      const archivedAt = new Date();
+      await tx.maintenanceChecklist.updateMany({ where: { id, merchantId, archivedAt: null }, data: { archivedAt } });
+      return { archivedAt };
+    });
+    return res.json({ id, archivedAt: archivada.archivedAt });
+  } catch (err) { return contestarFallo(res, 'POST /admin/maintenance/listas/:id/archivar', err); }
 });
 
 // ── SCRUM-2198f · INSTALACIONES, DETECTORES Y PLANES DE REVISIÓN ─────────────────────────────────────
@@ -378,7 +431,7 @@ async function exigirSitio(tx: Prisma.TransactionClient, merchantId: number, cus
 }
 
 /** La ficha entera: la instalación, sus detectores y sus planes. */
-async function fichaDeInstalacion(merchantId: number, id: number) {
+async function fichaDeInstalacion(merchantId: number, id: number, diceHistorial = false) {
   const [instalacion] = await instalacionesConNombres({ merchantId, id });
   if (!instalacion) throw noEncontrado();
   const [elements, planes, zona] = await Promise.all([
@@ -387,7 +440,8 @@ async function fichaDeInstalacion(merchantId: number, id: number) {
     zonaDeLaEmpresa(merchantId),
   ]);
   const visitas = await visitasAbiertas(prisma, merchantId, planes.map((p) => p.id));
-  return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null })) };
+  const hecho = diceHistorial ? await conHistorial(prisma, merchantId, instalacion.customerId, planes.map((p) => p.id)) : null;
+  return { ...instalacion, elements, plans: planes.map((p) => ({ ...planParaFuera(p, zona), openVisit: visitas.get(p.id) ?? null, ...(hecho && { hasHistory: hecho.has(p.id) }) })) };
 }
 
 // GET /admin/maintenance/instalaciones — las de la empresa, con sus filtros
@@ -397,10 +451,10 @@ router.get('/instalaciones', soloConMantenimientos, requireRole('admin'), async 
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones', err); }
 });
 
-// GET /admin/maintenance/instalaciones/:id — su ficha
+// GET /admin/maintenance/instalaciones/:id — su ficha. Con `?historial=1`, qué revisiones se conservan si se borra (SCRUM-2198as)
 router.get('/instalaciones/:id', soloConMantenimientos, requireRole('admin'), async (req, res) => {
   try {
-    return res.json(await fichaDeInstalacion(req.merchantId, idDeLaRuta(req.params.id)));
+    return res.json(await fichaDeInstalacion(req.merchantId, idDeLaRuta(req.params.id), req.query.historial === '1'));
   } catch (err) { return contestarFallo(res, 'GET /admin/maintenance/instalaciones/:id', err); }
 });
 
@@ -806,7 +860,7 @@ async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar'
   const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
   if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
-  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, listas, cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, listas, leida: quienEsCadaFila(p.tabla.filas, p.plan.mapeo.columnas), cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
 }
 function loteDeLaRuta(bruto: unknown): string {
   if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });

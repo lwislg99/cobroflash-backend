@@ -9605,7 +9605,7 @@ body:has(.mant-pantalla) #tut-help-btn { position: absolute !important; top: cal
   .mant-cifra { white-space: nowrap; }
   .mant-cifra--vencida, .mant-cuentas__total { margin-right: auto; }
   .mant-orden { order: 1; max-width: 142px; margin-right: -4px; text-overflow: ellipsis; }
-  .mant-cifra--a_punto, .mant-cifra--mas_adelante { order: 3; font-size: 14px; }
+  .mant-cifra--a_punto, .mant-cifra--mas_adelante, .mant-cifra--sin_fecha { order: 3; font-size: 14px; }
   .mant-quitar { order: 4; margin-left: auto; }
   .mant-buscar::placeholder { font-size: 15px; }
   .mant-acciones { margin-top: 12px; }
@@ -10071,4 +10071,55 @@ body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe
   .rfuera-pie { flex-direction: column-reverse; }
   .rfuera-pie > .btn { width: 100%; justify-content: center; }
   .filtro__hoja .rfuera-form { padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
+}
+
+/* SCRUM-2198au · las listas de revisión y su editor: los bloques cerrados con su cuenta, y dentro sus puntos. Todo a radio 8. */
+.lista-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; }
+.lista-cabeza > .mant-acciones { margin: 0; }
+.mant-bloque[data-lista] > .mant-acciones, .mant-bloque > .mant-acciones:has([data-mant="copiar-lista"]) { justify-content: flex-start; }
+.lista-uso { font-size: 14px; font-weight: 600; color: var(--ink); }
+.lista-editor { margin-top: 16px; }
+.lista-editor .btn { min-height: 44px; border-radius: var(--r-sm); }
+.lista-editor .field > input, .lista-editor .field > select, .lista-editor .field > textarea { width: 100%; border-radius: var(--r-sm); }
+.lista-editor .field > input, .lista-editor .field > select { min-height: 46px; }
+.lista-form { gap: 16px; }
+.lista-form > .lista-bloques { grid-column: 1 / -1; }
+.lista-bloques__resumen { margin: 8px 0 10px; }
+.lista-bloques__caja { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lista-bloques__caja--orden { grid-template-columns: minmax(0, 1fr); }
+.lista-bloque { display: flex; min-width: 0; align-self: start; border: 1px solid var(--neutral-300); border-radius: var(--r-sm); background: var(--surface); }
+.lista-bloque:has(> .lista-bloque__plegable[open]) { grid-column: 1 / -1; }
+.lista-bloque__plegable { flex: 1; min-width: 0; }
+.lista-bloque__cabeza { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-radius: var(--r-sm); list-style: none; cursor: pointer; }
+.lista-bloque__cabeza::-webkit-details-marker { display: none; }
+.lista-bloque__cabeza::after { content: ""; flex-shrink: 0; width: 7px; height: 7px; margin: -4px 3px 0 2px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.lista-bloque__plegable[open] > .lista-bloque__cabeza::after { margin-top: 4px; transform: rotate(-135deg); }
+.lista-bloque__cabeza:hover { background: var(--bg); }
+.lista-bloque__cabeza:focus-visible { outline: none; box-shadow: var(--ring); }
+.lista-bloque__nombre { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.lista-bloque__nombre--falta { font-weight: 400; color: var(--muted); }
+.lista-bloque__cuantos { flex-shrink: 0; font-size: 14px; color: var(--body); font-variant-numeric: tabular-nums; }
+.lista-bloque__cabeza > .badge { flex-shrink: 0; }
+.lista-bloque__dentro { padding: 10px 14px 14px; border-top: 1px solid var(--neutral-200); }
+.lista-bloque__dentro > .field { max-width: 420px; margin-bottom: 14px; }
+.lista-bloque__pie, .lista-bloques__pie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.lista-bloque__pie { justify-content: space-between; }
+.lista-bloque__orden { display: flex; flex-shrink: 0; align-items: center; gap: 6px; padding: 4px; }
+.lista-bloque__orden > .btn { width: 44px; padding: 0; justify-content: center; }
+.mant-punto__acciones { display: flex; flex-shrink: 0; gap: 4px; margin-left: auto; }
+.mant-punto__acciones > .btn { padding: 0 12px; background: none; }
+.mant-punto__acciones > .btn:hover, .mant-punto__acciones > .btn[aria-expanded="true"] { background: var(--neutral-200); }
+.mant-punto__mover { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; padding: 12px; border-radius: var(--r-sm); background: var(--bg); }
+.mant-punto__mover > .filtro { flex: 1 1 200px; max-width: 340px; }
+.mant-punto__mover > .btn { min-height: 52px; }
+/* «Guardar» a la vista aunque haya un bloque largo abierto. */
+.lista-form > .sitios-cliente__pie { position: sticky; bottom: 0; z-index: 2; margin: 0 -4px; padding: 12px 4px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--neutral-200); background: var(--surface); }
+@media (max-width: 768px) {
+  .lista-bloques__caja { grid-template-columns: minmax(0, 1fr); }
+  .lista-cabeza > .mant-acciones > .btn { flex: 0 1 auto; }
+  .lista-bloque__cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 10px; }
+  .lista-bloque__cabeza > .badge { grid-row: 2; justify-self: start; }
+  .lista-bloque .mant-punto__pie { flex-wrap: nowrap; }
+  .lista-editor .field > input, .lista-editor .field > select, .lista-editor .field > textarea { font-size: 16px; } /* con menos, el iPhone hace zoom al escribir */
+  .lista-form > .sitios-cliente__pie > .btn { flex: 1 1 0; justify-content: center; }
 }

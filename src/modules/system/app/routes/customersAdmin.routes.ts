@@ -1,6 +1,7 @@
 import express, { Router, Request, Response, NextFunction } from 'express';
 import { listCustomers, getCustomer, createCustomer, updateCustomer, deleteCustomer, ensurePortalToken } from '../../customerAdmin';
 import { BorradoBloqueado, previaDeBorrado } from '../../customerAdmin'; // SCRUM-1868a
+import { InstalacionConVisita } from '../../../maintenance/domain/borrarRevisiones'; // SCRUM-2198as
 import {
   DOC_MAX_BYTES, DOCS_MAX_BYTES_POR_CLIENTE, listarDocumentos, subirDocumento, leerDocumento, borrarDocumento, contentDispositionAdjunto,
 } from '../../customerAdmin'; // SCRUM-1005b
@@ -631,7 +632,7 @@ router.delete('/:id/equipos/:equipoId', requireRole('admin'), async (req, res) =
     if (!borrado) return res.status(404).json({ error: 'not_found' });
     return res.status(204).send();
   } catch (err) {
-    if (err instanceof InstalacionConFacturas) return res.status(409).json({ error: err.code }); // SCRUM-2198an
+    if (err instanceof InstalacionConFacturas || err instanceof InstalacionConVisita) return res.status(409).json({ error: err.code }); // SCRUM-2198an, SCRUM-2198as
     console.error('[DELETE /admin/customers/:id/equipos/:equipoId]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
