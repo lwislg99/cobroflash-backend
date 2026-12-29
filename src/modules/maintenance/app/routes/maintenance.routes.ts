@@ -29,7 +29,7 @@ import { apuntarDeFuera, COMO, deshacerDeFuera, historialDelPlan, type QuienLaHi
 import { claveDeEnvioValida } from '../../../jobs/domain/parteTramos';
 import { cerrarPeriodo, CIERRES, conLaCuotaSujeta, leerPeriodos } from '../../domain/periodosDeCuota'; // SCRUM-2198an
 import { emitirPeriodo, loQueTocaFacturar, verPeriodos } from '../../../invoicing/domain/facturaDeLaCuota'; // SCRUM-2198an
-import { fichaDeInstalaciones } from '../../domain/leerInstalaciones'; // SCRUM-2198m
+import { fichaDeInstalaciones, quienEsCadaFila } from '../../domain/leerInstalaciones'; // SCRUM-2198m
 import { cotejar, deshacer, importar, lotesDeImportacion, previaDeDeshacer } from '../../domain/importarInstalaciones';
 import { ESTADO_CERROJO_SATURADO, esCerrojoSaturado } from '../../../invoicing/domain/cerrojoSaturado';
 import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
@@ -769,7 +769,7 @@ async function prepararInstalaciones(req: Request, para: 'analizar' | 'ejecutar'
   const detectores = p.plan.filas.reduce((n, f) => n + (f.datos?.detectores.length ?? 0), 0);
   if (detectores > DETECTORES_MAX) throw demasiadas('demasiados_detectores', DETECTORES_MAX);
   const zona = await zonaDeLaEmpresa(req.merchantId);
-  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
+  return { ...p, ctx: { zona, hoy: diaNaturalEn(new Date(), zona), mesesSiNoDice, crearSitios, leida: quienEsCadaFila(p.tabla.filas, p.plan.mapeo.columnas), cuota: { ...cuota, decimal: ((req.body as { decimal?: ',' | '.' | null }).decimal) ?? null } } }; // `decimal` ya lo ha mirado `prepararImportacion`
 }
 function loteDeLaRuta(bruto: unknown): string {
   if (!loteValido(bruto)) throw new Rechazo(400, { error: 'invalid_lote' });

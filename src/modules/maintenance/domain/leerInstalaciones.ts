@@ -204,3 +204,12 @@ export function fichaDeInstalaciones({ decimal }: Pick<OpcionesDeTarifa, 'decima
     },
   };
 }
+
+/** SCRUM-2198as · Cómo se llaman la alarma y el cliente en el Excel, para las filas que no se crean: sin eso solo queda su número. */
+export function quienEsCadaFila(filas: readonly (readonly string[])[], columnas: readonly string[]) {
+  return (fila: number): { nombre: string; cliente: string } => {
+    const de = (...roles: RolInstalacion[]) => roles
+      .map((r) => (columnas.includes(r) ? filas[fila - 1]?.[columnas.indexOf(r)] ?? '' : '').replaceAll('\u0000', '').trim()).find((v) => !estaVacia(v))?.slice(0, TEXTO_MAX) ?? '';
+    return { nombre: de('nombre', 'sitio', 'direccion'), cliente: de('cliente', 'nif') };
+  };
+}

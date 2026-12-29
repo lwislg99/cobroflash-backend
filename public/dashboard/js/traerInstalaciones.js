@@ -1076,7 +1076,7 @@
     const montonDe = (f) => (f.estado === 'rechazada' ? 'no_entra' : f.estado === 'ignorada' ? 'se_salta' : f.dudas.some((d) => AVISOS[d.motivo]) ? 'aviso' : 'entra');
 
     function listaDeFilas(r) {
-      const deQuien = new Map(); // las que no entran no traen datos: de quién son solo se sabe por aquí
+      const deQuien = new Map(); // las de un cliente que no se encuentra: de quién son solo se sabe por aquí
       r.clientesNoEncontrados.forEach((c) => c.filas.forEach((n) => deQuien.set(n, c.cliente || c.nif)));
       // La letra va siempre: dos columnas pueden llamarse igual. El título lo escribió la persona: es texto, nunca HTML.
       const enQueColumnas = (de) => (de.columnas || []).map((i) => {
@@ -1095,8 +1095,9 @@
         if (nuevo) dice.push({ clave: 's-nuevo', texto: SITIOS.enLaFila, valor: [...new Set([nuevo.name, nuevo.address, nuevo.postalCode, nuevo.city])].filter(Boolean).join(', ') });
         const ya = f.estado === 'completar' ? f.instalacion : null; // ya estaba: solo se le pone la cuota
         if (ya) dice.push({ clave: 's-cuota', texto: CUOTAS.seCompleta });
-        const quien = c ? c.name : ya ? ya.name : deQuien.get(f.fila) || '';
-        const donde = ya ? (ya.customerName !== ya.name ? ya.customerName : '') : c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : '';
+        const no = f.leida || { nombre: '', cliente: deQuien.get(f.fila) || '' }; // las que no se crean, como las llama el Excel
+        const quien = c ? c.name : ya ? ya.name : no.nombre || no.cliente;
+        const donde = ya ? (ya.customerName !== ya.name ? ya.customerName : '') : c ? [c.customerName !== c.name && c.customerName, ((c.site || nuevo) && (c.site || nuevo).name) || c.location].filter(Boolean).join(' · ') : no.cliente !== quien ? no.cliente : '';
         return { f, monton, dice, quien, donde, busca: llano([f.fila, quien, donde, c && c.contractRef, c && c.externalRef].filter(Boolean).join(' ')) };
       }).sort((a, b) => MONTONES.indexOf(a.monton) - MONTONES.indexOf(b.monton) || a.f.fila - b.f.fila);
 
