@@ -9,13 +9,13 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const FICHA = 'public/dashboard/js/customerDetailView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: FICHA, de: '    if (window.appMantenimientosEncendidos !== true) { preguntarYBorrar(q, nombre, b, T.confirmarBorrar); return; }\n', a: '', cae: 'SCRUM-2198as P1' },
+  { fichero: FICHA, de: '    if (window.appMantenimientosEncendidos === true) {', a: '    if (true) {', cae: 'SCRUM-2198as P1' },
   { fichero: FICHA, de: '    if (!que.length) return firmada;\n', a: '', cae: 'SCRUM-2198as P2' },
   { fichero: FICHA, de: '      cuota && T.cuota,\n', a: '', cae: 'SCRUM-2198as P2' },
   { fichero: FICHA, de: 'ficha.parentId ? null : (await', a: 'false ? null : (await', cae: 'SCRUM-2198as P2' },
-  { fichero: FICHA, de: '      if (suyo.visita) avisar(BORRAR_INSTALACION.TEXTOS.conVisita);\n      else preguntar', a: '      preguntar', cae: 'SCRUM-2198as P3' },
+  { fichero: FICHA, de: '      if (suyo.visita) avisar(BORRAR_INSTALACION.TEXTOS.conVisita);\n      else if', a: '      if', cae: 'SCRUM-2198as P3' },
   { fichero: FICHA, de: "      if (err && err.code === 'instalacion_con_visita') { avisar(BORRAR_INSTALACION.TEXTOS.conVisita); return; }", a: '     ', cae: 'SCRUM-2198as P3' },
-  { fichero: FICHA, de: '      if (!(err && err.handled)) avisar(window.mensajeParaPersona(err, T.generico));\n    });\n  }\n\n  function preguntarYBorrar', a: "      preguntarYBorrar(q, nombre, b, T.confirmarBorrar);\n    });\n  }\n\n  function preguntarYBorrar", cae: 'SCRUM-2198as P4' },
+  { fichero: FICHA, de: '      if (!(err && err.handled)) avisar(window.mensajeParaPersona(err, T.generico));\n    });\n  }\n\n  function quitar', a: "      quitar(q, b);\n    });\n  }\n\n  function quitar", cae: 'SCRUM-2198as P4' },
 ];
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');

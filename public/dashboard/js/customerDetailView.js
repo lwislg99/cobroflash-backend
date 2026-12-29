@@ -609,16 +609,21 @@ function montarEquiposDelCliente(card, customerId, viva) {
     });
   }
 
-  /** SCRUM-2198as · con los mantenimientos encendidos se mira antes qué se va con ella, y con una visita sin hacer ni se pregunta. */
   function borrar(q, nombre, b) {
-    if (window.appMantenimientosEncendidos !== true) { preguntarYBorrar(q, nombre, b, T.confirmarBorrar); return; }
+    if (window.appMantenimientosEncendidos === true) { mirarYBorrar(q, nombre, b); return; }
+    if (!window.confirm(E.rellenar(T.confirmarBorrar, { nombre }))) return;
+    quitar(q, b);
+  }
+
+  /** SCRUM-2198as · con los mantenimientos encendidos se mira antes qué se va con ella, y con una visita sin hacer ni se pregunta. */
+  function mirarYBorrar(q, nombre, b) {
     b.disabled = true;
     avisar('');
     BORRAR_INSTALACION.leer(q.id).then((suyo) => {
       if (!viva()) return;
       b.disabled = false;
       if (suyo.visita) avisar(BORRAR_INSTALACION.TEXTOS.conVisita);
-      else preguntarYBorrar(q, nombre, b, BORRAR_INSTALACION.pregunta(T.confirmarBorrar, suyo));
+      else if (window.confirm(E.rellenar(BORRAR_INSTALACION.pregunta(T.confirmarBorrar, suyo), { nombre }))) quitar(q, b);
     }, (err) => {
       if (!viva()) return;
       b.disabled = false;
@@ -626,8 +631,7 @@ function montarEquiposDelCliente(card, customerId, viva) {
     });
   }
 
-  function preguntarYBorrar(q, nombre, b, pregunta) {
-    if (!window.confirm(E.rellenar(pregunta, { nombre }))) return;
+  function quitar(q, b) {
     b.disabled = true;
     avisar('');
     apiRequest(`/admin/customers/${customerId}/equipos/${q.id}`, { method: 'DELETE' }).then(() => {
