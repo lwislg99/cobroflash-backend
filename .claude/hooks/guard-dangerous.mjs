@@ -584,13 +584,106 @@ function rutaDelArbolEnVariable(destino, lista, cwd) {
   return null;
 }
 
+// ── SCRUM-2175 · LAS OPCIONES GLOBALES QUE VAN ENTRE `git` Y EL SUBCOMANDO ─────────────────────
+//
+// `git -C <árbol> switch -c X` pasaba sin mirar nada: se tomaba por subcomando la primera palabra
+// detrás de `git`, que ahí es `-C`. Aquí se saltan las opciones y se devuelve la orden sin ellas;
+// las que deciden QUÉ árbol se toca (o qué ficheros casan) se le repiten a git en la pregunta, para
+// que las resuelva git (`-C` encadenadas incluidas) y no una copia nuestra de su algoritmo.
+// Si no se puede saber el árbol, `ilegible` lleva el porqué y la familia PARA.
+const GIT_CON_VALOR = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--attr-source']);
+const GIT_PATHSPEC = new Set(['--bare', '--literal-pathspecs', '--glob-pathspecs', '--noglob-pathspecs', '--icase-pathspecs']);
+const GIT_INDIFERENTES = new Set(['-p', '-P', '--paginate', '--no-pager', '--no-replace-objects', '--no-optional-locks', '--no-lazy-fetch', '--no-advice', '--exec-path']);
+// De `-c clave=valor` sólo viajan estas tres. 🔴 Las demás NO se le pasan a git a propósito: hay claves
+// que EJECUTAN (`core.fsmonitor`), y el hook corre ANTES del permiso.
+const GIT_CONFIG_QUE_CUENTA = /^core\.(worktree|bare|excludesfile)$/i;
+const GIT_CONFIG_OPACA = /[$`]|^include(if)?\./i;
+const GIT_FAMILIA = new Set(['checkout', 'switch', 'restore', 'reset', 'clean', 'worktree']);
+/** Una sustitución sin comillas (`$(git rev-parse …)`) llega partida: no se sabe dónde acaba el valor. */
+const roto = (t) => t.split('(').length !== t.split(')').length || t.split('`').length % 2 === 0;
+
+/** La acción `k` sin sus opciones globales de git, más lo que hace falta para mirar SU árbol. */
+function invocacionGit(lista, k, plataforma) {
+  const a = lista[k];
+  const globales = [];
+  const carpetas = [];
+  let ilegible = null;
+  if (a.programa !== 'git') return { accion: a, globales, carpetas, ilegible };
+  const ps = a.palabras;
+  let buscar = false;
+  let partida = false;
+  let i = 1;
+  for (; i < ps.length; i++) {
+    let ficha = ps[i];
+    if (/^[$`]/.test(ficha.texto)) { // `git $OPCIONES checkout …`: lo que sea eso va delante
+      ilegible = `'${ficha.texto}' no se puede leer sin ejecutar el shell`;
+      buscar = true;
+      continue;
+    }
+    if (!ficha.texto.startsWith('-')) break;
+    const m = /^(--[a-z-]+)=([\s\S]*)$/.exec(ficha.texto);
+    const nombre = m ? m[1] : ficha.texto;
+    if (!m && GIT_PATHSPEC.has(nombre)) globales.push(nombre);
+    if (GIT_PATHSPEC.has(nombre) || GIT_INDIFERENTES.has(nombre)) continue;
+    if (!GIT_CON_VALOR.has(nombre)) {
+      ilegible = `no conozco la opcion global ${nombre}`;
+      buscar = true;
+      continue;
+    }
+    if (!m) ficha = ps[++i] || { texto: '', mascara: [] };
+    if (roto(ficha.texto)) partida = true;
+    const crudo = m ? m[2] : ficha.texto;
+    if (nombre === '-c' || nombre === '--config-env') {
+      const clave = crudo.split('=')[0];
+      const cuenta = GIT_CONFIG_QUE_CUENTA.test(clave);
+      if (GIT_CONFIG_OPACA.test(clave) || (cuenta && (nombre !== '-c' || destinoOpaco(ficha)))) {
+        ilegible = `la configuracion '${crudo}' puede cambiar el arbol`;
+      } else if (cuenta) globales.push(nombre, crudo);
+      continue;
+    }
+    if (!['-C', '--git-dir', '--work-tree'].includes(nombre)) continue;
+    if (destinoOpaco(ficha)) ilegible = `la ruta de ${nombre} es una variable, una sustitucion o un glob`;
+    const valor = posixADrive(crudo, plataforma);
+    globales.push(nombre, valor); // el árbol lo dice ESTA opción
+    if (nombre === '-C') carpetas.push(valor);
+  }
+  let resto = ps.slice(i);
+  if (buscar || partida) {
+    // No se sabe qué palabra es el subcomando: se toma la primera de la familia. Con la sustitución
+    // partida, también en las acciones siguientes (`-C $(cd x && pwd) reset` se corta en el `&&`).
+    const cola = [...ps.slice(1), ...(partida ? lista.slice(k + 1).flatMap((b) => b.palabras) : [])];
+    const j = cola.findIndex((p) => GIT_FAMILIA.has(p.texto));
+    resto = j === -1 ? [] : cola.slice(j);
+  }
+  return { accion: { ...a, palabras: [ps[0], ...resto] }, globales, carpetas, ilegible };
+}
+
+// SCRUM-2175 · El aviso ofrecía el permiso de un solo uso a quien tenía su árbol limpio y sólo había
+// lanzado la orden desde otra carpeta. Primero se dice qué árbol se ha mirado y cómo mirar el propio.
+const COMO_MIRAR_EL_TUYO = (que, donde) =>
+  `  Arbol mirado: ${donde}\n`
+  + '  Si el tuyo es OTRO, dilo en la propia orden y se mira ese:\n'
+  + `      cd <tu arbol> && ${que} ...      (en PowerShell: cd <tu arbol>; ${que} ...)\n`;
+
+const arbolIlegible = (que, porQue, donde) => ({
+  motivo:
+    `'${que}' y NO se puede saber que arbol toca: ${porQue}.\n`
+    + COMO_MIRAR_EL_TUYO(que, `ninguno (la orden sale de ${donde})`)
+    + '  Tambien vale escribir la ruta en claro detras de -C.',
+});
+
 /**
  * SCRUM-1648b · El `git status` de la regla 6. Una ruta ABSOLUTA se pregunta en SU repo (desde su
  * carpeta), no en el de la sesión; las relativas, donde siempre. `null` = no se pudo mirar.
  */
-function estadoDelDescarte(rutas, cwd) {
+function estadoDelDescarte(rutas, cwd, globales = []) {
   const base = ['status', '--porcelain', '--untracked-files=no'];
   const nativas = rutas.map((r) => posixADrive(r, process.platform));
+  // SCRUM-2175 · Con `-C` y compañía el repo lo dicen ellas, también para una ruta absoluta.
+  if (globales.length) {
+    const estado = correrGit([...globales, ...base, ...(nativas.length ? ['--', ...nativas] : [])], cwd);
+    return estado === null || estado.code !== 0 ? null : estado;
+  }
   const absolutas = nativas.filter((r) => path.isAbsolute(r));
   const relativas = nativas.filter((r) => !path.isAbsolute(r));
   const consultas = [];
@@ -669,7 +762,7 @@ function perdidaInminente(lista, cwd, entorno = {}) {
   // SCRUM-1966 · El bucle es del COMANDO, no de la acción: `for f in a b; do … > "$f"; done` se
   // parte en tres acciones por los `;`, y la redirección vive en la del `do`.
   const bucle = lista.find((a) => BUCLES.has(a.programa));
-  for (const a of lista) {
+  for (const [k, a] of lista.entries()) {
     // 5) Redirección que trunca un fichero existente. El caso del 11-ago: `> SCRUM-447.md`.
     for (const destino of a.redirecciones) {
       const victima = ficheroQueSePierde(destino, cwd);
@@ -704,13 +797,18 @@ function perdidaInminente(lista, cwd, entorno = {}) {
     }
 
     // 6) Descartar cambios del arbol de trabajo. Solo bloquea si HAY cambios que descartar.
-    const descarte = descarteGit(a);
+    //    SCRUM-2175 · `g` es la orden de git SIN sus opciones globales; el árbol lo dicen ellas.
+    const { accion: g, globales, carpetas, ilegible } = invocacionGit(lista, k, entorno.plataforma || process.platform);
+    const donde = globales.length ? `${cwd} con ${globales.join(' ')}` : cwd;
+    const descarte = descarteGit(g);
+    if (descarte && ilegible) return arbolIlegible(descarte.que, ilegible, cwd);
     if (descarte) {
-      const estado = estadoDelDescarte(descarte.rutas, cwd);
+      const estado = estadoDelDescarte(descarte.rutas, cwd, globales);
       if (estado === null || estado.code !== 0) {
         return {
           motivo:
-            `'${descarte.que}' y NO se pudo comprobar el estado del arbol desde ${cwd}.\n`
+            `'${descarte.que}' y NO se pudo comprobar el estado del arbol desde ${donde}.\n`
+            + COMO_MIRAR_EL_TUYO(descarte.que, donde)
             + '  "No hay nada que perder" y "no supe mirar" son la misma respuesta con significados\n'
             + '  opuestos, asi que este se trata como el peor.',
         };
@@ -721,6 +819,7 @@ function perdidaInminente(lista, cwd, entorno = {}) {
           return {
             motivo:
               `'${descarte.que}' CAMBIA la rama actual de un arbol que tiene cambios SIN COMMITEAR.\n`
+              + COMO_MIRAR_EL_TUYO(descarte.que, donde)
               + '  No se pierde nada al momento —git los arrastra a la rama nueva—, pero si este\n'
               + '  arbol es COMPARTIDO con otra sesion, es SU trabajo el que acaba de moverse de\n'
               + '  rama sin que ella lo sepa: su proximo commit o merge aterriza aqui, no en la suya\n'
@@ -736,6 +835,7 @@ function perdidaInminente(lista, cwd, entorno = {}) {
           motivo:
             `'${descarte.que}' DESCARTA cambios sin commitear. Esto es lo que se perderia:\n`
             + `${listado}\n`
+            + COMO_MIRAR_EL_TUYO(descarte.que, donde)
             + '  Commitealo, guardalo con `git stash`, o —si de verdad sobra— crea\n'
             + '  .claude/allow-destructivo (un solo uso) y repite. La comprobacion llega ANTES a\n'
             + '  proposito: encadenarla en el mismo comando es justo el orden que fallo.',
@@ -744,25 +844,32 @@ function perdidaInminente(lista, cwd, entorno = {}) {
     }
 
     // 6b) `git clean`: lo que se pierde son los NO rastreados, asi que se pregunta en seco.
-    if (a.programa === 'git' && a.palabras.length >= 2 && a.palabras[1].texto === 'clean') {
+    if (g.programa === 'git' && g.palabras.length >= 2 && g.palabras[1].texto === 'clean') {
+      if (ilegible) return arbolIlegible('git clean', ilegible, cwd);
       const seco = ['clean', '-n', '-d'];
-      if (flags(a).some((f) => /^-[a-zA-Z]*x/.test(f))) seco.push('-x');
-      let previo = correrGit(seco, cwd);
+      if (flags(g).some((f) => /^-[a-zA-Z]*x/.test(f))) seco.push('-x');
+      let previo = correrGit([...globales, ...seco], cwd);
       // SCRUM-1648b · Una ruta ABSOLUTA en `git clean` se pregunta ADEMÁS en su carpeta (solo suma).
-      for (const r of sinFlags(a, 2).map((t) => posixADrive(t, process.platform)).filter((t) => path.isAbsolute(t))) {
+      for (const r of sinFlags(g, 2).map((t) => posixADrive(t, process.platform)).filter((t) => path.isAbsolute(t))) {
         const alli = correrGit(seco, carpetaDe(r));
         if (previo === null || alli === null || alli.code !== 0) { previo = null; break; }
         if (alli.salida) previo = { code: previo.code, salida: [previo.salida, alli.salida].filter(Boolean).join('\n') };
       }
       if (previo === null || previo.code !== 0) {
-        return { motivo: `'git clean' y NO se pudo comprobar que borraria desde ${cwd}. Se trata como el peor caso.` };
+        return {
+          motivo:
+            `'git clean' y NO se pudo comprobar que borraria desde ${donde}. Se trata como el peor caso.\n`
+            + COMO_MIRAR_EL_TUYO('git clean', donde),
+        };
       }
       if (previo.salida) {
         return {
           motivo:
             'git clean BORRA ficheros no rastreados. Esto es lo que se llevaria:\n'
             + previo.salida.split('\n').slice(0, 20).map((l) => `      ${l}`).join('\n')
-            + '\n  Si sobran, crea .claude/allow-destructivo (un solo uso) y repite.',
+            + '\n'
+            + COMO_MIRAR_EL_TUYO('git clean', donde)
+            + '  Si sobran, crea .claude/allow-destructivo (un solo uso) y repite.',
         };
       }
     }
@@ -787,8 +894,16 @@ function perdidaInminente(lista, cwd, entorno = {}) {
       const enlace = entorno.esEnlace || esEnlace;
       const palabras = a.palabras.slice(1).map((p) => p.texto)
         .map((t) => (/^\/[a-zA-Z]\//.test(t) ? posixADrive(t, plataforma) : t));
-      for (const ruta of palabras.filter((t) => !t.startsWith('-') && !t.startsWith('/'))) {
-        const abs = pth.isAbsolute(ruta) ? ruta : pth.resolve(cwd, ruta);
+      const rutas = palabras.filter((t) => !t.startsWith('-') && !t.startsWith('/'));
+      // SCRUM-2175 · `git -C X worktree remove rel` borra X/rel: se mira ADEMÁS desde X (solo suma).
+      const bases = [cwd, ...(carpetas.length ? [pth.resolve(cwd, ...carpetas)] : [])];
+      const [, sub, orden, ...quita] = g.palabras.map((p) => p.texto);
+      if (ilegible && sub === 'worktree' && orden === 'remove'
+        && quita.some((t) => !/^[-$`]/.test(t) && !pth.isAbsolute(posixADrive(t, plataforma)))) {
+        return arbolIlegible('git worktree remove', ilegible, cwd);
+      }
+      for (const [ruta, desde] of rutas.flatMap((r) => bases.map((b) => [r, b]))) {
+        const abs = pth.isAbsolute(ruta) ? ruta : pth.resolve(desde, ruta);
         const victima = enlace(abs) ? abs : enlace(pth.join(abs, 'node_modules')) ? pth.join(abs, 'node_modules') : null;
         if (victima) {
           return {
@@ -1228,4 +1343,13 @@ if (invocadoDirectamente) {
 //   · Las reglas 7 y 6b, que paran `rm -rf`, `Remove-Item -Recurse` y `git clean -xdf` sobre la
 //     junction, ceden a `.claude/allow-destructivo`; la 4-ter no. Qué hace `git clean -xdf` con la
 //     junction NO se midió: lo paró el hook, y rodearlo era justo lo que el encargo prohibía.
+//
+// SCRUM-2175 — lo que leer las opciones globales de git NO cubre:
+//   · EL ÁRBOL POR EL ENTORNO: `GIT_DIR=x GIT_WORK_TREE=y git checkout -- f`. Se mira la carpeta.
+//   · UN ALIAS (`git co -- f`, `git -c alias.z=… z`): el subcomando no es de la familia.
+//   · `git` CON OTRO NOMBRE O CON ALGO DELANTE: `git.exe`, `env git`, `timeout 60 git`.
+//   · FORMAS QUE LA REGLA 6 NUNCA HA MIRADO, con `-C` o sin ella: `checkout -f`, `checkout <ruta>` sin
+//     `--`, `switch --create` y `switch --discard-changes`.
+//   · VARIOS `cd` en la misma orden: cuenta el PRIMERO, y una `-C` relativa se resuelve desde él.
+//   · PRECIO, a sabiendas: `git -C "$WT" reset --hard` para aunque ese árbol esté limpio.
 // ─────────────────────────────────────────────────────────────────────────────────────────
