@@ -1,9 +1,9 @@
-// scripts/capturas-firma-a-la-vista.mjs — SCRUM-1762bw
+// docs/master/evidencias/SCRUM-1762/capturas-firma-a-la-vista.mjs — SCRUM-1762bw
 //
 // AL ABRIR LA FIRMA, ¿SE VE LO QUE SE FIRMA? Albarán y parte (cliente y técnico), con 2 líneas y con 30, a 390×844,
 // 390×667 y 1280×800, ANTES (merge-base de la rama) y DESPUÉS, firmando hasta el final.
 //
-// Uso: `node scripts/capturas-firma-a-la-vista.mjs [carpeta de capturas]`
+// Uso: `node docs/master/evidencias/SCRUM-1762/capturas-firma-a-la-vista.mjs [carpeta de capturas]`
 //
 // Datos inventados y servidor local. Todo lo que no sea 127.0.0.1 se corta, y un `fetch` de control lo demuestra.
 // Cada fila dice, SIN BAJAR: si se leen cliente, día y lugar, cuántas líneas enteras y si el nombre está a la vista.
@@ -13,10 +13,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { servirListas, abrirNavegador, arbolDePartida } from './_banco-lista.mjs';
-import { ALBARAN_ROTULOS, ALBARAN_AYUDAS, PARTE_AYUDAS, firmanteCalidadOpciones } from '../dist/modules/jobs/domain/albaranFirmante.js';
+import { servirListas, abrirNavegador, arbolDePartida } from '../../../../scripts/_banco-lista.mjs';
+import { ALBARAN_ROTULOS, ALBARAN_AYUDAS, PARTE_AYUDAS, firmanteCalidadOpciones } from '../../../../dist/modules/jobs/domain/albaranFirmante.js';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const DESTINO = process.argv[2] || null;
 if (DESTINO) fs.mkdirSync(DESTINO, { recursive: true });
 const TECLADO = 300;

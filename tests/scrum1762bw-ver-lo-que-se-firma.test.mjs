@@ -5,7 +5,7 @@
 //
 // El orden se mira en el banco de vistas. Lo que se VE, en un navegador de verdad con la ficha real del albarán y la del
 // parte (`scripts/_banco-lista.mjs`), datos inventados y todo lo que no sea este equipo cortado. Sin navegador, esos casos
-// se saltan y lo dicen. Las capturas y el antes/después: `scripts/capturas-firma-a-la-vista.mjs`.
+// se saltan y lo dicen. Las capturas y el antes/después: `docs/master/evidencias/SCRUM-1762/capturas-firma-a-la-vista.mjs`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

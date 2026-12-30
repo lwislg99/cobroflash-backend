@@ -1941,6 +1941,8 @@ Mutaciones: catálogo → tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762bw-ver-lo-que-se-firma.test.mjs`
 
+Banco y antes/después: `docs/master/evidencias/SCRUM-1762/capturas-firma-a-la-vista.mjs`.
+
 La hoja «Firma del cliente» se abría con el nombre y las seis calidades delante, y lo que se firma detrás. Medido en navegador con las fichas de
 verdad y datos inventados, al abrir y sin tocar nada:
 
