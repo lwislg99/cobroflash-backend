@@ -2049,6 +2049,7 @@ Mutaciones: catálogo → tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs
 **Medido contra:** `origin/main` = `b667791ad2cff50edc7ff5a812a3a8bb0da42740` · 2026-12-30T11:00:00Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs`
+A9: comprobación → `tests/scrum1762ca-la-lista-que-no-sube.test.mjs`
 
 Va encima de SCRUM-1762by. La ficha del parte era la única que, al abrirse, no quitaba la pantalla de antes ni miraba al acabar de cargar si se
 seguía en ella. Medido en Edge a 390 y a 1280, con la respuesta a 900 ms:
@@ -2074,7 +2075,8 @@ Volver a pintar con el parte ya leído no abre nada: si en el hueco ya no hay un
 - «Emitir factura» no se toca: es camino de emisión (reglas 38 y 40). Te sigue llevando a la factura aunque te hayas ido del parte.
 - No visto en yaqu.app ni en un móvil de verdad.
 
-Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs y tests/scrum1762ca-la-lista-que-no-sube.test.mjs
+Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs
+Mutaciones: catálogo → tests/scrum1762ca-la-lista-que-no-sube.test.mjs
 
 # SCRUM-1762cb · «Ir» a «Añade tu logo» enseña el botón de subirlo
 
