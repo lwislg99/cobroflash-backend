@@ -3002,9 +3002,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       onError: (msg) => decirEnLaHoja(errEl, msg),
       textoGuardar: ALB_CREAR_COPY.guardar,
       sinCasillaPrecios: !!decision.parteId, // SCRUM-1695: con un parte elegido, los precios los decide el parte
+      lineasDelParte: !!decision.desdeParte, // SCRUM-1762bq
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
       textoDestinatario: fraseDestinatarioAlbaran, // SCRUM-1907b
-      onGuardar: async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
+      onGuardar: async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento, lugarEntrega, fechaEntrega }) => {
         const cuerpo = lineas.length ? { modoValoracion: modo, lineas, notas } : { modoValoracion: modo, notas };
         // SCRUM-607 (ALB-02): la misma trampa que describe `docHeaderText` justo debajo — si no se
         // desestructura aqui, la casilla se pinta, se lee, se manda... y muere en esta linea.
@@ -3014,6 +3015,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
         // habría cazado ningún test del editor: el editor sí lo manda.
         // `undefined` = no se pudo leer → no se manda la clave y el servidor no toca la columna.
         if (docHeaderText !== undefined) cuerpo.docHeaderText = docHeaderText;
+        if (lugarEntrega !== undefined) cuerpo.lugarEntrega = lugarEntrega; // SCRUM-1762bq
+        if (fechaEntrega !== undefined) cuerpo.fechaEntrega = fechaEntrega; // SCRUM-1762bq
         const creado = await crearAlbaran(cuerpo);
         // SCRUM-1740 · si el servidor lo precargó desde el parte, el flujo ATERRIZA en ese borrador
         // (su editor de siempre): ahí se quita o cambia lo que no aplique antes de emitir.
@@ -3040,10 +3043,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran, avisoAlVolver)
       // Medido en el com. 17325: el 409 del envío LANZA en `apiRequest` y no pasa por
       // `waSendFailed`. Así que, creado el albarán, la hoja se cierra y se refresca pase lo que pase.
       // Sin número de contacto, `undefined`: `buildAlbEditor` no monta ni el botón ni su confirmación.
-      onEntregarYFirmar: !tieneCanalWhatsAppInterino || !fraseDestinatarioAlbaran ? undefined : async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
+      onEntregarYFirmar: !tieneCanalWhatsAppInterino || !fraseDestinatarioAlbaran ? undefined : async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento, lugarEntrega, fechaEntrega }) => {
         const cuerpo = lineas.length ? { modoValoracion: modo, lineas, notas } : { modoValoracion: modo, notas };
         if (ocultarPreciosEnDocumento !== undefined) cuerpo.ocultarPreciosEnDocumento = ocultarPreciosEnDocumento;
         if (docHeaderText !== undefined) cuerpo.docHeaderText = docHeaderText;
+        if (lugarEntrega !== undefined) cuerpo.lugarEntrega = lugarEntrega; // SCRUM-1762bq
+        if (fechaEntrega !== undefined) cuerpo.fechaEntrega = fechaEntrega; // SCRUM-1762bq
         // SCRUM-1673 · sin líneas, el `emitir` de abajo es un 409 `albaran_sin_lineas` SEGURO (#3117):
         // crear antes dejaba un borrador vacío con su número reservado y un aviso que no decía qué
         // faltaba. Se corta ANTES del alta con la forma de ese mismo 409, así que la hoja sigue
@@ -3886,7 +3891,7 @@ const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO =
 const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_EMITIR =
   'No se pudo completar la entrega. El albarán queda en borrador en este trabajo.';
 
-function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario, sinCasillaPrecios } = {}, ctx = {}) {
+function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario, sinCasillaPrecios, lineasDelParte } = {}, ctx = {}) {
   // SCRUM-386 · lo que antes venía del ámbito de `renderJobDetailView`. Se desestructura con
   // los MISMOS nombres a propósito: así el cuerpo de abajo no cambia ni un carácter, y la
   // mudanza se puede comprobar comparando textos en vez de leyendo.
@@ -4374,13 +4379,9 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
         // SCRUM-593 (DOC-03): la creación es OTRA puerta —`onGuardar` hace el POST— y si el
         // campo no viajara por aquí, lo tecleado al crear se perdería en silencio. Es el defecto
         // de SCRUM-424 (el PATCH lo guarda y el create no) visto desde el navegador.
-        await onGuardar({
-          lineas: out, notas: notas.value, modoValoracion: modo,
-          // SCRUM-607: la CREACION es otra puerta. Sin esto, marcar la casilla al crear se
-          // perderia en silencio — el defecto de SCRUM-424 visto desde el navegador.
-          ocultarPreciosEnDocumento: ocultarPrecios,
-          ...(leidoCab.ok ? { docHeaderText: leidoCab.valores.docHeaderText } : {}),
-        });
+        // SCRUM-1762bq · los dos botones leen la hoja por el mismo sitio: con dos listas de campos,
+        // el lugar y la fecha de entrega no estaban en ninguna.
+        await onGuardar(leerDatosDeCreacion());
       } else {
         await apiRequest(`/admin/albaranes/${alb.id}`, { method: 'PATCH', body: JSON.stringify(body) });
         showToast('✓ Albarán actualizado (nueva versión).');
@@ -4432,8 +4433,12 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
       : { ok: false };
     return {
       lineas: leerLineasDelFormulario(), notas: notas.value, modoValoracion: modo,
+      // SCRUM-607: sin esto, marcar la casilla al crear se perderia en silencio (como en SCRUM-424).
       ocultarPreciosEnDocumento: ocultarPrecios,
       ...(leidoCab.ok ? { docHeaderText: leidoCab.valores.docHeaderText } : {}),
+      // SCRUM-1762bq · igual que en el PATCH de arriba: si el bloque está pintado, viajan, también vacíos.
+      ...(lugarEl ? { lugarEntrega: lugarEl.value } : {}),
+      ...(fEntregaEl ? { fechaEntrega: fEntregaEl.value } : {}),
     };
   }
 
@@ -4485,6 +4490,9 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     // perdería contra esa regla inline (mayor especificidad que el `[hidden]` del user-agent), así
     // que se apaga con `style.display` — `confirmBox`, sin estilo en línea, sí usa `hidden`.
     entregar.addEventListener('click', () => {
+      // SCRUM-1762bq · sin líneas escritas, las pone el servidor desde el parte y aquí no se han visto:
+      // no se manda a firmar. Se crea el borrador, como «Crear albarán», y se abre con ellas a la vista.
+      if (lineasDelParte && !leerLineasDelFormulario().length) { save.click(); return; }
       saveRow.style.display = 'none';
       confirmBox.hidden = false;
     });

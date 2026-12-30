@@ -153,3 +153,34 @@ repetidos en 500 detectores.
 detalle. Ahora lleva los primeros 50. Quedan igual que estaban tres sitios de cobro y emisión (`charges`, `psp` e `invoice`), que no se tocan aquí.
 
 **Qué queda en `npm audit --omit=dev`:** los mismos 8 paquetes (5 altos). Zod sigue saliendo: el tope acota lo que llega a validarse, no quita el aviso.
+
+# SCRUM-2036f · La prueba del tope ya no agota la memoria (S5, 30-dic-2026)
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-30T07:22:18Z
+
+A9: comprobación → `tests/scrum2036e-tope-de-elementos.test.mjs`
+
+(La lección: una prueba que compara una respuesta enorme puede tumbar la máquina en vez de dar rojo. Node guarda, para pintar la diferencia,
+memoria que crece con el cuadrado del tamaño. La comprobación cubre este fichero; no hay una que lo vigile en los demás.)
+
+**Qué pasaba.** Desde que entró SCRUM-2036e, una parte del meta-guard moría en cada pasada de `main` que llegó a correrlo (5 de 5), siempre la
+que llevaba este fichero. Su mutación 6 quita el tope de `src/app.ts`; sin él, T5 recibe un 400 de 12,6 MB y `deepEqual` intenta pintarlo
+contra el 413. Las mutaciones 6 a 9 no se habían juzgado nunca en `main`.
+
+**Qué cambia.** Solo cómo recoge la respuesta el `mandar` de ese fichero: un error (400 o más) de más de 10.000 caracteres llega con `json`
+resumido en una frase con sus bytes. No puede ser igual al rechazo esperado, así que sigue dando rojo. No se toca ninguna aserción, ninguna
+mutación, el banco compartido ni ningún límite de tiempo.
+
+**Por qué solo los errores.** Los importadores contestan bien con hasta 1,4 MB, y T4 lee ese `json` para seguir. En verde, el error más
+grande que recibe el fichero pesa 427 bytes.
+
+| comprobación (local, Windows, Node 26; el CI usa la 24) | resultado |
+|---|---|
+| el fichero, sin mutar | 6 de 6 en verde |
+| mutaciones 1 a 5 | cae T1, cada una por su caso |
+| mutación 6, la que mataba la máquina | cae T2 (400 en vez de 413), en 2,5 s |
+| mutación 7 | cae T3: el aviso de WhatsApp grande contesta 413 |
+| mutación 8 | cae T4: el tope corta la importación de clientes |
+| mutación 9 | cae T6 |
+| memoria, con un vigilante que mata el proceso a los 1.500 MB | no salta en ninguna de las 9; antes, la 6 pasaba de 2.000 MB en 3 s |
+| las 9 con las funciones del propio meta-guard | las 9 caen |
