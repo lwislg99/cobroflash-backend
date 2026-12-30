@@ -3405,7 +3405,7 @@
     var descartada = false;
     // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola.
     var documento = { tipo: cual.tipo, id: parte.id };
-    // SCRUM-2198p · la de AHORA: con el pad abierto la lista puede subir sola al volver la red, y eso no se ha ensenado.
+    // SCRUM-2198p · la de AHORA: con el pad abierto la lista puede subir sola al volver la red, y eso no se ha enseñado.
     var huellaDeLoQueSeEnsena = parte.huella;
     // SCRUM-2198ae · y, si algo de la lista aún no ha subido, lo que se enseña de ella: va con la firma.
     var listaDeLoQueSeEnsena = window.parteLista ? window.parteLista.sinSubirAlFirmar(parte) : null;
