@@ -2098,7 +2098,7 @@ Son los tres pasos que van a un campo, y solo el del logo está oculto. La prueb
 
 **Queda fuera**
 - «Importe total: 219.64.» en Informes, sin € y con punto: el texto lo escribe el servidor (`librosAeat.ts`), va también en el CSV del libro y lo
-  fijan dos pruebas (`scrum426-libro-recibidas` y `scrum1040-pantalla-facturas-recibidas`). Sin tocar, a la espera de decisión.
+  fijan dos pruebas (`scrum426-libro-recibidas` y `scrum1040-pantalla-facturas-recibidas`). Se queda como está.
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762cb-ir-al-logo.test.mjs
