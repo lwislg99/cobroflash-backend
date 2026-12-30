@@ -4804,6 +4804,14 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
   margin-bottom: 14px;
 }
 @media (min-width: 560px) { .parte-datos { grid-template-columns: 1fr 1fr; } }
+/* SCRUM-1762cc · el aviso de un campo que no se ha guardado, en la columna de ese campo y justo debajo. `dense`:
+   el de «Dirección de la obra» no empuja «REF» a otra fila. */
+@media (min-width: 560px) {
+  .parte-datos { grid-auto-flow: row dense; }
+  .parte-datos > .alert { grid-column: 1; }
+  .parte-datos > .alert[data-parte-campo-no-guardado="referencia"] { grid-column: 2; }
+  .parte-tecnicos ~ .alert { grid-column: 1 / -1; }
+}
 
 /* SCRUM-2146 · «Técnicos» se elige del equipo: las filas son las de «Quién lo ejecuta» (.job-asignados-*).
    Lista y hueco van uno DEBAJO del otro a cualquier ancho: son una sola respuesta, no dos campos. */
