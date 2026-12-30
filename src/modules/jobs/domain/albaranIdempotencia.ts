@@ -121,9 +121,11 @@ export interface ContenidoDeAlta {
   modoValoracion: string;
   lineas: unknown;
   notas: string | null;
-  // SCRUM-1762bs · los dos del documento que la hoja de alta ya manda. Vacío = null, como en la fila.
+  // SCRUM-1762bs · los demás que la hoja de alta manda. `undefined` = no viajó, y entonces no se compara.
   lugarEntrega?: string | null;
   fechaEntrega?: Date | null;
+  docHeaderText?: string | null;
+  ocultarPreciosEnDocumento?: boolean;
 }
 
 /**
@@ -137,7 +139,13 @@ function lineasCanonicas(lineas: unknown): string {
     : l)));
 }
 
-const dia = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);
+/** SCRUM-1762bs · con su nombre para el conflicto. La hoja no manda el que no ha podido leer: eso no es cambiarlo. */
+const SI_VIAJAN = [
+  ['lugarEntrega', 'el lugar de entrega'],
+  ['fechaEntrega', 'la fecha de entrega'],
+  ['docHeaderText', 'el texto de cabecera'],
+  ['ocultarPreciosEnDocumento', 'ocultar los precios'],
+] as const;
 
 /** Serialización determinista para comparar dos altas. No se guarda: solo se compara. */
 function canonico(c: ContenidoDeAlta): string {
@@ -146,8 +154,6 @@ function canonico(c: ContenidoDeAlta): string {
     modoValoracion: c.modoValoracion,
     notas: c.notas ?? null,
     lineas: lineasCanonicas(c.lineas),
-    lugarEntrega: c.lugarEntrega ?? null,
-    fechaEntrega: dia(c.fechaEntrega),
   });
 }
 
@@ -169,7 +175,10 @@ export function compararAlta(
   original: ContenidoDeAlta,
   entrante: ContenidoDeAlta,
 ): { mismo: true } | { mismo: false; diferencias: string[] } {
-  if (canonico(original) === canonico(entrante)) return { mismo: true };
+  const otros = SI_VIAJAN
+    .filter(([campo]) => entrante[campo] !== undefined && JSON.stringify(original[campo] ?? null) !== JSON.stringify(entrante[campo]))
+    .map(([, nombre]) => nombre);
+  if (canonico(original) === canonico(entrante) && otros.length === 0) return { mismo: true };
   const diferencias: string[] = [];
   if (original.jobId !== entrante.jobId) diferencias.push('el Trabajo al que cuelga');
   if (original.modoValoracion !== entrante.modoValoracion) diferencias.push('el modo de valoración');
@@ -177,8 +186,7 @@ export function compararAlta(
   const lo = lineasCanonicas(original.lineas);
   const le = lineasCanonicas(entrante.lineas);
   if (lo !== le) diferencias.push('las líneas');
-  if ((original.lugarEntrega ?? null) !== (entrante.lugarEntrega ?? null)) diferencias.push('el lugar de entrega');
-  if (dia(original.fechaEntrega) !== dia(entrante.fechaEntrega)) diferencias.push('la fecha de entrega');
+  diferencias.push(...otros);
   // Si el canónico difiere, ALGO cambió. Un «no sé cuál» es peor que un nombre aproximado: el
   // mensaje tiene que poder discutirse.
   if (diferencias.length === 0) diferencias.push('el contenido (sin poder señalar qué campo)');

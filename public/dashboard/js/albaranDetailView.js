@@ -1018,7 +1018,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // Fijado en `tests/scrum468-firma-ve-lo-que-firma.test.mjs`, con el motivo dentro del rojo.
         albaran: {
           cliente: (alb.customer && alb.customer.name) || '',
-          fecha: alb.fecha ? new Date(alb.fecha).toLocaleDateString('es-ES') : '',
+          // SCRUM-1762bs · el día que dirá el papel: el de entrega escrito (un DÍA, en UTC) o, sin él, `fecha`.
+          fecha: alb.fechaEntrega ? new Date(alb.fechaEntrega).toLocaleDateString('es-ES', { timeZone: 'UTC' })
+            : alb.fecha ? new Date(alb.fecha).toLocaleDateString('es-ES') : '',
           lugar: alb.lugarEntrega || '',
           lineas: (Array.isArray(alb.lineas) ? alb.lineas : [])
             .map((l) => ({ concepto: l && l.concepto, cantidad: l && l.cantidad, unidad: l && l.unidad })),
