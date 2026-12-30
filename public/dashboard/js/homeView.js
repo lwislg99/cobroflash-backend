@@ -558,7 +558,7 @@ function renderSetupChecklist(merchant, data) {
   // A6.3: los pasos que hacen que la demo/alta se sienta completa — logo,
   // cómo cobras (IBAN/Bizum), WhatsApp, reseñas y el primer presupuesto.
   const steps = [
-    { label: 'Añade tu logo',              done: !!merchant.logoUrl,       action: 'settings', hint: 'Aparecerá en tus presupuestos' },
+    { label: 'Añade tu logo',              done: !!merchant.logoUrl,       action: 'settings', campo: 'logoUrl', hint: 'Aparecerá en tus presupuestos' },
     // SCRUM-519 · mismo veredicto que la tarjeta de Configuración, y por el mismo motivo: era
     // `!!(merchant.iban || merchant.bizumPhone)` y se dejaba fuera `whatsappPhone`, que SÍ vale
     // como móvil de Bizum. Lo decide `viasDeCobro` en el servidor; aquí solo se pinta. Si el
@@ -629,12 +629,12 @@ function renderSetupChecklist(merchant, data) {
           </span>
           <span class="home-checklist-texto">${s.label}${s.hint?` <span class="home-checklist-nota">· ${s.hint}</span>`:''}
           </span>
-          ${!s.done?`<button class="btn-ghost btn-sm" data-ir="${s.action}">Ir →</button>`:''}
+          ${!s.done?`<button class="btn-ghost btn-sm" data-ir="${s.action}"${s.campo?` data-campo="${s.campo}"`:''}>Ir →</button>`:''}
         </div>
       `).join('')}
     </div>
   `;
-  checklist.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => window.renderAppView && renderAppView(b.dataset.ir)));
+  checklist.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => window.renderAppView && renderAppView(b.dataset.ir))); checklist.querySelectorAll('[data-campo]').forEach((b) => b.addEventListener('click', () => abrirPestanaDelCampo(b.dataset.campo))); // SCRUM-1762br
   // SCRUM-1762c · al FINAL del Inicio (su ranura), no antes del grid de KPIs. La condición de arriba
   // (`.kpi-grid` presente = Inicio del admin) no cambia: al operario no se le pinta, como antes.
   const ranura = document.getElementById('home-configuracion');
@@ -829,12 +829,12 @@ function renderActivity(items, veNegocio, reintentar) {
     return `
       <div class="activity-item${tono}" role="button" tabindex="0"
         data-quote-id="${item.id}"
-        aria-label="Cotización ${item.quoteNumber ?? item.id} de ${esc(item.customer)}, ${statusLabel}, ${fmtMoney(item.total, item.currency)}">
+        aria-label="${nombreDelPresupuesto()} ${item.quoteNumber ?? item.id} de ${esc(item.customer)}, ${statusLabel}, ${fmtMoney(item.total, item.currency)}">
         <div class="activity-quien">
           <span class="activity-inicial">${esc(initial)}</span>
           <div>
             <div class="activity-customer">${esc(item.customer)}</div>
-            <div class="activity-meta">Cotización #${item.quoteNumber ?? item.id} · ${date}</div>
+            <div class="activity-meta">${nombreDelPresupuesto()} #${item.quoteNumber ?? item.id} · ${date}</div>
           </div>
         </div>
         <div class="activity-importe">
@@ -873,7 +873,7 @@ function renderTopCustomers(items) {
 function renderTopServices(items) {
   const el = document.getElementById("top-services");
   if (!el) return;
-  if (!items.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-desc">Sin cotizaciones aceptadas aún</div></div>`; return; }
+  if (!items.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-desc">Sin ${esc(pluralDelPresupuesto().toLowerCase())} ${concuerdaConElDocumento('aceptado')} aún</div></div>`; return; } // SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 3
   const max = items[0]?.count || 1;
   el.innerHTML = items.map((s) => `
     <div class="top-row">
@@ -1072,10 +1072,10 @@ function openQuickQuoteModal(prefill) {
           </div>
         </div>
 
-        <!-- Elección clara del modo de cotización (no un checkbox que muta el form) -->
+        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 4 -->
         <div class="field">
           <label class="qq-flabel">¿Cómo quieres cotizar?</label>
-          <div class="qq-mode" role="tablist" aria-label="Modo de cotización">
+          <div class="qq-mode" role="tablist" aria-label="Modo de ${esc(palabraDelPresupuestoQq())}">
             <button type="button" class="qq-mode-btn is-active" data-mode="single" role="tab" aria-selected="true">
               <span class="qq-mode-title">Un precio</span>
               <span class="qq-mode-sub">Un importe para todo el trabajo</span>
@@ -1604,6 +1604,22 @@ function initCustomerAutocomplete() {
  */
 function palabraDelPresupuestoQq() {
   return (window.appLocale && window.appLocale.quoteVerb) || 'presupuesto';
+}
+
+// SCRUM-1762br · la misma palabra, en la actividad reciente. SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 1 y 2
+function nombreDelPresupuesto() {
+  return esc((window.appLocale && window.appLocale.quote) || 'Presupuesto');
+}
+
+// SCRUM-1762br · «aceptados» con «presupuestos», «aceptadas» con «cotizaciones».
+function concuerdaConElDocumento(participio) {
+  return pluralDelPresupuesto() === 'Presupuestos' ? participio + 's' : participio.slice(0, -1) + 'as';
+}
+
+// SCRUM-1762br · Configuración abre siempre por Empresa. En qué pestaña vive un campo lo dice su mapa, y se abre pulsándola.
+function abrirPestanaDelCampo(campo) {
+  const pestana = document.querySelector(`button[data-submenu="${submenuDeCampo(campo)}"]`);
+  if (pestana) pestana.click();
 }
 
 // SCRUM-1198 · el aviso de «sin teléfono» se aprobó el 2-oct-2026 (comentario 18206 de aquel
