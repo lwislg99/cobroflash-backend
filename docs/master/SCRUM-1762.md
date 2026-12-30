@@ -1977,3 +1977,33 @@ El campo quedaba fuera porque «Tu cuenta, lista para cobrar» llega después y 
 - No visto en yaqu.app, ni en un móvil de verdad, ni en Safari.
 
 Mutaciones: catálogo → tests/scrum1762bx-atras-vuelve-al-sitio.test.mjs
+
+# SCRUM-1762by · La ficha que llega tarde ya no se pinta encima de la pantalla en la que estás
+
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T10:22:00Z, con SCRUM-1762bx debajo
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs`
+
+Al volver a una ficha, el router pregunta antes al servidor si existe. Si la respuesta llegaba cuando ya se estaba en otra pantalla, pintaba igual.
+Medido en Edge con las siete fichas, a 390 y a 1280 y con el servidor tardando 400 ms (28 casos):
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Dos «Atrás» seguidos, con la ficha en medio | la dirección dice la lista y se ve la ficha, en las siete | la lista |
+| «Atrás» y «Adelante» | la dirección dice Plantillas y se ve la ficha, en las siete | Plantillas |
+| La ficha que se dejó responde que no existe | te llevaba a su lista, con su aviso, y cambiaba la dirección | nada |
+| Dos fichas del mismo tipo, y la primera llega la última | se quedaba la primera | se queda la segunda |
+| La misma ficha pedida dos veces | se pintaba dos veces | se pinta una |
+
+El router cuenta las pantallas pedidas y solo pinta la última. No compara la dirección, como `pantallaDeAhora`: con la misma ficha pedida dos
+veces es la misma, y la segunda respuesta repintaría encima de lo que ya se esté escribiendo. Sin textos nuevos.
+
+**Repasado en `app.js`:** es la única apertura que espera al servidor antes de pintar. El arranque lee la dirección después de esperar, y el
+repintado del Inicio al volver la red ya comprueba que se siga en Inicio.
+
+**Queda fuera**
+- `parteDetailView.js` (J1): al abrir un parte desde su lista y dar «Atrás» antes de que cargue, se pinta sobre «Partes por valorar». Pasa a 390
+  y a 1280, antes y ahora. Las otras seis fichas, en ese mismo caso, no.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs

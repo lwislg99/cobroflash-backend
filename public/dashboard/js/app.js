@@ -685,21 +685,29 @@ async function initApp() {
     const s = err && err.status;
     return typeof s === 'number' && s >= 400 && s < 500;
   }
+  // SCRUM-1762by · la respuesta puede llegar cuando ya se ha pedido otra pantalla: entonces ni pinta ni avisa. Se cuentan las pantallas pedidas
+  // y no se compara la dirección (`pantallaDeAhora`): al salir y volver a la misma ficha es la misma, y se pintaría dos veces, la segunda
+  // encima de lo que ya se esté escribiendo.
   async function abrirFichaDesdeHash(view, id) {
     const d = DETALLES[view];
+    const pedida = abrirFichaDesdeHash.pedidas = (abrirFichaDesdeHash.pedidas || 0) + 1;
     try {
       await apiRequest(d.ruta(id));
     } catch (e) {
+      if (pedida !== abrirFichaDesdeHash.pedidas) return;
       if (!elServidorDijoQueNo(e)) { _origRender(view, { [d.clave]: id }); return; }
       _origRender(d.lista);
       if (typeof showToast === 'function') showToast(d.aviso, 'warn');
       try { history.replaceState(null, '', '#' + d.lista); } catch (_e2) {}
       return;
     }
+    if (pedida !== abrirFichaDesdeHash.pedidas) return;
     _origRender(view, { [d.clave]: id });
   }
+  abrirFichaDesdeHash.pedidas = 0;
   const _origRender = renderView;
   window.renderAppView = function (view, opts) {
+    abrirFichaDesdeHash.pedidas += 1; // SCRUM-1762by · la ficha que venía de camino ya no toca
     // 🔴 SCRUM-819 · `pushState` PARA LO QUE SE PUEDE RECUPERAR; `replaceState` PARA LO DEMÁS.
     //
     // Antes era `replaceState` SIEMPRE, y eso no crea entrada de historial: medido, 17 clics =
@@ -730,6 +738,7 @@ async function initApp() {
     return _origRender(view, opts);
   };
   window.addEventListener('hashchange', () => {
+    abrirFichaDesdeHash.pedidas += 1;
     const v = viewFromHash();
     if (!v) return;
     if (v.id != null) { abrirFichaDesdeHash(v.view, v.id); return; }
