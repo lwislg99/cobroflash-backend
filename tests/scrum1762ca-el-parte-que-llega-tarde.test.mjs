@@ -31,10 +31,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.parteCambiadoAlFirmar)) return; // SCRUM-1762ca · la firma no ha valido\n', a: '', cae: 'SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return false; // SCRUM-1762ca\n', a: '', cae: 'SCRUM-1762ca ⑩ · lo dictado que no se añade se dice, y no cae en el parte que se esté viendo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '!seVeElParte(contenedor, parteId)) return false;\n      var hueco', a: 'false) return false;\n      var hueco', cae: 'SCRUM-1762ca ⑩ · lo dictado que no se añade se dice, y no cae en el parte que se esté viendo' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        window.avisarSiNoSeVe(aviso); // SCRUM-1762ca\n', a: '', cae: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!seHaSalido()) ir(id);', a: 'true) ir(id);', cae: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (seHaSalido()) { avisar(TEXTOS.parteCambiadoAlEmitir, \'warn\'); return; }\n', a: '', cae: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        window.avisarSiNoSeVe(aviso); // SCRUM-1762ca\n', a: '', cae: 'SCRUM-1762ca ⑪ · si no se sabe si el WhatsApp salió, se dice aunque se haya salido del parte' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: '          if (seccionDeFirmas && !sigueEnPantalla()) return; // SCRUM-1762ca', a: '          // SCRUM-1762ca', cae: 'SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (parteYaTraido && !yaSeVe &&', a: 'if (false &&', cae: 'SCRUM-1762ca ⑫ · un parte ya leído solo repinta: si ya hay otra pantalla, no la vacía' },
 ];
 
 const TIEMPO = { hoy: '2026-12-02', ahora: '2026-12-02T10:00:00.000Z', zona: 'Europe/Madrid', tramos: [], minutosTotal: 0, corriendo: null };
@@ -119,6 +118,14 @@ test('SCRUM-1762ca ② · dos partes seguidos, o el mismo dos veces: se queda el
     for (const n of orden) { dos[n].si(PARTE(ids[n], { obra: `Leído ${n}` })); await pausa(); }
     assert.equal(con(p.c, 'data-parte-campo', 'obra').map((x) => x.value).join(), 'Leído 1', `🔴 ${ids} en el orden ${orden}: no se queda el último`);
   }
+});
+
+test('SCRUM-1762ca ⑫ · un parte ya leído solo repinta: si ya hay otra pantalla, no la vacía', async () => {
+  const p = pantalla();
+  await p.visto(7);
+  p.lista();
+  assert.equal(await p.b.ctx.renderParteDetailView(p.c, 7, { apiRequest: async () => PARTE(7) }, PARTE(7)), false);
+  assert.ok(p.enLaLista(), '🔴 borra la pantalla en la que se está');
 });
 
 test('SCRUM-1762ca ③ · repintar el parte que se está viendo no se lleva lo que hay a medio escribir', async () => {
@@ -271,7 +278,7 @@ test('SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que n
   assert.deepEqual([mal.enLaLista(), mal.avisos], [true, [mal.T.parteCambiadoAlFirmar]], '🔴 la firma no ha valido y no se dice');
 });
 
-test('SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés', async () => {
+test('SCRUM-1762ca ⑪ · si no se sabe si el WhatsApp salió, se dice aunque se haya salido del parte', async () => {
   const p = pantalla();
   p.b.ctx.confirmarEnvio = async () => true;
   await p.visto(7, { firmoElCliente: true, estado: 'firmado', puedeEditarContenido: { ok: false, motivo: 'firmado' }, envioWhatsApp: { nombre: 'Cliente', telefono: '600000000', enviado: null } });
@@ -280,21 +287,6 @@ test('SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la 
   await p.contesta('POST /admin/partes/7/enviar-whatsapp', fallo(500, 'internal'));
   assert.deepEqual([p.enLaLista(), p.avisos.length], [true, 1], '🔴 no se sabe si salió, y no se dice');
   assert.equal(p.avisos[0], p.T.envioSinConfirmar);
-  for (const [r, idas, dice] of [[{ factura: { id: 90 } }, 0, null], [fallo(409, 'parte_cambiado'), 0, 'parteCambiadoAlEmitir']]) {
-    const q = pantalla();
-    const ido = [];
-    q.b.ctx.renderAppView = (v) => { ido.push(v); };
-    q.b.ctx.appDocumentoSuelto = 'factura';
-    await q.visto(7, { firmoElCliente: true, estado: 'firmado', invoiceId: null, sinValorar: false, puedeEditarContenido: { ok: false, motivo: 'firmado' }, lineas: [{ id: 'l7', bloque: 'mano_obra', unds: 2, descripcion: 'Revisión', precio: 30 }] });
-    await q.pulsar('data-parte-emision');
-    await q.pulsar('data-parte-emision-emitir');
-    q.lista();
-    await q.contesta('POST /admin/partes/7/facturar', r);
-    if (dice) await q.contesta('GET /admin/partes/7', PARTE(7));
-    assert.deepEqual([q.enLaLista(), ido.length], [true, idas], '🔴 la respuesta te lleva de donde estabas');
-    if (dice) assert.deepEqual(q.avisos, [q.T[dice]]);
-    else assert.equal(q.avisos.length, 1, 'que se ha emitido se dice');
-  }
 });
 
 test('SCRUM-1762ca ⑨ · con el parte a la vista no hay aviso flotante: cada cosa se dice en su sitio', async () => {

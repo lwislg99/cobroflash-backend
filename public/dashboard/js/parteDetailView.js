@@ -2463,8 +2463,6 @@
       boton.hidden = false;
       boton.focus({ preventScroll: true }); // SCRUM-1535e · «Cancelar» se esconde con el foco puesto: sin esto se pierde
     });
-    /** SCRUM-1762ca · `o.seSigueAqui` lo pone la ficha del parte: si se ha salido de ella, la respuesta no mueve a nadie de donde esté. */
-    var seHaSalido = function () { return typeof o.seSigueAqui === 'function' && !o.seSigueAqui(); };
     // SCRUM-1986h · lo que se iba a emitir ya no es lo que se está viendo. La confirmación se cierra y el botón NO
     // vuelve: el que se ofrezca después nace del repintado, con el parte recién leído. Si no se pudo leer, no hay.
     var elParteHaCambiado = async function () {
@@ -2473,7 +2471,6 @@
       try {
         sitio = typeof o.releerElParte === 'function' ? await o.releerElParte() : null;
       } catch (_e) { /* no se pudo releer: el aviso sale igual, aquí mismo */ }
-      if (seHaSalido()) { avisar(TEXTOS.parteCambiadoAlEmitir, 'warn'); return; }
       avisarDeQueCambio(sitio || caja);
     };
     var enVuelo = false;
@@ -2498,7 +2495,7 @@
       }
       avisar(R.avisoEmitido());
       var id = d && d.factura && d.factura.id;
-      if (id !== undefined && id !== null && !seHaSalido()) ir(id);
+      if (id !== undefined && id !== null) ir(id);
     });
     return caja;
   }
@@ -2528,9 +2525,7 @@
       await renderParteDetailView(contenedor, parte.id, o, fresco);
       return contenedor.querySelector('[data-parte-salida-emision]') || contenedor.querySelector('[data-parte-lateral]');
     };
-    var nodo = lateral && salidaFacturaDelParte(parte, Object.assign({}, o, {
-      releerElParte: releer, seSigueAqui: function () { return seVeElParte(contenedor, parte.id); },
-    }));
+    var nodo = lateral && salidaFacturaDelParte(parte, Object.assign({}, o, { releerElParte: releer }));
     if (!nodo) return;
     nodo.className = 'parte-salida-presupuesto'; // el mismo hueco y ancho que su gemelo (915b)
     lateral.appendChild(nodo);
@@ -4163,10 +4158,12 @@
     var o = opciones || {};
     var pedir = o.apiRequest || window.apiRequest;
     if (!contenedor || typeof pedir !== 'function') return false;
+    var yaSeVe = seVeElParte(contenedor, parteId);
+    // SCRUM-1762ca · con el parte ya leído se repinta, no se abre: si en el hueco ya no hay ningún parte, la pantalla que haya no se toca.
+    if (parteYaTraido && !yaSeVe && contenedor.querySelector && !contenedor.querySelector('[data-parte-firmas]')) return false;
     pedir = apuntandoLoQueSube(pedir); // SCRUM-2198t
     tirarLasCaducadas();
     // SCRUM-1762ca · abrir un parte quita ya la pantalla de antes; repintar el que se ve no, que lleva lo que se está escribiendo.
-    var yaSeVe = seVeElParte(contenedor, parteId);
     var hoja = null;
     if (!yaSeVe) {
       contenedor.innerHTML = '<div data-parte-cargando="1"></div>';
@@ -4396,7 +4393,7 @@
           var como = !deAhora().tarde ? 'si' : await sigueComoEstaba(function (f) { return eraDeAqui(deAhora(), function (x) { return mismoCampo(nombre, f[nombre], x); }) || mismoCampo(nombre, f[nombre], cuerpo[nombre]); });
           if (como === 'repintada') return;
           if (como === 'luego') {
-            if (!sigueEnPantalla()) { if (!solo) decirSiSeHaIdo(contenedor, parteId, textoDelReintento()); return; } // queda en el móvil
+            if (!sigueEnPantalla()) { if (!solo) decirSiSeHaIdo(contenedor, parteId, enElMovil ? textoDelReintento() : TEXTOS.noSeGuardoElCambio); return; } // queda en el móvil
             sinGuardar[nombre] = valor;
             avisarCampoNoGuardado(contenedor, nombre, null, textoDelReintento());
             subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
