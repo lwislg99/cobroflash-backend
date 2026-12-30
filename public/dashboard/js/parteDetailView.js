@@ -1734,7 +1734,7 @@
 
     contenedor.innerHTML =
       // SCRUM-1722 · sin `style=`: la cabecera, las tarjetas y su ritmo viven en styles.css (bloque S4).
-      '<header class="parte-cabecera">' +
+      '<header class="parte-cabecera" data-ficha="parte:' + esc(parte.id) + '">' +
       pintarMigaDelTrabajo(parte) +
       '<h3 class="parte-cabecera-numero">' +
       // SCRUM-1697 · «· Visita n de m» llega DESPUÉS, cuando se ha leído el trabajo (`pintarVisita`).
@@ -2045,11 +2045,12 @@
         if (movil && !noLoQuiere(e)) movil.listaVieja = true; // no se sabe qué hay ya en YaQu
         if (movil && tecleado) {
           if (noLoQuiere(e)) movil.poner('');
-          else if (await movil.noSubio(e)) return;
-          var dicho = solo && contenedor.querySelector('[data-parte-punto-aviso]');
+          else if (await movil.noSubio(e)) { decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardoElCambio, e); return; }
+          var dicho = solo && seVe() && contenedor.querySelector('[data-parte-punto-aviso]');
           if (dicho) { if (!e.sinRed) yaHayConexion(dicho, TEXTOS.noSeGuardoElCambio); return; } // ya está dicho
         }
-        if (!seVe()) return;
+        // SCRUM-1762ca · el reintento que nadie ha pedido solo se dice si YaQu no lo quiere: ya no está en el móvil.
+        if (!seVe()) { if (!solo || noLoQuiere(e)) decirSiSeHaIdo(contenedor, parteId, e && e.sinRed === true && enElMovil ? TEXTOS.sinConexionSeQuedaAqui : TEXTOS.noSeGuardoElCambio, e); return; }
         var estaba = solo && document.activeElement === casilla;
         var aMedias = loDeLaCasilla();
         repintar(e && e.sinRed === true && enElMovil ? TEXTOS.sinConexionSeQuedaAqui : TEXTOS.noSeGuardoElCambio, tecleado);
@@ -2462,6 +2463,8 @@
       boton.hidden = false;
       boton.focus({ preventScroll: true }); // SCRUM-1535e · «Cancelar» se esconde con el foco puesto: sin esto se pierde
     });
+    /** SCRUM-1762ca · `o.seSigueAqui` lo pone la ficha del parte: si se ha salido de ella, la respuesta no mueve a nadie de donde esté. */
+    var seHaSalido = function () { return typeof o.seSigueAqui === 'function' && !o.seSigueAqui(); };
     // SCRUM-1986h · lo que se iba a emitir ya no es lo que se está viendo. La confirmación se cierra y el botón NO
     // vuelve: el que se ofrezca después nace del repintado, con el parte recién leído. Si no se pudo leer, no hay.
     var elParteHaCambiado = async function () {
@@ -2470,6 +2473,7 @@
       try {
         sitio = typeof o.releerElParte === 'function' ? await o.releerElParte() : null;
       } catch (_e) { /* no se pudo releer: el aviso sale igual, aquí mismo */ }
+      if (seHaSalido()) { avisar(TEXTOS.parteCambiadoAlEmitir, 'warn'); return; }
       avisarDeQueCambio(sitio || caja);
     };
     var enVuelo = false;
@@ -2494,7 +2498,7 @@
       }
       avisar(R.avisoEmitido());
       var id = d && d.factura && d.factura.id;
-      if (id !== undefined && id !== null) ir(id);
+      if (id !== undefined && id !== null && !seHaSalido()) ir(id);
     });
     return caja;
   }
@@ -2524,7 +2528,9 @@
       await renderParteDetailView(contenedor, parte.id, o, fresco);
       return contenedor.querySelector('[data-parte-salida-emision]') || contenedor.querySelector('[data-parte-lateral]');
     };
-    var nodo = lateral && salidaFacturaDelParte(parte, Object.assign({}, o, { releerElParte: releer }));
+    var nodo = lateral && salidaFacturaDelParte(parte, Object.assign({}, o, {
+      releerElParte: releer, seSigueAqui: function () { return seVeElParte(contenedor, parte.id); },
+    }));
     if (!nodo) return;
     nodo.className = 'parte-salida-presupuesto'; // el mismo hueco y ancho que su gemelo (915b)
     lateral.appendChild(nodo);
@@ -3016,9 +3022,10 @@
         body: JSON.stringify({ dictado: dictado }),
       });
     } catch (e) {
+      if (campo.isConnected === false && !seVeElParte(contenedor, parte.id)) return false; // SCRUM-1762ca · el dictado sigue en el móvil
       var codigo = e && e.status;
       if (codigo === 409 || codigo === 404) {
-        await renderParteDetailView(contenedor, parte.id, o);
+        await repintarElParte(contenedor, parte.id, o);
         return false;
       }
       if (!codigo || codigo >= 500) avisarEnElDictado(contenedor, 'data-dictado-no-ordenado', TEXTOS.noSePudoOrdenar);
@@ -3042,7 +3049,7 @@
       return false;
     }
     // Contestó: lo que hubiera que decir del intento anterior ya no es verdad.
-    quitarAvisoDelDictado(contenedor);
+    if (campo.isConnected !== false || seVeElParte(contenedor, parte.id)) quitarAvisoDelDictado(contenedor);
     var pintada = pintarPropuesta(destino, respuesta, parte);
     // SCRUM-1675 · lo que queda en pantalla es lo que se guarda: una propuesta nueva sin corregir
     // todavía, o ninguna si la que vino estaba vacía.
@@ -3195,11 +3202,12 @@
       boton.disabled = true;
       try {
         var d = await pedir('/admin/partes/' + parteId + '/enviar-whatsapp', { method: 'POST' });
-        if (window.waSendFailed(d)) { decir(window.mensajeParaPersona({ data: d }, TEXTOS.envioSinConfirmar)); if (enDuda(d)) window.avisoDeNoSeSabe(aviso); boton.disabled = false; return; }
+        if (window.waSendFailed(d)) { decir(window.mensajeParaPersona({ data: d }, TEXTOS.envioSinConfirmar)); if (enDuda(d)) window.avisoDeNoSeSabe(aviso); window.avisarSiNoSeVe(aviso); boton.disabled = false; return; }
       } catch (e) {
         // SCRUM-1233n · sin frase del servidor (un 500, un corte) no se sabe si salió: no se dice que no.
         decir(window.mensajeParaPersona(e, TEXTOS.envioSinConfirmar));
         if (enDuda(e && e.data)) window.avisoDeNoSeSabe(aviso);
+        window.avisarSiNoSeVe(aviso); // SCRUM-1762ca
         boton.disabled = false;
         return;
       }
@@ -3604,7 +3612,8 @@
           if (!seToca || que.entro === 'duda') {
             if (seToca) apuntarIntentoDelDictado(parteId, null); // se le enseña lo que hay: si lo vuelve a pulsar, es que lo quiere
             sinMandar = true;
-            await renderParteDetailView(contenedor, parteId, o, alli);
+            await repintarElParte(contenedor, parteId, o, alli);
+            if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo)) return;
             if (seToca) avisarEnElDictado(contenedor, 'data-dictado-no-guardado', TEXTOS.noSeGuardo);
             return;
           }
@@ -3656,7 +3665,7 @@
         // Y lo guardado se apunta igual (como `guardarLineasEnOrden`): un guardado de ESTA ficha que
         // esperase detrás arma su lista con `parte.lineas`.
         parte.lineas = lineas || lista;
-        await renderParteDetailView(contenedor, parteId, o, hayLineasQueMandar ? undefined : alli);
+        await repintarElParte(contenedor, parteId, o, hayLineasQueMandar ? undefined : alli);
       });
     } catch (e) {
       if (guardado || sinMandar) throw e;   // se guardó; lo que falló fue repintar, y eso no es «no se guardó»
@@ -3666,13 +3675,14 @@
         guardarBorradorDelDictado(parteId, { intento: anterior, mandado: null });
       }
       if (caja && caja.removeAttribute) caja.removeAttribute('data-propuesta-viajando');
+      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return false; // SCRUM-1762ca
       // SCRUM-1493b · 409 y 404, lo mismo que «Ordenar» ante esos dos (conducta 2 de SCRUM-1302 C):
       // se RELEE el parte y no se dice nada nuevo. El 409 del `PATCH` es `parte_locked` (firmado desde
       // otro sitio): «vuelve a intentarlo» era falso, porque reintentar no va a funcionar nunca; la
       // relectura enseña el parte como está, sin el botón. El 404, la ficha de «no se ha podido cargar».
       var codigo = e && e.status;
       if (codigo === 409 || codigo === 404) {
-        await renderParteDetailView(contenedor, parteId, o);
+        await repintarElParte(contenedor, parteId, o);
         return false;
       }
       // Si no se pudo guardar NO se repinta como si sí: el técnico creería que ya está apuntado.
@@ -3886,6 +3896,7 @@
     pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
   }
   function pintarOtraVezElTiempo(contenedor, parte, parteId, pedir) {
+    if (!seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca · la sección que haya es de otro parte
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
@@ -3940,7 +3951,8 @@
     var decirQueNo = function (e) {
       if (e && e.data && e.data.tiempo) repintar(e.data.tiempo);
       if (e && (e.code === 'tramo_ya_corriendo' || e.code === 'tramo_no_corriendo')) return;
-      if (e && e.code === 'tramo_pide_hora_de_fin') { pedirLaHora(); return; }
+      if (e && e.code === 'tramo_pide_hora_de_fin' && seVeElParte(contenedor, parteId)) { pedirLaHora(); return; }
+      if (decirSiSeHaIdo(contenedor, parteId, e && e.code === 'tramo_fin_antes_que_inicio' ? TEXTOS.tramoFinAntesQueInicio : TEXTOS.noSeGuardoElCambio, e)) return; // SCRUM-1762ca
       var suFrase = e && e.code === 'parte_locked' && e.data && e.data.message; // SCRUM-2198aa · firmado: repetirlo no va a servir
       if (hayOtroDia() && e && (e.code === 'tramo_dia_invalido' || e.code === 'tramo_hora_invalida')) {
         avisarDelTiempo(contenedor, e.code === 'tramo_dia_invalido' ? TEXTOS.aManoDiaNoVale : TEXTOS.aManoHoraNoVale);
@@ -3970,12 +3982,13 @@
         if (!horaReal && dia > corre.dia) {
           await window.olvidarElParo(r.pendiente.clave);
           parte.tiempo.hoy = dia;
+          if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardoElCambio)) return; // SCRUM-1762ca · falta la hora: no está parado
         } else {
           parte.paroPendiente = r.pendiente;
           ponerElTiempo(parte, parte.tiempo);
         }
         pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
-        pedirLaHora();
+        if (seVeElParte(contenedor, parteId)) pedirLaHora();
       } catch (e) {
         decirQueNo(e);
       } finally {
@@ -4115,8 +4128,29 @@
     return !!(document.querySelector && document.querySelector('[data-sp-aviso]'));
   }
 
-  function pintarQueNoSePudoCargar(contenedor) {
-    contenedor.innerHTML = '<div data-parte-error="1">' + esc(TEXTOS.noSePudoCargar) + '</div>';
+  // SCRUM-1762ca · EL HUECO ES EL MISMO PARA TODAS LAS PANTALLAS. Lo pintado lleva de qué parte es (`data-ficha`, como las otras fichas), y lo que
+  // llega tarde lo mira antes de pintar. Mientras carga no la lleva: esa ficha todavía no la ha pintado nadie.
+  function seVeElParte(contenedor, parteId) {
+    return !!(contenedor && contenedor.querySelector && contenedor.querySelector('[data-ficha="parte:' + parteId + '"]'));
+  }
+  /** Volver a pintar este parte, solo si se sigue en él. Abrirlo es otra cosa: `renderParteDetailView`. */
+  async function repintarElParte(contenedor, parteId, o, fresco) {
+    return seVeElParte(contenedor, parteId) ? renderParteDetailView(contenedor, parteId, o, fresco) : false;
+  }
+  /**
+   * Lo que NO se ha guardado se dice aunque ya se esté en otra pantalla: el mismo texto, en el aviso flotante. `true` si ya no se ve el parte
+   * (con él a la vista no dice nada: su aviso va en su sitio).
+   */
+  function decirSiSeHaIdo(contenedor, parteId, texto, fallo) {
+    if (seVeElParte(contenedor, parteId)) return false;
+    if (!(fallo && fallo.handled === true) && typeof window.showToast === 'function') {
+      window.showToast(fallo && fallo.code === 'parte_locked' ? window.mensajeParaPersona(fallo, texto) : texto, 'error');
+    }
+    return true;
+  }
+
+  function pintarQueNoSePudoCargar(contenedor, parteId) {
+    contenedor.innerHTML = '<div data-parte-error="1" data-ficha="parte:' + esc(parteId) + '">' + esc(TEXTOS.noSePudoCargar) + '</div>';
     return false;
   }
 
@@ -4131,6 +4165,17 @@
     if (!contenedor || typeof pedir !== 'function') return false;
     pedir = apuntandoLoQueSube(pedir); // SCRUM-2198t
     tirarLasCaducadas();
+    // SCRUM-1762ca · abrir un parte quita ya la pantalla de antes; repintar el que se ve no, que lleva lo que se está escribiendo.
+    var yaSeVe = seVeElParte(contenedor, parteId);
+    var hoja = null;
+    if (!yaSeVe) {
+      contenedor.innerHTML = '<div data-parte-cargando="1"></div>';
+      hoja = contenedor.querySelector && contenedor.querySelector('[data-parte-cargando]');
+      if (hoja && typeof window.uiSkeletonCards === 'function') window.uiSkeletonCards(hoja, 3);
+    }
+    var seHaSalido = function () {
+      return yaSeVe ? !seVeElParte(contenedor, parteId) : !!hoja && contenedor.querySelector('[data-parte-cargando]') !== hoja;
+    };
     if (dejarDeEscucharLaColaDelParte) { dejarDeEscucharLaColaDelParte(); dejarDeEscucharLaColaDelParte = null; }
     if (dejarDeReleer) dejarDeReleer();
     if (dejarDeSubirSolo) dejarDeSubirSolo();
@@ -4147,13 +4192,13 @@
       if (yaNoEsSuyo(e) && e.code === 'not_found') copiarLoEscrito(parteId, Object.assign(loEscritoEn(parteId), nadaEscrito())); // SCRUM-2198r
       parte = noSeLlegaAYaqu(e) ? await parteDeLaCopia(parteId) : null;
     }
+    if (parte) await buscarElParo(parte); // SCRUM-307 (T4)
+    if (seHaSalido()) return false; // SCRUM-1762ca · se ha salido mientras cargaba: ni el parte ni su error
     if (!parte) {
       // 🔴 SUELO: si el parte no se pudo traer NO se pinta un parte vacío. Un técnico que ve
       // un parte en blanco cree que no apuntó nada, y lo que pasa es que la respuesta no llegó.
-      return pintarQueNoSePudoCargar(contenedor);
+      return pintarQueNoSePudoCargar(contenedor, parteId);
     }
-
-    await buscarElParo(parte); // SCRUM-307 (T4)
 
     // SCRUM-916b · lo que el técnico tenía POR ESCRIBIR se recoge aquí, pegado al repintado (sin un
     // `await` en medio), y se vuelve a poner más abajo, junto al cable de «Añadir línea».
@@ -4175,7 +4220,7 @@
       borrarBorradorDelDictado(parteId);
       delete LO_INTENTADO[cuentaDeAhora() + ':' + parteId];
     }
-    if (!renderParte(contenedor, parte)) return pintarQueNoSePudoCargar(contenedor);
+    if (!renderParte(contenedor, parte)) return pintarQueNoSePudoCargar(contenedor, parteId);
     var seccionDeFirmas = contenedor.querySelector && contenedor.querySelector('[data-parte-firmas]');
     /** ¿Se ve ESTA ficha? El contenedor es el mismo para todas las pantallas, y un guardado puede acabar después de salir. */
     var sigueEnPantalla = function () {
@@ -4351,7 +4396,7 @@
           var como = !deAhora().tarde ? 'si' : await sigueComoEstaba(function (f) { return eraDeAqui(deAhora(), function (x) { return mismoCampo(nombre, f[nombre], x); }) || mismoCampo(nombre, f[nombre], cuerpo[nombre]); });
           if (como === 'repintada') return;
           if (como === 'luego') {
-            if (!sigueEnPantalla()) return; // queda en el móvil
+            if (!sigueEnPantalla()) { if (!solo) decirSiSeHaIdo(contenedor, parteId, textoDelReintento()); return; } // queda en el móvil
             sinGuardar[nombre] = valor;
             avisarCampoNoGuardado(contenedor, nombre, null, textoDelReintento());
             subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
@@ -4374,13 +4419,13 @@
           else if (!esUnNo && escrito.campos[nombre]) escrito.campos[nombre].tarde = true;
           apuntarLoEscrito();
           if (esUnNo && solo) { // nadie lo ha pedido: se dice, sin repintar ni mover el cursor
-            if (!sigueEnPantalla()) return;
+            if (!sigueEnPantalla()) { decirSiSeHaIdo(contenedor, parteId, textoDeCampoNoGuardado(nombre, e), e); return; }
             volverALoGuardado(nombre, valor);
             avisarCampoNoGuardado(contenedor, nombre, e, true);
             return;
           }
           var que = await repintarSiSePuedeLeer(e, solo);
-          if (que === NO_SE_VE) return;
+          if (que === NO_SE_VE) { if (!solo) decirSiSeHaIdo(contenedor, parteId, textoDeCampoNoGuardado(nombre, e, enElMovil && !!escrito.campos[nombre]), e); return; }
           if (que && !esUnNo && (!escrito.campos[nombre] || porElegir(nombre))) return; // al releer se ha visto que sí llegó, o ya se está preguntando
           if (!que) { sinGuardar[nombre] = valor; subirCuandoSePueda(subirLoEscrito, sigueEnPantalla); }
           avisarCampoNoGuardado(contenedor, nombre, e, solo && textoDelReintento(), enElMovil && !!escrito.campos[nombre]);
@@ -4406,21 +4451,25 @@
      * COBERTURA —al guardar, o al releer— la ficha no se toca y devuelve `false`. Con un 5xx, lo mismo: el
      * fallo es de YaQu, no de lo escrito, y repintar se lo llevaba. Un 4xx sí habla de lo escrito: se relee.
      */
-    var NO_SE_VE = 'no se ve'; // ya hay otra pantalla: ni se pinta encima ni se avisa en ella
+    var NO_SE_VE = 'no se ve'; // ya hay otra pantalla: no se pinta encima. Lo que no se haya guardado se dice con `decirSiSeHaIdo`
+    var siSeVaAlReleer = null; // SCRUM-1762ca · lo que hay que decir de una línea si se sale mientras se relee
     var repintarSiSePuedeLeer = async function (fallo, solo, aunqueSeEscriba) {
+      var alSalir = siSeVaAlReleer;
+      siSeVaAlReleer = null;
+      var noSeVe = function () { if (alSalir) decirSiSeHaIdo(contenedor, parteId, alSalir, fallo); return NO_SE_VE; };
       if (!sigueEnPantalla() || (fallo && fallo.handled === true)) return NO_SE_VE;
       if (fallo && (fallo.sinRed === true || fallo.status >= 500)) return false;
       var fresco;
       try {
         fresco = await pedir('/admin/partes/' + parteId);
       } catch (e) {
-        if (!sigueEnPantalla() || (e && e.handled === true)) return NO_SE_VE;
+        if (!sigueEnPantalla() || (e && e.handled === true)) return noSeVe();
         if (solo) return false;
         if (e && e.sinRed === true) return false;
-        pintarQueNoSePudoCargar(contenedor);
+        pintarQueNoSePudoCargar(contenedor, parteId);
         return true;
       }
-      if (!sigueEnPantalla()) return NO_SE_VE;
+      if (!sigueEnPantalla()) return noSeVe();
       // SCRUM-2198r · un reintento que nadie ha pedido no cambia la ficha, salvo que el parte ya no se pueda tocar.
       if (solo && (hayPadDeFirmaAbierto() || !fresco || (fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok))) return false;
       if (!aunqueSeEscriba && fresco && !(fresco.puedeEditarContenido && fresco.puedeEditarContenido.ok) && esperarAQueAcabe()) return false;
@@ -4865,12 +4914,15 @@
         var rechazadasDeAntes = lineasSinGuardar;
         if (!(await guardarLineasEnOrden(null))) {
           if (falloDeLasLineas === LAS_LLEVA_LA_FICHA_NUEVA) return;
+          var seQueda = textoDeLaLinea(falloDeLasLineas, guardada && escrito.corregidas[guardada.id]);
+          if (decirSiSeHaIdo(contenedor, parteId, seQueda, falloDeLasLineas)) return; // SCRUM-1762ca
           // SCRUM-307 · sin cobertura la corrección se queda en pantalla y se dice detrás de su línea.
           if (rechazadasDeAntes && noLoQuiere(falloDeLasLineas)) return; // ya está dicho en su línea
+          siSeVaAlReleer = seQueda;
           if (await repintarSiSePuedeLeer(falloDeLasLineas)) return;
           lineasSinGuardar = true;
           quitarAvisoDeCorreccion();
-          avisarDeLaCorreccion(casilla, null, textoDeLaLinea(falloDeLasLineas, guardada && escrito.corregidas[guardada.id]));
+          avisarDeLaCorreccion(casilla, null, seQueda);
           subirCuandoSePueda(subirLoEscrito, sigueEnPantalla);
           return;
         }
@@ -4907,6 +4959,7 @@
           return;
         }
         if (falloDeLasLineas === LAS_LLEVA_LA_FICHA_NUEVA) return;
+        if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, falloDeLasLineas)) return; // SCRUM-1762ca
         boton.disabled = false;
         var filas = contenedor.querySelector('[data-parte-filas="' + parte.lineas[indice].bloque + '"]');
         if (filas) {
@@ -5103,6 +5156,7 @@
       return enOrdenDelParte(parte, async function () {
         // Mientras esperaba: se quitó con su «×», o un repintado la volvió a poner en la ficha nueva,
         // que es quien la guarda. En los dos casos, ésta ya no es de nadie.
+        if (esNueva(fila) && fila.parentNode && !seQuedoAtras) if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo)) return; // SCRUM-1762ca · se ha salido: queda en el móvil
         if (!esNueva(fila) || !estaEnLaFicha(fila)) return;
         // SCRUM-2198z · se ha vuelto a la cantidad mientras esperaba: «1» puede ser la mitad de «12». Va al salir de ella.
         var aMedias = function () {
@@ -5115,6 +5169,7 @@
           var como = 'luego';
           var alMirar = null;
           try { como = await sigueComoEstaba(function (f) { return mismasLineas(f, parte); }); } catch (e) { alMirar = e; /* no se llega: se queda */ }
+          if (como !== 'repintada' && !seQuedoAtras) if (decirSiSeHaIdo(contenedor, parteId, textoDeLaLinea(alMirar, true), alMirar)) return; // SCRUM-1762ca
           if (como === 'repintada' || !estaEnLaFicha(fila)) return;
           if (como === 'luego') { quedarsePendiente(fila, alMirar); return; }
           if (aMedias()) return;
@@ -5140,7 +5195,9 @@
           fallo = e;
           if (e && (e.sinRed === true || (e.status >= 400 && e.status < 500))) { fila.removeAttribute('data-nueva-dudosa'); apuntarLineas(); }
           // No se guardó: se dice abajo, detrás de su fila. Si es que ya no se puede tocar, lo dice la ficha entera.
-          if (e && e.code === 'parte_locked' && await repintarSiSePuedeLeer(e, true)) return;
+          var releida = e && e.code === 'parte_locked' && await repintarSiSePuedeLeer(e, true);
+          if (releida === NO_SE_VE) decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e); // SCRUM-1762ca
+          if (releida) return;
         }
         // Un `PATCH` que no trae las líneas obliga a releer: sin eso, la pantalla enseñaría lo que
         // creemos que mandamos (SCRUM-889). El de verdad las trae y no hace falta.
@@ -5161,6 +5218,7 @@
           } else if (enElMovilEsta) enElMovilEsta.dudosa = dudosa;
           apuntarLoEscrito();
           if (typeof fila.alAcabarDeGuardarse === 'function') fila.alAcabarDeGuardarse(guardada, dudosa, fallo);
+          else if (!guardada && (!seQuedoAtras || noLoQuiere(fallo))) decirSiSeHaIdo(contenedor, parteId, textoDeLaLinea(fallo, !!enElMovilEsta), fallo); // SCRUM-1762ca
           return;
         }
         if (!guardada) { quedarsePendiente(fila, fallo); return; }
@@ -5268,12 +5326,13 @@
             delete escrito.corregidas[todas[indice].id];
             quitarLasConfirmadas(sinElla); // las demás han entrado con la lista
             apuntarLoEscrito();
-            await renderParteDetailView(contenedor, parteId, o);
+            await repintarElParte(contenedor, parteId, o);
           });
         } catch (e) {
           if (quitada) throw e;   // se quitó; lo que falló fue repintar, y eso no es «no se guardó»
           quitando = false;
           noLlegaron();
+          if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return; // SCRUM-1762ca
           var filas = contenedor.querySelector('[data-parte-filas="' + todas[indice].bloque + '"]');
           if (filas) {
             filas.insertAdjacentHTML('beforeend',
@@ -5301,7 +5360,7 @@
     // con el cuadro vacío, salvo que el técnico haya seguido dictando (`vaciarElCuadro`).
     // ═══════════════════════════════════════════════════════════════════════════════════
     var asentarLoDictado = function (lineas, lista, desde, vaciarElCuadro) {
-      if (!cuadraConLoMandado(lineas, lista) || !contenedor.querySelector) return false;
+      if (!cuadraConLoMandado(lineas, lista) || !seVeElParte(contenedor, parteId)) return false;
       var hueco = contenedor.querySelector('[data-dictado-propuesta]');
       if (!hueco) return false;
       var sitios = {};
@@ -5404,7 +5463,9 @@
     };
     /** Vuelve a mandar las corregidas. Si no se puede, siguen en su casilla y se dice detrás de `junto`. */
     var subirLasCorregidas = async function (junto) {
-      if (await guardarLineasEnOrden(null) || falloDeLasLineas === LAS_LLEVA_LA_FICHA_NUEVA || noLoQuiere(falloDeLasLineas) || !sigueEnPantalla()) return;
+      if (await guardarLineasEnOrden(null) || falloDeLasLineas === LAS_LLEVA_LA_FICHA_NUEVA) return;
+      if (noLoQuiere(falloDeLasLineas)) { decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, falloDeLasLineas); return; } // SCRUM-1762ca · ya no queda en el móvil
+      if (!sigueEnPantalla()) return;
       if (falloDeLasLineas.code === 'parte_locked' && await repintarSiSePuedeLeer(falloDeLasLineas, true)) return;
       lineasSinGuardar = true;
       var renglon = junto && junto.closest && junto.closest('[data-parte-linea]');
@@ -5440,6 +5501,7 @@
             if (!dudosa) fila.removeAttribute('data-nueva-dudosa');
             if (!estaEnLaFicha(fila)) {   // repintada otra vez mientras tanto: el recado sigue a su copia
               if (typeof fila.alAcabarDeGuardarse === 'function') fila.alAcabarDeGuardarse(guardada, dudosa, fallo);
+              else if (!guardada) decirSiSeHaIdo(contenedor, parteId, textoDeLaLinea(fallo, true), fallo); // SCRUM-1762ca
               return;
             }
             if (!guardada) {
@@ -5581,7 +5643,7 @@
     var seQuiereFirmarEn = '[data-parte-firmar]'; // el botón que se ha pulsado
     var avisar = function (texto, arribaDe) {
       var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-firmas]');
-      if (!seccion) return;
+      if (!seccion || LO_QUE_SE_VE && String(LO_QUE_SE_VE.get(contenedor).id) !== String(parte.id)) return; // SCRUM-1762ca · o es la de otro parte
       var previo = seccion.querySelector('[data-parte-firma-rechazada]') || contenedor.querySelector('[data-parte-firma-rechazada]');
       if (previo && previo.remove) previo.remove();
       var elParar = seccion.querySelector('[data-parar-para-firmar]');
@@ -5600,6 +5662,7 @@
     // SCRUM-307 · la firma recién hecha no ha valido porque el parte cambió: el aviso va en lo que ha cambiado, y
     // eso se trae a la vista. Junto al botón no servía: lo nuevo quedaba fuera de la pantalla.
     var avisarDeLoQueCambio = function (loQueSeFirmaba) {
+      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.parteCambiadoAlFirmar)) return; // SCRUM-1762ca · la firma no ha valido
       var bloque = bloqueQueHaCambiado(contenedor, loQueSeFirmaba, LO_QUE_SE_VE && LO_QUE_SE_VE.get(contenedor));
       var aviso = avisar(TEXTOS.parteCambiadoAlFirmar, bloque);
       var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5909,7 +5972,7 @@
           if (fresco) {
             fresco.tiempoRecienLeido = true;
             await renderParteDetailView(contenedor, parteId, o, fresco);
-            var otraVez = contenedor.querySelector(par[0]);
+            var otraVez = seVeElParte(contenedor, parteId) && contenedor.querySelector(par[0]);
             if (otraVez) otraVez.click();
             return;
           }
@@ -5927,12 +5990,13 @@
           firmarParte(parte, Object.assign({}, o, {
             hayCambioSinGuardar: hayCambioSinGuardar(),
             soloFaltaLaLista: !!laLista && laLista.vaTodoEnLaFirma() && !hayOtroCambioSinGuardar(), // SCRUM-2198ae
-            alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
+            alFirmar: function () { return (seccionDeFirmas ? repintarElParte : renderParteDetailView)(contenedor, parteId, o); },
             avisar: avisar,
             avisarDeLoQueCambio: avisarDeLoQueCambio,
             // SCRUM-1977 ② · cerrado el pad CON la firma, a «Descargar PDF» — después de lo de siempre.
             alCerrarElPad: function (cierre) {
               return Promise.resolve(alCerrarElPad(cierre)).then(function () {
+                if (seccionDeFirmas && !seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca
                 if (cierre && cierre.confirmada) llevarAlPdfFirmado(contenedor);
               });
             },
@@ -5946,6 +6010,7 @@
         // tipo). Se puede, pero no en silencio. Se pregunta EN EL CLIC y no al pintar: quien firma
         // sin red y cierra el pad sigue en esta pantalla, pintada cuando no había nada.
         await firmasGuardadasAqui().then(function (guardadas) {
+          if (seccionDeFirmas && !sigueEnPantalla()) return; // SCRUM-1762ca · el recuadro no se abre encima de otra pantalla
           if (guardadas && guardadas[par[1]] && !window.confirm(PREGUNTA_ANTES_DE_REEMPLAZAR[par[1]])) return;
           firmar();
         });

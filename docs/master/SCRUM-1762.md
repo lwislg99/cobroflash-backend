@@ -2007,3 +2007,34 @@ repintado del Inicio al volver la red ya comprueba que se siga en Inicio.
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs
+
+# SCRUM-1762ca · El parte que llega tarde no se pinta encima, y lo que no se ha guardado se dice aunque te hayas ido
+
+**Medido contra:** `origin/main` = `b667791ad2cff50edc7ff5a812a3a8bb0da42740` · 2026-12-30T11:00:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs`
+
+Va encima de SCRUM-1762by. La ficha del parte era la única que, al abrirse, no quitaba la pantalla de antes ni miraba al acabar de cargar si se
+seguía en ella. Medido en Edge a 390 y a 1280, con la respuesta a 900 ms:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Abrir un parte y «Atrás» antes de que cargue | el título dice «Partes por valorar» y se ve el parte | la lista |
+| Lo mismo, y lo que llega es un 500 o un 404 | «No se ha podido cargar el parte» encima de la lista | la lista, sin aviso |
+| Mientras carga | se sigue viendo la lista, con el título del parte | las tarjetas grises de carga de las demás pantallas |
+| Cambiar un campo, salir, y que no se guarde | nada lo dice | el mismo texto de siempre, en el aviso flotante |
+
+Lo pintado lleva de qué parte es (`data-ficha`, como las otras fichas). Volver a pintar el parte que se está viendo no vacía nada: sigue
+recogiendo lo que haya a medio escribir.
+
+**Las demás esperas de la ficha** (con prueba, sin navegador): campos, líneas (corregir, añadir, quitar y la que esperaba su turno), puntos de
+«Qué hay que hacer», tiempo, dictado, fotos, WhatsApp, firma y «Emitir factura». Fuera de la ficha ninguna pinta ni te mueve; la que no se ha
+guardado lo dice con el texto que ya tenía. Y lo de un parte ya no cae en otro que se haya abierto entretanto: pasaba con el tiempo, con lo dictado y
+con los avisos de las líneas. Lo que sí se guardó, y los reintentos que nadie ha pedido, no avisan. Sin textos nuevos.
+
+**Queda fuera**
+- La lista de comprobación (`parteLista.js`) no se ha tocado: ya no se pinta encima, pero sus avisos no salen fuera de la ficha.
+- «Emitir factura» desde la fila del trabajo o desde «Partes por valorar» te sigue llevando a la factura aunque te hayas ido.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs

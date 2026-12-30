@@ -374,6 +374,11 @@
       aviso.hidden = !frase;
     };
 
+    /** SCRUM-1762ca · y si ya no se está en la ficha, el mismo texto en el aviso flotante. Solo para lo que NO se ha guardado. */
+    var siSeHaIdo = function () {
+      if (aviso && typeof window.avisarSiNoSeVe === 'function') window.avisarSiNoSeVe(aviso);
+    };
+
     var atarTextos = function () {
       var casillas = lista ? lista.querySelectorAll('[data-parte-foto-texto]') : [];
       for (var i = 0; i < casillas.length; i++) {
@@ -394,6 +399,7 @@
               // Lo que no se guardó NO se queda en pantalla como si se hubiera guardado.
               casilla.value = guardado;
               decir(fraseDeNoGuardado(e));
+              siSeHaIdo();
             }
           });
         }(casillas[i]));
@@ -423,6 +429,7 @@
               // Ya no está (el intento de antes llegó y la respuesta no): se enseña lo que queda, y no hay nada que decir.
               if (!quitada && e && e.code === 'not_found') { try { await repintar(); return; } catch (_e) { /* se dice abajo */ } }
               decir(e && e.code === 'foto_en_la_lista' ? TEXTOS_FOTO_EN_LA_LISTA.quitarAntes : quitada ? fraseDelError(e) : fraseDeNoGuardado(e));
+              if (!quitada) siSeHaIdo();
             }
           });
         }(botones[i]));
@@ -457,6 +464,7 @@
           await repintar();
         } catch (e) {
           decir(subida ? fraseDelError(e) : fraseDeNoSubida(e)); // subida y sin releer: no es «no se subió»
+          if (!subida) siSeHaIdo();
         } finally {
           boton.disabled = false;
           fichero.value = '';
