@@ -18,6 +18,7 @@ import { recordAudit, actorDeRequest, requestIp } from '../../../system/audit.se
 import { requireActivePlan } from '../../../../core/http/authMiddleware'; // SCRUM-47 (S1: enviar WA ✅ técnico, sin requireRole)
 import { sendAlbaranFirmadoWhatsApp, sendAlbaranParaFirmarWhatsApp, type AlbaranFirmadoSendResult } from '../../domain/albaranWhatsApp.service'; // SCRUM-47/49
 import { leerEntregaParaFirmar } from '../../domain/entregaParaFirmar'; // SCRUM-49b
+import { leerCopiaFirmada } from '../../domain/copiaFirmada'; // SCRUM-1762bu
 import { sendSuccessBody, sendFailureBody, type SendFailureReason } from '../../../../lib/sendOutcome'; // SCRUM-126
 import {
   ALBARAN_MODOS_VALORACION,
@@ -963,6 +964,7 @@ router.get('/:id', async (req, res) => {
     });
     // SCRUM-49b · lo que de verdad pasó con el último WhatsApp «para firmar». Sólo LEE.
     const entregaParaFirmar = await leerEntregaParaFirmar(req.merchantId, albaran.id, albaran.enviadoParaFirmaAt);
+    const copiaFirmada = await leerCopiaFirmada(req.merchantId, albaran); // SCRUM-1762bu
 
     // SCRUM-1707 · el objeto ENTERO pasa por el recorte, no sólo `serializeAlbaran`: así lo que se
     // añada abajo mañana con dinero dentro cae en la misma regla en vez de saltársela.
@@ -987,6 +989,7 @@ router.get('/:id', async (req, res) => {
       // Meta), no que llegara. Lo que se puede afirmar sale de aquí: entregado · aceptado ·
       // fallido (en el acto o después) · sin rastro · no se pudo leer · nunca enviado.
       entregaParaFirmar,
+      copiaFirmada, // SCRUM-1762bu · cómo acabó la copia del cliente; `null` sin firmar
       // SCRUM-49c · la credencial de la página pública de firma (`/albaran/<token>`), para que el
       // comercio pueda copiar el enlace: el mismo precedente que `quote.payToken` e `invoice.payToken`,
       // y la misma credencial que ya viaja dentro del WhatsApp. Va AQUÍ y no en `serializeAlbaran`, a

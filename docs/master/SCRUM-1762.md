@@ -1833,3 +1833,34 @@ Sin saber el país se dice lo de hoy.
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762bt-la-palabra-que-faltaba.test.mjs
+
+# SCRUM-1762bu · La ficha del albarán dice que la copia firmada no le llegó al cliente
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-30T08:28:18Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bu-la-copia-que-no-llego.test.mjs`
+
+Cuando el cliente firma en remoto, YaQu le manda su copia sola. Si no salía, el profesional no se enteraba. Ahora `GET /admin/albaranes/:id` lee
+`whatsapp_messages` y devuelve `copiaFirmada`, y la ficha del albarán firmado lo dice:
+
+| Cómo acabó la copia | Qué dice la ficha |
+|---|---|
+| Alguna salió, aunque un reenvío posterior fallara | nada |
+| No salió: máximo de mensajes al cliente ese día | que no le llegó, y por qué |
+| No salió por otro motivo | el recordatorio de SCRUM-1460 |
+| No salió y el cliente ya no puede recibir WhatsApp | el texto del PDF de SCRUM-1460 |
+| No hay fila (cliente sin teléfono) o el envío está en marcha | lo de siempre |
+| No se pudo leer | que no se ha podido comprobar |
+
+El operario lo ve igual que el jefe: ya tiene el botón de enviar la copia. No cambia el tope, no hay envíos nuevos ni reintentos, ni cambios de esquema.
+
+**Textos:** el del máximo, firmado (SCRUM-1762 c.25439). «No hemos podido comprobar…» está SIN APROBAR:
+`docs/microcopy/2026-12-30-SCRUM-1762-no-se-sabe-de-la-copia.md`.
+
+**Límites**
+- Si al preparar el envío no se puede subir el PDF a WhatsApp, no queda fila: la ficha no lo sabe.
+- Un reenvío del que WhatsApp no contesta no queda atado al albarán: el aviso del fallo anterior sigue.
+- Solo se ve al abrir la ficha; la lista de Albaranes no lleva marca.
+- No visto en yaqu.app, ni contra una base de datos real.
+
+Mutaciones: catálogo → tests/scrum1762bu-la-copia-que-no-llego.test.mjs

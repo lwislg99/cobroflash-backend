@@ -108,6 +108,8 @@ if (typeof window !== 'undefined') {
 // subió por la cola con él abierto) sin tocarlos.
 const TEXTO_COPIA_SIN_ENVIAR = 'El cliente todavía no tiene su copia. Envíasela por WhatsApp.'; // APROBADO · SCRUM-1460 comentario 18330
 const TEXTO_COPIA_SIN_WHATSAPP = 'No podemos enviarle la copia por WhatsApp a este cliente. Descarga el PDF para dársela.'; // APROBADO · SCRUM-1460 comentario 18330
+const TEXTO_COPIA_NO_LLEGO_POR_EL_TOPE = 'La copia firmada no le llegó a tu cliente: ese día ya había recibido el máximo de mensajes. Envíasela por WhatsApp o descarga el PDF.'; // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439)
+const TEXTO_COPIA_NO_SE_SABE = 'No hemos podido comprobar si tu cliente tiene su copia firmada. Vuelve a abrir el albarán.'; // SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-no-se-sabe-de-la-copia.md
 
 /**
  * El recordatorio de la copia que toca en esta ficha, o `null`. PURO: ni DOM ni red.
@@ -123,6 +125,24 @@ const TEXTO_COPIA_SIN_WHATSAPP = 'No podemos enviarle la copia por WhatsApp a es
 function recordatorioDeLaCopia({ recienFirmadoEnElPad, estado, ofreceEnviarPorWhatsApp, ofreceDescargarPdf, clienteConWhatsApp }) {
   if (recienFirmadoEnElPad !== true || estado !== 'firmado') return null;
   if (ofreceEnviarPorWhatsApp) return { via: 'whatsapp', tono: 'info', texto: TEXTO_COPIA_SIN_ENVIAR };
+  if (clienteConWhatsApp === false && ofreceDescargarPdf) return { via: 'pdf', tono: 'warning', texto: TEXTO_COPIA_SIN_WHATSAPP };
+  return null;
+}
+
+/**
+ * SCRUM-1762bu · lo que dice el servidor de la copia (`copiaFirmada`), o `null` si no hay nada que avisar. PURO.
+ *
+ * La firma en remoto manda la copia sola: si no salió, nadie se lo decía al profesional. Se quita solo cuando una copia sale.
+ * Sin el botón de enviar no se manda a pulsarlo: queda el texto del PDF, con las condiciones de `recordatorioDeLaCopia`.
+ */
+function avisoDeLaCopiaFirmada({ copiaFirmada, estado, ofreceEnviarPorWhatsApp, ofreceDescargarPdf, clienteConWhatsApp }) {
+  if (estado !== 'firmado' || !copiaFirmada) return null;
+  if (copiaFirmada.estado === 'no_se_pudo_leer') return { via: 'no-se-sabe', tono: 'info', texto: TEXTO_COPIA_NO_SE_SABE };
+  if (copiaFirmada.estado !== 'fallo') return null;
+  if (ofreceEnviarPorWhatsApp && ofreceDescargarPdf && copiaFirmada.motivo === 'tope_del_cliente') {
+    return { via: 'whatsapp', tono: 'warning', texto: TEXTO_COPIA_NO_LLEGO_POR_EL_TOPE };
+  }
+  if (ofreceEnviarPorWhatsApp) return { via: 'whatsapp', tono: 'warning', texto: TEXTO_COPIA_SIN_ENVIAR };
   if (clienteConWhatsApp === false && ofreceDescargarPdf) return { via: 'pdf', tono: 'warning', texto: TEXTO_COPIA_SIN_WHATSAPP };
   return null;
 }
@@ -1123,7 +1143,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
           return;
         }
-        await refrescar();
+        await refrescar({ copiaRecienEnviada: !!d && d.sent === true }); // SCRUM-1762bu · su fila se escribe sin esperarla: esta lectura puede no verla aún
         if (d && d.sent === true) showToast(TEXTO_ALBARAN_ENVIADO); // solo si el servidor dice que salió
       });
     }),
@@ -1283,13 +1303,15 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // manda a pulsar uno, y tiene que ser uno que esté en la barra.
   const enLaBarra = (id) => [...cubos.primaria, ...cubos.secundaria, ...cubos.overflow]
     .some((b) => b.dataset.accion === id);
-  const copia = recordatorioDeLaCopia({
+  const deLaCopia = {
     recienFirmadoEnElPad: opciones.recienFirmadoEnElPad,
+    copiaFirmada: alb.copiaFirmada,
     estado: alb.estado,
     ofreceEnviarPorWhatsApp: enLaBarra('btnWhatsApp'),
     ofreceDescargarPdf: enLaBarra('btnPdf'),
     clienteConWhatsApp: ctx['cliente-con-whatsapp'],
-  });
+  };
+  const copia = recordatorioDeLaCopia(deLaCopia) || (opciones.copiaRecienEnviada === true ? null : avisoDeLaCopiaFirmada(deLaCopia));
   if (copia) {
     const aviso = document.createElement('div');
     aviso.className = 'alert ' + copia.tono;
