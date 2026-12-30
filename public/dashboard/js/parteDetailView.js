@@ -555,9 +555,9 @@
   var LO_MIO = {};
   /** SCRUM-2198aa · y lo último dictado que dejó o leyó. */
   var LO_DICTADO = {};
-  function nadaEscrito() { return { campos: {}, corregidas: {}, nuevas: [], sabidas: [], punto: '', lineasTarde: false, sueltos: null }; }
+  function nadaEscrito() { return { campos: {}, corregidas: {}, nuevas: [], sabidas: [], punto: '', lineasTarde: false, sueltos: null, tiempos: {} }; }
   function hayAlgoEscrito(e) {
-    return Object.keys(e.campos).length > 0 || Object.keys(e.corregidas).length > 0 || e.nuevas.length > 0 || !!e.punto || !!e.sueltos;
+    return Object.keys(e.campos).length > 0 || Object.keys(e.corregidas).length > 0 || e.nuevas.length > 0 || !!e.punto || !!e.sueltos || Object.keys(e.tiempos).length > 0;
   }
   /** SCRUM-2198z · lo tecleado en estas casillas a medias vale otra cosa («1» de «12»): si la app se cierra ahí, no sube solo. */
   var SUBE_AL_SALIR_DE_ELLA = ['entrada', 'salida', 'desplazamientos', 'kilometros'];
@@ -595,6 +595,13 @@
     }).map(function (f) { return { bloque: f.bloque, unds: f.unds, desc: f.desc, dudosa: f.dudosa === true, aMedias: f.aMedias === true }; });
     e.sabidas = (Array.isArray(g.sabidas) ? g.sabidas : []).filter(function (x) { return typeof x === 'string'; });
     if (typeof g.punto === 'string') e.punto = g.punto;
+    var tiempos = esObjeto(g.tiempos) ? g.tiempos : {}; // SCRUM-1762cd · una copia de antes no los trae
+    Object.keys(tiempos).forEach(function (id) {
+      var t = tiempos[id];
+      if (!/^\d+$/.test(id) || !esObjeto(t)) return;
+      if (Number.isInteger(t.minutos) && t.minutos > 0) e.tiempos[id] = { minutos: t.minutos };
+      else if (/^\d\d:\d\d$/.test(t.de) && /^\d\d:\d\d$/.test(t.a)) e.tiempos[id] = { de: t.de, a: t.a };
+    });
     if (g.yaNoSube === true) e.yaNoSube = true;
     if (esObjeto(g.sueltos)) e.sueltos = { dictado: esObjeto(g.sueltos.dictado) ? g.sueltos.dictado : null, punto: typeof g.sueltos.punto === 'string' ? g.sueltos.punto : '' };
     e.lineasTarde = e.nuevas.length > 0 || Object.keys(e.corregidas).length > 0;
@@ -624,8 +631,8 @@
   }
   function conLoDeOtraPestana(e, mio, hay) {
     if (!hay) return e;
-    var todo = Object.assign({}, e, { campos: Object.assign({}, e.campos), corregidas: Object.assign({}, e.corregidas) });
-    ['campos', 'corregidas'].forEach(function (que) {
+    var todo = Object.assign({}, e, { campos: Object.assign({}, e.campos), corregidas: Object.assign({}, e.corregidas), tiempos: Object.assign({}, e.tiempos) });
+    ['campos', 'corregidas', 'tiempos'].forEach(function (que) {
       Object.keys(hay[que]).forEach(function (k) { if (!mio[que][k] && !e[que][k]) todo[que][k] = hay[que][k]; });
     });
     var mias = mio.nuevas.concat(e.nuevas).map(function (f) { return JSON.stringify([f.bloque, f.unds, f.desc]); });
@@ -758,7 +765,7 @@
     try { window.localStorage.getItem(`yaqu_parte_escrito_${n}`); } catch (_e) { return; } // no se puede mirar: no se sabe
     var hay = leerLoEscrito(n, cuenta) || nadaEscrito();
     var mio = JSON.parse(LO_MIO[clave] || 'null') || nadaEscrito();
-    ['campos', 'corregidas'].forEach(function (que) {
+    ['campos', 'corregidas', 'tiempos'].forEach(function (que) {
       Object.keys(e[que]).forEach(function (k) { if (!hay[que][k] && igual(e[que][k], mio[que][k])) delete e[que][k]; });
     });
     var esta = function (filas, f) { return filas.some(function (x) { return igual([x.bloque, x.unds, x.desc], [f.bloque, f.unds, f.desc]); }); };
@@ -834,6 +841,10 @@
     });
     sinLasQueLlegaron(escrito.nuevas, parte, escrito.sabidas).forEach(function (f) {
       filas.push([deBloque(f.bloque), lineaParaLeer({ unds: f.unds, descripcion: f.desc })]);
+    });
+    Object.keys(escrito.tiempos).forEach(function (id) {
+      var t = escrito.tiempos[id];
+      if (tiempoCorregidoYaEsta(parte, id, t) !== true) filas.push(t.minutos ? [TEXTOS.aManoRato, enHorasYMinutos(t.minutos)] : [TEXTOS.aManoRango, t.de + ' – ' + t.a]);
     });
     if (escrito.punto && puntosPropiosDe(parte).indexOf(escrito.punto) === -1) filas.push([TEXTOS.queHayQueHacer, escrito.punto]);
     if (escrito.sueltos) {
@@ -3882,6 +3893,17 @@
     traerALaVista(aqui, 'nearest');
   }
 
+  /**
+   * SCRUM-1762cd · ¿tiene YaQu ese tiempo ya como se corrigió aquí? Corregir dice cómo TIENE que quedar un tiempo que ya existe: si la respuesta se
+   * perdió, al releerlo se ve sin duda. `null`: ese tiempo ya no está.
+   */
+  function tiempoCorregidoYaEsta(parte, id, c) {
+    var t = vistaDelTiempo(parte);
+    var suyo = ((t && t.tramos) || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!suyo) return null;
+    return c.minutos ? suyo.minutos === c.minutos : suyo.inicioHora === c.de && suyo.finHora === c.a;
+  }
+
   /** SCRUM-2198ad · de 8 a 64 letras, cifras, `-` o `_`, como la pide YaQu. */
   function claveDeUnTiempo() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
@@ -3929,7 +3951,9 @@
     var repintar = function (tiempo) { repintarElTiempo(contenedor, parte, parteId, pedir, tiempo); };
 
     var ocupado = false;
-    var accion = async function (ruta, metodo, cuerpo, alFallar) {
+    var reintento = null;
+    var accion = async function (ruta, metodo, cuerpo, alFallar, esDelReintento) {
+      if (reintento && !esDelReintento) await reintento; // SCRUM-1762cd · salir de una casilla para pulsar un botón no se come el botón
       if (ocupado) return false;   // dos toques seguidos son UN gesto
       ocupado = true;
       try {
@@ -3972,6 +3996,7 @@
         accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', horaReal ? { fin: horaReal } : undefined);
         return;
       }
+      if (reintento) await reintento;
       if (ocupado) return;
       ocupado = true;
       try {
@@ -3986,6 +4011,8 @@
         } else {
           parte.paroPendiente = r.pendiente;
           ponerElTiempo(parte, parte.tiempo);
+          // SCRUM-1762cd · ya en otra pantalla, lo que diría la ficha se dice en el aviso flotante. No es un fallo: queda parado y subirá.
+          if (!seVeElParte(contenedor, parteId) && typeof window.showToast === 'function') window.showToast(TEXTOS.paradoSinSubir.replace('{hora}', horaDelParo(r.pendiente, parte.tiempo)), 'warn');
         }
         pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
         if (seVeElParte(contenedor, parteId)) pedirLaHora();
@@ -4038,6 +4065,7 @@
     // entró: con un sí la sección se pinta de nuevo y empieza sin clave; con un no de YaQu se olvida aquí.
     var envio = null;
     var apuntarAMano = async function (cuerpo) {
+      if (reintento) await reintento;
       if (ocupado) return false;
       var dia, clave; // apagado no van: sale lo mismo que antes
       if (hayOtroDia()) {
@@ -4071,6 +4099,22 @@
     }
 
     // ── Corregir (✎) y quitar ──
+    // SCRUM-1762cd · lo corregido se queda en este móvil hasta que YaQu lo tenga, como los demás datos del parte. No se manda solo: al volver está
+    // en sus casillas, con el aviso, y se manda al salir de ellas.
+    var escrito = loEscritoEn(parteId);
+    var hayTiempoSinGuardar = false;
+    var olvidarTiempo = function (id) { delete escrito.tiempos[id]; copiarLoEscrito(parteId, escrito); };
+    var corregirTiempo = function (id, c, detras) {
+      escrito.tiempos[id] = c;
+      copiarLoEscrito(parteId, escrito);
+      return accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', c, function (e) {
+        if (escrito.tiempos[id] === c && (noLoQuiere(e) || (e && e.code === 'not_found'))) olvidarTiempo(id);
+      }, detras).then(function (si) {
+        // Al teclear una hora la casilla avisa a cada cifra: lo último que se haya escrito mientras viajaba sale detrás.
+        var ultimo = escrito.tiempos[id];
+        return ultimo && ultimo !== c && !ocupado ? corregirTiempo(id, ultimo, true) : si;
+      });
+    };
     var lapices = seccion.querySelectorAll('[data-tramo-editar]');
     for (var l = 0; l < lapices.length; l++) {
       (function (lapiz) {
@@ -4083,10 +4127,13 @@
         });
         var desde = editor.querySelector('[data-tramo-ed-de]');
         var hasta = editor.querySelector('[data-tramo-ed-a]');
+        var suyo = escrito.tiempos[id];
+        var yaEsta = suyo && tiempoCorregidoYaEsta(parte, id, suyo);
+        if (yaEsta) { olvidarTiempo(id); suyo = null; }
         var alCambiarHoras = function () {
           if (!desde.value || !hasta.value) return;
           if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-          accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', { de: desde.value, a: hasta.value });
+          return corregirTiempo(id, { de: desde.value, a: hasta.value });
         };
         if (desde && hasta) { desde.addEventListener('change', alCambiarHoras); hasta.addEventListener('change', alCambiarHoras); }
         var h = editor.querySelector('[data-tramo-ed-h]');
@@ -4094,13 +4141,30 @@
         var alCambiarRato = function () {
           var total = leerRato(h, m);
           if (!total || total < 1) return;
-          accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', { minutos: total });
+          return corregirTiempo(id, { minutos: total });
         };
         if (h && m) { h.addEventListener('change', alCambiarRato); m.addEventListener('change', alCambiarRato); }
+        if (suyo && (suyo.minutos ? h && m : desde && hasta)) {
+          if (suyo.minutos) ponerRato(h, m, suyo.minutos); else { desde.value = suyo.de; hasta.value = suyo.a; }
+          editor.hidden = false;
+          lapiz.setAttribute('aria-expanded', 'true');
+          hayTiempoSinGuardar = true;
+        }
+        // Sin volver a teclear: salir de la casilla lo intenta otra vez.
+        var alSalir = function () {
+          if (!escrito.tiempos[id] || ocupado) return;
+          var mandado = Promise.resolve(desde && hasta ? alCambiarHoras() : alCambiarRato());
+          var este = mandado.then(function () { if (reintento === este) reintento = null; });
+          reintento = este;
+        };
+        [desde, hasta, h, m].forEach(function (casilla) { if (casilla) casilla.addEventListener('blur', alSalir); });
         var quitar = editor.querySelector('[data-tramo-quitar]');
         if (quitar) quitar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/' + id, 'DELETE'); });
       }(lapices[l]));
     }
+
+    if (editable && !parte.copiaDe) Object.keys(escrito.tiempos).forEach(function (id) { if (tiempoCorregidoYaEsta(parte, id, escrito.tiempos[id]) === null) olvidarTiempo(id); });
+    if (hayTiempoSinGuardar) avisarDelTiempo(contenedor, TEXTOS.noSeGuardoElCambio);
 
     // ── El cronómetro: SIEMPRE desde el `inicio` del servidor ──
     var t = vistaDelTiempo(parte);
