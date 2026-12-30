@@ -21,6 +21,7 @@ import { formatImporteEs, formatNumeroEs } from '../../../core/utils/utils'; // 
 import { TITULO_OBSERVACIONES } from '../../invoicing/infra/pdf/pdf.service'; // SCRUM-593: un solo rotulo
 import { partirConceptoYDescripcion } from '../../invoicing/infra/pdf/conceptoLinea'; // SCRUM-603 (DOC-13)
 import { documentoEnsenaPrecios } from '../domain/albaranPrecios'; // SCRUM-607 (ALB-02)
+import { diaDeEntregaEnCabecera } from '../domain/albaranFechaDeEntrega'; // SCRUM-1762bs
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
 import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-1445 · SCRUM-2187: sin zona, España es Madrid
 import { selloTemporal } from '../../invoicing/domain/selloTemporal'; // SCRUM-2187c
@@ -182,7 +183,9 @@ export async function generateAlbaranPdf(params: {
   const lineaNumero = `Albarán ${params.numero} · Versión ${params.version}`;
   // SCRUM-67: fecha de EMISIÓN del documento y fecha de ENTREGA/EJECUCIÓN por separado
   // (esta última es la que cuenta para el mes natural de la recapitulativa, SCRUM-17).
-  const lineaFechas = `Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${fmtInstante(params.fecha)}`;
+  // SCRUM-1762bs: con el día de entrega escrito, la cabecera dice ése y no el del alta.
+  const entrega = diaDeEntregaEnCabecera({ ...params, evidenciaFirma: params.evidencia }) ? fmtDia(params.fechaEntrega) : fmtInstante(params.fecha);
+  const lineaFechas = `Emitido: ${fmtInstante(params.emisionAt)} · Entrega/ejecución: ${entrega}`;
   const deLogo = pintarLogoElegido(doc, logoBuf, params.merchant.logoTamano, CAJA_DEL_LOGO.documento, M, hY,
     { conTope: params.merchant.logoConTope, tope: TOPE_DEL_LOGO.albaran, cabecera: [[16, 'ALBARÁN / PARTE DE TRABAJO'], [11, lineaNumero], [11, lineaFechas]] });
   if (logoBuf && deLogo.enNormal) {

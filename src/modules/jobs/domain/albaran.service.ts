@@ -359,6 +359,8 @@ export interface FirmaEvidencia {
   papelConIva?: boolean;
   /** SCRUM-1444l · el pie de esta firma dice la revisión del presupuesto. Fuera del hash; ausente = sin ella. */
   papelConRevision?: boolean;
+  /** SCRUM-1762bs · la cabecera de esta firma dice el día de entrega escrito. Fuera del hash; ausente = el del alta. */
+  papelConUnaFechaDeEntrega?: boolean;
 }
 
 /**
@@ -746,6 +748,7 @@ export async function buildFirmaEvidencia(params: {
     contenidoCongelado,
     papelConIva: true, // SCRUM-1668b · ver `papelConIva` en `albaranIva.ts`
     papelConRevision: true, // SCRUM-1444l · ver `papelConRevision` en `albaranPrecios.ts`
+    papelConUnaFechaDeEntrega: true, // SCRUM-1762bs · ver `albaranFechaDeEntrega.ts`
   };
 }
 

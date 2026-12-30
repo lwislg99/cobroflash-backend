@@ -1899,3 +1899,38 @@ El operario lo ve igual que el jefe: ya tiene el botón de enviar la copia. No c
 - No visto en yaqu.app, ni contra una base de datos real.
 
 Mutaciones: catálogo → tests/scrum1762bu-la-copia-que-no-llego.test.mjs
+# SCRUM-1762bs · El papel del albarán dice una sola fecha de entrega, quien firma ve la misma, y el alta repetida mira todo lo escrito
+
+**Medido contra:** `origin/main` = `0ecf310c99e7a5719733983ec60c542e15bea182` · 2026-12-30T08:00:54Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs`
+
+Medido con la ruta y el PDF de verdad y Postgres desechable, datos inventados: entregado el 30-nov, albarán creado el 2-dic.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Cabecera del PDF, con fecha de entrega escrita | «Entrega/ejecución: 02/12/2026», y debajo «Fecha de entrega: 30/11/2026» | las dos dicen 30/11/2026 |
+| Cabecera sin fecha de entrega escrita | la del albarán | igual |
+| Albarán ya firmado que se vuelve a generar | como se firmó | igual |
+| Hoja de firma en obra (390 y 1280), con red y sin ella | quien firma lee 2/12/2026 | lee 30/11/2026, lo mismo que dirá el papel |
+| Alta sin respuesta, se cambia el lugar, la fecha, el texto de cabecera u «ocultar precios» y se reintenta | 200 y el primer albarán: lo nuevo se pierde sin avisar | 409, como con las notas o las líneas, y dice qué cambió |
+| El mismo reintento sin cambios | 200 y su albarán | igual |
+
+**Lo firmado no cambia.** El PDF firmado se guarda, pero se rehace si falta en disco, y la copia sin precios del operario se rehace siempre.
+Por eso el sobre de la firma lleva desde hoy una marca (`papelConUnaFechaDeEntrega`, fuera del hash), igual que con la línea de IVA. Sin ella,
+la cabecera sale como salía. No se rellena en los firmados antes. Sin textos nuevos: el del 409 es el ya aprobado.
+
+**Alta repetida.** Esos cuatro campos sólo se comparan si viajan: la hoja no manda el que no ha podido leer, y eso no es cambiarlo.
+
+**Dónde se ve:** en el PDF del albarán y en «Firmar aquí mismo», sobre las líneas. La página donde firma el cliente no enseña ninguna fecha de entrega.
+
+**Medido y NO tocado (facturación):** la recapitulativa agrupa por mes con `Albaran.fecha`, no con `fechaEntrega`
+(`groupByRotura`, `albaran.service.ts`). El mismo albarán de arriba cae en diciembre de 2026, no en noviembre. De ahí salen también el plazo de la
+bandeja de pendientes y la fecha que se escribe en el concepto de la factura.
+
+**Límites**
+- Las listas de albaranes siguen enseñando `Albaran.fecha`: van con la decisión del mes de la recapitulativa.
+- Sin fecha de entrega escrita, la hoja de firma dice `fecha` en la zona del móvil y el papel en la del negocio, como antes.
+- No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs

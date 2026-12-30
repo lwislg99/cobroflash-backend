@@ -13,6 +13,7 @@ import { numeroQueImprimeElPapel } from '../../quotes/domain/revision';
 import type { generateAlbaranPdf } from '../infra/albaranPdf.service';
 import type { FirmaEvidencia } from './albaran.service';
 import { contenidoSegunVersion, type ContenidoCongelado } from './albaranContenidoFuentes';
+import { diaDeEntregaEnCabecera } from './albaranFechaDeEntrega';
 import { papelConIva } from './albaranIva';
 import { papelConRevision } from './albaranPrecios';
 
@@ -61,7 +62,7 @@ const DEL_PAPEL: { [K in keyof Papel]: (f: FuentesDelAlbaran) => unknown } = {
   merchantId: () => null, // sólo nombra el fichero, y la reserva ya es de este negocio
   nombreDeArchivo: () => null, // lleva un número al azar
   numero: (f) => f.albaran.numero,
-  fecha: (f) => f.albaran.fecha,
+  fecha: (f) => diaDeEntregaEnCabecera(f.albaran) ?? f.albaran.fecha,
   emisionAt: (f) => f.albaran.createdAt,
   version: (f) => f.albaran.version,
   modoValoracion: (f) => f.albaran.modoValoracion,
