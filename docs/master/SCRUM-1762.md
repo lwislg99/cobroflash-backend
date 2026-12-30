@@ -1800,3 +1800,37 @@ Una pantalla nueva empieza arriba; repintar la misma, tras una acción, no mueve
 No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762br-primer-dia.test.mjs
+# SCRUM-1762bq · El albarán nuevo guarda el lugar y la fecha de entrega, y no manda a firmar líneas sin enseñarlas
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-29T21:24:07Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bq-albaran-lugar-y-fecha.test.mjs`
+
+Medido con el servidor de verdad y Postgres desechable, datos inventados y sin red, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Alta con lugar y fecha de entrega, «Crear albarán» | la fila los guarda vacíos y el PDF no los trae | los dos en la fila y en el PDF |
+| Lo mismo, «Entregar y enviar a firmar» | igual, y además ya emitido | los dos en la fila y en el PDF |
+| «Hacer albarán con este parte» y «Entregar y enviar a firmar», sin escribir líneas | se corta diciendo que no hay líneas | crea el borrador y lo abre con las líneas del parte a la vista; ni emite ni envía |
+
+**Lugar y fecha.** El servidor los aceptaba desde SCRUM-424; la hoja no los mandaba. Los dos botones leen ahora la hoja por el mismo sitio,
+y la prueba rellena todos los campos que se pintan sin nombrarlos: uno nuevo que no salga en el alta la tumba.
+
+**Con un parte.** Las líneas las pone el servidor al crear, así que en la hoja no se han visto. Sin líneas escritas, ese botón hace lo mismo
+que «Crear albarán»: borrador, y su hoja de siempre. Desde ahí se guarda, y la ficha ofrece «Emitir albarán». No sale la confirmación, que
+promete un envío que no se hace. Con líneas escritas por el profesional, se entrega y se firma de un toque como antes. Vale también para el
+alta normal cuando el último parte está firmado (SCRUM-1740): es la misma hoja. Leer el parte en la hoja se descartó: con `lineas` en el
+cuerpo el servidor no copia las suyas, y en el alta normal el albarán no quedaría atado a su parte. Sin textos nuevos.
+
+**Otras puertas:** el alta sale de un solo sitio. Editar (`PATCH`) ya mandaba los dos campos; duplicar deja la fecha vacía a propósito; sin
+red solo se encolan firmas, no altas.
+
+**Límites**
+- La cabecera del PDF sigue diciendo «Entrega/ejecución» con el día en que se creó el albarán (`Albaran.fecha`), aunque debajo ponga otra
+  «Fecha de entrega». Es del servidor: no se ha tocado.
+- Si el alta se queda sin respuesta, se cambia el lugar o la fecha y se reintenta, el servidor devuelve el primer albarán con los de antes:
+  su comparación no los mira. Tampoco se ha tocado.
+- Los albaranes ya creados no se rellenan. No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762bq-albaran-lugar-y-fecha.test.mjs
