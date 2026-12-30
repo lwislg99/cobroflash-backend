@@ -216,13 +216,28 @@ const esDelParte = (parteId) => (p) => String(p.parteId) === String(parteId);
 /**
  * El botón «Parar». Devuelve `{ tiempo }` si ha llegado o `{ pendiente }` si queda guardado en este móvil.
  * Lanza si el servidor dice que no, o si ni llega ni se ha podido guardar: entonces no se ha parado nada.
+ *
+ * SCRUM-1762ce · `antes` es lo que tiene que acabar para mandarlo (un cambio de hora en marcha). Se guarda sin esperarlo, con la hora del toque:
+ * si la página se cierra en ese rato, el paro está. `alGuardar` avisa de que ya lo está.
  */
-async function pararConRedDeSeguridad(paro, pedir) {
+const parosEnMarcha = new Map(); // los lleva su botón: al vaciar la cola no se mandan otra vez
+async function pararConRedDeSeguridad(paro, pedir, { antes, alGuardar } = {}) {
   const nuevo = { ...paro, pulsadoEn: Date.now() };
   let guardado = null;
   try { guardado = await window.guardarParoPendiente(nuevo); } catch (_e) { /* sin red de seguridad, como antes */ }
   const aSalvo = !!guardado && guardado.estado === window.GUARDADO;
-  const r = await intentarElParo(nuevo, pedir);
+  const clave = aSalvo ? guardado.paro.clave : null;
+  const marcha = { sale: null, saltado: false };
+  if (aSalvo) {
+    parosEnMarcha.set(clave, marcha);
+    if (alGuardar) alGuardar({ ...guardado.paro, mio: true });
+  }
+  if (antes) await antes;
+  marcha.sale = intentarElParo(nuevo, pedir);
+  const r = await marcha.sale;
+  parosEnMarcha.delete(clave);
+  // Una firma que lo esperaba se quedó en la cola: ya puede subir.
+  if (marcha.saltado && r.como === 'subido') setTimeout(drenarSiNoSeEstaDrenando, 0);
   if (r.como === 'pendiente') {
     if (aSalvo) {
       const pendiente = { ...guardado.paro, mio: true };
@@ -261,6 +276,14 @@ function subirParosPendientes() {
 async function subirLosParos() {
   for (const paro of await losQueSeSabe()) {
     if (!paro.mio || paro.rechazado) continue;
+    const suya = parosEnMarcha.get(paro.clave);
+    if (suya) {
+      // Todavía espera a un cambio de hora: aquí no se espera con él, que ese cambio puede estar esperando a esta pasada.
+      if (!suya.sale) { suya.saltado = true; continue; }
+      const va = await suya.sale;
+      if (va.como === 'pendiente') apuntarElCorte(!va.error || esDeLaRed(va.error));
+      continue;
+    }
     const r = await intentarElParo(paro, window.apiRequest);
     if (r.como === 'pendiente') { apuntarElCorte(!r.error || esDeLaRed(r.error)); continue; }
     // Uno que no vale se queda, marcado: la firma de ese parte sigue esperando y la ficha lo dice. Con el parte

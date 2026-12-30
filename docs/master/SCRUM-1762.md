@@ -2172,12 +2172,18 @@ Medido en Edge a 390 y a 1280, tecleando cifra a cifra y con YaQu contestando en
 | Escribir la hora y pulsar «Seguir trabajando», «Quitar», «Añadir» o «Parar» | sale el cambio y el botón no hace nada | sale el cambio y después lo del botón, una vez |
 | Lo mismo, y que el cambio falle | se dice, y el botón no hace nada | el botón hace lo suyo, se dice y lo escrito sigue en su casilla |
 | Escribir en «Añadir tiempo a mano» mientras viaja otro cambio | se vacía y se cierra | sigue como estaba |
+| «Parar» con ese cambio colgado | el paro se guardaba y se mandaba al acabar la espera; si se cerraba YaQu, se perdía | queda en el móvil al tocarlo, con esa hora; sube detrás del cambio, una vez |
+| Una hora que no se guardó, borrarla y salir | se volvía a mandar | no se manda nada y se ve la que tiene YaQu |
+| Salir o pulsar un botón mientras el cambio viaja | salía dos veces | se espera al que ya va |
 
 **Las dos causas.** La casilla avisa con la primera cifra que ya hace una hora, eso se mandaba, y la respuesta pintaba la sección de nuevo. Y el botón se tiraba
 si había un cambio en marcha; con respuestas muy rápidas, además, la sección se repintaba entre apretar y soltar y el toque caía en el vacío.
 
 **Cuándo sale ahora.** Al salir de la casilla, al pulsar un botón del tiempo, al dejar la app, o a los dos segundos de no tocarla (el selector de hora del móvil
 puede no dejarla). Mientras tanto está en este móvil. Lo que haya que pintar espera a que se salga de la casilla o se levante el dedo.
+
+**«Parar».** Si a los 0,4 s no hay respuesta, la ficha lo enseña parado con la frase que ya había («Parado a las … Se subirá cuando vuelva la conexión.»). Si al
+final YaQu dice que no, vuelve a correr y se dice. Mientras lo lleva el botón, la cola no lo manda otra vez, y la firma de ese parte espera (`colaDeFirmas.js`).
 
 «Entrada» y «Salida» mandan cada cifra, pero no se repintan al guardar y la última gana: no pierden nada, y no se han tocado. Sin textos nuevos.
 
@@ -2186,7 +2192,8 @@ aserción cambia.
 
 **Queda fuera**
 - El tiempo A MANO que falla y se sale del parte: sigue pendiente de decisión (SCRUM-1762cd).
-- «Parar» apunta la hora al salir él, no al tocarlo: si espera a un cambio, se retrasa lo que tarde ese cambio.
+- «Añadir» a mano que no contesta y se repite tras salir puede apuntarse dos veces: es el punto anterior.
+- Un lápiz abierto se cierra al contestar el cambio de otro tiempo.
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762ce-la-hora-entera.test.mjs

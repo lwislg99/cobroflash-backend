@@ -3405,7 +3405,7 @@
     var descartada = false;
     // SCRUM-307 (T6) · para que el pad se entere si esta firma sube desde la cola.
     var documento = { tipo: cual.tipo, id: parte.id };
-    // SCRUM-2198p · la de AHORA: con el pad abierto la lista puede subir sola al volver la red, y eso no se ha enseñado.
+    // SCRUM-2198p · la de AHORA: con el pad abierto la lista puede subir sola al volver la red, y eso no se ha ensenado.
     var huellaDeLoQueSeEnsena = parte.huella;
     // SCRUM-2198ae · y, si algo de la lista aún no ha subido, lo que se enseña de ella: va con la firma.
     var listaDeLoQueSeEnsena = window.parteLista ? window.parteLista.sinSubirAlFirmar(parte) : null;
@@ -3917,11 +3917,12 @@
   var TIEMPO_A_LA_VISTA = null;
   var TIEMPOS_EN_MARCHA = {}; // por cuenta y parte: lo comparten las secciones que se vayan pintando de ese parte
   var DEDO_PUESTO = false;
+  var DECIR_QUE_HA_PARADO_MS = 400; // si contesta antes, se pinta lo de YaQu y no hay nada que contar
   var MANDAR_SIN_SALIR_MS = 2000; // el selector de hora del móvil puede no dejar la casilla
   var LO_DE_A_MANO = ['[data-a-mano-de]', '[data-a-mano-a]', '[data-a-mano-h]', '[data-a-mano-min]', '[data-a-mano-dia]'];
   function laMarchaDelTiempo(parteId) {
     var clave = cuentaDeAhora() + ':' + parteId;
-    if (!TIEMPOS_EN_MARCHA[clave]) TIEMPOS_EN_MARCHA[clave] = { porMandar: {}, viajando: null, mandando: null, esperando: 0, mandarYa: null };
+    if (!TIEMPOS_EN_MARCHA[clave]) TIEMPOS_EN_MARCHA[clave] = { porMandar: {}, viajando: null, loQueViaja: null, mandando: null, esperando: 0, mandarYa: null };
     return TIEMPOS_EN_MARCHA[clave];
   }
   function casillaDeTiempoEnUso(seccion) {
@@ -3979,12 +3980,16 @@
     ponerElTiempo(parte, tiempo);
     pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
   }
-  function pintarOtraVezElTiempo(contenedor, parte, parteId, pedir) {
+  function pintarOtraVezElTiempo(contenedor, parte, parteId, pedir, aunqueEspere) {
     if (!seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca · la sección que haya es de otro parte
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
     var v = TIEMPO_A_LA_VISTA && TIEMPO_A_LA_VISTA.seccion === seccion ? TIEMPO_A_LA_VISTA : null;
-    if (v && hayQueEsperarParaPintar(v)) { v.debe = function () { pintarOtraVezElTiempo(contenedor, parte, parteId, pedir); }; return; } // SCRUM-1762ce
+    // SCRUM-1762ce · `aunqueEspere`: el que espera es «Parar», y lo que hay que pintar es que se ha parado.
+    if (v && (aunqueEspere ? DEDO_PUESTO || casillaDeTiempoEnUso(seccion) : hayQueEsperarParaPintar(v))) {
+      v.debe = function () { pintarOtraVezElTiempo(contenedor, parte, parteId, pedir); };
+      return;
+    }
     var aMano = loDeAMano(seccion);
     if (v && v.aMano.entro === JSON.stringify(aMano)) { v.aMano.entro = null; aMano = null; } // ya está arriba, con los demás
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
@@ -4090,10 +4095,21 @@
       }
       if (ocupado) return;
       var antes = trasLoEscrito();
-      if (antes) await antes;
       ocupado = true;
+      // SCRUM-1762ce · la hora es la del toque y queda en el móvil YA. Subir, sube detrás del cambio de hora que esté en marcha.
+      var reloj = null;
+      var ensenado = null;
+      var alGuardar = function (paro) {
+        if (!horaReal && paredDelNegocio(new Date(paro.pulsadoEn), parte.tiempo).slice(0, 10) > corre.dia) return; // falta la hora: no está parado
+        reloj = setTimeout(function () {
+          ensenado = parte.paroPendiente = paro;
+          ponerElTiempo(parte, parte.tiempo);
+          pintarOtraVezElTiempo(contenedor, parte, parteId, pedir, true);
+        }, DECIR_QUE_HA_PARADO_MS);
+      };
       try {
-        var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir);
+        var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir, { antes: antes, alGuardar: alGuardar });
+        clearTimeout(reloj);
         if (r.tiempo) { repintar(r.tiempo); return; }
         // Ficha abierta desde ayer: el servidor pediría la hora real, así que se pide ya y no se guarda ese paro.
         var dia = paredDelNegocio(new Date(r.pendiente.pulsadoEn), parte.tiempo).slice(0, 10);
@@ -4110,6 +4126,11 @@
         pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
         if (seVeElParte(contenedor, parteId)) pedirLaHora();
       } catch (e) {
+        clearTimeout(reloj);
+        if (ensenado && parte.paroPendiente === ensenado) { // al final no se ha parado: vuelve a correr
+          parte.paroPendiente = null;
+          repintar(parte.tiempoDeYaqu);
+        }
         decirQueNo(e);
       } finally {
         acabar();
@@ -4219,6 +4240,7 @@
     var mandarTiempo = function (id, callado) {
       var c = (marcha.porMandar[id] || {}).c || escrito.tiempos[id];
       if (!c) return marcha.mandando;
+      if (marcha.viajando === id && igual(marcha.loQueViaja, c)) { dejarDeMandar(id); return marcha.mandando; } // ya va: se espera a ése
       if (!vale(c)) {
         if (callado) return marcha.mandando;
         dejarDeMandar(id);
@@ -4249,6 +4271,7 @@
     };
     var mandarUno = async function (id, c) {
       marcha.viajando = id;
+      marcha.loQueViaja = c;
       try {
         if (parte.paroPendiente && typeof window.subirParosPendientes === 'function') await window.subirParosPendientes();
         var como = { method: 'PATCH', body: JSON.stringify(c) };
@@ -4259,6 +4282,7 @@
         if (r && r.tiempo) repintar(r.tiempo);
       } catch (e) {
         marcha.viajando = null;
+        if (!escrito.tiempos[id]) return; // se ha borrado mientras viajaba: ya no hay nada que guardar
         var esElUltimo = igual(escrito.tiempos[id], c);
         if (esElUltimo && (noLoQuiere(e) || (e && e.code === 'not_found'))) olvidarTiempo(id);
         if (marcha.porMandar[id]) return; // se está escribiendo otra cosa encima: la que cuenta es ésa
@@ -4295,17 +4319,31 @@
         var conElCursor = false;
         var alEscribir = function () {
           var c = loQueSeVe();
-          // A medias no hay hora: la de antes ya no se ve, así que tampoco sale.
-          if (!c) { visto = null; if (marcha.porMandar[id]) { dejarDeMandar(id); olvidarTiempo(id); } return; }
+          // A medias no hay hora: la de antes ya no se ve, así que tampoco sale, ni ahora ni al salir.
+          if (!c) {
+            visto = null;
+            dejarDeMandar(id);
+            delete v.rechazado[id];
+            if (escrito.tiempos[id]) { olvidarTiempo(id); if (!Object.keys(escrito.tiempos).length) avisarDelTiempo(contenedor, ''); }
+            return;
+          }
           if (visto && igual(visto, c)) return;
           visto = c;
           apuntarTiempo(id, c, conElCursor);
+        };
+        /** Se ha dejado a medias o vacía: se ve la hora que tiene YaQu, que es la que hay. */
+        var ponerLoDeYaqu = function () {
+          var suya = ((vistaDelTiempo(parte) || {}).tramos || []).filter(function (x) { return String(x.id) === String(id); })[0];
+          if (!suya) return;
+          if (desde && hasta) { desde.value = suya.inicioHora || ''; hasta.value = suya.finHora || ''; } else ponerRato(h, m, suya.minutos || 0);
         };
         // Sin volver a teclear: salir de la casilla lo intenta otra vez. De una casilla a su pareja no: aún falta la otra.
         var alSalir = function (ev) {
           conElCursor = false;
           var va = ev && ev.relatedTarget;
-          if (va && marcha.porMandar[id] && [desde, hasta, h, m].indexOf(va) !== -1) return;
+          var aSuPareja = !!va && [desde, hasta, h, m].indexOf(va) !== -1;
+          if (aSuPareja && (marcha.porMandar[id] || !loQueSeVe())) return;
+          if (!loQueSeVe()) { ponerLoDeYaqu(); return; }
           mandarTiempo(id);
         };
         var noEntro = v.rechazado[id];
