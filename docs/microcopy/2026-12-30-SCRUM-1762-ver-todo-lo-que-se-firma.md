@@ -1,6 +1,6 @@
 # El botón que abre entero lo que se firma
 
-**SIN APROBAR** — propuesto el 2026-12-30 en SCRUM-1762 (tramo 1762bw), a la espera de firma.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-30 — SCRUM-1762 comentario 25444.
 
 > Ver todo lo que se firma ({n} más)
 

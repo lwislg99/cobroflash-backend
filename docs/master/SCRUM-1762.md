@@ -1961,7 +1961,7 @@ verdad y datos inventados, al abrir y sin tocar nada:
 
 No cambia qué se guarda, qué se sella ni qué hace falta para confirmar: el envío de cada caso es igual que antes. Sin precios.
 
-**Texto sin firmar:** `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
+**Texto firmado** (SCRUM-1762 comentario 25444): `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
 
 **Límites**
 - La casilla del nombre se ve al abrir a 390×844 y a 1280. A 390×667, solo en el albarán corto: en el de 30 y en el parte hay que bajar para escribirlo, y

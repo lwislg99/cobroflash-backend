@@ -626,7 +626,7 @@
     return { close };
   }
 
-  // SCRUM-1762bw · PENDIENTE DE FIRMA: `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
+  // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25444)
   const TEXTO_VER_TODO = 'Ver todo lo que se firma ({n} más)';
 
   /**
