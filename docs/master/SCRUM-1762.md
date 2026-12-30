@@ -1980,11 +1980,11 @@ Mutaciones: catálogo → tests/scrum1762bx-atras-vuelve-al-sitio.test.mjs
 
 # SCRUM-1762by · La ficha que llega tarde ya no se pinta encima de la pantalla en la que estás
 
-**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T10:22:00Z, con SCRUM-1762bx debajo
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T10:22:00Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs`
 
-Al volver a una ficha, el router pregunta antes al servidor si existe. Si la respuesta llegaba cuando ya se estaba en otra pantalla, pintaba igual.
+Va encima de SCRUM-1762bx. Al volver a una ficha, el router pregunta antes al servidor si existe. Si la respuesta llegaba cuando ya se estaba en otra pantalla, pintaba igual.
 Medido en Edge con las siete fichas, a 390 y a 1280 y con el servidor tardando 400 ms (28 casos):
 
 | Qué | Antes | Ahora |
@@ -2002,7 +2002,7 @@ veces es la misma, y la segunda respuesta repintaría encima de lo que ya se est
 repintado del Inicio al volver la red ya comprueba que se siga en Inicio.
 
 **Queda fuera**
-- `parteDetailView.js` (J1): al abrir un parte desde su lista y dar «Atrás» antes de que cargue, se pinta sobre «Partes por valorar». Pasa a 390
+- `parteDetailView.js` (S4): al abrir un parte desde su lista y dar «Atrás» antes de que cargue, se pinta sobre «Partes por valorar». Pasa a 390
   y a 1280, antes y ahora. Las otras seis fichas, en ese mismo caso, no.
 - No visto en yaqu.app ni en un móvil de verdad.
 
