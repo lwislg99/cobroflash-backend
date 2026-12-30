@@ -451,6 +451,8 @@
           } else if (est.texto === valor) {
             est.frase = fraseDeNoGuardado(e);
             if (!avisarDelTexto(id, est.frase) && typeof window.showToast === 'function') window.showToast(est.frase, 'error');
+            var dicho = laFoto(id) && laFoto(id).querySelector('[data-parte-fotos-aviso]');
+            if (dicho && dicho.scrollIntoView) dicho.scrollIntoView({ block: 'nearest' }); // como el de los campos (SCRUM-1475): con la foto abajo no se veía
           }
         }
       } while (est.texto !== null && est.texto !== valor);

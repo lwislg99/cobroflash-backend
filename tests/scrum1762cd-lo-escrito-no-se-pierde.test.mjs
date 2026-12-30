@@ -75,7 +75,9 @@ test('SCRUM-1762cd A① · el texto de una foto que no se guarda se queda, con e
   for (const fallo of [no(500, 'internal'), no(503, 'tiempo_agotado'), sinRed()]) {
     const s = servidor(); const f = await movil(s).abrir();
     s.fallo = fallo;
+    const traidos = []; Object.getPrototypeOf(f.c).scrollIntoView = function (o) { traidos.push([attr(this, 'data-parte-fotos-aviso'), o.block]); };
     await f.escribir('data-parte-foto-texto', '501', 'Después');
+    assert.deepEqual(traidos, [['501', 'nearest']], '🔴 el aviso se queda fuera de la vista');
     assert.equal(f.texto('501'), 'Después', '🔴 hay que volver a escribirlo');
     assert.deepEqual([f.deLaFoto('501'), f.deLaFoto('502'), f.deFotos()], [NO_SE_GUARDO, '', ''], '🔴 el aviso no está en su foto');
     await f.salirDeLaCasilla('data-parte-foto-texto', '501');
@@ -248,6 +250,7 @@ test('SCRUM-1762cd C · parar sin red y salir enseguida: en la otra pantalla se 
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/parteFotos.js', de: "if (dicho && dicho.scrollIntoView) dicho.scrollIntoView({ block: 'nearest' });", a: "", cae: 'SCRUM-1762cd A① · el texto de una foto que no se guarda se queda, con el aviso en esa foto, y salir de la casilla lo intenta otra vez' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "return ultimo && ultimo !== c && !ocupado ? corregirTiempo(id, ultimo, true) : si;", a: "return si;", cae: 'SCRUM-1762cd B⑥ · la hora se teclea cifra a cifra: lo último sale detrás de lo que estaba viajando' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (reintento && !esDelReintento) await reintento;", a: "if (reintento) await reintento;", cae: 'SCRUM-1762cd B⑥ · la hora se teclea cifra a cifra: lo último sale detrás de lo que estaba viajando' },
   { fichero: 'public/dashboard/js/parteFotos.js', de: "          } else if (est.texto === valor) {\n", a: "          } else if (est.texto === valor) {\n            if (laFoto(id)) laFoto(id).querySelector('[data-parte-foto-texto]').value = est.guardado;\n", cae: 'SCRUM-1762cd A① · el texto de una foto que no se guarda se queda, con el aviso en esa foto, y salir de la casilla lo intenta otra vez' },
