@@ -218,26 +218,22 @@ const esDelParte = (parteId) => (p) => String(p.parteId) === String(parteId);
  * Lanza si el servidor dice que no, o si ni llega ni se ha podido guardar: entonces no se ha parado nada.
  *
  * SCRUM-1762ce · `antes` es lo que tiene que acabar para mandarlo (un cambio de hora en marcha). Se guarda sin esperarlo, con la hora del toque:
- * si la página se cierra en ese rato, el paro está. `alGuardar` avisa de que ya lo está.
+ * si la página se cierra en ese rato, el paro está. Si YaQu no quiere esa hora se queda, marcado, igual que en la cola: el tiempo sigue corriendo
+ * y una firma de ese parte que estuviera esperando no puede subir.
  */
 const parosEnMarcha = new Map(); // los lleva su botón: al vaciar la cola no se mandan otra vez
-async function pararConRedDeSeguridad(paro, pedir, { antes, alGuardar } = {}) {
+async function pararConRedDeSeguridad(paro, pedir, { antes } = {}) {
   const nuevo = { ...paro, pulsadoEn: Date.now() };
   let guardado = null;
   try { guardado = await window.guardarParoPendiente(nuevo); } catch (_e) { /* sin red de seguridad, como antes */ }
   const aSalvo = !!guardado && guardado.estado === window.GUARDADO;
   const clave = aSalvo ? guardado.paro.clave : null;
   const marcha = { sale: null, saltado: false };
-  if (aSalvo) {
-    parosEnMarcha.set(clave, marcha);
-    if (alGuardar) alGuardar({ ...guardado.paro, mio: true });
-  }
+  if (aSalvo) parosEnMarcha.set(clave, marcha);
   if (antes) await antes;
   marcha.sale = intentarElParo(nuevo, pedir);
   const r = await marcha.sale;
   parosEnMarcha.delete(clave);
-  // Una firma que lo esperaba se quedó en la cola: ya puede subir.
-  if (marcha.saltado && r.como === 'subido') setTimeout(drenarSiNoSeEstaDrenando, 0);
   if (r.como === 'pendiente') {
     if (aSalvo) {
       const pendiente = { ...guardado.paro, mio: true };
@@ -246,8 +242,15 @@ async function pararConRedDeSeguridad(paro, pedir, { antes, alGuardar } = {}) {
     }
     throw r.error || new Error('paro_sin_guardar');
   }
+  if (aSalvo && r.como === 'no_vale' && r.error.status === 400) {
+    const rechazado = { ...guardado.paro, rechazado: r.error.code };
+    await window.guardarParoPendiente(rechazado);
+    throw Object.assign(r.error, { paroRechazado: { ...rechazado, mio: true } });
+  }
   if (aSalvo) await olvidarElParo(guardado.paro.clave);
   if (r.como === 'no_vale') throw r.error;
+  // Una firma que lo esperaba se quedó en la cola: ya puede subir. Si se están subiendo otras, al acabar esas.
+  if (marcha.saltado) esperarDrenadosEnVuelo().then(() => drenarSiNoSeEstaDrenando());
   return { tiempo: r.tiempo };
 }
 
@@ -278,8 +281,9 @@ async function subirLosParos() {
     if (!paro.mio || paro.rechazado) continue;
     const suya = parosEnMarcha.get(paro.clave);
     if (suya) {
+      suya.saltado = true;
       // Todavía espera a un cambio de hora: aquí no se espera con él, que ese cambio puede estar esperando a esta pasada.
-      if (!suya.sale) { suya.saltado = true; continue; }
+      if (!suya.sale) { apuntarElCorte(true); continue; }
       const va = await suya.sale;
       if (va.como === 'pendiente') apuntarElCorte(!va.error || esDeLaRed(va.error));
       continue;

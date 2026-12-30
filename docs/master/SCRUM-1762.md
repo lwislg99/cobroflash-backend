@@ -2175,6 +2175,7 @@ Medido en Edge a 390 y a 1280, tecleando cifra a cifra y con YaQu contestando en
 | «Parar» con ese cambio colgado | el paro se guardaba y se mandaba al acabar la espera; si se cerraba YaQu, se perdía | queda en el móvil al tocarlo, con esa hora; sube detrás del cambio, una vez |
 | Una hora que no se guardó, borrarla y salir | se volvía a mandar | no se manda nada y se ve la que tiene YaQu |
 | Salir o pulsar un botón mientras el cambio viaja | salía dos veces | se espera al que ya va |
+| Un botón que falla detrás de un cambio que entra | nada lo dice | queda el aviso |
 
 **Las dos causas.** La casilla avisa con la primera cifra que ya hace una hora, eso se mandaba, y la respuesta pintaba la sección de nuevo. Y el botón se tiraba
 si había un cambio en marcha; con respuestas muy rápidas, además, la sección se repintaba entre apretar y soltar y el toque caía en el vacío.
@@ -2182,8 +2183,13 @@ si había un cambio en marcha; con respuestas muy rápidas, además, la sección
 **Cuándo sale ahora.** Al salir de la casilla, al pulsar un botón del tiempo, al dejar la app, o a los dos segundos de no tocarla (el selector de hora del móvil
 puede no dejarla). Mientras tanto está en este móvil. Lo que haya que pintar espera a que se salga de la casilla o se levante el dedo.
 
-**«Parar».** Si a los 0,4 s no hay respuesta, la ficha lo enseña parado con la frase que ya había («Parado a las … Se subirá cuando vuelva la conexión.»). Si al
-final YaQu dice que no, vuelve a correr y se dice. Mientras lo lleva el botón, la cola no lo manda otra vez, y la firma de ese parte espera (`colaDeFirmas.js`).
+**«Parar».** Hasta que YaQu contesta el tiempo corre: el botón se ve atenuado y no responde, y no se puede firmar, tampoco saliendo del parte y volviendo.
+«Parado a las … Se subirá cuando vuelva la conexión.» sale solo cuando la red ha fallado, como antes; entonces sí se puede firmar, y la firma espera al paro.
+Si YaQu no quiere esa hora se dice en la ficha que se esté viendo, y el paro queda en el móvil marcado como rechazado, igual que cuando lo sube la cola: así una
+firma que ya esperaba no sube con el tiempo corriendo. Mientras lo lleva el botón, la cola no lo manda otra vez; y la firma que lo esperaba sube al acabar, detrás
+de las que se estén subiendo (`colaDeFirmas.js`).
+
+**Un botón que falla lo dice.** El repintado del cambio que había entrado antes borraba el aviso. Ahora se queda hasta que se pulsa otro botón del tiempo.
 
 «Entrada» y «Salida» mandan cada cifra, pero no se repintan al guardar y la última gana: no pierden nada, y no se han tocado. Sin textos nuevos.
 

@@ -24,7 +24,7 @@ const CIFRAS = ['01:00', '11:00', '11:04', '11:45']; // lo que dice la casilla a
 function yaqu(tramos = [cerrado()]) {
   const s = { mandado: [], tarda: 0, volando: 0, puerta: null, soloCambios: false, paros: [], fallo: null, parte: {
     id: 7, numero: 'PT-7', clienteNombre: 'Cliente', jobId: 70, fecha: `${HOY}T08:00:00.000Z`, obra: 'Obra', referencia: '', entrada: '', salida: '', tecnicos: [], tipo: null, notas: '',
-    lineas: [], queHayQueHacerPropio: [], estado: 'borrador', fotos: [], tiempo: { hoy: HOY, zona: 'Europe/Madrid', totalCerradosMin: 0, tramos },
+    lineas: [{ id: 'l1', bloque: 'mano_obra', unds: 2, descripcion: 'Revisar' }], queHayQueHacerPropio: [], estado: 'borrador', fotos: [], tiempo: { hoy: HOY, zona: 'Europe/Madrid', totalCerradosMin: 0, tramos },
     firmoElCliente: false, firmoElTecnico: false, puedeEditarContenido: { ok: true, motivo: null }, puedeEditarPrecios: { ok: true, motivo: null } } };
   s.api = async (...x) => { s.volando += 1; try { return await contesta(...x); } finally { s.volando -= 1; } };
   /** Hasta que no quede nada en marcha: sin contar milisegundos, que con el ordenador cargado no llegan. */
@@ -60,12 +60,13 @@ async function ficha(s, teclas = {}, disco = new IDBFactory()) {
   doc.addEventListener = (t, fn) => { (oye[t] ||= []).push(fn); };
   doc.activeElement = doc.body; doc.visibilityState = 'visible';
   const c = b.mk('div'); doc.body.appendChild(c);
-  assert.notEqual(await b.ctx.renderParteDetailView(c, 7, { apiRequest: s.api }), false, 'SUELO: el parte se pinta');
-  await pausa();
+  const pads = [];
+  const abrir = async () => { assert.notEqual(await b.ctx.renderParteDetailView(c, 7, { apiRequest: s.api, abrirPad: (p) => pads.push(p) }), false, 'SUELO: el parte se pinta'); await pausa(); };
+  await abrir();
   const uno = (a, v) => { const x = con(c, a, v)[0]; assert.ok(x, `SUELO: no está ${a}`); return x; };
   const enElDocumento = (t) => { for (const fn of (oye[t] || []).slice()) fn({ type: t }); };
   const f = {
-    b, c, disco, uno, teclas, avisos, doc, enElDocumento,
+    b, c, disco, pads, abrir, uno, teclas, avisos, doc, enElDocumento,
     /** El cursor pasa de una casilla a otra (o a ninguna), como en el navegador. */
     irA(x, hacia = null) {
       const de = doc.activeElement;
@@ -98,6 +99,13 @@ async function ficha(s, teclas = {}, disco = new IDBFactory()) {
     fin: (id = '1') => uno('data-tramo-ed-a', id),
     abrirElLapiz: (id = '1') => { uno('data-tramo-editar', id).disparar('click'); return f.fin(id); },
     abierto: (id = '1') => uno('data-tramo-editor', id).hidden !== true,
+    salir: () => { doc.activeElement = doc.body; c.innerHTML = '<p>Otra pantalla</p>'; },
+    paros: async () => (await b.ctx.leerParosPendientes()).paros,
+    /** ¿Se abre el pad? Si no, por qué. */
+    async intentarFirmar() { const n = pads.length; uno('data-parte-firmar').disparar('click'); await pausa(80); return pads.length > n; },
+    corre: () => con(c, 'data-tramo-parar').length === 1,
+    ocupado: () => { const x = con(c, 'data-tramo-parar')[0]; return !!x && x.disabled === true && attr(x, 'aria-busy') === 'true'; },
+    dice: () => con(c, 'data-tramo-sin-subir').map((x) => x.textContent).join(''),
     aviso: () => con(c, 'data-tramo-aviso').map((x) => x.textContent).join(''),
     enElMovil: () => (teclas.yaqu_parte_escrito_7 ? JSON.parse(teclas.yaqu_parte_escrito_7).tiempos : null),
   };
@@ -212,87 +220,183 @@ test('SCRUM-1762ce ⑦ · lo que se está escribiendo en «Añadir tiempo a mano
 });
 
 const hoyEnMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-/** Corregida la hora, y ese cambio no contesta: se pulsa «Parar». */
-async function pararConElCambioColgado({ yaHabiaSalido = false } = {}) {
-  const hoy = hoyEnMadrid();
-  const s = yaqu([cerrado(), { ...corriendo(), dia: hoy, inicio: new Date(Date.now() - 1800000).toISOString(), inicioPared: `${hoy}T00:00` }]);
-  s.parte.tiempo.hoy = hoy;
+const PARADO = /^Parado a las \d\d:\d\d\. Se subirá cuando vuelva la conexión\.$/;
+const sinRed = () => Object.assign(new Error('Failed to fetch'), { sinRed: true });
+const enMarcha = (dia = hoyEnMadrid()) => ({ ...corriendo(), dia, inicio: new Date(Date.now() - 1800000).toISOString(), inicioPared: `${dia}T00:00` });
+/** Un parte con un tiempo corriendo y otro cerrado. `cierra` deja sin contestar lo que diga: los cambios de hora o el paro. */
+async function trabajando(tramos = [cerrado(), enMarcha()]) {
+  const s = yaqu(tramos); s.parte.tiempo.hoy = hoyEnMadrid();
   const f = await ficha(s);
-  let abrir; s.soloCambios = true; s.puerta = new Promise((ok) => { abrir = ok; });
-  await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
-  if (yaHabiaSalido) { const tope = Date.now() + 9000; while (!s.mandado.length && Date.now() < tope) await pausa(20); assert.equal(s.mandado.length, 1, 'SUELO: ha salido solo'); }
-  const toque = Date.now();
-  await f.tocar(f.uno('data-tramo-parar'));
-  const paros = async () => (await f.b.ctx.leerParosPendientes()).paros;
-  const visto = async () => { const tope = Date.now() + 9000; while (!con(f.c, 'data-tramo-sin-subir').length && Date.now() < tope) await pausa(20); return con(f.c, 'data-tramo-sin-subir').map((x) => x.textContent).join(''); };
-  return { s, f, toque, paros, visto, abrir: () => { s.puerta = null; abrir(); } };
+  let ok;
+  return { s, f, cierra: (soloCambios) => { s.soloCambios = soloCambios; s.puerta = new Promise((r) => { ok = r; }); }, abre: () => { s.puerta = null; ok(); } };
 }
+const llegue = async (s, cuantos) => { const tope = Date.now() + 9000; while (s.mandado.length < cuantos && Date.now() < tope) await pausa(10); assert.equal(s.mandado.length, cuantos, 'SUELO: ha salido'); };
 
-test('SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, se ve parado, y sube detrás y una sola vez', async () => {
+test('SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, el botón se ve ocupado y sube detrás, una sola vez', async () => {
   for (const yaHabiaSalido of [false, true]) {
-    const { s, f, toque, paros, visto, abrir } = await pararConElCambioColgado({ yaHabiaSalido });
-    await pausa(60);
-    const [paro] = await paros();
+    const { s, f, cierra, abre } = await trabajando();
+    cierra(true);
+    await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+    if (yaHabiaSalido) await llegue(s, 1);
+    const toque = Date.now();
+    await f.tocar(f.uno('data-tramo-parar'));
+    await pausa(500);
+    const [paro] = await f.paros();
     assert.ok(paro, '🔴 mientras espera no está en ningún sitio');
     assert.ok(paro.pulsadoEn >= toque && paro.pulsadoEn < toque + 1000, `🔴 la hora no es la del toque: ${paro.pulsadoEn - toque} ms`);
-    assert.match(await visto(), /^Parado a las \d\d:\d\d\. Se subirá cuando vuelva la conexión\.$/, '🔴 la ficha sigue diciendo que corre');
-    assert.deepEqual([con(f.c, 'data-tramo-parar').length, f.fin().value, f.aviso()], [0, '11:45', '']);
+    assert.deepEqual([f.corre(), f.ocupado(), f.dice()], [true, true, ''], '🔴 aún no se sabe si ha parado');
     await f.b.ctx.drenarSiNoSeEstaDrenando(); // vuelve la red, o la pantalla, mientras espera
     assert.deepEqual(s.mandado, ['PATCH /1 08:00-11:45'], '🔴 el paro se adelanta al cambio');
-    await pausa(300);
     const espera = Date.now() - toque;
-    abrir(); await s.acabe(2);
+    abre(); await s.acabe(2);
     assert.deepEqual(s.mandado, ['PATCH /1 08:00-11:45', 'POST /parar']);
     assert.ok(s.paros[0].haceMs >= espera - 200, `🔴 dice que hace ${s.paros[0].haceMs} ms, y hace ${espera}`);
-    assert.deepEqual([(await paros()).length, con(f.c, 'data-tramo-sin-subir').length, con(f.c, 'data-tramo-parar').length, f.fin().value, f.aviso()], [0, 0, 0, '11:45', '']);
+    assert.deepEqual([(await f.paros()).length, f.dice(), f.corre(), f.fin().value, f.aviso()], [0, '', false, '11:45', '']);
   }
 });
 
 test('SCRUM-1762ce ⑭ · con dos tiempos corregidos, «Parar» va detrás de los dos y no se queda nada esperando', async () => {
-  const hoy = hoyEnMadrid();
-  const s = yaqu([cerrado(), cerrado(4), { ...corriendo(), dia: hoy, inicio: new Date(Date.now() - 1800000).toISOString(), inicioPared: `${hoy}T00:00` }]);
-  s.parte.tiempo.hoy = hoy;
-  const f = await ficha(s);
-  let abrir; s.puerta = new Promise((ok) => { abrir = ok; });
+  const { s, f, cierra, abre } = await trabajando([cerrado(), cerrado(4), enMarcha()]);
+  cierra(true);
   await f.teclear(f.abrirElLapiz('1'), CIFRAS, 5);
   await f.teclear(f.abrirElLapiz('4'), CIFRAS, 5);
-  await f.tocar(f.uno('data-tramo-parar'));
-  const tope = Date.now() + 9000; while (!con(f.c, 'data-tramo-sin-subir').length && Date.now() < tope) await pausa(20);
-  s.puerta = null; abrir(); await s.acabe(3);
+  await f.tocar(f.uno('data-tramo-parar')); await pausa(60);
+  abre(); await s.acabe(3);
   assert.deepEqual(s.mandado, ['PATCH /1 08:00-11:45', 'PATCH /4 08:00-11:45', 'POST /parar']);
-  assert.deepEqual([f.fin('1').value, f.fin('4').value, con(f.c, 'data-tramo-parar').length, f.aviso()], ['11:45', '11:45', 0, '']);
+  assert.deepEqual([f.fin('1').value, f.fin('4').value, f.corre(), f.aviso()], ['11:45', '11:45', false, '']);
 });
 
 test('SCRUM-1762ce ⑨ · si se cierra la página mientras «Parar» espera, al volver a abrir está parado a su hora, y sube', async () => {
-  const { s, f, toque } = await pararConElCambioColgado();
+  const { s, f, cierra } = await trabajando();
+  cierra(true);
+  await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+  const toque = Date.now();
+  await f.tocar(f.uno('data-tramo-parar'));
   await pausa(80); // y aquí se cierra: la página de antes no vuelve a mandar nada
   s.puerta = null; s.mandado.length = 0; s.volando = 0; // lo que tenía en marcha se muere con ella
   const g = await ficha(s, f.teclas, f.disco);
   await g.b.ctx.drenarSiNoSeEstaDrenando(); await s.acabe(1);
   assert.deepEqual(s.mandado, ['POST /parar'], '🔴 el paro se ha perdido');
   assert.ok(s.paros[0].haceMs >= 80 && s.paros[0].haceMs <= Date.now() - toque, 'cuenta desde el toque');
-  assert.equal(con(g.c, 'data-tramo-parar').length, 0);
-  assert.deepEqual([g.fin().value, g.aviso()], ['11:45', NO_SE_GUARDO], 'y la hora que no llegó sigue en su casilla');
+  assert.deepEqual([g.corre(), g.fin().value, g.aviso()], [false, '11:45', NO_SE_GUARDO], 'y la hora que no llegó sigue en su casilla');
 });
 
-test('SCRUM-1762ce ⑩ · visto parado y al final YaQu dice que no: vuelve a correr, y se dice', async () => {
-  const { s, f, paros, visto, abrir } = await pararConElCambioColgado();
-  await visto();
-  s.fallo = (m) => (m === 'POST' ? no(400, 'tramo_fin_en_el_futuro') : null);
-  abrir(); await s.acabe(2);
-  assert.deepEqual([con(f.c, 'data-tramo-parar').length, con(f.c, 'data-tramo-sin-subir').length, f.aviso(), (await paros()).length], [1, 0, NO_SE_GUARDO, 0]);
+test('SCRUM-1762ce ⑩ · la red falla casi un segundo después de «Parar»: el paro sigue en el móvil, se dice, deja firmar y sube al volver a abrir', async () => {
+  for (const conCambio of [false, true]) {
+    const { s, f } = await trabajando();
+    s.tarda = 900; s.fallo = (m) => (m === 'POST' ? sinRed() : null);
+    if (conCambio) await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+    await f.tocar(f.uno('data-tramo-parar'));
+    await pausa(600);
+    assert.deepEqual([f.ocupado(), f.dice()], [true, ''], 'todavía no ha fallado nada');
+    await s.acabe(1);
+    assert.equal((await f.paros()).length, 1, '🔴 el paro se ha borrado del móvil');
+    assert.match(f.dice(), PARADO);
+    assert.equal(await f.intentarFirmar(), true, 'guardado tras un fallo de red, se puede firmar');
+    s.tarda = 0; s.fallo = null; s.mandado.length = 0;
+    const g = await ficha(s, f.teclas, f.disco);
+    await g.b.ctx.drenarSiNoSeEstaDrenando(); await s.acabe(1);
+    assert.deepEqual([s.mandado, (await g.paros()).length, g.corre()], [['POST /parar'], 0, false]);
+  }
 });
 
-test('SCRUM-1762ce ⑪ · una firma hecha mientras «Parar» espera va detrás del paro, y no se queda en la cola', async () => {
-  const { s, f, abrir } = await pararConElCambioColgado();
-  const orden = []; const api = s.api;
-  f.b.ctx.apiRequest = async (ruta, op) => { if (/firmar/.test(ruta)) { orden.push(`firma con ${s.paros.length} paro`); return { ok: true }; } return api(ruta, op); };
-  await f.b.ctx.encolarFirma(7, { firma: 'x' }, 'parte');
-  await f.b.ctx.drenarSiNoSeEstaDrenando();
-  assert.deepEqual(orden, [], '🔴 la firma se adelanta al paro');
-  abrir(); await s.acabe(2);
-  const tope = Date.now() + 9000; while (!orden.length && Date.now() < tope) await pausa(20);
-  assert.deepEqual(orden, ['firma con 1 paro']);
+test('SCRUM-1762ce ⑪ · mientras «Parar» no tiene respuesta no se puede firmar, tampoco saliendo del parte y volviendo', async () => {
+  for (const [fallo, saliendo] of [[null, false], [null, true], [sinRed(), true]]) {
+    const { s, f, cierra, abre } = await trabajando();
+    cierra(false);
+    await f.tocar(f.uno('data-tramo-parar')); await llegue(s, 1);
+    if (saliendo) { f.salir(); await f.abrir(); }
+    assert.equal(await f.intentarFirmar(), false, '🔴 se firma con el tiempo en el aire');
+    assert.deepEqual([f.corre(), f.ocupado(), f.dice()], [true, true, '']);
+    f.uno('data-tramo-parar').disparar('click'); await pausa();
+    assert.deepEqual(s.mandado, ['POST /parar'], 'ni se manda otra vez');
+    s.fallo = fallo; abre(); await s.acabe();
+    assert.deepEqual([f.corre(), PARADO.test(f.dice()), (await f.paros()).length], [false, !!fallo, fallo ? 1 : 0]);
+    s.fallo = null;
+    assert.equal(await f.intentarFirmar(), true, '🔴 parado, y no deja firmar');
+  }
+});
+
+test('SCRUM-1762ce ⑮ · si YaQu rechaza el paro se dice en la ficha que se ve, el tiempo corre, y una firma que esperaba no sube', async () => {
+  for (const saliendo of [false, true]) {
+    const { s, f, cierra, abre } = await trabajando();
+    const firmas = []; const api = s.api;
+    f.b.ctx.apiRequest = async (ruta, op) => { if (/firmar/.test(ruta)) { firmas.push(s.parte.tiempo.tramos.some((t) => t.corriendo) ? 'corriendo' : 'parado'); return { ok: true }; } return api(ruta, op); };
+    await f.b.ctx.encolarFirma(7, { firma: 'x' }, 'parte');
+    cierra(false);
+    await f.tocar(f.uno('data-tramo-parar')); await llegue(s, 1);
+    if (saliendo) { f.salir(); await f.abrir(); }
+    s.fallo = (m) => (m === 'POST' ? no(400, 'tramo_fin_en_el_futuro') : null);
+    abre(); await s.acabe();
+    assert.deepEqual([f.corre(), f.ocupado(), f.dice(), f.aviso()], [true, false, '', NO_SE_GUARDO], '🔴 no se sabe que sigue corriendo');
+    assert.deepEqual((await f.paros()).map((p) => p.rechazado), ['tramo_fin_en_el_futuro']);
+    assert.equal(await f.intentarFirmar(), false, 'corriendo no se firma');
+    await f.b.ctx.drenarSiNoSeEstaDrenando(); await pausa(60);
+    assert.deepEqual(firmas, [], '🔴 ha subido la firma con el tiempo corriendo, y ya no se puede parar');
+    s.fallo = null;
+    await f.tocar(f.uno('data-tramo-parar')); await s.acabe();
+    const tope = Date.now() + 9000; while (!firmas.length && Date.now() < tope) await pausa(20);
+    assert.deepEqual([firmas, (await f.paros()).length, f.corre()], [['parado'], 0, false], 'parado bien, sube');
+  }
+});
+
+test('SCRUM-1762ce ⑯ · el tiempo de ayer pide su hora y no queda parado solo; con ella, falla la red y se conserva', async () => {
+  const ayer = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(Date.now() - 86400000));
+  // La ficha está abierta desde ayer: cree que hoy es ayer, y no hay casilla para la hora.
+  const { s, f } = await trabajando([cerrado(), enMarcha(ayer)]);
+  s.parte.tiempo.hoy = ayer; await f.abrir();
+  assert.equal(con(f.c, 'data-tramo-fin').length, 0, 'SUELO');
+  s.tarda = 900; s.fallo = sinRed();
+  await f.tocar(f.uno('data-tramo-parar')); await s.acabe(1);
+  assert.deepEqual([(await f.paros()).length, f.corre(), f.ocupado(), con(f.c, 'data-tramo-fin').length], [0, true, false, 1], 'sin su hora no se guarda nada');
+  f.uno('data-tramo-fin').value = `${ayer}T18:00`;
+  await f.tocar(f.uno('data-tramo-parar')); await s.acabe(2);
+  assert.deepEqual([(await f.paros()).map((p) => p.fin), f.dice()], [[`${ayer}T18:00`], 'Parado a las 18:00. Se subirá cuando vuelva la conexión.']);
+});
+
+test('SCRUM-1762ce ⑰ · una firma hecha mientras «Parar» espera va detrás del paro y sube sola, aunque la cola esté con otras', async () => {
+  for (const conOtras of [false, true]) {
+    const { s, f, cierra, abre } = await trabajando();
+    const orden = []; const api = s.api;
+    let sueltaLaOtra; const otra = new Promise((r) => { sueltaLaOtra = r; });
+    f.b.ctx.apiRequest = async (ruta, op) => {
+      if (/partes\/99\/firmar/.test(ruta)) { await otra; return { ok: true }; }
+      if (/firmar/.test(ruta)) { orden.push(`firma con ${s.paros.length} paro`); return { ok: true }; }
+      return api(ruta, op);
+    };
+    cierra(true);
+    await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+    await f.tocar(f.uno('data-tramo-parar')); await pausa(60);
+    await f.b.ctx.encolarFirma(7, { firma: 'x' }, 'parte');
+    if (conOtras) await f.b.ctx.encolarFirma(99, { firma: 'x' }, 'parte');
+    const pasada = f.b.ctx.drenarSiNoSeEstaDrenando();
+    if (conOtras) await pausa(80); else await pasada;
+    assert.deepEqual(orden, [], '🔴 la firma se adelanta al paro');
+    abre(); await s.acabe(2); await pausa(60);
+    if (conOtras) { assert.deepEqual(orden, [], 'SUELO: la cola sigue con la otra'); sueltaLaOtra(); }
+    const tope = Date.now() + 2500; while (!orden.length && Date.now() < tope) await pausa(20);
+    assert.deepEqual(orden, ['firma con 1 paro'], '🔴 se queda en la cola hasta el siguiente aviso de red');
+  }
+});
+
+test('SCRUM-1762ce ⑱ · un botón que falla detrás de un cambio que entra lo dice, y el aviso no se lo lleva el repintado', async () => {
+  for (const [boton, valor] of BOTONES) for (const conCambio of [false, true]) {
+    const { s, f } = await trabajando(boton === 'data-tramo-parar' ? undefined : [cerrado()]);
+    f.uno('data-a-mano-h').value = '2';
+    s.tarda = 60; s.fallo = (m) => (m === 'PATCH' ? null : no(400, 'tramo_hora_invalida'));
+    const casilla = f.abrirElLapiz();
+    if (conCambio) await f.teclear(casilla, CIFRAS, 5);
+    await f.tocar(f.uno(boton, valor)); await s.acabe(conCambio ? 2 : 1);
+    assert.equal(f.aviso(), NO_SE_GUARDO, `🔴 ${boton} no hace nada y no lo dice`);
+    if (!conCambio) continue;
+    assert.equal(f.fin().value, '11:45');
+    // Y otro cambio que entra después tampoco lo borra; el siguiente botón, sí.
+    await f.teclear(f.abrirElLapiz(), ['11:50'], 5); f.irA(null); await s.acabe(3);
+    assert.equal(f.aviso(), NO_SE_GUARDO);
+    s.fallo = null;
+    await f.tocar(f.uno('data-tramo-quitar', '1')); await s.acabe(4);
+    assert.equal(f.aviso(), '');
+  }
 });
 
 test('SCRUM-1762ce ⑫ · una hora que no se guardó y luego se borra no se manda: al salir se ve la que tiene YaQu', async () => {
@@ -306,11 +410,12 @@ test('SCRUM-1762ce ⑫ · una hora que no se guardó y luego se borra no se mand
     s.fallo = viajando ? s.fallo : null;
     await f.teclear(casilla, [''], 5);
     if (viajando) { abrir(); await s.acabe(); }
-    assert.deepEqual([casilla.value, f.enElMovil(), f.aviso()], ['', null, '']);
+    const dicho = viajando ? NO_SE_GUARDO : ''; // si ya viajaba, puede haber entrado: se dice que no se sabe
+    assert.deepEqual([casilla.value, f.enElMovil(), f.aviso()], ['', null, dicho]);
     s.fallo = null;
     f.irA(null); await s.acabe();
     assert.deepEqual([s.mandado, s.parte.tiempo.tramos[0].finHora], [['PATCH /1 08:00-11:45'], '10:00'], '🔴 se guarda una hora que ya no se veía');
-    assert.deepEqual([f.fin().value, f.aviso()], ['10:00', ''], '🔴 no se ve la que hay');
+    assert.deepEqual([f.fin().value, f.aviso()], ['10:00', dicho], '🔴 no se ve la que hay');
   }
 });
 
@@ -346,15 +451,21 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "      ocupado = false;\n      mandarLoListo();\n", a: "      ocupado = false;\n", cae: 'SCRUM-1762ce ⑥ · un cambio hecho con un botón en marcha espera su turno, y pasar a la otra casilla no manda la hora a medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (aSuPareja && (marcha.porMandar[id]", a: "if (false && (marcha.porMandar[id]", cae: 'SCRUM-1762ce ⑥ · un cambio hecho con un botón en marcha espera su turno, y pasar a la otra casilla no manda la hora a medias' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "    if (nueva) ponerLoDeAMano(nueva, aMano);\n", a: "", cae: 'SCRUM-1762ce ⑦ · lo que se está escribiendo en «Añadir tiempo a mano» no se lo lleva la respuesta de otro cambio' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "  if (antes) await antes;\n", a: "", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, se ve parado, y sube detrás y una sola vez' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "async function pararConRedDeSeguridad(paro, pedir, { antes, alGuardar } = {}) {\n", a: "async function pararConRedDeSeguridad(paro, pedir, { antes, alGuardar } = {}) {\n  if (antes) await antes;\n", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, se ve parado, y sube detrás y una sola vez' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!suya.sale) { suya.saltado = true; continue; }", a: "if (!suya.sale) { await intentarElParo(paro, window.apiRequest); continue; }", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, se ve parado, y sube detrás y una sola vez' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "    if (alGuardar) alGuardar({ ...guardado.paro, mio: true });\n", a: "", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, se ve parado, y sube detrás y una sola vez' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      var antes = trasLoEscrito();\n      ocupado = true;\n", a: "      var antes = trasLoEscrito();\n      if (antes) await antes;\n      ocupado = true;\n", cae: 'SCRUM-1762ce ⑨ · si se cierra la página mientras «Parar» espera, al volver a abrir está parado a su hora, y sube' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (ensenado && parte.paroPendiente === ensenado) {", a: "if (false) {", cae: 'SCRUM-1762ce ⑩ · visto parado y al final YaQu dice que no: vuelve a correr, y se dice' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (marcha.saltado && r.como === 'subido') setTimeout(drenarSiNoSeEstaDrenando, 0);", a: "", cae: 'SCRUM-1762ce ⑪ · una firma hecha mientras «Parar» espera va detrás del paro, y no se queda en la cola' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (escrito.tiempos[id]) { olvidarTiempo(id); if (!Object", a: "if (marcha.porMandar[id]) { olvidarTiempo(id); if (!Object", cae: 'SCRUM-1762ce ⑫ · una hora que no se guardó y luego se borra no se manda: al salir se ve la que tiene YaQu' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!loQueSeVe()) { ponerLoDeYaqu(); return; }", a: "", cae: 'SCRUM-1762ce ⑫ · una hora que no se guardó y luego se borra no se manda: al salir se ve la que tiene YaQu' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "        if (!escrito.tiempos[id]) return; // se ha borrado", a: "        // se ha borrado", cae: 'SCRUM-1762ce ⑫ · una hora que no se guardó y luego se borra no se manda: al salir se ve la que tiene YaQu' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (marcha.viajando === id && igual(marcha.loQueViaja, c)) {", a: "if (false) {", cae: 'SCRUM-1762ce ⑬ · el cambio que ya viaja no sale otra vez al dejar la casilla ni al pulsar un botón' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "  if (antes) await antes;\n", a: "", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, el botón se ve ocupado y sube detrás, una sola vez' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "pedir, { antes } = {}) {\n", a: "pedir, { antes } = {}) {\n  if (antes) await antes;\n", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, el botón se ve ocupado y sube detrás, una sola vez' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (!suya.sale) { apuntarElCorte(true); continue; }", a: "if (!suya.sale) { await intentarElParo(paro, window.apiRequest); continue; }", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, el botón se ve ocupado y sube detrás, una sola vez' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "    await window.guardarParoPendiente(rechazado);\n", a: "    await olvidarElParo(guardado.paro.clave);\n", cae: 'SCRUM-1762ce ⑮ · si YaQu rechaza el paro se dice en la ficha que se ve, el tiempo corre, y una firma que esperaba no sube' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "  if (marcha.saltado) esperarDrenadosEnVuelo().then(() => drenarSiNoSeEstaDrenando());\n", a: "", cae: 'SCRUM-1762ce ⑰ · una firma hecha mientras «Parar» espera va detrás del paro y sube sola, aunque la cola esté con otras' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "  if (marcha.saltado) esperarDrenadosEnVuelo().then(() => drenarSiNoSeEstaDrenando());\n", a: "  if (marcha.saltado) drenarSiNoSeEstaDrenando();\n", cae: 'SCRUM-1762ce ⑰ · una firma hecha mientras «Parar» espera va detrás del paro y sube sola, aunque la cola esté con otras' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      boton.disabled = marcha.parando;\n", a: "", cae: 'SCRUM-1762ce ⑧ · «Parar» con un cambio colgado queda en el móvil con la hora del toque, el botón se ve ocupado y sube detrás, una sola vez' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      marcha.parando = true;\n", a: "      marcha.parando = true;\n      if (antes) await antes;\n", cae: 'SCRUM-1762ce ⑨ · si se cierra la página mientras «Parar» espera, al volver a abrir está parado a su hora, y sube' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "          parte.paroPendiente = r.pendiente;\n", a: "", cae: 'SCRUM-1762ce ⑩ · la red falla casi un segundo después de «Parar»: el paro sigue en el móvil, se dice, deja firmar y sube al volver a abrir' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (parando) continue; if (paros", a: "if (paros", cae: 'SCRUM-1762ce ⑪ · mientras «Parar» no tiene respuesta no se puede firmar, tampoco saliendo del parte y volviendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      if (marcha.parando) ponerElBotonDeParar();\n", a: "", cae: 'SCRUM-1762ce ⑪ · mientras «Parar» no tiene respuesta no se puede firmar, tampoco saliendo del parte y volviendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (otro && String(otro.id) === String(parte.id)) parte = otro;", a: "", cae: 'SCRUM-1762ce ⑪ · mientras «Parar» no tiene respuesta no se puede firmar, tampoco saliendo del parte y volviendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (ocupado || marcha.parando) return;", a: "if (ocupado) return;", cae: 'SCRUM-1762ce ⑪ · mientras «Parar» no tiene respuesta no se puede firmar, tampoco saliendo del parte y volviendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "    if (!loQueHayQueDecir) loQueHayQueDecir = marcha.delBoton;\n", a: "", cae: 'SCRUM-1762ce ⑱ · un botón que falla detrás de un cambio que entra lo dice, y el aviso no se lo lleva el repintado' },
 ];

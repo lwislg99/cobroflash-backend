@@ -981,8 +981,9 @@
     } catch (_e) { return; }
     if (!paros.length) return;
     var corre = tramoQueCorre(parte.tiempo);
+    var parando = laMarchaDelTiempo(parte.id).parando; // SCRUM-1762ce · aún no se sabe si ha parado: sigue corriendo, con su botón ocupado
     for (var i = 0; i < paros.length; i++) {
-      if (corre && corre.id === paros[i].tramoId) { if (paros[i].mio) parte.paroPendiente = paros[i]; }
+      if (corre && corre.id === paros[i].tramoId) { if (parando) continue; if (paros[i].mio) parte.paroPendiente = paros[i]; }
       else if (!parte.copiaDe) await window.olvidarElParo(paros[i].clave); // lo dice el servidor: ya no corre
     }
     ponerElTiempo(parte, parte.tiempo);
@@ -3917,12 +3918,11 @@
   var TIEMPO_A_LA_VISTA = null;
   var TIEMPOS_EN_MARCHA = {}; // por cuenta y parte: lo comparten las secciones que se vayan pintando de ese parte
   var DEDO_PUESTO = false;
-  var DECIR_QUE_HA_PARADO_MS = 400; // si contesta antes, se pinta lo de YaQu y no hay nada que contar
   var MANDAR_SIN_SALIR_MS = 2000; // el selector de hora del móvil puede no dejar la casilla
   var LO_DE_A_MANO = ['[data-a-mano-de]', '[data-a-mano-a]', '[data-a-mano-h]', '[data-a-mano-min]', '[data-a-mano-dia]'];
   function laMarchaDelTiempo(parteId) {
     var clave = cuentaDeAhora() + ':' + parteId;
-    if (!TIEMPOS_EN_MARCHA[clave]) TIEMPOS_EN_MARCHA[clave] = { porMandar: {}, viajando: null, loQueViaja: null, mandando: null, esperando: 0, mandarYa: null };
+    if (!TIEMPOS_EN_MARCHA[clave]) TIEMPOS_EN_MARCHA[clave] = { porMandar: {}, viajando: null, loQueViaja: null, mandando: null, esperando: 0, parando: false, delBoton: null, mandarYa: null };
     return TIEMPOS_EN_MARCHA[clave];
   }
   function casillaDeTiempoEnUso(seccion) {
@@ -3980,17 +3980,14 @@
     ponerElTiempo(parte, tiempo);
     pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
   }
-  function pintarOtraVezElTiempo(contenedor, parte, parteId, pedir, aunqueEspere) {
+  function pintarOtraVezElTiempo(contenedor, parte, parteId, pedir) {
     if (!seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca · la sección que haya es de otro parte
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
     var v = TIEMPO_A_LA_VISTA && TIEMPO_A_LA_VISTA.seccion === seccion ? TIEMPO_A_LA_VISTA : null;
-    // SCRUM-1762ce · `aunqueEspere`: el que espera es «Parar», y lo que hay que pintar es que se ha parado.
-    if (v && (aunqueEspere ? DEDO_PUESTO || casillaDeTiempoEnUso(seccion) : hayQueEsperarParaPintar(v))) {
-      v.debe = function () { pintarOtraVezElTiempo(contenedor, parte, parteId, pedir); };
-      return;
-    }
+    if (v && hayQueEsperarParaPintar(v)) { v.debe = function () { pintarOtraVezElTiempo(contenedor, parte, parteId, pedir); }; return; } // SCRUM-1762ce
     var aMano = loDeAMano(seccion);
+    var horaReal = (seccion.querySelector('[data-tramo-fin]') || {}).value; // la de un tiempo de otro día, si aún hace falta
     if (v && v.aMano.entro === JSON.stringify(aMano)) { v.aMano.entro = null; aMano = null; } // ya está arriba, con los demás
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
     var molde = document.createElement('div');
@@ -4008,6 +4005,8 @@
       hueco.innerHTML = pintarDuracion(e ? e.value : parte.entrada, s ? s.value : parte.salida, editable, callada);
     }
     if (nueva) ponerLoDeAMano(nueva, aMano);
+    var casillaDeLaHora = horaReal && nueva && nueva.querySelector('[data-tramo-fin]');
+    if (casillaDeLaHora) casillaDeLaHora.value = horaReal;
     atarElTiempo(contenedor, parte, parteId, pedir, v);
     if (!elTiempoImpideFirmar(parte)) quitarPararJuntoAlAviso(contenedor); // SCRUM-2198ad
     decirElParoDondeSePulso(contenedor, parte); // SCRUM-2198af
@@ -4025,6 +4024,7 @@
     var marcha = laMarchaDelTiempo(parteId);
     // `rechazado`: lo que YaQu no ha querido, a la vista mientras se siga aquí. `aMano`: el envío que no se sabe si entró.
     var v = TIEMPO_A_LA_VISTA = { seccion: seccion, marcha: marcha, debe: null, luego: null, rechazado: (deAntes && deAntes.rechazado) || {}, aMano: (deAntes && deAntes.aMano) || { envio: null, entro: null } };
+    if (!deAntes) marcha.delBoton = null;
     escucharElDedoYLaSalida();
     seccion.addEventListener('focusout', function () { setTimeout(pintarElTiempoQueSeDebe, 0); });
 
@@ -4046,6 +4046,7 @@
     };
     var accion = async function (ruta, metodo, cuerpo, alFallar, alEntrar) {
       if (ocupado) return false;   // dos toques seguidos son UN gesto
+      marcha.delBoton = null;
       var antes = trasLoEscrito();
       if (antes) await antes;
       ocupado = true;
@@ -4060,11 +4061,23 @@
         return true;
       } catch (e) {
         if (alFallar) alFallar(e);
-        decirQueNo(e);
+        decirQueNoAlBoton(e);
         return false;
       } finally {
         acabar();
       }
+    };
+    // SCRUM-1762ce · lo que no ha podido un botón sigue dicho aunque la sección se repinte por otra cosa, hasta que se pulse otro.
+    var decirQueNoAlBoton = function (e) {
+      porQueNo = null;
+      decirQueNo(e);
+      marcha.delBoton = porQueNo;
+    };
+    var ponerElBotonDeParar = function () {
+      var boton = contenedor.querySelector('[data-tramo-parar]');
+      if (!boton) return;
+      boton.disabled = marcha.parando;
+      if (marcha.parando) boton.setAttribute('aria-busy', 'true'); else boton.removeAttribute('aria-busy');
     };
     var decirQueNo = function (e) {
       if (e && e.data && e.data.tiempo) repintar(e.data.tiempo);
@@ -4093,23 +4106,24 @@
         accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', horaReal ? { fin: horaReal } : undefined);
         return;
       }
-      if (ocupado) return;
+      if (ocupado || marcha.parando) return;
       var antes = trasLoEscrito();
       ocupado = true;
-      // SCRUM-1762ce · la hora es la del toque y queda en el móvil YA. Subir, sube detrás del cambio de hora que esté en marcha.
-      var reloj = null;
-      var ensenado = null;
-      var alGuardar = function (paro) {
-        if (!horaReal && paredDelNegocio(new Date(paro.pulsadoEn), parte.tiempo).slice(0, 10) > corre.dia) return; // falta la hora: no está parado
-        reloj = setTimeout(function () {
-          ensenado = parte.paroPendiente = paro;
-          ponerElTiempo(parte, parte.tiempo);
-          pintarOtraVezElTiempo(contenedor, parte, parteId, pedir, true);
-        }, DECIR_QUE_HA_PARADO_MS);
+      // SCRUM-1762ce · la hora es la del toque y queda en el móvil YA. Subir, sube detrás del cambio de hora que esté en marcha. Hasta que YaQu
+      // conteste, o falle la red, el tiempo corre: el botón está ocupado y no se puede firmar.
+      marcha.delBoton = null;
+      marcha.parando = true;
+      ponerElBotonDeParar();
+      var haAcabado = function () {
+        marcha.parando = false;
+        // Se ha podido salir y volver a entrar: el parte es el que se ve ahora.
+        var otro = LO_QUE_SE_VE && LO_QUE_SE_VE.get(contenedor);
+        if (otro && String(otro.id) === String(parte.id)) parte = otro;
+        ponerElBotonDeParar();
       };
       try {
-        var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir, { antes: antes, alGuardar: alGuardar });
-        clearTimeout(reloj);
+        var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir, { antes: antes });
+        haAcabado();
         if (r.tiempo) { repintar(r.tiempo); return; }
         // Ficha abierta desde ayer: el servidor pediría la hora real, así que se pide ya y no se guarda ese paro.
         var dia = paredDelNegocio(new Date(r.pendiente.pulsadoEn), parte.tiempo).slice(0, 10);
@@ -4119,19 +4133,16 @@
           if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardoElCambio)) return; // SCRUM-1762ca · falta la hora: no está parado
         } else {
           parte.paroPendiente = r.pendiente;
-          ponerElTiempo(parte, parte.tiempo);
+          ponerElTiempo(parte, parte.tiempoDeYaqu || parte.tiempo);
           // SCRUM-1762cd · ya en otra pantalla, lo que diría la ficha se dice en el aviso flotante. No es un fallo: queda parado y subirá.
           if (!seVeElParte(contenedor, parteId) && typeof window.showToast === 'function') window.showToast(TEXTOS.paradoSinSubir.replace('{hora}', horaDelParo(r.pendiente, parte.tiempo)), 'warn');
         }
         pintarOtraVezElTiempo(contenedor, parte, parteId, pedir);
         if (seVeElParte(contenedor, parteId)) pedirLaHora();
       } catch (e) {
-        clearTimeout(reloj);
-        if (ensenado && parte.paroPendiente === ensenado) { // al final no se ha parado: vuelve a correr
-          parte.paroPendiente = null;
-          repintar(parte.tiempoDeYaqu);
-        }
-        decirQueNo(e);
+        if (marcha.parando) haAcabado();
+        if (e && e.paroRechazado) parte.paroPendiente = e.paroRechazado;
+        decirQueNoAlBoton(e);
       } finally {
         acabar();
       }
@@ -4142,6 +4153,7 @@
     if (empezar) empezar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/iniciar', 'POST'); });
     var parar = de('[data-tramo-parar]');
     if (parar) {
+      if (marcha.parando) ponerElBotonDeParar();
       parar.addEventListener('click', function () {
         var fin = de('[data-tramo-fin]');
         if (!fin) { pararlo(); return; }
@@ -4282,7 +4294,6 @@
         if (r && r.tiempo) repintar(r.tiempo);
       } catch (e) {
         marcha.viajando = null;
-        if (!escrito.tiempos[id]) return; // se ha borrado mientras viajaba: ya no hay nada que guardar
         var esElUltimo = igual(escrito.tiempos[id], c);
         if (esElUltimo && (noLoQuiere(e) || (e && e.code === 'not_found'))) olvidarTiempo(id);
         if (marcha.porMandar[id]) return; // se está escribiendo otra cosa encima: la que cuenta es ésa
@@ -4371,6 +4382,7 @@
     }
 
     if (editable && !parte.copiaDe) Object.keys(escrito.tiempos).forEach(function (id) { if (tiempoCorregidoYaEsta(parte, id, escrito.tiempos[id]) === null) olvidarTiempo(id); });
+    if (!loQueHayQueDecir) loQueHayQueDecir = marcha.delBoton;
     if (loQueHayQueDecir) avisarDelTiempo(contenedor, loQueHayQueDecir);
 
     // ── El cronómetro: SIEMPRE desde el `inicio` del servidor ──
