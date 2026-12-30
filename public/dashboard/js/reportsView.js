@@ -1257,7 +1257,7 @@ function renderFunnel(card, data) {
   const kpis = document.createElement('div');
   kpis.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:18px';
   const accRate = data.acceptanceRate != null ? data.acceptanceRate + '%' : '—';
-  const respTime = c.avgResponseHours != null ? c.avgResponseHours + ' h' : '—';
+  const respTime = c.avgResponseHours != null ? fmtNumeroEs(c.avgResponseHours) + ' h' : '—';
   kpis.innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Tasa de aceptación</div><div class="kpi-value inf-kpi-embudo inf-kpi-embudo--bien">${accRate}</div></div>
     <div class="kpi-card"><div class="kpi-label">Tiempo medio de respuesta</div><div class="kpi-value inf-kpi-embudo">${respTime}</div></div>

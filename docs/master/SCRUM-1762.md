@@ -1934,3 +1934,82 @@ bandeja de pendientes y la fecha que se escribe en el concepto de la factura.
 - No visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs
+
+# SCRUM-1762bw · Al abrir la firma se ve qué se firma, sin bajar
+
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T09:20:27Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bw-ver-lo-que-se-firma.test.mjs`
+
+Banco y antes/después: `docs/master/evidencias/SCRUM-1762/capturas-firma-a-la-vista.mjs`.
+
+La hoja «Firma del cliente» se abría con el nombre y las seis calidades delante, y lo que se firma detrás. Medido en navegador con las fichas de
+verdad y datos inventados, al abrir y sin tocar nada:
+
+| Líneas que se ven al abrir, antes → ahora | 390×844 | 390×667 | 1280×800 |
+|---|---|---|---|
+| Albarán de 2 | 0 → 2 | 0 → 2 | 0 → 2 |
+| Albarán de 30 | 0 → 4 | 0 → 3 | 0 → 5 |
+| Parte de 2, cliente y técnico | 0 → 2 | 0 → 2 | 0 → 2 |
+| Parte de 30, cliente y técnico | 0 → 3 | 0 → 2 | 0 → 3 |
+
+- **Lo que se firma, lo primero:** cliente, día, lugar y líneas. Antes, en la del cliente, ni eso se leía.
+- **Si no cabe,** enseña el principio y «Ver todo lo que se firma (26 más)», que lo abre entero. Se mide en cada móvil; no es un número fijo.
+- **Las seis calidades,** de dos en dos: 163 px en vez de 274.
+- **La ayuda del nombre,** debajo de su casilla. **«Pide al cliente que firme…»,** al final, encima del recuadro. Los textos son los mismos.
+- **Al empezar el trazo** la hoja vuelve arriba: sigue delante lo que se firma.
+
+No cambia qué se guarda, qué se sella ni qué hace falta para confirmar: el envío de cada caso es igual que antes. Sin precios.
+
+**Texto firmado** (SCRUM-1762 comentario 25444): `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
+
+**Límites**
+- La casilla del nombre se ve al abrir a 390×844 y a 1280. A 390×667, solo en el albarán corto: en el de 30 y en el parte hay que bajar para escribirlo, y
+  antes estaba a la vista. «Falta el nombre de quien firma.» sigue diciéndolo encima de los botones.
+- En el parte, lo primero que se recoge son sus datos (salida, notas, los puntos «mal» de la lista): los cuenta y los abre el mismo botón.
+- Confirmar no obliga a abrirlo entero.
+- El teclado se imitó de dos formas (tapando y encogiendo 300 px); no se vio en un móvil de verdad ni en yaqu.app. Solo Chromium.
+
+Mutaciones: catálogo → tests/scrum1762bw-ver-lo-que-se-firma.test.mjs
+# SCRUM-1762bx · «Atrás» deja la página donde estaba aunque la lista tarde, el campo al que lleva Inicio queda a la vista, y las horas van con coma
+
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T09:41:01Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bx-atras-vuelve-al-sitio.test.mjs`
+
+**La causa, medida en Edge.** El navegador recoloca la página antes de avisar del cambio de dirección, cuando aún se ve la pantalla que se deja, y no
+lo vuelve a intentar: el sitio se recorta a lo que mide esa pantalla (Clientes a 1280: ficha de 695 px, vuelve a 695). Encima lo hace con
+animación, por `scroll-behavior: smooth`: si la lista tarda, la animación se acaba antes y se queda arriba.
+
+Ahora `vueltaAlSitio.js` apunta el sitio al salir y lo repone cada vez que la página cambia de alto. Se suelta en cuanto se toca algo, otra pieza
+mueve la página o se va a otra pantalla. Dónde se queda, dejando la lista a 600 y a 1.800 px (70 filas; el servidor tarda 0, 300 y 1.500 ms):
+
+| Lista | 390, antes: 0 · 300 · 1.500 ms | 1280, antes: 0 · 300 · 1.500 ms | Ahora, las dos anchuras y los tres tiempos |
+|---|---|---|---|
+| Trabajos | 240/240 · 0/0 · 0/0 | 0/0 · 0/0 · 0/0 | 600/1800 |
+| Clientes | 600/1218 · 600/1218 · 361/361 | 600/695 · 600/695 · 0/0 | 600/1800 |
+| Presupuestos | 600/1502 · 600/1502 · 316/316 | 600/1173 · 600/1173 · 0/0 | 600/1800 |
+| Albaranes | 282/282 · 0/0 · 0/0 | 8/8 · 0/0 · 0/0 | 600/1800 |
+| Facturas | 600/639 · 600/639 · 248/248 | 179/179 · 0/0 · 0/0 | 600/1800 |
+| Partes por valorar | 600/1264 · 0/0 · 0/0 | 600/928 · 0/0 · 0/0 | 600/1800 |
+
+| Qué más | Antes | Ahora |
+|---|---|---|
+| La lista ha encogido a 8 filas y ya no llega | arriba, o donde cayera | en su final |
+| Inicio a 500 → Plantillas → «Atrás» (1.500 ms) | 0 | 500 |
+| Trabajos dos veces en el historial, a 700 y a 1.500 | 0 o 240 | cada una en su sitio |
+| Navegador sin `navigation` (iPhone antiguos), los mismos 72 casos | — | iguales |
+| «Ir» de «Configura cómo cobras», a 390: arriba del campo, con pantalla de 844 | 1148, fuera | 388, a la vista y sin teclado |
+| «Ir» de «Enlace de reseñas», a 390 | 1129, fuera | 387, a la vista y sin teclado |
+| Tiempo de respuesta, en Informes y en Inicio | 6.9 h | 6,9 h |
+
+El campo quedaba fuera porque «Tu cuenta, lista para cobrar» llega después y se pone encima. Lo sujeta la misma pieza. Sin textos nuevos.
+
+**Queda fuera**
+- Las migas y el menú abren pantalla nueva, desde arriba (SCRUM-1762br): no son «Atrás».
+- Pasaba ya antes: con varios «Atrás» muy seguidos, la ficha de en medio se comprueba en el servidor y se pinta al llegar, encima de la lista
+  (la dirección dice Trabajos y se ve «Trabajo»). Es `abrirFichaDesdeHash`, en `app.js`.
+- Tras recargar no se recuerda el sitio de las pantallas anteriores: vuelve como antes. Sin `navigation`, «Adelante» tampoco.
+- No visto en yaqu.app, ni en un móvil de verdad, ni en Safari.
+
+Mutaciones: catálogo → tests/scrum1762bx-atras-vuelve-al-sitio.test.mjs

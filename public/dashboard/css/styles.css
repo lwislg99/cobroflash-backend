@@ -1912,6 +1912,19 @@ html, body { overflow-x: clip; }
    del parte que encabeza sus líneas en el resumen. */
 .firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+/* SCRUM-1762bw · lo que se firma, arriba y sin bajar: el botón que abre un resumen largo, y la caja de cada
+   una de las seis calidades (su reparto de dos en dos lo pone `signaturePad.js`). */
+.firma-pad { padding: 20px; }
+@media (max-height: 699px) { .firma-pad { padding: 12px 20px; } }
+.firma-pad__ver-todo {
+  display: block; width: 100%; min-height: 44px; margin: 0 0 -10px; padding: 8px; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--brand-tint-ink); background: none; border: 0; border-radius: var(--r-sm); cursor: pointer;
+}
+.firma-pad__ver-todo:hover { text-decoration: underline; }
+.firma-pad__ver-todo:focus-visible { outline: none; box-shadow: var(--ring); }
+.firma-pad__calidad { padding: 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
+.firma-pad__calidad:has(:checked) { border-color: var(--brand); background: var(--brand-tint); }
+.firma-pad__calidad:has(:focus-visible) { box-shadow: var(--ring); }
 /* S4 · SCRUM-307 · el aviso dentro de lo que ha cambiado: al traerlo a la vista no se queda bajo la cabecera. */
 [data-parte-firma-rechazada] { scroll-margin-top: 96px; }
 .parte-bloque > [data-parte-firma-rechazada], .parte-horas > [data-parte-firma-rechazada],
