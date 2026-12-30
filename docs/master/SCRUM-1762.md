@@ -1934,3 +1934,38 @@ bandeja de pendientes y la fecha que se escribe en el concepto de la factura.
 - No visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs
+
+# SCRUM-1762bw · Al abrir la firma se ve qué se firma, sin bajar
+
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T09:20:27Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bw-ver-lo-que-se-firma.test.mjs`
+
+La hoja «Firma del cliente» se abría con el nombre y las seis calidades delante, y lo que se firma detrás. Medido en navegador con las fichas de
+verdad y datos inventados, al abrir y sin tocar nada:
+
+| Líneas que se ven al abrir, antes → ahora | 390×844 | 390×667 | 1280×800 |
+|---|---|---|---|
+| Albarán de 2 | 0 → 2 | 0 → 2 | 0 → 2 |
+| Albarán de 30 | 0 → 4 | 0 → 3 | 0 → 5 |
+| Parte de 2, cliente y técnico | 0 → 2 | 0 → 2 | 0 → 2 |
+| Parte de 30, cliente y técnico | 0 → 3 | 0 → 2 | 0 → 3 |
+
+- **Lo que se firma, lo primero:** cliente, día, lugar y líneas. Antes, en la del cliente, ni eso se leía.
+- **Si no cabe,** enseña el principio y «Ver todo lo que se firma (26 más)», que lo abre entero. Se mide en cada móvil; no es un número fijo.
+- **Las seis calidades,** de dos en dos: 163 px en vez de 274.
+- **La ayuda del nombre,** debajo de su casilla. **«Pide al cliente que firme…»,** al final, encima del recuadro. Los textos son los mismos.
+- **Al empezar el trazo** la hoja vuelve arriba: sigue delante lo que se firma.
+
+No cambia qué se guarda, qué se sella ni qué hace falta para confirmar: el envío de cada caso es igual que antes. Sin precios.
+
+**Texto sin firmar:** `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
+
+**Límites**
+- En el parte con todos sus datos, la casilla del nombre queda a medias a 390×844 y 1280, y debajo del todo a 390×667: hay que bajar para escribirlo.
+  Antes estaba a la vista. «Falta el nombre de quien firma.» sigue diciéndolo encima de los botones.
+- En el parte, lo que no cabe puede incluir sus datos (salida, notas, los puntos «mal» de la lista): los cuenta el mismo botón.
+- Confirmar no obliga a abrirlo entero.
+- El teclado se imitó de dos formas (tapando y encogiendo 300 px); no se vio en un móvil de verdad ni en yaqu.app. Solo Chromium.
+
+Mutaciones: catálogo → tests/scrum1762bw-ver-lo-que-se-firma.test.mjs

@@ -1912,6 +1912,26 @@ html, body { overflow-x: clip; }
    del parte que encabeza sus líneas en el resumen. */
 .firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+/* SCRUM-1762bw · lo que se firma, arriba y sin bajar: el botón que abre un resumen largo, la ayuda del nombre debajo
+   de su casilla y las seis calidades de dos en dos, a 44 px o más (en columna medían 274). La de «Otro», en su línea. */
+.firma-pad { padding: 20px; }
+@media (max-height: 699px) { .firma-pad { padding: 12px 20px; } }
+.firma-pad__ver-todo {
+  display: block; width: 100%; min-height: 44px; margin: 0 0 -10px; padding: 8px; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--brand-tint-ink); background: none; border: 0; border-radius: var(--r-sm); cursor: pointer;
+}
+.firma-pad__ver-todo:hover { text-decoration: underline; }
+.firma-pad__ver-todo:focus-visible { outline: none; box-shadow: var(--ring); }
+.firma-pad__ayuda { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.firma-pad__calidades { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
+.firma-pad__calidades > input { grid-column: 1 / -1; }
+.firma-pad__calidad {
+  display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 8px;
+  font-size: 13px; line-height: 1.25; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer;
+}
+.firma-pad__calidad:has(:checked) { border-color: var(--brand); background: var(--brand-tint); }
+.firma-pad__calidad:has(:focus-visible) { box-shadow: var(--ring); }
 /* S4 · SCRUM-307 · el aviso dentro de lo que ha cambiado: al traerlo a la vista no se queda bajo la cabecera. */
 [data-parte-firma-rechazada] { scroll-margin-top: 96px; }
 .parte-bloque > [data-parte-firma-rechazada], .parte-horas > [data-parte-firma-rechazada],

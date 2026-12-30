@@ -69,7 +69,7 @@
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-label', title);
     card.style.cssText =
-      'background:var(--surface,#fff);border-radius:16px;box-shadow:0 18px 50px rgba(15,28,23,.22);padding:20px;width:100%;max-width:520px';
+      'background:var(--surface,#fff);border-radius:16px;box-shadow:0 18px 50px rgba(15,28,23,.22);width:100%;max-width:520px';
     overlay.appendChild(card);
 
     // 🔴 SCRUM-1742 · LA TARJETA YA NO CRECE: TRES PISOS, Y SÓLO EL DE EN MEDIO SE DESPLAZA.
@@ -80,7 +80,7 @@
     // recuadro ocupando la pantalla no había por dónde tirar.
     //
     //   cabeza · el título (quién firma).
-    //   cuerpo · la pista, quién firma y el resumen. Es lo ÚNICO que se desplaza.
+    //   cuerpo · el resumen de lo que se firma, quién firma y la pista. Es lo ÚNICO que se desplaza.
     //   pie    · la confirmación, el recuadro, el aviso y los botones. Siempre a la vista.
     //
     // El alto lo pone `.firma-pad` en `styles.css` (la ventana menos el margen, con un suelo: por
@@ -92,146 +92,10 @@
       `<h3 class="firma-pad__titulo">${title}</h3>`;
     const cuerpo = document.createElement('div');
     cuerpo.className = 'firma-pad__cuerpo';
-    cuerpo.innerHTML =
-      (hint === null ? '' : `<p class="firma-pad__pista">${hint}</p>`);
     card.appendChild(cuerpo);
     const pie = document.createElement('div');
     pie.className = 'firma-pad__pie';
     card.appendChild(pie);
-
-    // ── SCRUM-300: quién firma, ANTES del recuadro ───────────────────────────
-    // ⚠️ EN OBRA EL CAMPO VA VACÍO, con la sugerencia como un CHIP DE UN TOQUE. Prerrellenarlo
-    // pondría en boca del firmante una declaración que no ha hecho: si firma el encargado y nadie
-    // lo corrige, guardaríamos un nombre falso — que se impugna y arrastra al documento entero.
-    // (La página pública de firma SÍ lo precarga, y no es una incoherencia: allí quien tiene el
-    // móvil en la mano es normalmente el cliente. Superficies distintas, riesgos distintos.)
-    // SCRUM-919 · cada documento puede traer SUS ayudas (el parte no habla del albarán).
-    const ROT = rotulos(), AYU = (opts && opts.ayudas) || ayudas(), CALS = calidades();
-    // Sin microcopy servida no se pinta nada: se firma como se firmaba antes de la 300.
-    const hayCopy = !!(ROT.firmadoPorNombre && CALS.length);
-    let nombreEl = null, otraEl = null;
-    if (firmante && hayCopy) {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'margin-bottom:12px';
-      const lab = document.createElement('label');
-      lab.setAttribute('for', 'sp-nombre');
-      lab.style.cssText = 'display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px';
-      lab.textContent = ROT.firmadoPorNombre;
-      wrap.appendChild(lab);
-      if (AYU.firmadoPorNombre) {
-        const ayuda = document.createElement('p');
-        ayuda.style.cssText = 'margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.45';
-        ayuda.textContent = AYU.firmadoPorNombre;
-        wrap.appendChild(ayuda);
-      }
-      nombreEl = document.createElement('input');
-      nombreEl.id = 'sp-nombre';
-      nombreEl.type = 'text';
-      nombreEl.autocomplete = 'name';
-      nombreEl.maxLength = 160; // tope del asesor: truncar un nombre legal en un documento firmado sale caro
-      nombreEl.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:10px';
-      wrap.appendChild(nombreEl);
-      cuerpo.appendChild(wrap);
-
-      // SCRUM-1742 · `firmante.nombreInicial`: el nombre con el que NACE el campo. Lo pasa SÓLO el
-      // pad del técnico, y sólo cuando el parte nombra a UN técnico (`parteDetailView.js`): es el
-      // usuario de la app y su nombre ya está escrito en el documento que firma. Se puede cambiar y
-      // borrar. Para el CLIENTE no se pasa nunca: ahí sigue mandando el aviso de arriba (SCRUM-300).
-      if (typeof firmante.nombreInicial === 'string' && firmante.nombreInicial.trim()) {
-        nombreEl.value = firmante.nombreInicial.trim();
-      }
-
-      if (firmante.sugerencia && AYU.chipNombreCliente) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.textContent = AYU.chipNombreCliente.replace('%s', firmante.sugerencia);
-        chip.style.cssText =
-          'min-height:44px;margin-top:8px;padding:8px 16px;font-size:14px;font-weight:600;font-family:inherit;color:#166534;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:999px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-        chip.addEventListener('click', () => {
-          nombreEl.value = firmante.sugerencia;
-          // Marca de que ese nombre lo pusimos NOSOTROS y no el profesional. Es lo que permite
-          // borrarlo si luego declara que firmó otra persona, sin tocar lo que él haya tecleado.
-          nombreEl.dataset.deSugerencia = '1';
-          chip.remove();
-          nombreEl.focus();
-          syncOk();
-        });
-        wrap.appendChild(chip);
-      }
-
-      // Teclear a mano deja de ser «sugerencia nuestra»: pasa a ser lo que él ha dicho.
-      nombreEl.addEventListener('input', () => {
-        delete nombreEl.dataset.deSugerencia;
-        syncOk();
-      });
-
-      // SCRUM-1229 · `firmante.sinCalidad`: el TÉCNICO del parte no declara «en calidad de qué».
-      // Es un empleado identificado, y darle esa ranura sería dejarle decir que firma en nombre
-      // del cliente (SCRUM-653 c.14494; `partes.routes.ts`, ruta `/firmar-tecnico`).
-      if (!firmante.sinCalidad) {
-        // En calidad de qué: SIN opción marcada por defecto, por la misma razón que el nombre, y
-        // porque el comentario de `firmadoPorCalidad` en `prisma/schema.prisma` lo dice.
-        const idLibre = (CALS.find((c) => c.libre) || {}).id;
-        const lista = document.createElement('div');
-        lista.setAttribute('role', 'radiogroup');
-        // SCRUM-1683 · la pregunta se LEE. Sólo iba en `aria-label`: quien mira veía seis opciones sueltas.
-        if (ROT.firmadoPorCalidad) {
-          const pregunta = document.createElement('p');
-          pregunta.id = 'sp-calidad-pregunta';
-          pregunta.className = 'firma-pad__pregunta';
-          pregunta.textContent = ROT.firmadoPorCalidad;
-          cuerpo.appendChild(pregunta);
-          lista.setAttribute('aria-labelledby', pregunta.id);
-        }
-        lista.style.cssText = 'display:flex;flex-direction:column;gap:2px;margin-bottom:12px';
-        CALS.forEach((c) => {
-          const fila = document.createElement('label');
-          fila.style.cssText = 'display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer';
-          const radio = document.createElement('input');
-          radio.type = 'radio';
-          radio.name = 'sp-calidad';
-          radio.value = c.id;
-          radio.style.cssText = 'width:20px;height:20px;accent-color:var(--brand,#16a34a);flex:none';
-          const txt = document.createElement('span');
-          txt.textContent = c.etiqueta;
-          fila.appendChild(radio);
-          fila.appendChild(txt);
-          lista.appendChild(fila);
-          if (c.libre) {
-            otraEl = document.createElement('input');
-            otraEl.type = 'text';
-            otraEl.maxLength = 120;
-            otraEl.hidden = true;
-            otraEl.setAttribute('aria-label', c.etiqueta);
-            otraEl.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:10px;margin:4px 0 4px 30px';
-            // «Otro» EXIGE su texto: la ranura sola no dice nada, así que el botón sigue bloqueado
-            // hasta que se escriba. Mismo criterio que el backend (`resolverCalidadFirmante`).
-            otraEl.addEventListener('input', () => syncOk());
-            lista.appendChild(otraEl);
-          }
-        });
-        lista.addEventListener('change', () => {
-          const sel = lista.querySelector('input[name="sp-calidad"]:checked');
-          if (otraEl) {
-            otraEl.hidden = !sel || sel.value !== idLibre;
-            if (!otraEl.hidden) otraEl.focus();
-          }
-          // 🔴 SCRUM-300: el nombre PRECARGADO se borra al cambiar de opción.
-          //
-          // Si el pro declara que firmó alguien que no es el cliente, dejar ahí el nombre del
-          // cliente que pusimos nosotros sellaría una declaración falsa —y encima con nuestra
-          // sugerencia como culpable—. Solo se borra si sigue siendo NUESTRA sugerencia intacta:
-          // lo que haya tecleado él no se toca nunca.
-          if (nombreEl && nombreEl.dataset.deSugerencia === '1' && sel && sel.value !== 'el_propio_cliente') {
-            nombreEl.value = '';
-            delete nombreEl.dataset.deSugerencia;
-            nombreEl.focus();
-          }
-          syncOk();
-        });
-        cuerpo.appendChild(lista);
-      }
-    }
 
     // ═════════════════════════════════════════════════════════════════════════════════════
     // SCRUM-466 · EL ALBARÁN, ENCIMA DEL RECUADRO Y EN LA MISMA PANTALLA
@@ -245,6 +109,9 @@
     // recuadro debajo, a la vez. Es lo que hace defendible el «lo vio» — estaba mirándolo
     // mientras firmaba.
     //
+    // SCRUM-1762bw · Y LO PRIMERO DEL CUERPO. Iba el último: a 390×844 la hoja se abría sin enseñar ni
+    // una línea, y quien firma tiene el móvil de otro en la mano y no sabe que hay que bajar.
+    //
     // 🔴 SIN IMPORTES. NINGUNO: ni unitario, ni de línea, ni total. **Un albarán no lleva
     // importes** (regla del producto, fundador 11-ago-2026), y el motivo no es de maquetación:
     // quien firma en obra no es necesariamente quien acordó el precio —un inquilino, un
@@ -252,13 +119,14 @@
     // acuse de «esto se ha hecho» en una aceptación de precio de alguien sin autoridad sobre él.
     // Hay guard que lo vigila con un albarán VALORADO, que es donde es fácil que se cuele.
     const alb = (opts && opts.albaran) || null;
+    let resumen = null, rotuloNombre = null;
     if (alb) {
-      const resumen = document.createElement('div');
+      resumen = document.createElement('div');
       resumen.className = 'firma-albaran';
       resumen.setAttribute('data-firma-albaran', '1');
       resumen.style.cssText =
         'border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;' +
-        'background:var(--surface-2,#f8f9f7);max-height:38vh;overflow:auto';
+        'background:var(--surface-2,#f8f9f7)';
 
       const cab = document.createElement('div');
       cab.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5';
@@ -317,6 +185,152 @@
         resumen.appendChild(tabla);
       });
       cuerpo.appendChild(resumen);
+    }
+
+    // ── SCRUM-300: quién firma, ANTES del recuadro ───────────────────────────
+    // ⚠️ EN OBRA EL CAMPO VA VACÍO, con la sugerencia como un CHIP DE UN TOQUE. Prerrellenarlo
+    // pondría en boca del firmante una declaración que no ha hecho: si firma el encargado y nadie
+    // lo corrige, guardaríamos un nombre falso — que se impugna y arrastra al documento entero.
+    // (La página pública de firma SÍ lo precarga, y no es una incoherencia: allí quien tiene el
+    // móvil en la mano es normalmente el cliente. Superficies distintas, riesgos distintos.)
+    // SCRUM-919 · cada documento puede traer SUS ayudas (el parte no habla del albarán).
+    const ROT = rotulos(), AYU = (opts && opts.ayudas) || ayudas(), CALS = calidades();
+    // Sin microcopy servida no se pinta nada: se firma como se firmaba antes de la 300.
+    const hayCopy = !!(ROT.firmadoPorNombre && CALS.length);
+    let nombreEl = null, otraEl = null;
+    if (firmante && hayCopy) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'margin-bottom:12px';
+      const lab = document.createElement('label');
+      lab.setAttribute('for', 'sp-nombre');
+      lab.style.cssText = 'display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px';
+      lab.textContent = ROT.firmadoPorNombre;
+      wrap.appendChild(lab);
+      rotuloNombre = lab;
+      nombreEl = document.createElement('input');
+      nombreEl.id = 'sp-nombre';
+      nombreEl.type = 'text';
+      nombreEl.autocomplete = 'name';
+      nombreEl.maxLength = 160; // tope del asesor: truncar un nombre legal en un documento firmado sale caro
+      nombreEl.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:10px';
+      wrap.appendChild(nombreEl);
+      cuerpo.appendChild(wrap);
+
+      // SCRUM-1742 · `firmante.nombreInicial`: el nombre con el que NACE el campo. Lo pasa SÓLO el
+      // pad del técnico, y sólo cuando el parte nombra a UN técnico (`parteDetailView.js`): es el
+      // usuario de la app y su nombre ya está escrito en el documento que firma. Se puede cambiar y
+      // borrar. Para el CLIENTE no se pasa nunca: ahí sigue mandando el aviso de arriba (SCRUM-300).
+      if (typeof firmante.nombreInicial === 'string' && firmante.nombreInicial.trim()) {
+        nombreEl.value = firmante.nombreInicial.trim();
+      }
+
+      if (firmante.sugerencia && AYU.chipNombreCliente) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.textContent = AYU.chipNombreCliente.replace('%s', firmante.sugerencia);
+        chip.style.cssText =
+          'min-height:44px;margin-top:8px;padding:8px 16px;font-size:14px;font-weight:600;font-family:inherit;color:#166534;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:999px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        chip.addEventListener('click', () => {
+          nombreEl.value = firmante.sugerencia;
+          // Marca de que ese nombre lo pusimos NOSOTROS y no el profesional. Es lo que permite
+          // borrarlo si luego declara que firmó otra persona, sin tocar lo que él haya tecleado.
+          nombreEl.dataset.deSugerencia = '1';
+          chip.remove();
+          nombreEl.focus();
+          syncOk();
+        });
+        wrap.appendChild(chip);
+      }
+      // SCRUM-1762bw · debajo de la casilla: entre el rótulo y ella la empujaba tres renglones, fuera de la vista.
+      if (AYU.firmadoPorNombre) {
+        const ayuda = document.createElement('p');
+        ayuda.id = 'sp-nombre-ayuda';
+        ayuda.className = 'firma-pad__ayuda';
+        ayuda.textContent = AYU.firmadoPorNombre;
+        nombreEl.setAttribute('aria-describedby', ayuda.id);
+        wrap.appendChild(ayuda);
+      }
+
+      // Teclear a mano deja de ser «sugerencia nuestra»: pasa a ser lo que él ha dicho.
+      nombreEl.addEventListener('input', () => {
+        delete nombreEl.dataset.deSugerencia;
+        syncOk();
+      });
+
+      // SCRUM-1229 · `firmante.sinCalidad`: el TÉCNICO del parte no declara «en calidad de qué».
+      // Es un empleado identificado, y darle esa ranura sería dejarle decir que firma en nombre
+      // del cliente (SCRUM-653 c.14494; `partes.routes.ts`, ruta `/firmar-tecnico`).
+      if (!firmante.sinCalidad) {
+        // En calidad de qué: SIN opción marcada por defecto, por la misma razón que el nombre, y
+        // porque el comentario de `firmadoPorCalidad` en `prisma/schema.prisma` lo dice.
+        const idLibre = (CALS.find((c) => c.libre) || {}).id;
+        const lista = document.createElement('div');
+        lista.setAttribute('role', 'radiogroup');
+        // SCRUM-1683 · la pregunta se LEE. Sólo iba en `aria-label`: quien mira veía seis opciones sueltas.
+        if (ROT.firmadoPorCalidad) {
+          const pregunta = document.createElement('p');
+          pregunta.id = 'sp-calidad-pregunta';
+          pregunta.className = 'firma-pad__pregunta';
+          pregunta.textContent = ROT.firmadoPorCalidad;
+          cuerpo.appendChild(pregunta);
+          lista.setAttribute('aria-labelledby', pregunta.id);
+        }
+        lista.className = 'firma-pad__calidades'; // SCRUM-1762bw · de dos en dos: en columna eran 274 px
+        CALS.forEach((c) => {
+          const fila = document.createElement('label');
+          fila.className = 'firma-pad__calidad';
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'sp-calidad';
+          radio.value = c.id;
+          radio.style.cssText = 'width:20px;height:20px;accent-color:var(--brand,#16a34a);flex:none';
+          const txt = document.createElement('span');
+          txt.textContent = c.etiqueta;
+          fila.appendChild(radio);
+          fila.appendChild(txt);
+          lista.appendChild(fila);
+          if (c.libre) {
+            otraEl = document.createElement('input');
+            otraEl.type = 'text';
+            otraEl.maxLength = 120;
+            otraEl.hidden = true;
+            otraEl.setAttribute('aria-label', c.etiqueta);
+            otraEl.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:10px';
+            // «Otro» EXIGE su texto: la ranura sola no dice nada, así que el botón sigue bloqueado
+            // hasta que se escriba. Mismo criterio que el backend (`resolverCalidadFirmante`).
+            otraEl.addEventListener('input', () => syncOk());
+            lista.appendChild(otraEl);
+          }
+        });
+        lista.addEventListener('change', () => {
+          const sel = lista.querySelector('input[name="sp-calidad"]:checked');
+          if (otraEl) {
+            otraEl.hidden = !sel || sel.value !== idLibre;
+            if (!otraEl.hidden) otraEl.focus();
+          }
+          // 🔴 SCRUM-300: el nombre PRECARGADO se borra al cambiar de opción.
+          //
+          // Si el pro declara que firmó alguien que no es el cliente, dejar ahí el nombre del
+          // cliente que pusimos nosotros sellaría una declaración falsa —y encima con nuestra
+          // sugerencia como culpable—. Solo se borra si sigue siendo NUESTRA sugerencia intacta:
+          // lo que haya tecleado él no se toca nunca.
+          if (nombreEl && nombreEl.dataset.deSugerencia === '1' && sel && sel.value !== 'el_propio_cliente') {
+            nombreEl.value = '';
+            delete nombreEl.dataset.deSugerencia;
+            nombreEl.focus();
+          }
+          syncOk();
+        });
+        cuerpo.appendChild(lista);
+      }
+    }
+
+    // SCRUM-1762bw · la pista habla del recuadro, así que va la última: encima tapaba lo que se firma.
+    if (hint !== null) {
+      const pista = document.createElement('p');
+      pista.className = 'firma-pad__pista';
+      pista.innerHTML = hint;
+      cuerpo.appendChild(pista);
     }
 
     // SCRUM-307 · `alb.aviso`: algo que quien firma tiene que saber ANTES de trazar (en el parte, que hay un
@@ -403,10 +417,10 @@
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       canvas.setPointerCapture(e.pointerId);
-      // SCRUM-1742 · AL EMPEZAR EL TRAZO, LO QUE SE FIRMA ESTÁ DELANTE. El resumen es lo último del
-      // cuerpo, así que llevarlo al final lo deja pegado encima del recuadro (SCRUM-466: «el albarán
-      // arriba y el recuadro debajo, a la vez»). El recuadro no se mueve: vive en el pie.
-      if (alb) cuerpo.scrollTop = cuerpo.scrollHeight;
+      // SCRUM-1742 · AL EMPEZAR EL TRAZO, LO QUE SE FIRMA ESTÁ DELANTE (SCRUM-466: «el albarán arriba y
+      // el recuadro debajo, a la vez»). El resumen es lo primero del cuerpo (SCRUM-1762bw), así que se
+      // vuelve arriba. El recuadro no se mueve: vive en el pie.
+      if (alb) cuerpo.scrollTop = 0;
       drawing = true;
       const p = pos(e);
       ctx.beginPath();
@@ -607,7 +621,84 @@
     });
 
     document.body.appendChild(overlay);
+    if (resumen) acortarResumen({ cuerpo, resumen, rotuloNombre, nombreEl });
     return { close };
+  }
+
+  // SCRUM-1762bw · PENDIENTE DE FIRMA: `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
+  const TEXTO_VER_TODO = 'Ver todo lo que se firma ({n} más)';
+
+  /**
+   * SCRUM-1762bw · UN RESUMEN LARGO NO EMPUJA FUERA LO DEMÁS. Si no cabe, enseña el principio y un botón que
+   * dice cuántas filas faltan y las abre todas. Se MIDE, no se cuenta: el sitio depende del móvil y de lo largo
+   * que sea cada concepto. Lo tapado sigue en la hoja; aquí no se decide nada de lo que se guarda ni se sella.
+   *
+   * · Primero se recogen las líneas y los datos del parte, quedando tres de cada, hasta que se vea la casilla
+   *   del nombre.
+   * · En un móvil bajo no basta: siguen los demás datos y la tercera línea hasta que se lea «Nombre de quien
+   *   firma», para que se note que debajo hay más. La segunda sólo se recoge si el resumen no cabe, y una
+   *   línea —o un dato, si no hay líneas— queda siempre.
+   *
+   * Sin medidas (un banco sin navegador) no se recoge nada: se enseña todo, que es el lado bueno.
+   */
+  function acortarResumen({ cuerpo, resumen, rotuloNombre, nombreEl }) {
+    if (!cuerpo.clientHeight) return;
+    const seVe = (el) => el.getBoundingClientRect().bottom <= cuerpo.getBoundingClientRect().bottom + 0.5;
+    const casilla = nombreEl || resumen, rotulo = rotuloNombre || resumen;
+    if (seVe(casilla)) return;
+
+    const lineas = [...resumen.querySelectorAll('tr')].map((tr) => [tr]);
+    const datos = [...resumen.querySelectorAll('dt')].map((dt) => [dt, dt.nextElementSibling]);
+    const MINIMO = 3;
+    const tapadas = [];
+    const poner = (fila, tapada) => {
+      fila.forEach((el) => { el.hidden = tapada; });
+      if (ficha) ficha.hidden = datos.every(([dt]) => dt.hidden);
+      // Un bloque del parte sin ninguna línea a la vista no deja su rótulo suelto.
+      const tabla = fila[0].closest('table');
+      if (!tabla) return;
+      tabla.hidden = [...tabla.querySelectorAll('tr')].every((tr) => tr.hidden);
+      const grupo = tabla.previousElementSibling;
+      if (grupo && grupo.hasAttribute('data-firma-grupo')) grupo.hidden = tabla.hidden;
+    };
+    const ficha = resumen.querySelector('dl');
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'firma-pad__ver-todo';
+    boton.setAttribute('data-firma-ver-todo', '');
+    const decir = () => { boton.textContent = TEXTO_VER_TODO.replace('{n}', tapadas.length); };
+    const recoger = (filas, hastaVer) => {
+      for (const fila of filas.reverse()) {
+        if (seVe(hastaVer)) return;
+        poner(fila, true);
+        tapadas.push(fila);
+        decir();
+      }
+    };
+    decir();
+    resumen.appendChild(boton);
+    recoger(lineas.slice(MINIMO), casilla);
+    recoger(datos.slice(MINIMO), casilla);
+    recoger(datos.slice(lineas.length ? 0 : 1, MINIMO), rotulo);
+    recoger(lineas.slice(2, MINIMO), rotulo);
+    recoger(lineas.slice(1, 2), resumen);
+
+    const abrir = () => {
+      tapadas.forEach((fila) => poner(fila, false));
+      boton.remove();
+    };
+    // El botón ocupa más que una línea: por una sola no compensa, si con ella se sigue leyendo lo de abajo.
+    if (tapadas.length < 2) {
+      abrir();
+      if (!tapadas.length || seVe(rotulo)) return;
+      poner(tapadas[0], true);
+      resumen.appendChild(boton);
+    }
+    boton.addEventListener('click', () => {
+      abrir();
+      resumen.tabIndex = -1; // el botón que tenía el foco ya no está: se queda en lo que acaba de abrir
+      resumen.focus({ preventScroll: true });
+    });
   }
 
   /**
