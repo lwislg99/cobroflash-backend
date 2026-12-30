@@ -109,7 +109,7 @@ if (typeof window !== 'undefined') {
 const TEXTO_COPIA_SIN_ENVIAR = 'El cliente todavía no tiene su copia. Envíasela por WhatsApp.'; // APROBADO · SCRUM-1460 comentario 18330
 const TEXTO_COPIA_SIN_WHATSAPP = 'No podemos enviarle la copia por WhatsApp a este cliente. Descarga el PDF para dársela.'; // APROBADO · SCRUM-1460 comentario 18330
 const TEXTO_COPIA_NO_LLEGO_POR_EL_TOPE = 'La copia firmada no le llegó a tu cliente: ese día ya había recibido el máximo de mensajes. Envíasela por WhatsApp o descarga el PDF.'; // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439)
-const TEXTO_COPIA_NO_SE_SABE = 'No hemos podido comprobar si tu cliente tiene su copia firmada. Vuelve a abrir el albarán.'; // SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-no-se-sabe-de-la-copia.md
+const TEXTO_COPIA_NO_SE_SABE = 'No hemos podido comprobar si tu cliente tiene su copia firmada. Vuelve a abrir el albarán.'; // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25441)
 
 /**
  * El recordatorio de la copia que toca en esta ficha, o `null`. PURO: ni DOM ni red.

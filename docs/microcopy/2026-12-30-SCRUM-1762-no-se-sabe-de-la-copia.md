@@ -1,6 +1,6 @@
 # No se ha podido comprobar si el cliente tiene su copia firmada
 
-**SIN APROBAR.** Aplicado en el código y pendiente de firma. SCRUM-1762bu.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-30 — SCRUM-1762 comentario 25441.
 
 > No hemos podido comprobar si tu cliente tiene su copia firmada. Vuelve a abrir el albarán.
 

@@ -1889,7 +1889,7 @@ Cuando el cliente firma en remoto, YaQu le manda su copia sola. Si no salía, el
 
 El operario lo ve igual que el jefe: ya tiene el botón de enviar la copia. No cambia el tope, no hay envíos nuevos ni reintentos, ni cambios de esquema.
 
-**Textos:** el del máximo, firmado (SCRUM-1762 c.25439). «No hemos podido comprobar…» está SIN APROBAR:
+**Textos:** el del máximo, firmado (SCRUM-1762 c.25439). «No hemos podido comprobar…», firmado (c.25441):
 `docs/microcopy/2026-12-30-SCRUM-1762-no-se-sabe-de-la-copia.md`.
 
 **Límites**
