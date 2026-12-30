@@ -2038,3 +2038,28 @@ con los avisos de las líneas. Lo que sí se guardó, y los reintentos que nadie
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs
+
+# SCRUM-1762cb · «Ir» a «Añade tu logo» enseña el botón de subirlo
+
+**Medido contra:** `origin/main` = `b667791ad2cff50edc7ff5a812a3a8bb0da42740` · 2026-12-30T11:17:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762cb-ir-al-logo.test.mjs`
+
+El logo guarda su valor en un campo oculto, y a algo oculto no se puede llevar la vista: «Ir» abría Marca y se quedaba arriba. Medido en Edge,
+con la tarjeta que llega después por encima:
+
+| Paso de la lista del Inicio | Ancho | Antes | Ahora |
+|---|---|---|---|
+| Añade tu logo | 390 | «Subir logo» a 1.084 px, fuera de la vista | a la vista, a 395 |
+| Añade tu logo | 1280 | abajo del todo, a 716 de 800 | centrado, a 372 |
+| Configura cómo cobras · Enlace de reseñas | los dos | a la vista | igual |
+
+Son los tres pasos que van a un campo, y solo el del logo está oculto. La prueba lee la lista de verdad: un paso nuevo con el campo oculto cae.
+`settingsView.js` no se toca.
+
+**Queda fuera**
+- «Importe total: 219.64.» en Informes, sin € y con punto: el texto lo escribe el servidor (`librosAeat.ts`), va también en el CSV del libro y lo
+  fijan dos pruebas (`scrum426-libro-recibidas` y `scrum1040-pantalla-facturas-recibidas`). Sin tocar, a la espera de decisión.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762cb-ir-al-logo.test.mjs
