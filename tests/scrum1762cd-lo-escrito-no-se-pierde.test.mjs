@@ -75,7 +75,8 @@ test('SCRUM-1762cd A① · el texto de una foto que no se guarda se queda, con e
   for (const fallo of [no(500, 'internal'), no(503, 'tiempo_agotado'), sinRed()]) {
     const s = servidor(); const f = await movil(s).abrir();
     s.fallo = fallo;
-    const traidos = []; Object.getPrototypeOf(f.c).scrollIntoView = function (o) { traidos.push([attr(this, 'data-parte-fotos-aviso'), o.block]); };
+    const traidos = []; const crear = f.b.ctx.document.createElement;
+    f.b.ctx.document.createElement = function (que) { const n = crear.call(this, que); n.scrollIntoView = (o) => { traidos.push([attr(n, 'data-parte-fotos-aviso'), o.block]); }; return n; };
     await f.escribir('data-parte-foto-texto', '501', 'Después');
     assert.deepEqual(traidos, [['501', 'nearest']], '🔴 el aviso se queda fuera de la vista');
     assert.equal(f.texto('501'), 'Después', '🔴 hay que volver a escribirlo');

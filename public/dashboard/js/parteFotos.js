@@ -419,7 +419,14 @@
       var previo = foto && foto.querySelector('[data-parte-fotos-aviso]');
       if (previo) previo.remove();
       var casilla = foto && foto.querySelector('[data-parte-foto-texto]');
-      if (casilla && frase) casilla.insertAdjacentHTML('afterend', '<p class="parte-fotos-aviso" data-parte-fotos-aviso="' + esc(id) + '" role="alert">' + esc(frase) + '</p>');
+      if (casilla && frase) {
+        var dicho = document.createElement('p');
+        dicho.className = 'parte-fotos-aviso';
+        dicho.setAttribute('role', 'alert');
+        dicho.setAttribute('data-parte-fotos-aviso', id);
+        dicho.textContent = frase;
+        casilla.insertAdjacentElement('afterend', dicho);
+      }
       return !!casilla;
     };
     /** De uno en uno: lo que se escriba mientras viaja sale detrás, y manda lo último. */
