@@ -42,6 +42,7 @@ const SHELL = [
   '/dashboard/js/contacto.js',
   '/dashboard/js/modalHeader.js', // SCRUM-446
   '/dashboard/js/ventanaYAtras.js', // SCRUM-1762bm
+  '/dashboard/js/vueltaAlSitio.js', // SCRUM-1762bx
   '/dashboard/js/confirmarEnvio.js', // SCRUM-1907b (S2): confirmación de envío con destinatario
   '/dashboard/js/switchFormaJuridica.js', // SCRUM-574
   '/dashboard/js/filtroClientes.js', // SCRUM-581
