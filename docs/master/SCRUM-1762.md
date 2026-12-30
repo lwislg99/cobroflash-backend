@@ -2102,3 +2102,27 @@ Son los tres pasos que van a un campo, y solo el del logo está oculto. La prueb
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762cb-ir-al-logo.test.mjs
+
+# SCRUM-1762cc · El aviso de un campo del parte que no se guarda, pegado a su campo
+
+**Medido contra:** `origin/main` = `6a851002bce8d969700a652a8310f636b9ff685f` · 2026-12-30T12:35:10Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762cc-el-aviso-pegado-a-su-campo.test.mjs`
+
+El aviso se colgaba al final del apartado, y en «Obra y referencia» hay dos campos: a 390 el de «Dirección de la obra» salía debajo de «REF».
+Medido en Edge, haciendo fallar uno a uno los nueve campos del parte a 390, 600 y 1280:
+
+| Campo que no se guarda | Ancho | Antes | Ahora |
+|---|---|---|---|
+| Dirección de la obra | 390 | a 84 px, debajo de REF | a 10 px, entre su casilla y REF |
+| Dirección de la obra · REF | 600 y 1280 | los dos en el mismo sitio, a todo lo ancho bajo la fila | cada uno en su columna, debajo del suyo |
+| REF · técnicos · notas | 390 | debajo del suyo | igual (a 10 px en vez de a 8) |
+| Tipo · entrada · salida · desplazamientos · kilómetros | los tres | debajo del suyo; los que van de dos en dos, con su nombre | igual |
+
+Con dos campos por fila el aviso no mueve al vecino. Mismo texto. Albarán y trabajo no avisan así: sus hojas tienen un solo aviso arriba, no uno por campo.
+
+**Queda fuera**
+- La caja de elegir entre dos versiones de un dato sigue al final del apartado: ya dice de qué campo es.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762cc-el-aviso-pegado-a-su-campo.test.mjs

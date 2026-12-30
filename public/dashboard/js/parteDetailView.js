@@ -3773,7 +3773,12 @@
       aviso.setAttribute('data-de-que-casilla', ROTULO_DEL_CAMPO[nombre]);
       var trasEl = contenedor.querySelector('[data-parte-campo-no-guardado="' + (nombre === 'salida' ? 'entrada' : nombre === 'kilometros' ? 'desplazamientos' : '') + '"]') || pareja;
       trasEl.insertAdjacentElement('afterend', aviso);
-    } else paso.appendChild(aviso);
+    } else {
+      // SCRUM-1762cc · pegado a SU campo: al final del paso, a 390 el de «Dirección de la obra» caía debajo de «REF».
+      var suCampo = casilla.closest('.parte-datos') && casilla.closest('.parte-campo');
+      if (suCampo) { aviso.style.marginTop = ''; suCampo.insertAdjacentElement('afterend', aviso); } // el hueco es el de la rejilla
+      else paso.appendChild(aviso);
+    }
     if (!solo && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'nearest' });
   }
 
