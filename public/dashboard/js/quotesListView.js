@@ -392,7 +392,7 @@ function renderQuotesListView(container) {
           } catch (err) {
             btnApprove.disabled = false;
             btnApprove.textContent = "✓ Aprobar";
-            setError(fraseDelPais('No se pudo aprobar el presupuesto.', 'No se pudo aprobar la cotización.')); // SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md, 4
+            setError(fraseDelPais('No se pudo aprobar el presupuesto.', 'No se pudo aprobar la cotización.')); // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 4
           }
         });
         tdActionsDiv.appendChild(btnApprove);

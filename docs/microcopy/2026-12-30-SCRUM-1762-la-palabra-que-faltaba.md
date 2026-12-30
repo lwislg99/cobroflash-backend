@@ -1,6 +1,6 @@
 # La palabra que faltaba: siete frases que decían «cotización» en España
 
-**SIN APROBAR.** Aplicados en el código y pendientes de firma. SCRUM-1762bt.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-30 — SCRUM-1762 comentario 25439.
 
 Cambian donde el menú dice «Presupuestos» (España y Argentina). En México, Colombia, Perú y Chile se quedan como están hoy.
 

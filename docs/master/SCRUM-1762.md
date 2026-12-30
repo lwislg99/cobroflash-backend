@@ -1819,7 +1819,7 @@ Sigue a SCRUM-1762br. Medido en Chromium con el panel entero, datos inventados y
 
 Sin saber el país se dice lo de hoy.
 
-**Textos:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md`, SIN APROBAR.
+**Textos:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md`, firmados (SCRUM-1762 c.25439).
 
 **Medido y no construido: la copia firmada del albarán que no sale por el tope diario**
 - La firma en remoto manda la copia al cliente (`albaranPublic.routes.ts`) y tira el resultado. Si topó con el máximo de mensajes al día, el profesional no se entera.

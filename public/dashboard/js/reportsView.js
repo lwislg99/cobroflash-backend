@@ -1283,7 +1283,7 @@ function renderFunnel(card, data) {
   }
 }
 
-// SCRUM-1762bt · dos textos SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md, 6 y 7
+// SCRUM-1762bt · dos textos APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 6 y 7
 function renderServices(card, data) {
   const services = (data && data.services) || [];
   card.innerHTML = `

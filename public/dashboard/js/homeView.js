@@ -1072,7 +1072,7 @@ function openQuickQuoteModal(prefill) {
           </div>
         </div>
 
-        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 4. SCRUM-1762bt · rótulo SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md, 1 -->
+        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 4. SCRUM-1762bt · rótulo APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 1 -->
         <div class="field">
           <label class="qq-flabel">${fraseDelPais('¿Cómo quieres hacer el presupuesto?', '¿Cómo quieres cotizar?')}</label>
           <div class="qq-mode" role="tablist" aria-label="Modo de ${esc(palabraDelPresupuestoQq())}">
