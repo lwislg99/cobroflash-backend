@@ -2157,3 +2157,36 @@ lo que no se guardó. Sin textos nuevos.
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762cd-lo-escrito-no-se-pierde.test.mjs
+
+# SCRUM-1762ce · Al corregir un tiempo se guarda la hora entera, y el botón que se pulsa detrás hace lo suyo
+
+**Medido contra:** `origin/main` = `aeaaa893eea73dd29b9833c49df8d3a0b7777e74` · 2026-12-30T14:44:53Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ce-la-hora-entera.test.mjs`
+
+Medido en Edge a 390 y a 1280, tecleando cifra a cifra y con YaQu contestando entre 20 y 700 ms:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Teclear «11:45» en el fin | sale 11:00 con el «11»; si YaQu contesta pronto, el editor se cierra y se queda 11:00 o 11:04 | sale una vez, 11:45, y no se cierra mientras se escribe |
+| Escribir la hora y pulsar «Seguir trabajando», «Quitar», «Añadir» o «Parar» | sale el cambio y el botón no hace nada | sale el cambio y después lo del botón, una vez |
+| Lo mismo, y que el cambio falle | se dice, y el botón no hace nada | el botón hace lo suyo, se dice y lo escrito sigue en su casilla |
+| Escribir en «Añadir tiempo a mano» mientras viaja otro cambio | se vacía y se cierra | sigue como estaba |
+
+**Las dos causas.** La casilla avisa con la primera cifra que ya hace una hora, eso se mandaba, y la respuesta pintaba la sección de nuevo. Y el botón se tiraba
+si había un cambio en marcha; con respuestas muy rápidas, además, la sección se repintaba entre apretar y soltar y el toque caía en el vacío.
+
+**Cuándo sale ahora.** Al salir de la casilla, al pulsar un botón del tiempo, al dejar la app, o a los dos segundos de no tocarla (el selector de hora del móvil
+puede no dejarla). Mientras tanto está en este móvil. Lo que haya que pintar espera a que se salga de la casilla o se levante el dedo.
+
+«Entrada» y «Salida» mandan cada cifra, pero no se repintan al guardar y la última gana: no pierden nada, y no se han tocado. Sin textos nuevos.
+
+En el catálogo de `scrum1762cd` se han puesto al día los trozos de código que ya no están y se ha quitado uno, el de una espera que ya no existe. Ninguna
+aserción cambia.
+
+**Queda fuera**
+- El tiempo A MANO que falla y se sale del parte: sigue pendiente de decisión (SCRUM-1762cd).
+- «Parar» apunta la hora al salir él, no al tocarlo: si espera a un cambio, se retrasa lo que tarde ese cambio.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762ce-la-hora-entera.test.mjs

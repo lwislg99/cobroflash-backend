@@ -3911,6 +3911,68 @@
     return 't-' + Date.now().toString(36) + '-' + azar() + azar();
   }
 
+  // SCRUM-1762ce · MIENTRAS SE ESCRIBE UNA HORA, NADA SE LA REPINTA. Una casilla de hora avisa con la primera cifra que ya hace una hora («11» es
+  // 11:00), y la respuesta a eso cerraba el editor con el resto por teclear. Lo que haya que pintar se pinta al salir de la casilla, al levantar el
+  // dedo (repintar entre apretar y soltar se come el botón) o cuando acaba lo que está en marcha.
+  var TIEMPO_A_LA_VISTA = null;
+  var TIEMPOS_EN_MARCHA = {}; // por cuenta y parte: lo comparten las secciones que se vayan pintando de ese parte
+  var DEDO_PUESTO = false;
+  var MANDAR_SIN_SALIR_MS = 2000; // el selector de hora del móvil puede no dejar la casilla
+  var LO_DE_A_MANO = ['[data-a-mano-de]', '[data-a-mano-a]', '[data-a-mano-h]', '[data-a-mano-min]', '[data-a-mano-dia]'];
+  function laMarchaDelTiempo(parteId) {
+    var clave = cuentaDeAhora() + ':' + parteId;
+    if (!TIEMPOS_EN_MARCHA[clave]) TIEMPOS_EN_MARCHA[clave] = { porMandar: {}, viajando: null, mandando: null, esperando: 0, mandarYa: null };
+    return TIEMPOS_EN_MARCHA[clave];
+  }
+  function casillaDeTiempoEnUso(seccion) {
+    var foco = document.activeElement;
+    if (!foco || !foco.closest || foco.closest('[data-parte-tiempo]') !== seccion) return null;
+    return foco.tagName === 'SELECT' || (foco.tagName === 'INPUT' && foco.getAttribute('type') !== 'radio') ? foco : null;
+  }
+  function hayQueEsperarParaPintar(v) {
+    return DEDO_PUESTO || v.marcha.esperando > 0 || Object.keys(v.marcha.porMandar).length > 0 || !!casillaDeTiempoEnUso(v.seccion);
+  }
+  function pintarElTiempoQueSeDebe() {
+    var v = TIEMPO_A_LA_VISTA;
+    if (!v || !v.debe || hayQueEsperarParaPintar(v)) return;
+    var pintar = v.debe;
+    var luego = v.luego;
+    v.debe = null;
+    pintar();
+    if (luego) luego();
+  }
+  var ESCUCHANDO_EL_DEDO = false;
+  function escucharElDedoYLaSalida() {
+    if (ESCUCHANDO_EL_DEDO || !document.addEventListener) return;
+    ESCUCHANDO_EL_DEDO = true;
+    var tope = null;
+    var soltar = function () { clearTimeout(tope); DEDO_PUESTO = false; pintarElTiempoQueSeDebe(); };
+    var enSeguida = function (ms) { clearTimeout(tope); tope = setTimeout(soltar, ms); if (tope && tope.unref) tope.unref(); };
+    document.addEventListener('pointerdown', function () { DEDO_PUESTO = true; enSeguida(3000); }, true);
+    document.addEventListener('pointerup', function () { enSeguida(80); }, true); // el toque llega como clic un momento después
+    document.addEventListener('pointercancel', function () { enSeguida(0); }, true);
+    document.addEventListener('click', function () { DEDO_PUESTO = false; enSeguida(0); }, true);
+    // Cerrar la app, o irse a otra, con el cursor en la casilla: sale ya. Si no llega, queda en el móvil.
+    var salir = function () { Object.keys(TIEMPOS_EN_MARCHA).forEach(function (k) { if (TIEMPOS_EN_MARCHA[k].mandarYa) TIEMPOS_EN_MARCHA[k].mandarYa(true); }); };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') salir(); });
+    if (window.addEventListener) window.addEventListener('pagehide', salir);
+  }
+  /** Lo que hay en «Añadir tiempo a mano», para que un repintado que no es suyo no se lo lleve. */
+  function loDeAMano(seccion) {
+    var caja = seccion.querySelector('[data-tramo-a-mano]');
+    if (!caja) return null;
+    var rango = seccion.querySelector('[data-a-mano-modo="rango"]');
+    return { abierto: caja.open === true, rango: !!(rango && rango.checked), valores: LO_DE_A_MANO.map(function (s) { return (seccion.querySelector(s) || {}).value; }) };
+  }
+  function ponerLoDeAMano(seccion, lo) {
+    var caja = seccion.querySelector('[data-tramo-a-mano]');
+    if (!caja || !lo) return;
+    if (lo.abierto) caja.open = true;
+    var modo = seccion.querySelector('[data-a-mano-modo="' + (lo.rango ? 'rango' : 'rato') + '"]');
+    if (lo.rango && modo) modo.checked = true;
+    LO_DE_A_MANO.forEach(function (s, i) { var x = seccion.querySelector(s); if (x && lo.valores[i] !== undefined) x.value = lo.valores[i]; });
+  }
+
   /** La sección del tiempo con la vista que acaba de dar el servidor. También la usa el dictado (SCRUM-1682). */
   function repintarElTiempo(contenedor, parte, parteId, pedir, tiempo) {
     alDiaLaCopia(parte, { tiempo: tiempo });
@@ -3921,6 +3983,10 @@
     if (!seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca · la sección que haya es de otro parte
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
+    var v = TIEMPO_A_LA_VISTA && TIEMPO_A_LA_VISTA.seccion === seccion ? TIEMPO_A_LA_VISTA : null;
+    if (v && hayQueEsperarParaPintar(v)) { v.debe = function () { pintarOtraVezElTiempo(contenedor, parte, parteId, pedir); }; return; } // SCRUM-1762ce
+    var aMano = loDeAMano(seccion);
+    if (v && v.aMano.entro === JSON.stringify(aMano)) { v.aMano.entro = null; aMano = null; } // ya está arriba, con los demás
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
     var molde = document.createElement('div');
     molde.innerHTML = pintarTiempo(parte, editable);
@@ -3936,12 +4002,13 @@
       var s = contenedor.querySelector('[data-parte-campo="salida"]');
       hueco.innerHTML = pintarDuracion(e ? e.value : parte.entrada, s ? s.value : parte.salida, editable, callada);
     }
-    atarElTiempo(contenedor, parte, parteId, pedir);
+    if (nueva) ponerLoDeAMano(nueva, aMano);
+    atarElTiempo(contenedor, parte, parteId, pedir, v);
     if (!elTiempoImpideFirmar(parte)) quitarPararJuntoAlAviso(contenedor); // SCRUM-2198ad
     decirElParoDondeSePulso(contenedor, parte); // SCRUM-2198af
   }
 
-  function atarElTiempo(contenedor, parte, parteId, pedir) {
+  function atarElTiempo(contenedor, parte, parteId, pedir, deAntes) {
     if (relojDelTiempo) { clearInterval(relojDelTiempo); relojDelTiempo = null; }
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
@@ -3950,11 +4017,32 @@
 
     var repintar = function (tiempo) { repintarElTiempo(contenedor, parte, parteId, pedir, tiempo); };
 
+    var marcha = laMarchaDelTiempo(parteId);
+    // `rechazado`: lo que YaQu no ha querido, a la vista mientras se siga aquí. `aMano`: el envío que no se sabe si entró.
+    var v = TIEMPO_A_LA_VISTA = { seccion: seccion, marcha: marcha, debe: null, luego: null, rechazado: (deAntes && deAntes.rechazado) || {}, aMano: (deAntes && deAntes.aMano) || { envio: null, entro: null } };
+    escucharElDedoYLaSalida();
+    seccion.addEventListener('focusout', function () { setTimeout(pintarElTiempoQueSeDebe, 0); });
+
     var ocupado = false;
-    var reintento = null;
-    var accion = async function (ruta, metodo, cuerpo, alFallar, esDelReintento) {
-      if (reintento && !esDelReintento) await reintento; // SCRUM-1762cd · salir de una casilla para pulsar un botón no se come el botón
+    // SCRUM-1762ce · un botón va DESPUÉS de lo que se estaba escribiendo: eso sale ya, y él espera a que acabe, entre o no.
+    var trasLoEscrito = function () {
+      var casilla = casillaDeTiempoEnUso(seccion);
+      if (casilla && casilla.blur) casilla.blur();
+      var antes = marcha.mandarYa();
+      if (!antes) return null;
+      ocupado = true;
+      marcha.esperando += 1;
+      return antes.then(function () { marcha.esperando -= 1; });
+    };
+    var acabar = function () {
+      ocupado = false;
+      mandarLoListo();
+      pintarElTiempoQueSeDebe();
+    };
+    var accion = async function (ruta, metodo, cuerpo, alFallar, alEntrar) {
       if (ocupado) return false;   // dos toques seguidos son UN gesto
+      var antes = trasLoEscrito();
+      if (antes) await antes;
       ocupado = true;
       try {
         // Con un paro por subir, primero él: allí ese tramo sigue corriendo.
@@ -3962,6 +4050,7 @@
         var r = await pedir(ruta, cuerpo === undefined
           ? { method: metodo }
           : { method: metodo, body: JSON.stringify(cuerpo) });
+        if (alEntrar) alEntrar();
         if (r && r.tiempo) repintar(r.tiempo);
         return true;
       } catch (e) {
@@ -3969,7 +4058,7 @@
         decirQueNo(e);
         return false;
       } finally {
-        ocupado = false;
+        acabar();
       }
     };
     var decirQueNo = function (e) {
@@ -3979,13 +4068,16 @@
       if (decirSiSeHaIdo(contenedor, parteId, e && e.code === 'tramo_fin_antes_que_inicio' ? TEXTOS.tramoFinAntesQueInicio : TEXTOS.noSeGuardoElCambio, e)) return; // SCRUM-1762ca
       var suFrase = e && e.code === 'parte_locked' && e.data && e.data.message; // SCRUM-2198aa · firmado: repetirlo no va a servir
       if (hayOtroDia() && e && (e.code === 'tramo_dia_invalido' || e.code === 'tramo_hora_invalida')) {
-        avisarDelTiempo(contenedor, e.code === 'tramo_dia_invalido' ? TEXTOS.aManoDiaNoVale : TEXTOS.aManoHoraNoVale);
+        porQueNo = e.code === 'tramo_dia_invalido' ? TEXTOS.aManoDiaNoVale : TEXTOS.aManoHoraNoVale;
+        avisarDelTiempo(contenedor, porQueNo);
         return;
       }
-      avisarDelTiempo(contenedor, e && e.code === 'tramo_fin_antes_que_inicio'
-        ? TEXTOS.tramoFinAntesQueInicio : suFrase || TEXTOS.noSeGuardoElCambio);
+      porQueNo = e && e.code === 'tramo_fin_antes_que_inicio'
+        ? TEXTOS.tramoFinAntesQueInicio : suFrase || TEXTOS.noSeGuardoElCambio;
+      avisarDelTiempo(contenedor, porQueNo);
     };
     var pedirLaHora = function () {
+      if (TIEMPO_A_LA_VISTA && TIEMPO_A_LA_VISTA.debe) { TIEMPO_A_LA_VISTA.luego = pedirLaHora; return; } // aún no está pintada
       var fin = contenedor.querySelector('[data-tramo-fin]');
       if (fin && fin.focus) fin.focus();
     };
@@ -3996,8 +4088,9 @@
         accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', horaReal ? { fin: horaReal } : undefined);
         return;
       }
-      if (reintento) await reintento;
       if (ocupado) return;
+      var antes = trasLoEscrito();
+      if (antes) await antes;
       ocupado = true;
       try {
         var r = await window.pararConRedDeSeguridad({ parteId: parte.id, tramoId: corre.id, fin: horaReal }, pedir);
@@ -4019,7 +4112,7 @@
       } catch (e) {
         decirQueNo(e);
       } finally {
-        ocupado = false;
+        acabar();
       }
     };
 
@@ -4063,19 +4156,25 @@
     }
     // SCRUM-2198ad · cada tiempo lleva su clave, y el reintento del mismo, la misma: así YaQu sabe si ya lo tiene. Se queda mientras no se sepa si
     // entró: con un sí la sección se pinta de nuevo y empieza sin clave; con un no de YaQu se olvida aquí.
-    var envio = null;
+    // SCRUM-1762ce · y si la sección se repinta por otra cosa, la clave sigue: es el mismo tiempo, todavía en sus casillas.
+    var envio = v.aMano.envio;
     var apuntarAMano = async function (cuerpo) {
-      if (reintento) await reintento;
       if (ocupado) return false;
+      var puesto = JSON.stringify(loDeAMano(seccion));
       var dia, clave; // apagado no van: sale lo mismo que antes
       if (hayOtroDia()) {
         dia = (de('[data-a-mano-dia]') || {}).value || undefined;
         var que = JSON.stringify([dia, cuerpo]);
         if (!envio || envio.que !== que) envio = { que: que, clave: claveDeUnTiempo() };
         clave = envio.clave;
+        v.aMano.envio = envio;
       }
       return accion('/admin/partes/' + parteId + '/tramos', 'POST', { de: cuerpo.de, a: cuerpo.a, minutos: cuerpo.minutos, dia: dia, claveEnvio: clave }, function (e) {
         if (e && (e.status === 400 || e.status === 409)) envio = null;
+        v.aMano.envio = envio;
+      }, function () {
+        v.aMano.envio = envio = null;
+        v.aMano.entro = puesto;
       });
     };
     var anadir = de('[data-a-mano-anadir]');
@@ -4101,20 +4200,74 @@
     // ── Corregir (✎) y quitar ──
     // SCRUM-1762cd · lo corregido se queda en este móvil hasta que YaQu lo tenga, como los demás datos del parte. No se manda solo: al volver está
     // en sus casillas, con el aviso, y se manda al salir de ellas.
+    // SCRUM-1762ce · con el cursor en la casilla no sale a cada cifra: sale al salir de ella, al pulsar un botón, al dejar la app o si se deja de tocar.
     var escrito = loEscritoEn(parteId);
-    var hayTiempoSinGuardar = false;
+    var porQueNo = null;
     var olvidarTiempo = function (id) { delete escrito.tiempos[id]; copiarLoEscrito(parteId, escrito); };
-    var corregirTiempo = function (id, c, detras) {
+    var igual = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    var vale = function (c) { return !!c.minutos || c.a > c.de; };
+    var dejarDeMandar = function (id) { if (marcha.porMandar[id] && marcha.porMandar[id].reloj) clearTimeout(marcha.porMandar[id].reloj); delete marcha.porMandar[id]; };
+    var apuntarTiempo = function (id, c, enLaCasilla) {
+      dejarDeMandar(id);
+      delete v.rechazado[id];
       escrito.tiempos[id] = c;
       copiarLoEscrito(parteId, escrito);
-      return accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', c, function (e) {
-        if (escrito.tiempos[id] === c && (noLoQuiere(e) || (e && e.code === 'not_found'))) olvidarTiempo(id);
-      }, detras).then(function (si) {
-        // Al teclear una hora la casilla avisa a cada cifra: lo último que se haya escrito mientras viajaba sale detrás.
-        var ultimo = escrito.tiempos[id];
-        return ultimo && ultimo !== c && !ocupado ? corregirTiempo(id, ultimo, true) : si;
-      });
+      var suyo = marcha.porMandar[id] = { c: c, listo: false };
+      if (enLaCasilla) suyo.reloj = setTimeout(function () { if (vale(c)) mandarTiempo(id); }, MANDAR_SIN_SALIR_MS);
     };
+    /** Manda lo último escrito en ese tiempo. Devuelve lo que hay que esperar, o `null` si no hay nada que mandar. */
+    var mandarTiempo = function (id, callado) {
+      var c = (marcha.porMandar[id] || {}).c || escrito.tiempos[id];
+      if (!c) return marcha.mandando;
+      if (!vale(c)) {
+        if (callado) return marcha.mandando;
+        dejarDeMandar(id);
+        avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio);
+        return marcha.mandando;
+      }
+      dejarDeMandar(id);
+      marcha.porMandar[id] = { c: c, listo: true };
+      return mandarLoListo();
+    };
+    marcha.mandarYa = function (callado) {
+      Object.keys(marcha.porMandar).forEach(function (id) { mandarTiempo(id, callado); });
+      return marcha.mandando;
+    };
+    /** De uno en uno, y de cada tiempo lo último: lo que se escriba mientras viaja sale detrás. */
+    var mandarLoListo = function () {
+      var elQueToca = function () { return Object.keys(marcha.porMandar).filter(function (id) { return marcha.porMandar[id].listo; })[0]; };
+      if (marcha.mandando || (ocupado && !marcha.esperando) || elQueToca() === undefined) return marcha.mandando;
+      var esta = (async function () {
+        for (var id = elQueToca(); id !== undefined; id = elQueToca()) {
+          var c = marcha.porMandar[id].c;
+          delete marcha.porMandar[id];
+          await mandarUno(id, c);
+        }
+      }());
+      var fin = function () { marcha.mandando = null; pintarElTiempoQueSeDebe(); };
+      return marcha.mandando = esta.then(fin, fin);
+    };
+    var mandarUno = async function (id, c) {
+      marcha.viajando = id;
+      try {
+        if (parte.paroPendiente && typeof window.subirParosPendientes === 'function') await window.subirParosPendientes();
+        var como = { method: 'PATCH', body: JSON.stringify(c) };
+        if (document.visibilityState === 'hidden') como.keepalive = true;
+        var r = await pedir('/admin/partes/' + parteId + '/tramos/' + id, como);
+        marcha.viajando = null;
+        if (igual(escrito.tiempos[id], c)) olvidarTiempo(id);
+        if (r && r.tiempo) repintar(r.tiempo);
+      } catch (e) {
+        marcha.viajando = null;
+        var esElUltimo = igual(escrito.tiempos[id], c);
+        if (esElUltimo && (noLoQuiere(e) || (e && e.code === 'not_found'))) olvidarTiempo(id);
+        if (marcha.porMandar[id]) return; // se está escribiendo otra cosa encima: la que cuenta es ésa
+        porQueNo = null;
+        decirQueNo(e);
+        if (esElUltimo && !escrito.tiempos[id] && porQueNo) v.rechazado[id] = { c: c, frase: porQueNo };
+      }
+    };
+    var loQueHayQueDecir = null;
     var lapices = seccion.querySelectorAll('[data-tramo-editar]');
     for (var l = 0; l < lapices.length; l++) {
       (function (lapiz) {
@@ -4130,41 +4283,57 @@
         var suyo = escrito.tiempos[id];
         var yaEsta = suyo && tiempoCorregidoYaEsta(parte, id, suyo);
         if (yaEsta) { olvidarTiempo(id); suyo = null; }
-        var alCambiarHoras = function () {
-          if (!desde.value || !hasta.value) return;
-          if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-          return corregirTiempo(id, { de: desde.value, a: hasta.value });
-        };
-        if (desde && hasta) { desde.addEventListener('change', alCambiarHoras); hasta.addEventListener('change', alCambiarHoras); }
         var h = editor.querySelector('[data-tramo-ed-h]');
         var m = editor.querySelector('[data-tramo-ed-min]');
-        var alCambiarRato = function () {
+        var loQueSeVe = function () {
+          if (desde && hasta) return desde.value && hasta.value ? { de: desde.value, a: hasta.value } : null;
           var total = leerRato(h, m);
-          if (!total || total < 1) return;
-          return corregirTiempo(id, { minutos: total });
+          return total && total >= 1 ? { minutos: total } : null;
         };
-        if (h && m) { h.addEventListener('change', alCambiarRato); m.addEventListener('change', alCambiarRato); }
+        var visto = null;
+        // El cursor se apunta aquí: al pasar de la hora a los minutos, dentro de la misma casilla, `activeElement` es el <body> un instante.
+        var conElCursor = false;
+        var alEscribir = function () {
+          var c = loQueSeVe();
+          // A medias no hay hora: la de antes ya no se ve, así que tampoco sale.
+          if (!c) { visto = null; if (marcha.porMandar[id]) { dejarDeMandar(id); olvidarTiempo(id); } return; }
+          if (visto && igual(visto, c)) return;
+          visto = c;
+          apuntarTiempo(id, c, conElCursor);
+        };
+        // Sin volver a teclear: salir de la casilla lo intenta otra vez. De una casilla a su pareja no: aún falta la otra.
+        var alSalir = function (ev) {
+          conElCursor = false;
+          var va = ev && ev.relatedTarget;
+          if (va && marcha.porMandar[id] && [desde, hasta, h, m].indexOf(va) !== -1) return;
+          mandarTiempo(id);
+        };
+        var noEntro = v.rechazado[id];
+        if (!suyo && noEntro) suyo = noEntro.c;
         if (suyo && (suyo.minutos ? h && m : desde && hasta)) {
           if (suyo.minutos) ponerRato(h, m, suyo.minutos); else { desde.value = suyo.de; hasta.value = suyo.a; }
           editor.hidden = false;
           lapiz.setAttribute('aria-expanded', 'true');
-          hayTiempoSinGuardar = true;
+          // Lo que está saliendo ahora mismo todavía no ha fallado.
+          if (!marcha.porMandar[id] && marcha.viajando !== id) loQueHayQueDecir = noEntro ? noEntro.frase : vale(suyo) ? TEXTOS.noSeGuardoElCambio : TEXTOS.tramoFinAntesQueInicio;
         }
-        // Sin volver a teclear: salir de la casilla lo intenta otra vez.
-        var alSalir = function () {
-          if (!escrito.tiempos[id] || ocupado) return;
-          var mandado = Promise.resolve(desde && hasta ? alCambiarHoras() : alCambiarRato());
-          var este = mandado.then(function () { if (reintento === este) reintento = null; });
-          reintento = este;
-        };
-        [desde, hasta, h, m].forEach(function (casilla) { if (casilla) casilla.addEventListener('blur', alSalir); });
+        [desde, hasta, h, m].forEach(function (casilla) {
+          if (!casilla) return;
+          casilla.addEventListener('focus', function () { conElCursor = true; });
+          casilla.addEventListener('input', alEscribir);
+          casilla.addEventListener('change', function () {
+            alEscribir();
+            if (!conElCursor) mandarTiempo(id);
+          });
+          casilla.addEventListener('blur', alSalir);
+        });
         var quitar = editor.querySelector('[data-tramo-quitar]');
         if (quitar) quitar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/' + id, 'DELETE'); });
       }(lapices[l]));
     }
 
     if (editable && !parte.copiaDe) Object.keys(escrito.tiempos).forEach(function (id) { if (tiempoCorregidoYaEsta(parte, id, escrito.tiempos[id]) === null) olvidarTiempo(id); });
-    if (hayTiempoSinGuardar) avisarDelTiempo(contenedor, TEXTOS.noSeGuardoElCambio);
+    if (loQueHayQueDecir) avisarDelTiempo(contenedor, loQueHayQueDecir);
 
     // ── El cronómetro: SIEMPRE desde el `inicio` del servidor ──
     var t = vistaDelTiempo(parte);

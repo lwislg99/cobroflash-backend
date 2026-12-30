@@ -1,0 +1,228 @@
+// SCRUM-1762ce · Corregir un tiempo del parte: la hora se teclea cifra a cifra y lo que llega a YaQu es lo último que se ve; mientras se está en la
+// casilla no se repinta nada; y el botón que se pulsa detrás hace lo suyo, una vez y después del cambio. (QA del 30-dic-2026.)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cargarDashboard, todos } from './_banco-vistas.mjs';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
+const NO_SE_GUARDO = 'No se ha podido guardar el cambio — vuelve a intentarlo';
+const HOY = '2026-12-28';
+const copia = (x) => JSON.parse(JSON.stringify(x));
+const attr = (n, a) => (n && n.getAttribute ? n.getAttribute(a) : null);
+const con = (c, a, v) => todos(c).filter((x) => attr(x, a) !== null && (v === undefined || attr(x, a) === v));
+const pausa = (ms = 25) => new Promise((r) => setTimeout(r, ms));
+const no = (status, code) => Object.assign(new Error(`API ${status}`), { status, code, data: {} });
+const cerrado = (id = 1) => ({ id, inicio: `${HOY}T07:00:00.000Z`, fin: `${HOY}T09:00:00.000Z`, minutos: null, origen: 'manual', dia: HOY, inicioHora: '08:00', finHora: '10:00', corriendo: false, duracionMin: 120 });
+const corriendo = () => ({ id: 3, inicio: `${HOY}T08:00:00.000Z`, fin: null, minutos: null, origen: 'fichaje', dia: HOY, inicioHora: '09:00', finHora: null, inicioPared: `${HOY}T09:00`, corriendo: true, duracionMin: null });
+const CIFRAS = ['01:00', '11:00', '11:04', '11:45']; // lo que dice la casilla al teclear 1, 1, 4 y 5 (medido en Edge)
+
+/** YaQu tarda `tarda` ms en contestar, y apunta cuándo le llega cada cosa. */
+function yaqu(tramos = [cerrado()]) {
+  const s = { mandado: [], tarda: 0, volando: 0, puerta: null, fallo: null, parte: {
+    id: 7, numero: 'PT-7', clienteNombre: 'Cliente', jobId: 70, fecha: `${HOY}T08:00:00.000Z`, obra: 'Obra', referencia: '', entrada: '', salida: '', tecnicos: [], tipo: null, notas: '',
+    lineas: [], queHayQueHacerPropio: [], estado: 'borrador', fotos: [], tiempo: { hoy: HOY, zona: 'Europe/Madrid', totalCerradosMin: 0, tramos },
+    firmoElCliente: false, firmoElTecnico: false, puedeEditarContenido: { ok: true, motivo: null }, puedeEditarPrecios: { ok: true, motivo: null } } };
+  s.api = async (...x) => { s.volando += 1; try { return await contesta(...x); } finally { s.volando -= 1; } };
+  /** Hasta que no quede nada en marcha: sin contar milisegundos, que con el ordenador cargado no llegan. */
+  s.acabe = async (cuantos = 0) => {
+    const tope = Date.now() + 15000;
+    for (let quieto = 0; quieto < 3; quieto = s.volando || s.mandado.length < cuantos ? 0 : quieto + 1) { assert.ok(Date.now() < tope, `SUELO: no acaba (${s.mandado.join(' | ')})`); await pausa(15); }
+  };
+  const contesta = async (ruta, op = {}) => {
+    const m = op.method || 'GET'; const b = op.body ? JSON.parse(op.body) : null;
+    if (m === 'GET') return copia(/\/fotos$/.test(ruta) ? s.parte.fotos : s.parte);
+    const que = ruta.replace('/admin/partes/7/tramos', ''); const t = s.parte.tiempo;
+    s.mandado.push(`${m} ${que}${b && b.a ? ` ${b.de}-${b.a}` : ''}`);
+    await pausa(s.tarda);
+    if (s.puerta) await s.puerta;
+    const f = typeof s.fallo === 'function' ? s.fallo(m) : s.fallo;
+    if (f) throw f;
+    if (m === 'PATCH') Object.assign(t.tramos.find((x) => `/${x.id}` === que), { inicioHora: b.de, finHora: b.a });
+    else if (m === 'DELETE') t.tramos = t.tramos.filter((x) => `/${x.id}` !== que);
+    else if (que === '/iniciar') t.tramos.push(corriendo());
+    else if (que === '/parar') t.tramos = t.tramos.map((x) => (x.corriendo ? { ...x, corriendo: false, finHora: '10:00', duracionMin: 60 } : x));
+    else t.tramos.push({ ...cerrado(9), minutos: b.minutos, inicio: null, fin: null, inicioHora: null, finHora: null });
+    return copia({ tiempo: t });
+  };
+  return s;
+}
+
+async function ficha(s, teclas = {}) {
+  const b = cargarDashboard(RAIZ); const doc = b.ctx.document; const oye = {}; const avisos = [];
+  b.ctx.localStorage = { get length() { return Object.keys(teclas).length; }, key: (i) => Object.keys(teclas)[i] ?? null, getItem: (k) => teclas[k] ?? null, setItem: (k, v) => { teclas[k] = String(v); }, removeItem: (k) => { delete teclas[k]; } };
+  Object.assign(b.ctx, { appMerchantId: 1, appUserRole: 'admin', setInterval: () => 1, clearInterval() {}, showToast: (t) => { avisos.push(t); }, confirm: () => true, cuentaDeEsteMovil: () => '1:titular:admin' });
+  doc.addEventListener = (t, fn) => { (oye[t] ||= []).push(fn); };
+  doc.activeElement = doc.body; doc.visibilityState = 'visible';
+  const c = b.mk('div'); doc.body.appendChild(c);
+  assert.notEqual(await b.ctx.renderParteDetailView(c, 7, { apiRequest: s.api }), false, 'SUELO: el parte se pinta');
+  await pausa();
+  const uno = (a, v) => { const x = con(c, a, v)[0]; assert.ok(x, `SUELO: no está ${a}`); return x; };
+  const enElDocumento = (t) => { for (const fn of (oye[t] || []).slice()) fn({ type: t }); };
+  const f = {
+    c, uno, teclas, avisos, doc, enElDocumento,
+    /** El cursor pasa de una casilla a otra (o a ninguna), como en el navegador. */
+    irA(x, hacia = null) {
+      const de = doc.activeElement;
+      doc.activeElement = doc.body;
+      if (de && de !== doc.body) {
+        for (const fn of (de._oyentes.blur || []).slice()) fn.call(de, { type: 'blur', target: de, relatedTarget: hacia || x });
+        const seccion = de.closest('[data-parte-tiempo]');
+        if (seccion) seccion.disparar('focusout');
+      }
+      if (x) { doc.activeElement = x; x.disparar('focus'); }
+    },
+    async teclear(x, valores, cada) {
+      if (doc.activeElement !== x) f.irA(x);
+      for (const v of valores) {
+        x.value = v; x.disparar('input');
+        // Al completar la hora, dentro de la misma casilla el foco pasa a los minutos y `activeElement` es el <body> un instante (medido en Edge).
+        doc.activeElement = doc.body; x.disparar('change'); doc.activeElement = x;
+        await pausa(cada);
+      }
+    },
+    /** Un toque de verdad: el dedo baja (la casilla pierde el cursor), pasa un rato y el clic cae en lo que siga ahí. */
+    async tocar(x, apretado = 40) {
+      enElDocumento('pointerdown'); f.irA(null);
+      await pausa(apretado);
+      enElDocumento('pointerup');
+      if (!todos(c).includes(x)) return false;
+      enElDocumento('click'); x.disparar('click');
+      return true;
+    },
+    fin: (id = '1') => uno('data-tramo-ed-a', id),
+    abrirElLapiz: (id = '1') => { uno('data-tramo-editar', id).disparar('click'); return f.fin(id); },
+    abierto: (id = '1') => uno('data-tramo-editor', id).hidden !== true,
+    aviso: () => con(c, 'data-tramo-aviso').map((x) => x.textContent).join(''),
+    enElMovil: () => (teclas.yaqu_parte_escrito_7 ? JSON.parse(teclas.yaqu_parte_escrito_7).tiempos : null),
+  };
+  return f;
+}
+
+test('SCRUM-1762ce ① · la hora tecleada cifra a cifra llega entera, y con el cursor en la casilla no se cierra ni se repinta', async () => {
+  for (const tarda of [20, 150, 250]) {
+    const s = yaqu(); s.tarda = tarda; const f = await ficha(s);
+    const casilla = f.abrirElLapiz();
+    await f.teclear(casilla, CIFRAS, 130);
+    assert.deepEqual([f.fin() === casilla, f.abierto(), casilla.value], [true, true, '11:45'], `🔴 con ${tarda} ms se cierra a media hora`);
+    assert.deepEqual(s.mandado, [], '🔴 sale una hora a medias');
+    f.irA(null); await s.acabe();
+    assert.deepEqual([s.mandado, s.parte.tiempo.tramos[0].finHora], [['PATCH /1 08:00-11:45'], '11:45'], '🔴 en YaQu queda otra hora');
+    assert.deepEqual([f.abierto(), f.fin().value, f.enElMovil(), f.aviso()], [false, '11:45', null, '']);
+  }
+});
+
+test('SCRUM-1762ce ② · el selector del móvil puede no dejar la casilla: sale solo al dejar de tocarla, y la casilla sigue abierta', async () => {
+  const s = yaqu(); const f = await ficha(s);
+  const casilla = f.abrirElLapiz();
+  await f.teclear(casilla, CIFRAS, 5);
+  assert.deepEqual(f.enElMovil(), { 1: { de: '08:00', a: '11:45' } }, '🔴 si la app se cierra ahora se pierde');
+  await s.acabe(1);
+  assert.deepEqual([s.mandado, f.enElMovil()], [['PATCH /1 08:00-11:45'], null], '🔴 se queda sin guardar');
+  assert.deepEqual([f.fin() === casilla, f.abierto()], [true, true], '🔴 se le cierra con el selector abierto');
+  await f.teclear(casilla, ['12:15'], 5);
+  f.irA(null); await s.acabe();
+  assert.deepEqual([s.mandado.slice(1), f.fin().value, f.abierto()], [['PATCH /1 08:00-12:15'], '12:15', false]);
+});
+
+test('SCRUM-1762ce ③ · al dejar la app sale ya, sin decir nada a medias; y si no llega, al volver está en su casilla', async () => {
+  const s = yaqu(); const teclas = {}; const f = await ficha(s, teclas);
+  const casilla = f.abrirElLapiz();
+  await f.teclear(casilla, ['07:00'], 5); // todavía antes que el inicio
+  f.doc.visibilityState = 'hidden'; f.enElDocumento('visibilitychange'); await pausa();
+  assert.deepEqual([s.mandado, f.aviso()], [[], '']);
+  s.fallo = Object.assign(new Error('Failed to fetch'), { sinRed: true });
+  await f.teclear(casilla, CIFRAS, 5);
+  f.enElDocumento('visibilitychange'); await pausa();
+  assert.deepEqual(s.mandado, ['PATCH /1 08:00-11:45'], '🔴 se cierra la app y no ha salido');
+  s.fallo = null;
+  const g = await ficha(s, teclas);
+  assert.deepEqual([g.fin().value, g.abierto(), g.aviso()], ['11:45', true, NO_SE_GUARDO]);
+});
+
+const BOTONES = [
+  ['data-tramo-empezar', undefined, 'POST /iniciar', () => [cerrado()]],
+  ['data-tramo-parar', undefined, 'POST /parar', () => [cerrado(), corriendo()]],
+  ['data-tramo-quitar', '1', 'DELETE /1', () => [cerrado()]],
+  ['data-a-mano-anadir', undefined, 'POST ', () => [cerrado()]],
+];
+test('SCRUM-1762ce ④ · el botón pulsado con la hora recién escrita hace lo suyo, una vez y después del cambio', async () => {
+  for (const [boton, valor, suyo, tramos] of BOTONES) for (const tarda of [5, 150]) {
+    const s = yaqu(tramos()); s.tarda = tarda; const f = await ficha(s);
+    f.uno('data-a-mano-h').value = '2';
+    await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+    const x = f.uno(boton, valor);
+    assert.equal(await f.tocar(x), true, `🔴 ${boton}: se repinta entre apretar y soltar, y el toque cae en el vacío`);
+    x.disparar('click'); // y otro toque seguido
+    await s.acabe();
+    assert.deepEqual(s.mandado, ['PATCH /1 08:00-11:45', suyo], `🔴 ${boton} con ${tarda} ms`);
+    if (boton !== 'data-tramo-quitar') assert.deepEqual([f.fin().value, f.abierto(), f.aviso()], ['11:45', false, ''], 'y se ve lo que hay en YaQu');
+    assert.equal(f.uno('data-a-mano-h').value, boton === 'data-a-mano-anadir' ? '' : '2', 'lo que estaba a medio añadir sigue, salvo si es lo que ha entrado');
+  }
+});
+
+test('SCRUM-1762ce ⑤ · si el cambio no se guarda, el botón hace lo suyo igual, se dice y lo escrito sigue', async () => {
+  for (const fallo of [no(500, 'internal'), no(400, 'tramo_hora_invalida')]) {
+    const s = yaqu(); const f = await ficha(s);
+    s.fallo = (m) => (m === 'PATCH' ? fallo : null);
+    await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+    await f.tocar(f.uno('data-tramo-empezar')); await s.acabe();
+    assert.deepEqual(s.mandado, ['PATCH /1 08:00-11:45', 'POST /iniciar']);
+    assert.ok(con(f.c, 'data-tramo-parar').length, 'SUELO: se ha repintado con el tiempo en marcha');
+    assert.deepEqual([f.fin().value, f.abierto(), f.aviso()], ['11:45', true, NO_SE_GUARDO], '🔴 el repintado del botón se lleva lo escrito o el aviso');
+  }
+});
+
+test('SCRUM-1762ce ⑥ · un cambio hecho con un botón en marcha espera su turno, y pasar a la otra casilla no manda la hora a medias', async () => {
+  const s = yaqu(); const f = await ficha(s);
+  let abrirLaPuerta; s.puerta = new Promise((ok) => { abrirLaPuerta = ok; });
+  const casilla = f.abrirElLapiz();
+  f.uno('data-tramo-empezar').disparar('click');
+  await f.teclear(casilla, CIFRAS, 5); f.irA(null);
+  assert.deepEqual(s.mandado, ['POST /iniciar'], '🔴 van a la vez');
+  s.puerta = null; abrirLaPuerta(); await s.acabe();
+  assert.deepEqual([s.mandado, f.fin().value, f.aviso()], [['POST /iniciar', 'PATCH /1 08:00-11:45'], '11:45', '']);
+  // De 08:00–11:45 a 14:00–16:00: entre una casilla y otra el fin va antes que el inicio, y todavía no hay nada que decir.
+  f.abrirElLapiz();
+  const desde = f.uno('data-tramo-ed-de', '1');
+  await f.teclear(desde, ['14:00'], 5);
+  f.irA(f.fin()); await pausa();
+  assert.deepEqual([s.mandado.length, f.aviso()], [2, '']);
+  f.irA(null);
+  assert.deepEqual([s.mandado.length, f.aviso()], [2, 'El fin es antes que el inicio'], 'al salir de las dos, sí');
+  await f.teclear(f.fin(), ['16:00'], 5); f.irA(null); await s.acabe();
+  assert.deepEqual([s.mandado.at(-1), s.mandado.length, f.aviso()], ['PATCH /1 14:00-16:00', 3, '']);
+});
+
+test('SCRUM-1762ce ⑦ · lo que se está escribiendo en «Añadir tiempo a mano» no se lo lleva la respuesta de otro cambio', async () => {
+  const s = yaqu(); s.tarda = 60; const f = await ficha(s);
+  f.uno('data-tramo-a-mano').open = true; f.uno('data-a-mano-modo', 'rango').checked = true;
+  await f.teclear(f.abrirElLapiz(), CIFRAS, 5);
+  const aMano = f.uno('data-a-mano-de');
+  await f.teclear(aMano, ['09:00', '09:30'], 70); await s.acabe();
+  assert.deepEqual([s.parte.tiempo.tramos[0].finHora, f.uno('data-a-mano-de') === aMano], ['11:45', true], '🔴 se le repinta con el cursor dentro');
+  f.irA(null); await s.acabe();
+  assert.notEqual(f.uno('data-a-mano-de'), aMano, 'SUELO: al salir sí se repinta');
+  assert.deepEqual([f.uno('data-a-mano-de').value, f.uno('data-tramo-a-mano').open, f.uno('data-a-mano-modo', 'rango').checked, f.fin().value], ['09:30', true, true, '11:45']);
+});
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!conElCursor) mandarTiempo(id);", a: "mandarTiempo(id);", cae: 'SCRUM-1762ce ① · la hora tecleada cifra a cifra llega entera, y con el cursor en la casilla no se cierra ni se repinta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!conElCursor) mandarTiempo(id);", a: "if (document.activeElement !== casilla) mandarTiempo(id);", cae: 'SCRUM-1762ce ① · la hora tecleada cifra a cifra llega entera, y con el cursor en la casilla no se cierra ni se repinta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "mandarTiempo(id); }, MANDAR_SIN_SALIR_MS);", a: "void 0; }, MANDAR_SIN_SALIR_MS);", cae: 'SCRUM-1762ce ② · el selector del móvil puede no dejar la casilla: sale solo al dejar de tocarla, y la casilla sigue abierta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: " || !!casillaDeTiempoEnUso(v.seccion);", a: ";", cae: 'SCRUM-1762ce ② · el selector del móvil puede no dejar la casilla: sale solo al dejar de tocarla, y la casilla sigue abierta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (igual(escrito.tiempos[id], c)) olvidarTiempo(id);", a: "", cae: 'SCRUM-1762ce ② · el selector del móvil puede no dejar la casilla: sale solo al dejar de tocarla, y la casilla sigue abierta' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (document.visibilityState === 'hidden') salir();", a: "", cae: 'SCRUM-1762ce ③ · al dejar la app sale ya, sin decir nada a medias; y si no llega, al volver está en su casilla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (callado) return marcha.mandando;", a: "", cae: 'SCRUM-1762ce ③ · al dejar la app sale ya, sin decir nada a medias; y si no llega, al volver está en su casilla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      copiarLoEscrito(parteId, escrito);\n      var suyo = marcha", a: "      var suyo = marcha", cae: 'SCRUM-1762ce ③ · al dejar la app sale ya, sin decir nada a medias; y si no llega, al volver está en su casilla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "return DEDO_PUESTO || v.marcha", a: "return v.marcha", cae: 'SCRUM-1762ce ④ · el botón pulsado con la hora recién escrita hace lo suyo, una vez y después del cambio' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (ocupado) return false;   // dos toques seguidos son UN gesto\n", a: "if (marcha.mandando) return false;\n", cae: 'SCRUM-1762ce ④ · el botón pulsado con la hora recién escrita hace lo suyo, una vez y después del cambio' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (v && v.aMano.entro === JSON.stringify(aMano)) {", a: "if (false) {", cae: 'SCRUM-1762ce ④ · el botón pulsado con la hora recién escrita hace lo suyo, una vez y después del cambio' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (esElUltimo && !escrito.tiempos[id] && porQueNo) v.rechazado", a: "if (false) v.rechazado", cae: 'SCRUM-1762ce ⑤ · si el cambio no se guarda, el botón hace lo suyo igual, se dice y lo escrito sigue' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (!marcha.porMandar[id] && marcha.viajando !== id) loQueHayQueDecir", a: "if (false) loQueHayQueDecir", cae: 'SCRUM-1762ce ⑤ · si el cambio no se guarda, el botón hace lo suyo igual, se dice y lo escrito sigue' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (marcha.mandando || (ocupado && !marcha.esperando) ||", a: "if (marcha.mandando ||", cae: 'SCRUM-1762ce ⑥ · un cambio hecho con un botón en marcha espera su turno, y pasar a la otra casilla no manda la hora a medias' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "      ocupado = false;\n      mandarLoListo();\n", a: "      ocupado = false;\n", cae: 'SCRUM-1762ce ⑥ · un cambio hecho con un botón en marcha espera su turno, y pasar a la otra casilla no manda la hora a medias' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (va && marcha.porMandar[id] &&", a: "if (false &&", cae: 'SCRUM-1762ce ⑥ · un cambio hecho con un botón en marcha espera su turno, y pasar a la otra casilla no manda la hora a medias' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "    if (nueva) ponerLoDeAMano(nueva, aMano);\n", a: "", cae: 'SCRUM-1762ce ⑦ · lo que se está escribiendo en «Añadir tiempo a mano» no se lo lleva la respuesta de otro cambio' },
+];
