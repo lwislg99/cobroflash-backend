@@ -722,6 +722,9 @@ async function initApp() {
       const conocida = HASH_VIEWS.includes(view) || !!DETALLES[view];
       const apilable = conocida && actual !== nuevo;
       history[apilable ? 'pushState' : 'replaceState'](null, '', nuevo);
+      // SCRUM-1762br · pantalla nueva, desde arriba. DESPUÉS de apilar: el navegador ya ha guardado dónde estaba
+      // la anterior, que es a donde vuelve «Atrás» (ése no pasa por aquí). Repintar la misma no mueve a nadie.
+      if (apilable) window.scrollTo?.({ top: 0, behavior: 'instant' });
     } catch (_e) {}
     return _origRender(view, opts);
   };

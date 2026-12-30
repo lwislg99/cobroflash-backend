@@ -836,7 +836,7 @@ async function loadX2(card, year) {
 // ── Analytics: funnel de conversión + rentabilidad por servicio ──────────
 /** @returns {Promise<boolean>} si ha llegado: quien la llama la repite cuando no. */
 async function loadAnalytics(funnelCard, servicesCard) {
-  funnelCard.innerHTML = '<p class="inf-cargando">Cargando funnel…</p>';
+  funnelCard.innerHTML = '<p class="inf-cargando">Cargando…</p>'; // SCRUM-1762br · texto APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 5
   servicesCard.innerHTML = '';
   servicesCard.hidden = true; // SCRUM-1762u · sin nada que decir no hay tarjeta: el error de las dos peticiones sale en la del embudo
 
@@ -1215,6 +1215,7 @@ function renderFunnel(card, data) {
   const L = window.appLocale || {};
   const quoteWord = L.quotePlural || 'Cotizaciones';
 
+  // SCRUM-1762br · título APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 6
   // Embudo: Enviadas → Aceptadas → Facturadas → Cobradas
   const stages = [
     { label: 'Enviadas',   value: c.sent || 0,      prev: p.sent || 0,      color: '#22c55e' },
@@ -1225,7 +1226,7 @@ function renderFunnel(card, data) {
   const maxVal = Math.max(...stages.map(s => s.value), 1);
 
   card.innerHTML = `
-    <h3 class="inf-seccion">Funnel de conversión · ${quoteWord}</h3>
+    <h3 class="inf-seccion">Del envío al cobro · ${quoteWord}</h3>
     <p class="inf-seccion-nota inf-seccion-nota--suelta">Mes actual vs mes anterior</p>
   `;
 
@@ -1290,7 +1291,8 @@ function renderServices(card, data) {
   `;
 
   if (!services.length) {
-    card.innerHTML += '<p class="inf-sin-servicios">Aún no hay suficientes datos. Envía cotizaciones para ver estadísticas por servicio.</p>';
+    const quoteWord = (window.appLocale && window.appLocale.quotePlural) || 'Presupuestos'; // SCRUM-1762br · texto APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 7
+    card.innerHTML += `<p class="inf-sin-servicios">Aún no hay suficientes datos. Envía ${quoteWord.toLowerCase()} para ver estadísticas por servicio.</p>`;
     return;
   }
 

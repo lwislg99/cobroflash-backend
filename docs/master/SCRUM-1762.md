@@ -1804,3 +1804,34 @@ red solo se encolan firmas, no altas.
 - Los albaranes ya creados no se rellenan. No visto en yaqu.app.
 
 Mutaciones: catálogo → tests/scrum1762bq-albaran-lugar-y-fecha.test.mjs
+
+# SCRUM-1762br · Tres molestias del primer día: el logo, el desplazamiento y la palabra «cotización»
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-30T07:47:16Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762br-primer-dia.test.mjs`
+
+Medido en Chromium con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| «Añade tu logo», en Inicio | Configuración abierta por Empresa, sin «Subir logo» a la vista | abierta por Marca, con «Subir logo» a la vista |
+| De Trabajos, bajado a 1500 px, a Clientes por el menú | se entra a 363 px (390) o a 2 px (1280) | se entra arriba, a 0 |
+| «Atrás» de Clientes a Trabajos | vuelve a 1500 px; a 390 y con el menú, a 1112 | igual |
+| Inicio, empresa española | «Cotización #…», «Sin cotizaciones aceptadas aún» | «Presupuesto #…», «Sin presupuestos aceptados aún» |
+| Inicio, empresa mexicana | «Cotización» | igual |
+| Informes | «Funnel de conversión · …» | «Del envío al cobro · …» |
+
+Una pantalla nueva empieza arriba; repintar la misma, tras una acción, no mueve a nadie. «Atrás» no se toca: lo repone el navegador.
+
+**Textos:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md`, firmados (SCRUM-1762 c.25437).
+
+**Queda fuera**
+- Trabajos sigue abriendo en «Por hacer» aunque esté a 0 y haya trabajos en curso: `scrum2010g` ③ exige justo eso y no se cambia una prueba de `main` sin permiso.
+- El asistente de inicio, la guía y Clientes siguen diciendo «cotización»: son ficheros de J3 y J2. «Trial gratuito» lo exige `scrum1623`.
+- «Configura cómo cobras» y «Enlace de reseñas de Google» también llevan a Empresa, y sus campos están en otras pestañas.
+- «Atrás» desde una ficha corta a una lista larga ya no devolvía al sitio (de 1500 px a 240, o a 0). Sigue igual.
+
+No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762br-primer-dia.test.mjs
