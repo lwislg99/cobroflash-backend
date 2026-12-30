@@ -440,7 +440,8 @@
   // ── EL CABLE ────────────────────────────────────────────────────────────────────────────────────
   /**
    * `o`: `pedir` · `enOrden(fn)`, la fila de guardados del parte · `alGuardar(r)`, lo que contestó el servidor ·
-   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos` · `visita`, lo que dura de un repintado a otro.
+   * `releer()`, repinta la ficha · `fotos`, lo que devuelve `parteAtarFotos` · `visita`, lo que dura de un repintado a otro ·
+   * `decirSiSeHaIdo(texto, e)`, lo no guardado, si ya no se ve el parte (SCRUM-1762ca).
    */
   function atar(contenedor, parte, o) {
     var lista = listaDe(parte);
@@ -553,6 +554,7 @@
     // ── Guardar ──
     var esperandoTurno = false;
     var reloj = null;
+    var loHanPedido = false; // SCRUM-1762ca · lo que sube solo al abrir el parte no avisa fuera de él
     var enElMovil = true;
     var apuntar = function () { enElMovil = copiarAlMovil(parte.id, m); };
     /** Solo lo tocado: lo demás puede haberlo cambiado otro. Un punto vaciado viaja vacío, que es como se borra. */
@@ -603,6 +605,10 @@
       vista.ponerAlDia(seVeia);
       return tocados.length > 0;
     };
+    /** Queda en este móvil, o no: «no cierres el parte» ya no vale, que se ha cerrado. */
+    var decirQueNoSubio = function (e) {
+      if (loHanPedido) o.decirSiSeHaIdo(enElMovil ? TEXTOS_LISTA.sinSubir : window.PARTE_TEXTOS.noSeGuardoElCambio, e);
+    };
     var enviarLista = async function (segundaVez) {
       var enviados = losQueViajan(m);
       var piezasEnviadas = m.piezas;
@@ -631,9 +637,13 @@
           if (hayQueMandar(m)) { await enviarLista(segundaVez); return; }
           dejarDeReintentar();
           avisar('');
+          if (loHanPedido) o.decirSiSeHaIdo(window.PARTE_TEXTOS.noSeGuardoElCambio, e);
           return;
         }
-        if (codigo === 'parte_locked' && m.vista.sigueEnPantalla() && await o.releer()) return; // repintado: allí se dice que esto no entró
+        if (codigo === 'parte_locked' && m.vista.sigueEnPantalla() && await o.releer()) { // repintado: allí se dice que esto no entró
+          o.decirSiSeHaIdo(TEXTOS_LISTA.yaFirmado);
+          return;
+        }
         if (codigo === 'fotos_no_validas' && !segundaVez) {
           var soltadas = false;
           try { soltadas = await soltarFotosQueNoEstan(); } catch (_e) { /* no se pudo mirar: se dice abajo */ }
@@ -642,6 +652,9 @@
         var suyo = Object.prototype.hasOwnProperty.call(TEXTO_POR_CODIGO, codigo) ? TEXTO_POR_CODIGO[codigo] : '';
         if (suyo) dejarDeReintentar(); else volverAIntentarlo();
         avisar(suyo || (enElMovil ? TEXTOS_LISTA.sinSubir : TEXTOS_LISTA.sinSubirNiCopia), true);
+        if (codigo === 'parte_locked') o.decirSiSeHaIdo(TEXTOS_LISTA.yaFirmado);
+        else if (suyo) o.decirSiSeHaIdo(suyo, e);
+        else decirQueNoSubio(e);
       }
     };
     function guardarLaLista() {
@@ -661,6 +674,7 @@
       m.cambios[k] = Object.assign({}, respuesta(k), que, m.cambios[k] ? {} : { antes: hay ? loQueViaja(hay) : null });
     };
     var cambiar = function (k, que) {
+      loHanPedido = true;
       tocar(k, que);
       m.sitio = k;
       apuntar();
@@ -679,6 +693,7 @@
 
     /** La respuesta es la elegida, tal como se ha enseñado. Las fotos no se eligen: se quedan las de los dos. */
     var elegir = function (k, cual) {
+      loHanPedido = true;
       var mia = m.cambios[k];
       var hay = enYaqu(k) || vacia(mia);
       var eran = (mia.antes || vacia(mia)).fotos;
@@ -730,6 +745,7 @@
     var zonaPiezas = sec.querySelector('[data-lista-piezas]');
     var campoDePieza = function (n) { return zonaPiezas.querySelector('[data-lista-pieza="' + n + '"]'); };
     var ponerPiezas = function (piezas, donde) {
+      loHanPedido = true;
       if (m.piezas === null) m.piezasAntes = listaDe(parte).piezas || [];
       m.piezas = piezas;
       apuntar();
@@ -773,6 +789,7 @@
           if (ya.indexOf(id) === -1) { cambiar(k, { fotos: ya.concat([id]) }); ponerFotos(k); guardarLaLista(); }
         } catch (err) {
           avisarDeFoto(k, o.fotos.fraseDeNoSubida(err));
+          o.decirSiSeHaIdo(o.fotos.fraseDeNoSubida(err), err);
         } finally {
           boton.disabled = false;
           fichero.value = '';

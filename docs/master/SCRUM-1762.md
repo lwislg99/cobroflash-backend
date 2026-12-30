@@ -2013,3 +2013,92 @@ El campo quedaba fuera porque «Tu cuenta, lista para cobrar» llega después y 
 - No visto en yaqu.app, ni en un móvil de verdad, ni en Safari.
 
 Mutaciones: catálogo → tests/scrum1762bx-atras-vuelve-al-sitio.test.mjs
+
+# SCRUM-1762by · La ficha que llega tarde ya no se pinta encima de la pantalla en la que estás
+
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T10:22:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs`
+
+Va encima de SCRUM-1762bx. Al volver a una ficha, el router pregunta antes al servidor si existe. Si la respuesta llegaba cuando ya se estaba en otra pantalla, pintaba igual.
+Medido en Edge con las siete fichas, a 390 y a 1280 y con el servidor tardando 400 ms (28 casos):
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Dos «Atrás» seguidos, con la ficha en medio | la dirección dice la lista y se ve la ficha, en las siete | la lista |
+| «Atrás» y «Adelante» | la dirección dice Plantillas y se ve la ficha, en las siete | Plantillas |
+| La ficha que se dejó responde que no existe | te llevaba a su lista, con su aviso, y cambiaba la dirección | nada |
+| Dos fichas del mismo tipo, y la primera llega la última | se quedaba la primera | se queda la segunda |
+| La misma ficha pedida dos veces | se pintaba dos veces | se pinta una |
+
+El router cuenta las pantallas pedidas y solo pinta la última. No compara la dirección, como `pantallaDeAhora`: con la misma ficha pedida dos
+veces es la misma, y la segunda respuesta repintaría encima de lo que ya se esté escribiendo. Sin textos nuevos.
+
+**Repasado en `app.js`:** es la única apertura que espera al servidor antes de pintar. El arranque lee la dirección después de esperar, y el
+repintado del Inicio al volver la red ya comprueba que se siga en Inicio.
+
+**Queda fuera**
+- `parteDetailView.js` (S4): al abrir un parte desde su lista y dar «Atrás» antes de que cargue, se pinta sobre «Partes por valorar». Pasa a 390
+  y a 1280, antes y ahora. Las otras seis fichas, en ese mismo caso, no.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762by-la-ficha-que-llega-tarde.test.mjs
+
+# SCRUM-1762ca · El parte que llega tarde no se pinta encima, y lo que no se ha guardado se dice aunque te hayas ido
+
+**Medido contra:** `origin/main` = `b667791ad2cff50edc7ff5a812a3a8bb0da42740` · 2026-12-30T11:00:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs`
+A9: comprobación → `tests/scrum1762ca-la-lista-que-no-sube.test.mjs`
+
+Va encima de SCRUM-1762by. La ficha del parte era la única que, al abrirse, no quitaba la pantalla de antes ni miraba al acabar de cargar si se
+seguía en ella. Medido en Edge a 390 y a 1280, con la respuesta a 900 ms:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Abrir un parte y «Atrás» antes de que cargue | el título dice «Partes por valorar» y se ve el parte | la lista |
+| Lo mismo, y lo que llega es un 500 o un 404 | «No se ha podido cargar el parte» encima de la lista | la lista, sin aviso |
+| Mientras carga | se sigue viendo la lista, con el título del parte | las tarjetas grises de carga de las demás pantallas |
+| Cambiar un campo, salir, y que no se guarde | nada lo dice | el mismo texto de siempre, en el aviso flotante |
+
+Lo pintado lleva de qué parte es (`data-ficha`, como las otras fichas). Volver a pintar el parte que se está viendo no vacía nada: sigue
+recogiendo lo que haya a medio escribir.
+
+**Las demás esperas de la ficha** (con prueba, sin navegador): campos, líneas (corregir, añadir, quitar y la que esperaba su turno), puntos de
+«Qué hay que hacer», tiempo, dictado, fotos, WhatsApp, firma y la lista de comprobación. Fuera de la ficha ninguna pinta ni te mueve; la que no se ha
+guardado lo dice con el texto que ya tenía. Y lo de un parte ya no cae en otro que se haya abierto entretanto: pasaba con el tiempo, con lo dictado y
+con los avisos de las líneas. Lo que sí se guardó, y los reintentos que nadie ha pedido, no avisan. Sin textos nuevos.
+
+Volver a pintar con el parte ya leído no abre nada: si en el hueco ya no hay un parte, no se toca. Ninguna pantalla abre un parte así.
+
+**Queda fuera**
+- «Emitir factura» no se toca: es camino de emisión (reglas 38 y 40). Te sigue llevando a la factura aunque te hayas ido del parte.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs
+Mutaciones: catálogo → tests/scrum1762ca-la-lista-que-no-sube.test.mjs
+
+# SCRUM-1762cb · «Ir» a «Añade tu logo» enseña el botón de subirlo
+
+**Medido contra:** `origin/main` = `b667791ad2cff50edc7ff5a812a3a8bb0da42740` · 2026-12-30T11:17:00Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762cb-ir-al-logo.test.mjs`
+
+El logo guarda su valor en un campo oculto, y a algo oculto no se puede llevar la vista: «Ir» abría Marca y se quedaba arriba. Medido en Edge,
+con la tarjeta que llega después por encima:
+
+| Paso de la lista del Inicio | Ancho | Antes | Ahora |
+|---|---|---|---|
+| Añade tu logo | 390 | «Subir logo» a 1.084 px, fuera de la vista | a la vista, a 395 |
+| Añade tu logo | 1280 | abajo del todo, a 716 de 800 | centrado, a 372 |
+| Configura cómo cobras · Enlace de reseñas | los dos | a la vista | igual |
+
+Son los tres pasos que van a un campo, y solo el del logo está oculto. La prueba lee la lista de verdad: un paso nuevo con el campo oculto cae.
+`settingsView.js` no se toca.
+
+**Queda fuera**
+- «Importe total: 219.64.» en Informes, sin € y con punto: el texto lo escribe el servidor (`librosAeat.ts`), va también en el CSV del libro y lo
+  fijan dos pruebas (`scrum426-libro-recibidas` y `scrum1040-pantalla-facturas-recibidas`). Se queda como está.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762cb-ir-al-logo.test.mjs

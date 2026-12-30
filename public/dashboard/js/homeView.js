@@ -1621,7 +1621,10 @@ function abrirPestanaDelCampo(campo) {
   const pestana = document.querySelector(`button[data-submenu="${submenuDeCampo(campo)}"]`);
   if (pestana) pestana.click();
   // SCRUM-1762bx · y el campo, a la vista: a 390 quedaba por debajo. Sin foco, que abriría el teclado.
-  window.tenerALaVista?.([...document.querySelectorAll('input')].find((i) => i.name === campo));
+  const dato = [...document.querySelectorAll('input')].find((i) => i.name === campo);
+  // SCRUM-1762cb · el del logo guarda su valor en un campo oculto, y a algo oculto no se puede llevar la vista: se va a su botón.
+  const oculto = dato && dato.type === 'hidden';
+  window.tenerALaVista?.(oculto ? dato.closest('.field').querySelector('button') : dato);
 }
 
 // SCRUM-1198 · el aviso de «sin teléfono» se aprobó el 2-oct-2026 (comentario 18206 de aquel
