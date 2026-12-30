@@ -744,7 +744,7 @@ function renderWeekSummary(data) {
   const w = data.weekly || {};
   const spark = Array.isArray(data.sparkline) ? data.sparkline : [];
   const respText = data.avgResponseHours != null
-    ? (data.avgResponseHours < 48 ? `${data.avgResponseHours} h` : `${Math.round(data.avgResponseHours / 24)} d`)
+    ? (data.avgResponseHours < 48 ? `${fmtNumeroEs(data.avgResponseHours)} h` : `${Math.round(data.avgResponseHours / 24)} d`)
     : '—';
 
   el.innerHTML = `
@@ -1620,6 +1620,8 @@ function concuerdaConElDocumento(participio) {
 function abrirPestanaDelCampo(campo) {
   const pestana = document.querySelector(`button[data-submenu="${submenuDeCampo(campo)}"]`);
   if (pestana) pestana.click();
+  // SCRUM-1762bx · y el campo, a la vista: a 390 quedaba por debajo. Sin foco, que abriría el teclado.
+  window.tenerALaVista?.([...document.querySelectorAll('input')].find((i) => i.name === campo));
 }
 
 // SCRUM-1198 · el aviso de «sin teléfono» se aprobó el 2-oct-2026 (comentario 18206 de aquel

@@ -721,6 +721,7 @@ async function initApp() {
       const nuevo = hashDe(view, opts);
       const conocida = HASH_VIEWS.includes(view) || !!DETALLES[view];
       const apilable = conocida && actual !== nuevo;
+      if (apilable) window.apuntarSitio?.(); // SCRUM-1762bx · solo donde el navegador no numera las paradas del historial
       history[apilable ? 'pushState' : 'replaceState'](null, '', nuevo);
       // SCRUM-1762br · pantalla nueva, desde arriba. DESPUÉS de apilar: el navegador ya ha guardado dónde estaba
       // la anterior, que es a donde vuelve «Atrás» (ése no pasa por aquí). Repintar la misma no mueve a nadie.
