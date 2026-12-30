@@ -873,7 +873,7 @@ function renderTopCustomers(items) {
 function renderTopServices(items) {
   const el = document.getElementById("top-services");
   if (!el) return;
-  if (!items.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-desc">Sin ${esc(pluralDelPresupuesto().toLowerCase())} ${concuerdaConElDocumento('aceptado')} aún</div></div>`; return; } // SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 3
+  if (!items.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-desc">Sin ${esc(pluralDelPresupuesto().toLowerCase())} ${concuerdaConElDocumento('aceptado')} aún</div></div>`; return; } // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 3
   const max = items[0]?.count || 1;
   el.innerHTML = items.map((s) => `
     <div class="top-row">
@@ -1072,7 +1072,7 @@ function openQuickQuoteModal(prefill) {
           </div>
         </div>
 
-        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 4 -->
+        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 4 -->
         <div class="field">
           <label class="qq-flabel">¿Cómo quieres cotizar?</label>
           <div class="qq-mode" role="tablist" aria-label="Modo de ${esc(palabraDelPresupuestoQq())}">
@@ -1606,7 +1606,7 @@ function palabraDelPresupuestoQq() {
   return (window.appLocale && window.appLocale.quoteVerb) || 'presupuesto';
 }
 
-// SCRUM-1762br · la misma palabra, en la actividad reciente. SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 1 y 2
+// SCRUM-1762br · la misma palabra, en la actividad reciente. APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 1 y 2
 function nombreDelPresupuesto() {
   return esc((window.appLocale && window.appLocale.quote) || 'Presupuesto');
 }

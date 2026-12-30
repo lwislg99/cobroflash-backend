@@ -1,11 +1,11 @@
 # El primer día: la palabra del documento en Inicio e Informes
 
-**SIN APROBAR.** Propuesta del 2026-12-30 (SCRUM-1762br), pendiente de la firma del orquestador.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-30 — SCRUM-1762 comentario 25437. Sólo los siete aplicados; los propuestos de abajo no están firmados.
 
 «Presupuesto» sale donde el menú ya dice «Presupuestos» (España y Argentina). Donde dice «Cotizaciones» (México, Colombia, Perú y Chile) no
 cambia la palabra. Los puntos 5 y 6 cambian para todos los países: quitan «funnel».
 
-## Aplicados en el código, sin firmar
+## Aplicados en el código
 
 | Nº | Dónde | Antes | Después (España) | México y demás |
 |---|---|---|---|---|

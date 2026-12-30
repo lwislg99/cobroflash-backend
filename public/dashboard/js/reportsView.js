@@ -836,7 +836,7 @@ async function loadX2(card, year) {
 // ── Analytics: funnel de conversión + rentabilidad por servicio ──────────
 /** @returns {Promise<boolean>} si ha llegado: quien la llama la repite cuando no. */
 async function loadAnalytics(funnelCard, servicesCard) {
-  funnelCard.innerHTML = '<p class="inf-cargando">Cargando…</p>'; // SCRUM-1762br · texto SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 5
+  funnelCard.innerHTML = '<p class="inf-cargando">Cargando…</p>'; // SCRUM-1762br · texto APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 5
   servicesCard.innerHTML = '';
   servicesCard.hidden = true; // SCRUM-1762u · sin nada que decir no hay tarjeta: el error de las dos peticiones sale en la del embudo
 
@@ -1215,7 +1215,7 @@ function renderFunnel(card, data) {
   const L = window.appLocale || {};
   const quoteWord = L.quotePlural || 'Cotizaciones';
 
-  // SCRUM-1762br · título SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 6
+  // SCRUM-1762br · título APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 6
   // Embudo: Enviadas → Aceptadas → Facturadas → Cobradas
   const stages = [
     { label: 'Enviadas',   value: c.sent || 0,      prev: p.sent || 0,      color: '#22c55e' },
@@ -1291,7 +1291,7 @@ function renderServices(card, data) {
   `;
 
   if (!services.length) {
-    const quoteWord = (window.appLocale && window.appLocale.quotePlural) || 'Presupuestos'; // SCRUM-1762br · texto SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md, 7
+    const quoteWord = (window.appLocale && window.appLocale.quotePlural) || 'Presupuestos'; // SCRUM-1762br · texto APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 7
     card.innerHTML += `<p class="inf-sin-servicios">Aún no hay suficientes datos. Envía ${quoteWord.toLowerCase()} para ver estadísticas por servicio.</p>`;
     return;
   }

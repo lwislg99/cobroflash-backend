@@ -1789,7 +1789,7 @@ Medido en Chromium con el panel entero, datos inventados y la red simulada, a 39
 
 Una pantalla nueva empieza arriba; repintar la misma, tras una acción, no mueve a nadie. «Atrás» no se toca: lo repone el navegador.
 
-**Textos SIN APROBAR:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md`. Hasta que la ficha lleve su firma, `scrum726` y `scrum1634c` salen en rojo.
+**Textos:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-primer-dia.md`, firmados (SCRUM-1762 c.25437).
 
 **Queda fuera**
 - Trabajos sigue abriendo en «Por hacer» aunque esté a 0 y haya trabajos en curso: `scrum2010g` ③ exige justo eso y no se cambia una prueba de `main` sin permiso.
