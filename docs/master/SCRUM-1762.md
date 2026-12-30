@@ -1935,6 +1935,42 @@ bandeja de pendientes y la fecha que se escribe en el concepto de la factura.
 
 Mutaciones: catálogo → tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs
 
+# SCRUM-1762bw · Al abrir la firma se ve qué se firma, sin bajar
+
+**Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T09:20:27Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bw-ver-lo-que-se-firma.test.mjs`
+
+Banco y antes/después: `docs/master/evidencias/SCRUM-1762/capturas-firma-a-la-vista.mjs`.
+
+La hoja «Firma del cliente» se abría con el nombre y las seis calidades delante, y lo que se firma detrás. Medido en navegador con las fichas de
+verdad y datos inventados, al abrir y sin tocar nada:
+
+| Líneas que se ven al abrir, antes → ahora | 390×844 | 390×667 | 1280×800 |
+|---|---|---|---|
+| Albarán de 2 | 0 → 2 | 0 → 2 | 0 → 2 |
+| Albarán de 30 | 0 → 4 | 0 → 3 | 0 → 5 |
+| Parte de 2, cliente y técnico | 0 → 2 | 0 → 2 | 0 → 2 |
+| Parte de 30, cliente y técnico | 0 → 3 | 0 → 2 | 0 → 3 |
+
+- **Lo que se firma, lo primero:** cliente, día, lugar y líneas. Antes, en la del cliente, ni eso se leía.
+- **Si no cabe,** enseña el principio y «Ver todo lo que se firma (26 más)», que lo abre entero. Se mide en cada móvil; no es un número fijo.
+- **Las seis calidades,** de dos en dos: 163 px en vez de 274.
+- **La ayuda del nombre,** debajo de su casilla. **«Pide al cliente que firme…»,** al final, encima del recuadro. Los textos son los mismos.
+- **Al empezar el trazo** la hoja vuelve arriba: sigue delante lo que se firma.
+
+No cambia qué se guarda, qué se sella ni qué hace falta para confirmar: el envío de cada caso es igual que antes. Sin precios.
+
+**Texto firmado** (SCRUM-1762 comentario 25444): `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
+
+**Límites**
+- La casilla del nombre se ve al abrir a 390×844 y a 1280. A 390×667, solo en el albarán corto: en el de 30 y en el parte hay que bajar para escribirlo, y
+  antes estaba a la vista. «Falta el nombre de quien firma.» sigue diciéndolo encima de los botones.
+- En el parte, lo primero que se recoge son sus datos (salida, notas, los puntos «mal» de la lista): los cuenta y los abre el mismo botón.
+- Confirmar no obliga a abrirlo entero.
+- El teclado se imitó de dos formas (tapando y encogiendo 300 px); no se vio en un móvil de verdad ni en yaqu.app. Solo Chromium.
+
+Mutaciones: catálogo → tests/scrum1762bw-ver-lo-que-se-firma.test.mjs
 # SCRUM-1762bx · «Atrás» deja la página donde estaba aunque la lista tarde, el campo al que lleva Inicio queda a la vista, y las horas van con coma
 
 **Medido contra:** `origin/main` = `b4639e7f388a2a891b60c2daaaff8624da3ac2f6` · 2026-12-30T09:41:01Z
