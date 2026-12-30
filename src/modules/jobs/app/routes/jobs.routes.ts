@@ -1978,7 +1978,14 @@ router.post('/:id/albaranes', async (req, res) => {
     if (!claveNorm.ok) return res.status(400).json({ error: claveNorm.error, message: claveNorm.message });
     const clave = claveNorm.clave;
 
-    const contenido = { jobId: job.id, modoValoracion, lineas, notas };
+    const viaja = (campo: string): boolean => req.body?.[campo] !== undefined; // SCRUM-1762bs
+    const contenido = {
+      jobId: job.id, modoValoracion, lineas, notas,
+      lugarEntrega: viaja('lugarEntrega') ? normalizarLugarEntrega(req.body.lugarEntrega) : undefined,
+      fechaEntrega: viaja('fechaEntrega') ? fechaEntregaAlCrear : undefined,
+      docHeaderText: viaja('docHeaderText') ? docHeaderText : undefined,
+      ocultarPreciosEnDocumento: viaja('ocultarPreciosEnDocumento') ? ocultarPreciosEnDocumento : undefined,
+    };
     let repetida = false;
 
     const albaran = await prisma.$transaction(async (tx) => {
@@ -2012,7 +2019,11 @@ router.post('/:id/albaranes', async (req, res) => {
         });
         if (yaExiste) {
           const cmp = compararAlta(
-            { jobId: yaExiste.jobId, modoValoracion: yaExiste.modoValoracion, lineas: yaExiste.lineas, notas: yaExiste.notas },
+            {
+              jobId: yaExiste.jobId, modoValoracion: yaExiste.modoValoracion, lineas: yaExiste.lineas, notas: yaExiste.notas,
+              lugarEntrega: yaExiste.lugarEntrega, fechaEntrega: yaExiste.fechaEntrega,
+              docHeaderText: yaExiste.docHeaderText, ocultarPreciosEnDocumento: yaExiste.ocultarPreciosEnDocumento,
+            },
             contenido,
           );
           // SCRUM-1695 · la misma clave para OTRO parte no es un reintento, aunque sus líneas coincidan.

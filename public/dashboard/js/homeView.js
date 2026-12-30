@@ -566,14 +566,14 @@ function renderSetupChecklist(merchant, data) {
     // SCRUM-1164 · en `receipt` no hay transferencia ni Bizum por YaQu (regla 24): como PASO promete
     // que YaQu cobrará por él, y se quita (`soloSiCobra`). El campo del IBAN en Ajustes NO se toca:
     // guardarlo le sigue sirviendo para cobrar por su cuenta (orquestador, 28-sep).
-    { label: 'Configura cómo cobras',      done: !!(merchant.viasDeCobro && merchant.viasDeCobro.cobroManual), action: 'settings', hint: 'IBAN para transferencia o Bizum', soloSiCobra: true },
+    { label: 'Configura cómo cobras',      done: !!(merchant.viasDeCobro && merchant.viasDeCobro.cobroManual), action: 'settings', campo: 'iban', hint: 'IBAN para transferencia o Bizum', soloSiCobra: true },
     // SCRUM-1164 (#4) · «…o paguen» es falso en `receipt` (nadie paga por YaQu, regla 24): el paso
     // se queda, su nota se calla (`notaSoloSiCobra`, abajo).
     { label: 'Conecta tu WhatsApp',        done: !!merchant.whatsappPhone,  action: 'settings', hint: 'Te avisamos cuando acepten o paguen', notaSoloSiCobra: true },
     // SCRUM-1164 · «tras pagar» no llega nunca en `receipt`, así que la NOTA se calla. El PASO se
     // queda: el enlace también sale en el perfil público del negocio (`publicProfile.service.ts`),
     // que no depende del cobro — medido antes de quitar nada.
-    { label: 'Enlace de reseñas de Google', done: !!merchant.googleReviewUrl, action: 'settings', hint: 'Se lo pedimos al cliente tras pagar', notaSoloSiCobra: true },
+    { label: 'Enlace de reseñas de Google', done: !!merchant.googleReviewUrl, action: 'settings', campo: 'googleReviewUrl', hint: 'Se lo pedimos al cliente tras pagar', notaSoloSiCobra: true },
     { label: 'Completa NIF y dirección',   done: !!(merchant.taxId && merchant.address), action: 'settings', hint: 'Salen en tus PDF' },
     { label: 'Crea tu primer presupuesto', done: data.recentActivity && data.recentActivity.length > 0, action: 'quotes-new', hint: null },
     // ── SCRUM-315 (D4) · el checklist llega hasta donde llega el dinero ──────────────────────
@@ -1072,9 +1072,9 @@ function openQuickQuoteModal(prefill) {
           </div>
         </div>
 
-        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 4 -->
+        <!-- Elección clara del modo (no un checkbox que muta el form). SCRUM-1762br · aria-label APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25437), 4. SCRUM-1762bt · rótulo APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 1 -->
         <div class="field">
-          <label class="qq-flabel">¿Cómo quieres cotizar?</label>
+          <label class="qq-flabel">${fraseDelPais('¿Cómo quieres hacer el presupuesto?', '¿Cómo quieres cotizar?')}</label>
           <div class="qq-mode" role="tablist" aria-label="Modo de ${esc(palabraDelPresupuestoQq())}">
             <button type="button" class="qq-mode-btn is-active" data-mode="single" role="tab" aria-selected="true">
               <span class="qq-mode-title">Un precio</span>

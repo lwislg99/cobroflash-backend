@@ -359,7 +359,7 @@ async function initApp() {
         // locale (firma: c.18490). La pestaña sale de este título. Lo ata el caso 7 de `scrum832`.
         viewTitle.textContent = state.quoteId != null ? L.quote : L.quotePlural;
         if (state.quoteId != null) renderQuoteDetailView(viewContainer, state.quoteId);
-        else viewContainer.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">Sin cotización seleccionada</div></div>`;
+        else viewContainer.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">${fraseDelPais('Sin presupuesto seleccionado', 'Sin cotización seleccionada')}</div></div>`; // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 5
         break;
       // SCRUM-1317: guard como en 'settings' — todo lo que pinta Informes es admin en el servidor
       // (/admin/reports desde SCRUM-55, /admin/metrics/funnel|services|whatsapp desde este ticket).

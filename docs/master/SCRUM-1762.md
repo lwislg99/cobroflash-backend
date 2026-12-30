@@ -1835,3 +1835,102 @@ Una pantalla nueva empieza arriba; repintar la misma, tras una acción, no mueve
 No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762br-primer-dia.test.mjs
+
+# SCRUM-1762bt · Lo que faltaba del primer día: dos pasos del Inicio y siete frases con «cotización»
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-30T08:02:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bt-la-palabra-que-faltaba.test.mjs`
+
+Sigue a SCRUM-1762br. Medido en Chromium con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| «Configura cómo cobras», en Inicio | Configuración abierta por Empresa, sin el IBAN a la vista | abierta por Cobros, con el IBAN a la vista |
+| «Enlace de reseñas de Google», en Inicio | abierta por Empresa, sin su campo a la vista | abierta por Avisos, con su campo a la vista |
+| Informes, empresa española | «Qué servicios cotizas más…» · «Veces cotizado» | «Qué servicios presupuestas más…» · «Veces presupuestado» |
+| Presupuesto rápido, Productos y ficha del presupuesto, empresa española | «cotizar», «una cotización» | «el presupuesto», «un presupuesto» |
+| Lo mismo, empresa mexicana | «cotización» | igual |
+
+Sin saber el país se dice lo de hoy.
+
+**Textos:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md`, firmados (SCRUM-1762 c.25439).
+
+**Medido y no construido: la copia firmada del albarán que no sale por el tope diario**
+- La firma en remoto manda la copia al cliente (`albaranPublic.routes.ts`) y tira el resultado. Si topó con el máximo de mensajes al día, el profesional no se entera.
+- El fallo sí queda guardado en `whatsapp_messages` (`failed`, `customer_daily_cap`, con el albarán). No hace falta tocar el esquema. No se reintenta solo.
+- Hoy solo se ve como «No entregado», sin motivo, en la pestaña WhatsApp del cliente.
+- Propuesta: que el detalle del albarán devuelva cómo acabó la última copia y su ficha lo avise hasta que una salga.
+
+**Queda fuera**
+- «Enviadas, Aceptadas, Facturadas, Cobradas» siguen en femenino: `scrum601` cuenta «Facturadas» y cae al cambiarla (174 → 173). Cambiar solo las otras tres dejaría la lista a medias.
+- La tabla de Informes que solo ve el dueño de la plataforma sigue en femenino y en inglés («Quotes», «Con aceptada»).
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762bt-la-palabra-que-faltaba.test.mjs
+
+# SCRUM-1762bu · La ficha del albarán dice que la copia firmada no le llegó al cliente
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-30T08:28:18Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bu-la-copia-que-no-llego.test.mjs`
+
+Cuando el cliente firma en remoto, YaQu le manda su copia sola. Si no salía, el profesional no se enteraba. Ahora `GET /admin/albaranes/:id` lee
+`whatsapp_messages` y devuelve `copiaFirmada`, y la ficha del albarán firmado lo dice:
+
+| Cómo acabó la copia | Qué dice la ficha |
+|---|---|
+| Alguna salió, aunque un reenvío posterior fallara | nada |
+| No salió: máximo de mensajes al cliente ese día | que no le llegó, y por qué |
+| No salió por otro motivo | el recordatorio de SCRUM-1460 |
+| No salió y el cliente ya no puede recibir WhatsApp | el texto del PDF de SCRUM-1460 |
+| No hay fila (cliente sin teléfono) o el envío está en marcha | lo de siempre |
+| No se pudo leer | que no se ha podido comprobar |
+
+El operario lo ve igual que el jefe: ya tiene el botón de enviar la copia. No cambia el tope, no hay envíos nuevos ni reintentos, ni cambios de esquema.
+
+**Textos:** el del máximo, firmado (SCRUM-1762 c.25439). «No hemos podido comprobar…», firmado (c.25441):
+`docs/microcopy/2026-12-30-SCRUM-1762-no-se-sabe-de-la-copia.md`.
+
+**Límites**
+- Si al preparar el envío no se puede subir el PDF a WhatsApp, no queda fila: la ficha no lo sabe.
+- Un reenvío del que WhatsApp no contesta no queda atado al albarán: el aviso del fallo anterior sigue.
+- Solo se ve al abrir la ficha; la lista de Albaranes no lleva marca.
+- No visto en yaqu.app, ni contra una base de datos real.
+
+Mutaciones: catálogo → tests/scrum1762bu-la-copia-que-no-llego.test.mjs
+# SCRUM-1762bs · El papel del albarán dice una sola fecha de entrega, quien firma ve la misma, y el alta repetida mira todo lo escrito
+
+**Medido contra:** `origin/main` = `0ecf310c99e7a5719733983ec60c542e15bea182` · 2026-12-30T08:00:54Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs`
+
+Medido con la ruta y el PDF de verdad y Postgres desechable, datos inventados: entregado el 30-nov, albarán creado el 2-dic.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Cabecera del PDF, con fecha de entrega escrita | «Entrega/ejecución: 02/12/2026», y debajo «Fecha de entrega: 30/11/2026» | las dos dicen 30/11/2026 |
+| Cabecera sin fecha de entrega escrita | la del albarán | igual |
+| Albarán ya firmado que se vuelve a generar | como se firmó | igual |
+| Hoja de firma en obra (390 y 1280), con red y sin ella | quien firma lee 2/12/2026 | lee 30/11/2026, lo mismo que dirá el papel |
+| Alta sin respuesta, se cambia el lugar, la fecha, el texto de cabecera u «ocultar precios» y se reintenta | 200 y el primer albarán: lo nuevo se pierde sin avisar | 409, como con las notas o las líneas, y dice qué cambió |
+| El mismo reintento sin cambios | 200 y su albarán | igual |
+
+**Lo firmado no cambia.** El PDF firmado se guarda, pero se rehace si falta en disco, y la copia sin precios del operario se rehace siempre.
+Por eso el sobre de la firma lleva desde hoy una marca (`papelConUnaFechaDeEntrega`, fuera del hash), igual que con la línea de IVA. Sin ella,
+la cabecera sale como salía. No se rellena en los firmados antes. Sin textos nuevos: el del 409 es el ya aprobado.
+
+**Alta repetida.** Esos cuatro campos sólo se comparan si viajan: la hoja no manda el que no ha podido leer, y eso no es cambiarlo.
+
+**Dónde se ve:** en el PDF del albarán y en «Firmar aquí mismo», sobre las líneas. La página donde firma el cliente no enseña ninguna fecha de entrega.
+
+**Medido y NO tocado (facturación):** la recapitulativa agrupa por mes con `Albaran.fecha`, no con `fechaEntrega`
+(`groupByRotura`, `albaran.service.ts`). El mismo albarán de arriba cae en diciembre de 2026, no en noviembre. De ahí salen también el plazo de la
+bandeja de pendientes y la fecha que se escribe en el concepto de la factura.
+
+**Límites**
+- Las listas de albaranes siguen enseñando `Albaran.fecha`: van con la decisión del mes de la recapitulativa.
+- Sin fecha de entrega escrita, la hoja de firma dice `fecha` en la zona del móvil y el papel en la del negocio, como antes.
+- No visto en yaqu.app.
+
+Mutaciones: catálogo → tests/scrum1762bs-una-sola-fecha-de-entrega.test.mjs

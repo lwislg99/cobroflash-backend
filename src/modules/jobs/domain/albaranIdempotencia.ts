@@ -121,6 +121,11 @@ export interface ContenidoDeAlta {
   modoValoracion: string;
   lineas: unknown;
   notas: string | null;
+  // SCRUM-1762bs · los demás que la hoja de alta manda. `undefined` = no viajó, y entonces no se compara.
+  lugarEntrega?: string | null;
+  fechaEntrega?: Date | null;
+  docHeaderText?: string | null;
+  ocultarPreciosEnDocumento?: boolean;
 }
 
 /**
@@ -133,6 +138,14 @@ function lineasCanonicas(lineas: unknown): string {
     ? Object.fromEntries(Object.entries(l).sort(([a], [b]) => (a < b ? -1 : 1)))
     : l)));
 }
+
+/** SCRUM-1762bs · con su nombre para el conflicto. La hoja no manda el que no ha podido leer: eso no es cambiarlo. */
+const SI_VIAJAN = [
+  ['lugarEntrega', 'el lugar de entrega'],
+  ['fechaEntrega', 'la fecha de entrega'],
+  ['docHeaderText', 'el texto de cabecera'],
+  ['ocultarPreciosEnDocumento', 'ocultar los precios'],
+] as const;
 
 /** Serialización determinista para comparar dos altas. No se guarda: solo se compara. */
 function canonico(c: ContenidoDeAlta): string {
@@ -162,7 +175,10 @@ export function compararAlta(
   original: ContenidoDeAlta,
   entrante: ContenidoDeAlta,
 ): { mismo: true } | { mismo: false; diferencias: string[] } {
-  if (canonico(original) === canonico(entrante)) return { mismo: true };
+  const otros = SI_VIAJAN
+    .filter(([campo]) => entrante[campo] !== undefined && JSON.stringify(original[campo] ?? null) !== JSON.stringify(entrante[campo]))
+    .map(([, nombre]) => nombre);
+  if (canonico(original) === canonico(entrante) && otros.length === 0) return { mismo: true };
   const diferencias: string[] = [];
   if (original.jobId !== entrante.jobId) diferencias.push('el Trabajo al que cuelga');
   if (original.modoValoracion !== entrante.modoValoracion) diferencias.push('el modo de valoración');
@@ -170,6 +186,7 @@ export function compararAlta(
   const lo = lineasCanonicas(original.lineas);
   const le = lineasCanonicas(entrante.lineas);
   if (lo !== le) diferencias.push('las líneas');
+  diferencias.push(...otros);
   // Si el canónico difiere, ALGO cambió. Un «no sé cuál» es peor que un nombre aproximado: el
   // mensaje tiene que poder discutirse.
   if (diferencias.length === 0) diferencias.push('el contenido (sin poder señalar qué campo)');

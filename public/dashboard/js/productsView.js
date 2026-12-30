@@ -794,7 +794,7 @@ function renderProductsView(container) {
         td.colSpan = 8;
         td.innerHTML = '<div class="empty-state"><div class="empty-state-icon con-icono con-icono--producto"></div>'
           + '<div class="empty-state-title">' + (searching ? 'Sin productos para este filtro' : 'Crea tu catálogo de servicios') + '</div>'
-          + '<div class="empty-state-desc">' + (searching ? 'Prueba con otra búsqueda o desactiva el filtro.' : 'Con tus servicios y precios guardados, montar una cotización es cuestión de segundos gracias al autocompletado.') + '</div>'
+          + '<div class="empty-state-desc">' + (searching ? 'Prueba con otra búsqueda o desactiva el filtro.' : fraseDelPais('Con tus servicios y precios guardados, montar un presupuesto es cuestión de segundos gracias al autocompletado.', 'Con tus servicios y precios guardados, montar una cotización es cuestión de segundos gracias al autocompletado.')) + '</div>' // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 2
           + (searching ? '' : '<div class="prod-vacio-botones">'
             + '<button id="products-empty-catalog" class="btn-primary btn-sm">📚 Cargar el catálogo de mi gremio</button>'
             + '<button id="products-empty-cta" class="btn-secondary btn-sm">+ Añadir un servicio a mano</button>'

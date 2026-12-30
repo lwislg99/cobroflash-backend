@@ -392,7 +392,7 @@ function renderQuotesListView(container) {
           } catch (err) {
             btnApprove.disabled = false;
             btnApprove.textContent = "✓ Aprobar";
-            setError("No se pudo aprobar la cotización.");
+            setError(fraseDelPais('No se pudo aprobar el presupuesto.', 'No se pudo aprobar la cotización.')); // APROBADO por el orquestador por delegación del fundador el 30-dic-2026 (SCRUM-1762 comentario 25439), 4
           }
         });
         tdActionsDiv.appendChild(btnApprove);
