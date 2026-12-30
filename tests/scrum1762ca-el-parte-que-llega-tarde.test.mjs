@@ -7,49 +7,34 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-const FICHA = 'public/dashboard/js/parteDetailView.js';
-const N = {
-  1: 'SCRUM-1762ca ① · abrir un parte y salir antes de que llegue: ni el parte ni su error se pintan encima, ni se avisa',
-  2: 'SCRUM-1762ca ② · dos partes seguidos, o el mismo dos veces: se queda el último que se abrió',
-  3: 'SCRUM-1762ca ③ · repintar el parte que se está viendo no se lleva lo que hay a medio escribir',
-  4: 'SCRUM-1762ca ④ · un campo que no se guarda se dice aunque se haya salido del parte, y no se pinta en otra pantalla',
-  5: 'SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice',
-  6: 'SCRUM-1762ca ⑥ · un punto y el tiempo: se dice, y la sección de otro parte no se toca',
-  7: 'SCRUM-1762ca ⑦ · la foto que no se quita se dice; la que se quita, no',
-  8: 'SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice',
-  9: 'SCRUM-1762ca ⑨ · con el parte a la vista no hay aviso flotante: cada cosa se dice en su sitio',
-  11: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés',
-  10: 'SCRUM-1762ca ⑩ · lo dictado que no se añade se dice, y no cae en el parte que se esté viendo',
-};
-const m = (de, a, n, fichero = FICHA) => ({ fichero, de, a, cae: N[n] });
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  m('    if (seHaSalido()) return false;', '    if (false) return false;', 1),
-  m("!!hoja && contenedor.querySelector('[data-parte-cargando]') !== hoja;", 'false;', 1),
-  m(`      contenedor.innerHTML = '<div data-parte-cargando="1"></div>';\n`, `      contenedor.insertAdjacentHTML('beforeend', '<div data-parte-cargando="1"></div>');\n`, 1),
-  m("querySelector('[data-parte-cargando]') !== hoja;", "querySelector('[data-parte-cargando]') === null;", 2),
-  m('    if (!yaSeVe) {', '    if (true) {', 3),
-  m('    if (seVeElParte(contenedor, parteId)) return false;\n    if (!(fallo', '    if (!(fallo', 9),
-  m('fallo && fallo.handled === true) && typeof', 'false) && typeof', 4),
-  m("fallo && fallo.code === 'parte_locked' ? window.mensajeParaPersona(fallo, texto) : texto", 'texto', 4),
-  m('{ if (!solo) decirSiSeHaIdo(contenedor, parteId, textoDeCampoNoGuardado(nombre, e, enElMovil && !!escrito.campos[nombre]), e); return; }', 'return;', 4),
-  m('          if (decirSiSeHaIdo(contenedor, parteId, seQueda, falloDeLasLineas)) return; // SCRUM-1762ca\n', '', 5),
-  m('if (alSalir) decirSiSeHaIdo(contenedor, parteId, alSalir, fallo); ', '', 5),
-  m('          else if (!guardada && (!seQuedoAtras || noLoQuiere(fallo))) decirSiSeHaIdo', '          else if (false) decirSiSeHaIdo', 5),
-  m('        if (esNueva(fila) && fila.parentNode && !seQuedoAtras) if', '        if (false) if', 5),
-  m('          if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return; // SCRUM-1762ca\n          var filas', '          var filas', 5),
-  m('        if (!seVe()) { if (!solo || noLoQuiere(e)) decir', '        if (!seVe()) { if (false) decir', 6),
-  m('    if (!seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca · la sección que haya es de otro parte\n', '', 6),
-  m("      if (decirSiSeHaIdo(contenedor, parteId, e && e.code === 'tramo_fin_antes_que_inicio'", "      if (false && (e.code === 'tramo_fin_antes_que_inicio'", 6),
-  m('              if (!quitada) siSeHaIdo();\n', '', 7, 'public/dashboard/js/parteFotos.js'),
-  m('              if (!quitada) siSeHaIdo();\n', '              siSeHaIdo();\n', 7, 'public/dashboard/js/parteFotos.js'),
-  m('(seccionDeFirmas ? repintarElParte : renderParteDetailView)(', 'renderParteDetailView(', 8),
-  m('      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.parteCambiadoAlFirmar)) return; // SCRUM-1762ca · la firma no ha valido\n', '', 8),
-  m('      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return false; // SCRUM-1762ca\n', '', 10),
-  m('!seVeElParte(contenedor, parteId)) return false;\n      var hueco', 'false) return false;\n      var hueco', 10),
-  m('        window.avisarSiNoSeVe(aviso); // SCRUM-1762ca\n', '', 11),
-  m('!seHaSalido()) ir(id);', 'true) ir(id);', 11),
-  m("      if (seHaSalido()) { avisar(TEXTOS.parteCambiadoAlEmitir, 'warn'); return; }\n", '', 11),
-  m('          if (seccionDeFirmas && !sigueEnPantalla()) return; // SCRUM-1762ca', '          // SCRUM-1762ca', 8),
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    if (seHaSalido()) return false;', a: '    if (false) return false;', cae: 'SCRUM-1762ca ① · abrir un parte y salir antes de que llegue: ni el parte ni su error se pintan encima, ni se avisa' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!!hoja && contenedor.querySelector(\'[data-parte-cargando]\') !== hoja;', a: 'false;', cae: 'SCRUM-1762ca ① · abrir un parte y salir antes de que llegue: ni el parte ni su error se pintan encima, ni se avisa' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      contenedor.innerHTML = \'<div data-parte-cargando="1"></div>\';\n', a: '      contenedor.insertAdjacentHTML(\'beforeend\', \'<div data-parte-cargando="1"></div>\');\n', cae: 'SCRUM-1762ca ① · abrir un parte y salir antes de que llegue: ni el parte ni su error se pintan encima, ni se avisa' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'querySelector(\'[data-parte-cargando]\') !== hoja;', a: 'querySelector(\'[data-parte-cargando]\') === null;', cae: 'SCRUM-1762ca ② · dos partes seguidos, o el mismo dos veces: se queda el último que se abrió' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    if (!yaSeVe) {', a: '    if (true) {', cae: 'SCRUM-1762ca ③ · repintar el parte que se está viendo no se lleva lo que hay a medio escribir' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    if (seVeElParte(contenedor, parteId)) return false;\n    if (!(fallo', a: '    if (!(fallo', cae: 'SCRUM-1762ca ⑨ · con el parte a la vista no hay aviso flotante: cada cosa se dice en su sitio' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'fallo && fallo.handled === true) && typeof', a: 'false) && typeof', cae: 'SCRUM-1762ca ④ · un campo que no se guarda se dice aunque se haya salido del parte, y no se pinta en otra pantalla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'fallo && fallo.code === \'parte_locked\' ? window.mensajeParaPersona(fallo, texto) : texto', a: 'texto', cae: 'SCRUM-1762ca ④ · un campo que no se guarda se dice aunque se haya salido del parte, y no se pinta en otra pantalla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '{ if (!solo) decirSiSeHaIdo(contenedor, parteId, textoDeCampoNoGuardado(nombre, e, enElMovil && !!escrito.campos[nombre]), e); return; }', a: 'return;', cae: 'SCRUM-1762ca ④ · un campo que no se guarda se dice aunque se haya salido del parte, y no se pinta en otra pantalla' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '          if (decirSiSeHaIdo(contenedor, parteId, seQueda, falloDeLasLineas)) return; // SCRUM-1762ca\n', a: '', cae: 'SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (alSalir) decirSiSeHaIdo(contenedor, parteId, alSalir, fallo); ', a: '', cae: 'SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '          else if (!guardada && (!seQuedoAtras || noLoQuiere(fallo))) decirSiSeHaIdo', a: '          else if (false) decirSiSeHaIdo', cae: 'SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        if (esNueva(fila) && fila.parentNode && !seQuedoAtras) if', a: '        if (false) if', cae: 'SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '          if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return; // SCRUM-1762ca\n          var filas', a: '          var filas', cae: 'SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        if (!seVe()) { if (!solo || noLoQuiere(e)) decir', a: '        if (!seVe()) { if (false) decir', cae: 'SCRUM-1762ca ⑥ · un punto y el tiempo: se dice, y la sección de otro parte no se toca' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '    if (!seVeElParte(contenedor, parteId)) return; // SCRUM-1762ca · la sección que haya es de otro parte\n', a: '', cae: 'SCRUM-1762ca ⑥ · un punto y el tiempo: se dice, y la sección de otro parte no se toca' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (decirSiSeHaIdo(contenedor, parteId, e && e.code === \'tramo_fin_antes_que_inicio\'', a: '      if (false && (e.code === \'tramo_fin_antes_que_inicio\'', cae: 'SCRUM-1762ca ⑥ · un punto y el tiempo: se dice, y la sección de otro parte no se toca' },
+  { fichero: 'public/dashboard/js/parteFotos.js', de: '              if (!quitada) siSeHaIdo();\n', a: '', cae: 'SCRUM-1762ca ⑦ · la foto que no se quita se dice; la que se quita, no' },
+  { fichero: 'public/dashboard/js/parteFotos.js', de: '              if (!quitada) siSeHaIdo();\n', a: '              siSeHaIdo();\n', cae: 'SCRUM-1762ca ⑦ · la foto que no se quita se dice; la que se quita, no' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '(seccionDeFirmas ? repintarElParte : renderParteDetailView)(', a: 'renderParteDetailView(', cae: 'SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.parteCambiadoAlFirmar)) return; // SCRUM-1762ca · la firma no ha valido\n', a: '', cae: 'SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (decirSiSeHaIdo(contenedor, parteId, TEXTOS.noSeGuardo, e)) return false; // SCRUM-1762ca\n', a: '', cae: 'SCRUM-1762ca ⑩ · lo dictado que no se añade se dice, y no cae en el parte que se esté viendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!seVeElParte(contenedor, parteId)) return false;\n      var hueco', a: 'false) return false;\n      var hueco', cae: 'SCRUM-1762ca ⑩ · lo dictado que no se añade se dice, y no cae en el parte que se esté viendo' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '        window.avisarSiNoSeVe(aviso); // SCRUM-1762ca\n', a: '', cae: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '!seHaSalido()) ir(id);', a: 'true) ir(id);', cae: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '      if (seHaSalido()) { avisar(TEXTOS.parteCambiadoAlEmitir, \'warn\'); return; }\n', a: '', cae: 'SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: '          if (seccionDeFirmas && !sigueEnPantalla()) return; // SCRUM-1762ca', a: '          // SCRUM-1762ca', cae: 'SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice' },
 ];
 
 const TIEMPO = { hoy: '2026-12-02', ahora: '2026-12-02T10:00:00.000Z', zona: 'Europe/Madrid', tramos: [], minutosTotal: 0, corriendo: null };
@@ -106,7 +91,7 @@ function pantalla() {
   return p;
 }
 
-test(N[1], async () => {
+test('SCRUM-1762ca ① · abrir un parte y salir antes de que llegue: ni el parte ni su error se pintan encima, ni se avisa', async () => {
   for (const r of [PARTE(7), fallo(500, 'internal'), fallo(404, 'not_found'), sinRed()]) {
     const p = pantalla();
     const abierto = p.abrir(7);
@@ -124,7 +109,7 @@ test(N[1], async () => {
   assert.equal(con(q.c, 'data-parte-error')[0].textContent, q.T.noSePudoCargar);
 });
 
-test(N[2], async () => {
+test('SCRUM-1762ca ② · dos partes seguidos, o el mismo dos veces: se queda el último que se abrió', async () => {
   for (const [ids, orden] of [[[7, 8], [0, 1]], [[7, 8], [1, 0]], [[7, 7], [0, 1]], [[7, 7], [1, 0]]]) {
     const p = pantalla();
     p.abrir(ids[0]);
@@ -136,7 +121,7 @@ test(N[2], async () => {
   }
 });
 
-test(N[3], async () => {
+test('SCRUM-1762ca ③ · repintar el parte que se está viendo no se lleva lo que hay a medio escribir', async () => {
   const p = pantalla();
   await p.visto(7);
   await p.pulsar('data-bloque', 'mano_obra');
@@ -147,7 +132,7 @@ test(N[3], async () => {
   assert.equal(con(p.c, 'data-nueva-desc')[0].value, 'A medio escribir');
 });
 
-test(N[4], async () => {
+test('SCRUM-1762ca ④ · un campo que no se guarda se dice aunque se haya salido del parte, y no se pinta en otra pantalla', async () => {
   const firmado = fallo(409, 'parte_locked', { data: { message: 'Este parte ya está firmado.' } });
   for (const [e, dice] of [[fallo(500, 'internal'), (T) => T.noSeGuardoElCambio], [firmado, () => 'Este parte ya está firmado.'], [fallo(400, 'obra_invalida'), (T) => T.noSeGuardoElCambio]]) {
     const p = pantalla();
@@ -177,7 +162,7 @@ test(N[4], async () => {
   }
 });
 
-test(N[5], async () => {
+test('SCRUM-1762ca ⑤ · una línea corregida, añadida o quitada que no llega: también se dice', async () => {
   const corregir = async (p) => { const x = con(p.c, 'data-linea-desc', '0')[0]; x.value = 'Corregida'; x.disparar('change'); await pausa(); };
   for (const [cual, gesto] of [['corregir', corregir], ['añadir', (p) => p.anadir('Nueva')], ['quitar', (p) => p.pulsar('data-indice', '0')]]) {
     const p = pantalla();
@@ -214,7 +199,7 @@ test(N[5], async () => {
   assert.deepEqual([s.cola.length, s.avisos], [0, [s.T.noSeGuardo]], '🔴 la línea que esperaba no se guarda y no se dice');
 });
 
-test(N[6], async () => {
+test('SCRUM-1762ca ⑥ · un punto y el tiempo: se dice, y la sección de otro parte no se toca', async () => {
   const p = pantalla();
   await p.visto(7);
   con(p.c, 'data-parte-punto-nuevo')[0].value = 'Mirar la caldera';
@@ -240,7 +225,7 @@ test(N[6], async () => {
   assert.ok(seccion && con(r.c, 'data-parte-tiempo')[0] === seccion, '🔴 el tiempo de un parte se pinta en otro');
 });
 
-test(N[7], async () => {
+test('SCRUM-1762ca ⑦ · la foto que no se quita se dice; la que se quita, no', async () => {
   const p = pantalla();
   await p.visto(7);
   await p.pulsar('data-parte-foto-quitar', '501');
@@ -257,7 +242,7 @@ test(N[7], async () => {
   assert.deepEqual([q.enLaLista(), q.avisos], [true, []]);
 });
 
-test(N[8], async () => {
+test('SCRUM-1762ca ⑧ · firmar: al volver no se pinta encima, y la firma que no ha valido se dice', async () => {
   const firmar = async (r) => {
     const p = pantalla();
     await p.visto(7, { tiempo: null });
@@ -286,7 +271,7 @@ test(N[8], async () => {
   assert.deepEqual([mal.enLaLista(), mal.avisos], [true, [mal.T.parteCambiadoAlFirmar]], '🔴 la firma no ha valido y no se dice');
 });
 
-test(N[11], async () => {
+test('SCRUM-1762ca ⑪ · WhatsApp y «Emitir factura»: el fallo se dice, y la factura hecha no te lleva de donde estés', async () => {
   const p = pantalla();
   p.b.ctx.confirmarEnvio = async () => true;
   await p.visto(7, { firmoElCliente: true, estado: 'firmado', puedeEditarContenido: { ok: false, motivo: 'firmado' }, envioWhatsApp: { nombre: 'Cliente', telefono: '600000000', enviado: null } });
@@ -312,7 +297,7 @@ test(N[11], async () => {
   }
 });
 
-test(N[9], async () => {
+test('SCRUM-1762ca ⑨ · con el parte a la vista no hay aviso flotante: cada cosa se dice en su sitio', async () => {
   const p = pantalla();
   await p.visto(7);
   await p.escribir('obra', 'Otra obra');
@@ -325,7 +310,7 @@ test(N[9], async () => {
   assert.deepEqual(p.avisos, []);
 });
 
-test(N[10], async () => {
+test('SCRUM-1762ca ⑩ · lo dictado que no se añade se dice, y no cae en el parte que se esté viendo', async () => {
   const dictado = async () => {
     const p = pantalla();
     await p.visto(7);
