@@ -24,6 +24,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/signaturePad.js', de: '      tapadas.forEach((fila) => poner(fila, false));\n      boton.remove();', a: '      boton.remove();', cae: 'SCRUM-1762bw · albarán de 30 líneas: las primeras, cuántas faltan, y se abren todas' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: '    if (tapadas.length < 2) {', a: '    if (tapadas.length < 1) {', cae: 'SCRUM-1762bw · por una sola fila no se pone botón' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: "grupo.hidden = tabla.hidden;", a: '', cae: 'SCRUM-1762bw · el parte: se ven sus líneas, sin rótulos de bloque sueltos, y al abrirlo está entero' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'recoger(datos.slice(minimoDatos), casilla);', a: 'recoger(datos.slice(minimoDatos), rotulo);', cae: 'SCRUM-1762bw · el parte: se ven sus líneas, sin rótulos de bloque sueltos, y al abrirlo está entero' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: '      if (alb) cuerpo.scrollTop = 0;', a: '', cae: 'SCRUM-1762bw · al empezar el trazo vuelve a estar delante' },
   { fichero: 'public/dashboard/css/styles.css', de: '.firma-pad__calidades { display: grid; grid-template-columns: 1fr 1fr;', a: '.firma-pad__calidades { display: grid;', cae: 'SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px' },
   { fichero: 'public/dashboard/css/styles.css', de: 'gap: 8px; min-width: 0; min-height: 44px; padding: 4px 8px;', a: 'gap: 8px; min-width: 0; padding: 4px 8px;', cae: 'SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px' },
@@ -151,6 +152,7 @@ test('SCRUM-1762bw · el parte: se ven sus líneas, sin rótulos de bloque suelt
     const page = await abrir('parte', n, t);
     const v = await ver(page);
     assert.ok(v.quien && v.lineas >= 2, `🔴 parte de ${n} a ${t}: ${JSON.stringify(v)}`);
+    if (t[1] > 700) assert.ok(v.nombre, `🔴 parte de ${n} a ${t}: el resumen se come la casilla del nombre`);
     assert.equal(v.sueltos, 0, `🔴 parte de ${n} a ${t}: un bloque deja su rótulo sin ninguna línea debajo`);
     assert.equal(v.boton, `Ver todo lo que se firma (${n - v.pintadas + 7 - v.datos} más)`);
     await abrirTodo(page);

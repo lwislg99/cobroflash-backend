@@ -245,7 +245,7 @@
       if (AYU.firmadoPorNombre) {
         const ayuda = document.createElement('p');
         ayuda.id = 'sp-nombre-ayuda';
-        ayuda.className = 'firma-pad__ayuda';
+        ayuda.style.cssText = 'margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.45';
         ayuda.textContent = AYU.firmadoPorNombre;
         nombreEl.setAttribute('aria-describedby', ayuda.id);
         wrap.appendChild(ayuda);
@@ -275,10 +275,12 @@
           cuerpo.appendChild(pregunta);
           lista.setAttribute('aria-labelledby', pregunta.id);
         }
-        lista.className = 'firma-pad__calidades'; // SCRUM-1762bw · de dos en dos: en columna eran 274 px
+        // SCRUM-1762bw · de dos en dos: en columna eran 274 px.
+        lista.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px';
         CALS.forEach((c) => {
           const fila = document.createElement('label');
           fila.className = 'firma-pad__calidad';
+          fila.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;font-size:13px;line-height:1.25;color:var(--ink);cursor:pointer';
           const radio = document.createElement('input');
           radio.type = 'radio';
           radio.name = 'sp-calidad';
@@ -295,7 +297,7 @@
             otraEl.maxLength = 120;
             otraEl.hidden = true;
             otraEl.setAttribute('aria-label', c.etiqueta);
-            otraEl.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:10px';
+            otraEl.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:10px;grid-column:1/-1';
             // «Otro» EXIGE su texto: la ranura sola no dice nada, así que el botón sigue bloqueado
             // hasta que se escriba. Mismo criterio que el backend (`resolverCalidadFirmante`).
             otraEl.addEventListener('input', () => syncOk());
@@ -327,9 +329,8 @@
 
     // SCRUM-1762bw · la pista habla del recuadro, así que va la última: encima tapaba lo que se firma.
     if (hint !== null) {
-      const pista = document.createElement('p');
-      pista.className = 'firma-pad__pista';
-      pista.innerHTML = hint;
+      const pista = document.createElement('div');
+      pista.innerHTML = `<p class="firma-pad__pista">${hint}</p>`;
       cuerpo.appendChild(pista);
     }
 
@@ -633,11 +634,10 @@
    * dice cuántas filas faltan y las abre todas. Se MIDE, no se cuenta: el sitio depende del móvil y de lo largo
    * que sea cada concepto. Lo tapado sigue en la hoja; aquí no se decide nada de lo que se guarda ni se sella.
    *
-   * · Primero se recogen las líneas y los datos del parte, quedando tres de cada, hasta que se vea la casilla
-   *   del nombre.
-   * · En un móvil bajo no basta: siguen los demás datos y la tercera línea hasta que se lea «Nombre de quien
-   *   firma», para que se note que debajo hay más. La segunda sólo se recoge si el resumen no cabe, y una
-   *   línea —o un dato, si no hay líneas— queda siempre.
+   * · Primero se recogen las líneas, quedando tres, y los datos del parte, hasta que se vea la casilla del
+   *   nombre. En un parte sin líneas, sólo con su lista, son los datos los que se quedan en tres.
+   * · En un móvil bajo no basta: sigue la tercera hasta que se lea «Nombre de quien firma», para que se note
+   *   que debajo hay más. La segunda sólo se recoge si el resumen no cabe, y una queda siempre.
    *
    * Sin medidas (un banco sin navegador) no se recoge nada: se enseña todo, que es el lado bueno.
    */
@@ -678,8 +678,9 @@
     decir();
     resumen.appendChild(boton);
     recoger(lineas.slice(MINIMO), casilla);
-    recoger(datos.slice(MINIMO), casilla);
-    recoger(datos.slice(lineas.length ? 0 : 1, MINIMO), rotulo);
+    const minimoDatos = lineas.length ? 0 : MINIMO;
+    recoger(datos.slice(minimoDatos), casilla);
+    recoger(datos.slice(1, minimoDatos), rotulo);
     recoger(lineas.slice(2, MINIMO), rotulo);
     recoger(lineas.slice(1, 2), resumen);
 
