@@ -37,7 +37,12 @@ after(() => app.cerrar());
 const ses = sesionesDe(7, { id: 5, merchantId: 7, role: 'tecnico', status: 'active' });
 const comercio = { ...ses.merchant, country: 'ES', timezone: null, flags: { MAINTENANCE_ENABLED: true } };
 bancoDePrisma().programar({ authSession: ses.tabla, merchant: { findUnique: async () => comercio } });
-const mandar = (ruta, cuerpo, metodo = 'POST') => app.pedir(ruta, { token: ses.PROPIETARIO, metodo, cuerpo });
+// SCRUM-2036f · un error enorme se resume: sin el tope son miles de avisos, y pintar la diferencia en `deepEqual` agota la memoria en vez de dar rojo.
+const ERROR_QUE_CABE = 10_000;
+const mandar = async (ruta, cuerpo, metodo = 'POST') => {
+  const r = await app.pedir(ruta, { token: ses.PROPIETARIO, metodo, cuerpo });
+  return r.status >= 400 && r.texto.length > ERROR_QUE_CABE ? { ...r, json: `error de ${Buffer.byteLength(r.texto)} bytes, resumido` } : r;
+};
 const RECHAZO = { error: 'demasiados_elementos', message: AVISO };
 
 const lista = (n, v = 0) => Array(n).fill(v);
