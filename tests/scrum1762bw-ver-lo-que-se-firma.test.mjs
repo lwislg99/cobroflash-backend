@@ -23,11 +23,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/signaturePad.js', de: "TEXTO_VER_TODO.replace('{n}', tapadas.length)", a: "TEXTO_VER_TODO.replace('{n}', tapadas.length + 1)", cae: 'SCRUM-1762bw · albarán de 30 líneas: las primeras, cuántas faltan, y se abren todas' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: '      tapadas.forEach((fila) => poner(fila, false));\n      boton.remove();', a: '      boton.remove();', cae: 'SCRUM-1762bw · albarán de 30 líneas: las primeras, cuántas faltan, y se abren todas' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: '    if (tapadas.length < 2) {', a: '    if (tapadas.length < 1) {', cae: 'SCRUM-1762bw · por una sola fila no se pone botón' },
-  { fichero: 'public/dashboard/js/signaturePad.js', de: "grupo.hidden = tabla.hidden;", a: '', cae: 'SCRUM-1762bw · el parte: se ven sus líneas, sin rótulos de bloque sueltos, y al abrirlo está entero' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'grupo.hidden = tabla.hidden;', a: 'grupo.hidden = false;', cae: 'SCRUM-1762bw · el parte: se ven sus líneas, sin rótulos de bloque sueltos, y al abrirlo está entero' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: 'recoger(datos.slice(minimoDatos), casilla);', a: 'recoger(datos.slice(minimoDatos), rotulo);', cae: 'SCRUM-1762bw · el parte: se ven sus líneas, sin rótulos de bloque sueltos, y al abrirlo está entero' },
   { fichero: 'public/dashboard/js/signaturePad.js', de: '      if (alb) cuerpo.scrollTop = 0;', a: '', cae: 'SCRUM-1762bw · al empezar el trazo vuelve a estar delante' },
-  { fichero: 'public/dashboard/css/styles.css', de: '.firma-pad__calidades { display: grid; grid-template-columns: 1fr 1fr;', a: '.firma-pad__calidades { display: grid;', cae: 'SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px' },
-  { fichero: 'public/dashboard/css/styles.css', de: 'gap: 8px; min-width: 0; min-height: 44px; padding: 4px 8px;', a: 'gap: 8px; min-width: 0; padding: 4px 8px;', cae: 'SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'grid-template-columns:1fr 1fr;', a: '', cae: 'SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'min-width:0;min-height:44px;', a: 'min-width:0;', cae: 'SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px' },
 ];
 
 test('SCRUM-1762bw · lo primero de la hoja es lo que se firma, y la pista va la última', () => {
@@ -42,10 +42,10 @@ test('SCRUM-1762bw · lo primero de la hoja es lo que se firma, y la pista va la
   };
   w.openSignaturePad({ hint: 'LA PISTA', firmante: { sugerencia: 'Ana' }, albaran: { cliente: 'Ana', fecha: '5/12/2026', lugar: 'Aquí', lineas: [{ concepto: 'Codo', cantidad: 1 }] }, onConfirm() {} });
   const cuerpo = todos(ctx.document.body).find((n) => n.className === 'firma-pad__cuerpo');
-  const orden = (cuerpo.children || cuerpo.childNodes).map((n) => n.className || n.tagName);
+  const orden = (cuerpo.children || cuerpo.childNodes).map((n) => (/LA PISTA/.test(n.innerHTML || '') ? 'pista' : n.className || (n.getAttribute && n.getAttribute('role')) || n.tagName));
   assert.equal(orden[0], 'firma-albaran', `🔴 lo primero es «${orden[0]}»: ${orden.join(' › ')}`);
-  assert.equal(orden.at(-1), 'firma-pad__pista', orden.join(' › '));
-  assert.ok(orden.indexOf('firma-pad__calidades') > 0, orden.join(' › '));
+  assert.equal(orden.at(-1), 'pista', orden.join(' › '));
+  assert.ok(orden.indexOf('radiogroup') > 0, orden.join(' › '));
 });
 
 // ── EN EL NAVEGADOR ──────────────────────────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ test('SCRUM-1762bw · las seis calidades, de dos en dos y a 44 px', salto, async
   assert.ok(cajas.every((c) => c.alto >= 43.5 && !c.sale), JSON.stringify(cajas));
   // «Otro» abre su casilla a lo ancho, y sigue siendo obligatoria.
   await page.evaluate(() => document.querySelector('.firma-pad input[value="otro"]').click());
-  const otra = await page.evaluate(() => { const i = document.querySelector('.firma-pad__calidades > input'); return i.getBoundingClientRect().width / i.parentElement.getBoundingClientRect().width; });
+  const otra = await page.evaluate(() => { const i = document.querySelector('.firma-pad [role="radiogroup"] > input'); return i.getBoundingClientRect().width / i.parentElement.getBoundingClientRect().width; });
   assert.ok(otra > 0.99, `🔴 la casilla de «Otro» ocupa ${otra} de la línea`);
   await page.close();
 });

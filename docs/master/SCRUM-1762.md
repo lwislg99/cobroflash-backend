@@ -1962,9 +1962,9 @@ No cambia qué se guarda, qué se sella ni qué hace falta para confirmar: el en
 **Texto sin firmar:** `docs/microcopy/2026-12-30-SCRUM-1762-ver-todo-lo-que-se-firma.md`.
 
 **Límites**
-- En el parte con todos sus datos, la casilla del nombre queda a medias a 390×844 y 1280, y debajo del todo a 390×667: hay que bajar para escribirlo.
-  Antes estaba a la vista. «Falta el nombre de quien firma.» sigue diciéndolo encima de los botones.
-- En el parte, lo que no cabe puede incluir sus datos (salida, notas, los puntos «mal» de la lista): los cuenta el mismo botón.
+- La casilla del nombre se ve al abrir a 390×844 y a 1280. A 390×667, solo en el albarán corto: en el de 30 y en el parte hay que bajar para escribirlo, y
+  antes estaba a la vista. «Falta el nombre de quien firma.» sigue diciéndolo encima de los botones.
+- En el parte, lo primero que se recoge son sus datos (salida, notas, los puntos «mal» de la lista): los cuenta y los abre el mismo botón.
 - Confirmar no obliga a abrirlo entero.
 - El teclado se imitó de dos formas (tapando y encogiendo 300 px); no se vio en un móvil de verdad ni en yaqu.app. Solo Chromium.
 
