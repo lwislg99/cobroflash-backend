@@ -5457,6 +5457,7 @@ textarea.parte-linea-desc {
 .parte-tiempo-empezar:hover:not(:disabled) { background: var(--brand-700); border-color: var(--brand-700); }
 .parte-tiempo-parar { background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: none; }
 .parte-tiempo-parar:hover:not(:disabled) { background: var(--bg); }
+.parte-tiempo-boton[aria-busy="true"] { opacity: .55; }
 .parte-tiempo-boton:focus-visible,
 .parte-tramo-editar:focus-visible,
 .parte-tramo-quitar:focus-visible,
