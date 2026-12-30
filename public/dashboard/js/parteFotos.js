@@ -327,6 +327,19 @@
     return fraseDelError(e) || (window.PARTE_TEXTOS || {}).noSeGuardoElCambio || '';
   }
 
+  // SCRUM-1762cd · EL TEXTO DE UNA FOTO QUE NO SE HA GUARDADO SE QUEDA EN SU CASILLA, con el aviso pegado a esa foto, y salir otra vez de ella lo
+  // intenta de nuevo. Vive aquí, por cuenta y por foto, y no en la casilla: subir o quitar otra foto, o repintar el parte, las hace nuevas.
+  var TEXTOS_DE_FOTO = {};
+  /** `guardado`: lo que tiene YaQu. `texto`: lo escrito sin guardar, o `null`. `frase`: lo que se ha dicho de ello. */
+  function textoDeFoto(id) {
+    var clave = (typeof window.cuentaDeEsteMovil === 'function' ? window.cuentaDeEsteMovil() : '') + ':' + id;
+    return TEXTOS_DE_FOTO[clave] || (TEXTOS_DE_FOTO[clave] = { guardado: '', texto: null, frase: '', enviando: false });
+  }
+  /** ¿YaQu ha dicho que no a esto? El parte firmado, la foto que ya no está o un texto que no vale: repetirlo no sirve. */
+  function noVaAEntrar(e) {
+    return !!e && (e.status === 409 || ((e.status === 400 || e.status === 404) && !!e.code));
+  }
+
   /** data-URI de una foto de obra, reducida con `fotoParaGuardar` (SCRUM-2045: sin atajo «tal cual»). */
   function dataUriDe(file) {
     return window.fotoParaGuardar(file, 'obra');
@@ -383,27 +396,65 @@
       var casillas = lista ? lista.querySelectorAll('[data-parte-foto-texto]') : [];
       for (var i = 0; i < casillas.length; i++) {
         (function (casilla) {
-          var guardado = casilla.value;
-          casilla.addEventListener('change', async function () {
-            if (casilla.value === guardado) return; // abrir y cerrar sin tocar no escribe nada
-            var valor = casilla.value;
-            try {
-              // La URL, entera y a la vista: la sonda de SCRUM-1185 no reconstruye `base` (un `var`).
-              await pedir('/admin/partes/' + parte.id + '/fotos/' + casilla.getAttribute('data-parte-foto-texto'), {
-                method: 'PATCH',
-                body: JSON.stringify({ texto: valor }),
-              });
-              guardado = valor;
-              decir('');
-            } catch (e) {
-              // Lo que no se guardó NO se queda en pantalla como si se hubiera guardado.
-              casilla.value = guardado;
-              decir(fraseDeNoGuardado(e));
-              siSeHaIdo();
-            }
+          var id = casilla.getAttribute('data-parte-foto-texto');
+          var est = textoDeFoto(id);
+          if (est.texto === casilla.value && !est.enviando) est.texto = null; // llegó, y lo que se perdió fue la respuesta
+          if (est.texto === null) est.guardado = casilla.value;
+          else { casilla.value = est.texto; if (!est.enviando) avisarDelTexto(id, est.frase); }
+          casilla.addEventListener('change', function () {
+            if (casilla.value === est.guardado && est.texto === null) return; // abrir y cerrar sin tocar no escribe nada
+            return guardarTexto(id, est, casilla.value);
+          });
+          // Lo que no se guardó, sin tener que volver a teclearlo.
+          casilla.addEventListener('blur', function () {
+            if (est.texto !== null && !est.enviando) return guardarTexto(id, est, casilla.value);
           });
         }(casillas[i]));
       }
+    };
+    var laFoto = function (id) { return contenedor.querySelector('[data-parte-foto="' + id + '"]'); };
+    /** El aviso de UNA foto, pegado a ella. Sin frase, se quita. `false` si esa foto ya no se ve. */
+    var avisarDelTexto = function (id, frase) {
+      var foto = laFoto(id);
+      var previo = foto && foto.querySelector('[data-parte-fotos-aviso]');
+      if (previo) previo.remove();
+      var casilla = foto && foto.querySelector('[data-parte-foto-texto]');
+      if (casilla && frase) casilla.insertAdjacentHTML('afterend', '<p class="parte-fotos-aviso" data-parte-fotos-aviso="' + esc(id) + '" role="alert">' + esc(frase) + '</p>');
+      return !!casilla;
+    };
+    /** De uno en uno: lo que se escriba mientras viaja sale detrás, y manda lo último. */
+    var guardarTexto = async function (id, est, escrito) {
+      est.texto = escrito;
+      if (est.enviando) return;
+      est.enviando = true;
+      var valor;
+      do {
+        valor = est.texto;
+        try {
+          // La URL, entera y a la vista: la sonda de SCRUM-1185 no reconstruye `base` (un `var`).
+          await pedir('/admin/partes/' + parte.id + '/fotos/' + id, {
+            method: 'PATCH',
+            body: JSON.stringify({ texto: valor }),
+          });
+          est.guardado = valor;
+          if (est.texto === valor) { est.texto = null; avisarDelTexto(id, ''); }
+          decir('');
+        } catch (e) {
+          if (noVaAEntrar(e)) {
+            // Lo que YaQu rechaza NO se queda en pantalla como si se hubiera guardado.
+            est.texto = null;
+            avisarDelTexto(id, '');
+            var suya = laFoto(id) && laFoto(id).querySelector('[data-parte-foto-texto]');
+            if (suya) suya.value = est.guardado;
+            decir(fraseDeNoGuardado(e));
+            siSeHaIdo();
+          } else if (est.texto === valor) {
+            est.frase = fraseDeNoGuardado(e);
+            if (!avisarDelTexto(id, est.frase) && typeof window.showToast === 'function') window.showToast(est.frase, 'error');
+          }
+        }
+      } while (est.texto !== null && est.texto !== valor);
+      est.enviando = false;
     };
 
     // SCRUM-1945 · «Quitar»: pregunta, manda el DELETE y repinta con la galería que devuelve el servidor.

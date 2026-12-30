@@ -2126,3 +2126,34 @@ Con dos campos por fila el aviso no mueve al vecino. Mismo texto. Albarán y tra
 - No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762cc-el-aviso-pegado-a-su-campo.test.mjs
+
+# SCRUM-1762cd · El texto de una foto y un tiempo corregido que no se guardan no se pierden, y «Parar» se dice aunque te hayas ido
+
+**Medido contra:** `origin/main` = `6a851002bce8d969700a652a8310f636b9ff685f` · 2026-12-30T13:12:44Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762cd-lo-escrito-no-se-pierde.test.mjs`
+
+Medido en Edge a 390 y a 1280, con el guardado fallando:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Texto de una foto que no se guarda | vuelve el de antes, y hay que escribirlo otra vez | se queda, con el aviso pegado a esa foto |
+| Salir otra vez de esa casilla sin tocarla | nada | se intenta de nuevo; el aviso se quita cuando entra |
+| Corregir un tiempo, que falle, y recargar o salir | no queda nada | sus casillas abiertas con lo escrito, y el aviso |
+| Teclear «11:30» en un tiempo | se manda 11:00 y lo demás se tira | se manda 11:00 y detrás 11:30 |
+| «Parar» sin red y salir enseguida | nada lo dice | «Parado a las … Se subirá cuando vuelva la conexión.», en el aviso flotante |
+
+**Fotos.** Si YaQu lo rechaza (parte firmado, foto que ya no está), como hasta ahora. Subir o quitar otra foto, o repintar el parte, no se lleva lo escrito.
+Vive en la página, no en el móvil: al recargar se pierde.
+
+**Tiempo corregido.** Va en la copia de lo escrito que ya había (`yaqu_parte_escrito_`), en una clave nueva (`tiempos`): misma cuenta, mismo parte, siete días
+y se borra igual. Lo que ya hubiera guardado se lee como antes. No se manda solo: se manda al salir de la casilla. Corregir dice cómo tiene que quedar un
+tiempo que ya existe, así que al releer el parte se sabe sin duda si llegó: entonces el borrador se borra. Si el parte se firmó antes, sale en la caja de
+lo que no se guardó. Sin textos nuevos.
+
+**Queda fuera**
+- El tiempo A MANO que falla: al volver no queda nada, como hasta ahora. Es un tiempo nuevo y el parte no dice quién lo apuntó ni con qué clave: si aparece uno
+  igual no se sabe si es ese o el de un compañero. Pendiente de decisión.
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762cd-lo-escrito-no-se-pierde.test.mjs
