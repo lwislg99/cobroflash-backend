@@ -1957,3 +1957,12 @@ function getProducts(search = "", limit = 20) {
     if (entra) meter(entra);
   }, true);
 })();
+
+/**
+ * SCRUM-1762bt · la frase del país, ENTERA: una para «presupuesto» y otra para «cotización». No se compone con la palabra
+ * suelta porque cambia todo lo que concuerda con ella («este presupuesto» / «esta cotización»).
+ */
+function fraseDelPais(conPresupuesto, conCotizacion) {
+  return window.appLocale && window.appLocale.quote === 'Presupuesto' ? conPresupuesto : conCotizacion;
+}
+window.fraseDelPais = fraseDelPais;

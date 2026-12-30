@@ -1800,3 +1800,36 @@ Una pantalla nueva empieza arriba; repintar la misma, tras una acción, no mueve
 No visto en yaqu.app ni en un móvil de verdad.
 
 Mutaciones: catálogo → tests/scrum1762br-primer-dia.test.mjs
+
+# SCRUM-1762bt · Lo que faltaba del primer día: dos pasos del Inicio y siete frases con «cotización»
+
+**Medido contra:** `origin/main` = `4adebf42dcb07b0858392382bba715039367cade` · 2026-12-30T08:02:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762bt-la-palabra-que-faltaba.test.mjs`
+
+Sigue a SCRUM-1762br. Medido en Chromium con el panel entero, datos inventados y la red simulada, a 390 y a 1280, antes y ahora:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| «Configura cómo cobras», en Inicio | Configuración abierta por Empresa, sin el IBAN a la vista | abierta por Cobros, con el IBAN a la vista |
+| «Enlace de reseñas de Google», en Inicio | abierta por Empresa, sin su campo a la vista | abierta por Avisos, con su campo a la vista |
+| Informes, empresa española | «Qué servicios cotizas más…» · «Veces cotizado» | «Qué servicios presupuestas más…» · «Veces presupuestado» |
+| Presupuesto rápido, Productos y ficha del presupuesto, empresa española | «cotizar», «una cotización» | «el presupuesto», «un presupuesto» |
+| Lo mismo, empresa mexicana | «cotización» | igual |
+
+Sin saber el país se dice lo de hoy.
+
+**Textos:** los siete de `docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md`, SIN APROBAR.
+
+**Medido y no construido: la copia firmada del albarán que no sale por el tope diario**
+- La firma en remoto manda la copia al cliente (`albaranPublic.routes.ts`) y tira el resultado. Si topó con el máximo de mensajes al día, el profesional no se entera.
+- El fallo sí queda guardado en `whatsapp_messages` (`failed`, `customer_daily_cap`, con el albarán). No hace falta tocar el esquema. No se reintenta solo.
+- Hoy solo se ve como «No entregado», sin motivo, en la pestaña WhatsApp del cliente.
+- Propuesta: que el detalle del albarán devuelva cómo acabó la última copia y su ficha lo avise hasta que una salga.
+
+**Queda fuera**
+- «Enviadas, Aceptadas, Facturadas, Cobradas» siguen en femenino: `scrum601` cuenta «Facturadas» y cae al cambiarla (174 → 173). Cambiar solo las otras tres dejaría la lista a medias.
+- La tabla de Informes que solo ve el dueño de la plataforma sigue en femenino y en inglés («Quotes», «Con aceptada»).
+- No visto en yaqu.app ni en un móvil de verdad.
+
+Mutaciones: catálogo → tests/scrum1762bt-la-palabra-que-faltaba.test.mjs

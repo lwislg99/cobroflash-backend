@@ -1778,6 +1778,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
   (esAdministrador ? apiRequest(`/admin/expenses/margin/${id}`) : Promise.resolve(null)).then((data) => {
     if (!data) return;
     const positive = data.margin >= 0;
+    // SCRUM-1762bt · «Sin gastos asignados…» SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md, 3
     mBody.innerHTML = `
       <div class="margin-grid">
         <div class="margin-tile">
@@ -1801,7 +1802,7 @@ async function renderQuoteDetailView(container, forcedQuoteId, avisoAlVolver) {
             <span>${escHtml(e.concept)}</span>
             <span class="amount-muted">${fmtQuoteMoney(e.amount, data.currency || cur)}</span>
           </div>`).join('')}
-      ` : '<p class="pfic-sin-gastos">Sin gastos asignados a esta cotización.</p>'}
+      ` : `<p class="pfic-sin-gastos">${fraseDelPais('Sin gastos asignados a este presupuesto.', 'Sin gastos asignados a esta cotización.')}</p>`}
       <button class="btn-secondary btn-sm pfic-anadir-gasto">
         + Añadir gasto a este trabajo
       </button>

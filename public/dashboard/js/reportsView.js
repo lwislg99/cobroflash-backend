@@ -1283,11 +1283,12 @@ function renderFunnel(card, data) {
   }
 }
 
+// SCRUM-1762bt · dos textos SIN APROBAR: docs/microcopy/2026-12-30-SCRUM-1762-la-palabra-que-faltaba.md, 6 y 7
 function renderServices(card, data) {
   const services = (data && data.services) || [];
   card.innerHTML = `
     <h3 class="inf-seccion">Rentabilidad por servicio</h3>
-    <p class="inf-seccion-nota inf-seccion-nota--tabla">Qué servicios cotizas más y cuáles cierras mejor.</p>
+    <p class="inf-seccion-nota inf-seccion-nota--tabla">${fraseDelPais('Qué servicios presupuestas más y cuáles cierras mejor.', 'Qué servicios cotizas más y cuáles cierras mejor.')}</p>
   `;
 
   if (!services.length) {
@@ -1314,7 +1315,7 @@ function renderServices(card, data) {
   table.innerHTML = `
     <thead><tr>
       <th>Servicio</th>
-      <th class="inf-num">Veces cotizado</th>
+      <th class="inf-num">${fraseDelPais('Veces presupuestado', 'Veces cotizado')}</th>
       <th class="inf-num">Aceptación</th>
       <th class="inf-num">Precio medio</th>
       <th class="inf-num">Ingresos</th>
