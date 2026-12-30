@@ -2028,16 +2028,17 @@ Lo pintado lleva de qué parte es (`data-ficha`, como las otras fichas). Volver 
 recogiendo lo que haya a medio escribir.
 
 **Las demás esperas de la ficha** (con prueba, sin navegador): campos, líneas (corregir, añadir, quitar y la que esperaba su turno), puntos de
-«Qué hay que hacer», tiempo, dictado, fotos, WhatsApp, firma y «Emitir factura». Fuera de la ficha ninguna pinta ni te mueve; la que no se ha
+«Qué hay que hacer», tiempo, dictado, fotos, WhatsApp, firma y la lista de comprobación. Fuera de la ficha ninguna pinta ni te mueve; la que no se ha
 guardado lo dice con el texto que ya tenía. Y lo de un parte ya no cae en otro que se haya abierto entretanto: pasaba con el tiempo, con lo dictado y
 con los avisos de las líneas. Lo que sí se guardó, y los reintentos que nadie ha pedido, no avisan. Sin textos nuevos.
 
+Volver a pintar con el parte ya leído no abre nada: si en el hueco ya no hay un parte, no se toca. Ninguna pantalla abre un parte así.
+
 **Queda fuera**
-- La lista de comprobación (`parteLista.js`) no se ha tocado: ya no se pinta encima, pero sus avisos no salen fuera de la ficha.
-- «Emitir factura» desde la fila del trabajo o desde «Partes por valorar» te sigue llevando a la factura aunque te hayas ido.
+- «Emitir factura» no se toca: es camino de emisión (reglas 38 y 40). Te sigue llevando a la factura aunque te hayas ido del parte.
 - No visto en yaqu.app ni en un móvil de verdad.
 
-Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs
+Mutaciones: catálogo → tests/scrum1762ca-el-parte-que-llega-tarde.test.mjs y tests/scrum1762ca-la-lista-que-no-sube.test.mjs
 
 # SCRUM-1762cb · «Ir» a «Añade tu logo» enseña el botón de subirlo
 

@@ -5864,6 +5864,7 @@
       alGuardar: function (r) { apuntarHuella(parte, r); ponerFirmasAlDia(); },
       alCambiar: function () { ponerFirmasAlDia(); }, // SCRUM-2198ae · contestado sin cobertura, ya se puede firmar
       releer: function () { return repintarSiSePuedeLeer(null); },
+      decirSiSeHaIdo: function (texto, e) { return decirSiSeHaIdo(contenedor, parteId, texto, e); },
       // SCRUM-2198ae · `o` pasa de un repintado al siguiente: lo que no se guardó se dice hasta que se salga de la ficha.
       visita: o,
     });
